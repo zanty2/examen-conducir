@@ -38,3 +38,4 @@ cd "/Users/santiago/Desktop/Examen de Conducir/web" && ~/.local/bin/vercel --pro
 ## Contenido y licencias
 
 Las imágenes de señales son recortes del manual del GCBA (contenidos bajo CC BY 2.5 AR, atribución en el footer). Ver `../INFORME.md` para fuentes oficiales, discrepancias detectadas y pendientes.
+
