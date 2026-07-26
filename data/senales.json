@@ -1,5 +1,5 @@
 {
- "version": "2026-07-25-c",
+ "version": "2026-07-26-b",
  "fuentePrincipal": "MANUAL_Vehiculo_4Ruedas_2023 SA.pdf — CABA, Anexo IV Señales Viales (págs. impresas 184-192)",
  "total": 321,
  "categorias": [
@@ -22,7 +22,8 @@
     "pagina": 184
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Prohibido avanzar"
+   "nombreApp": "Prohibido avanzar",
+   "descripcion": "Como su nombre y diseño lo indica, prohíbe determinantemente el avance de cualquier vehículo."
   },
   {
    "id": "contramano",
@@ -36,7 +37,8 @@
     "pagina": 184
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Contramano"
+   "nombreApp": "Contramano",
+   "descripcion": "El significado de esta señal es que el conductor no puede tomar esa calle"
   },
   {
    "id": "no-circular-automovil",
@@ -50,7 +52,8 @@
     "pagina": 184
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Prohibido circular autos"
+   "nombreApp": "Prohibido circular autos",
+   "descripcion": "Como su nombre lo indica, queda determinantemente prohibido la circulación de vehículos por la zona indicada."
   },
   {
    "id": "no-circular-moto",
@@ -64,7 +67,8 @@
     "pagina": 184
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Prohibido circular motos"
+   "nombreApp": "Prohibido circular motos",
+   "descripcion": "Hace referencia a la prohibición total para circular en motocicletas."
   },
   {
    "id": "no-circular-bicicleta",
@@ -78,7 +82,8 @@
     "pagina": 184
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Prohibido circular bicicletas"
+   "nombreApp": "Prohibido circular bicicletas",
+   "descripcion": "Esta señal restringe la circulación de bicicletas en el lugar donde se encuentra la misma."
   },
   {
    "id": "no-circular-camion",
@@ -92,7 +97,8 @@
     "pagina": 184
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Prohibido circular camiones"
+   "nombreApp": "Prohibido circular camiones",
+   "descripcion": "Del mismo grupo de señales prohibitorias, esta hace referencia a vehículos de gran porte como puede ser los camiones."
   },
   {
    "id": "no-circular-acoplado",
@@ -119,7 +125,8 @@
     "pagina": 184
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Prohibido circular peatones"
+   "nombreApp": "Prohibido circular peatones",
+   "descripcion": "Espacio restringido para la circulación de peatones."
   },
   {
    "id": "no-circular-carro-de-traccion-animal",
@@ -133,7 +140,8 @@
     "pagina": 184
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Prohibido circular con tracción a sangre"
+   "nombreApp": "Prohibido circular con tracción a sangre",
+   "descripcion": "Muy similar a la señal de tránsito \"prohibido circular con animales\" pero refiriéndose a vehículos de tracción a sangre."
   },
   {
    "id": "no-circular-jinetes",
@@ -147,7 +155,8 @@
     "pagina": 184
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Prohibido circular con animales"
+   "nombreApp": "Prohibido circular con animales",
+   "descripcion": "Esta señal también hace referencia a la circulación de vehículos que son de tracción a sangre."
   },
   {
    "id": "no-circular-carro-a-mano",
@@ -174,7 +183,8 @@
     "pagina": 184
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Prohibido circular tractor"
+   "nombreApp": "Prohibido circular tractor",
+   "descripcion": "Esta señal de tránsito también hace referencia a la circulación de maquinarias agrícolas."
   },
   {
    "id": "no-girar-izquierda",
@@ -188,7 +198,8 @@
     "pagina": 184
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Prohibido girar a la izquierda"
+   "nombreApp": "Prohibido girar a la izquierda",
+   "descripcion": "Similar a la anterior pero indicado que bajo ningún motivo se puede girar a la izquierda."
   },
   {
    "id": "no-girar-derecha",
@@ -202,7 +213,8 @@
     "pagina": 184
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Prohibido girar a la derecha"
+   "nombreApp": "Prohibido girar a la derecha",
+   "descripcion": "Esta señal prohíbe determinantemente a los conductores girar a la derecha."
   },
   {
    "id": "no-girar-en-u",
@@ -216,7 +228,8 @@
     "pagina": 184
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Prohibido girar en U"
+   "nombreApp": "Prohibido girar en U",
+   "descripcion": "Señal muy común y útil, la solemos encontrar en avenidas de varias manos, logrando así que se eviten colisiones."
   },
   {
    "id": "no-adelantar",
@@ -230,7 +243,8 @@
     "pagina": 184
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Prohibido adelantarse"
+   "nombreApp": "Prohibido adelantarse",
+   "descripcion": "La solemos encontrar en calles o caminos donde estos son demasiado angostos o que son demasiado transitados."
   },
   {
    "id": "no-ruidos-molestos",
@@ -244,7 +258,8 @@
     "pagina": 184
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Prohibido ruidos molestos"
+   "nombreApp": "Prohibido ruidos molestos",
+   "descripcion": "La solemos encontrar en hospitales o lugares donde se necesitan un límite de ruido."
   },
   {
    "id": "no-estacionar",
@@ -258,7 +273,8 @@
     "pagina": 184
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Prohibido estacionar"
+   "nombreApp": "Prohibido estacionar",
+   "descripcion": "La podemos encontrar en hospitales, o instituciones públicas como escuelas o juzgados. También se la conoce como no estacionar"
   },
   {
    "id": "no-estacionar-acarreo-de-infractores",
@@ -350,7 +366,8 @@
     "pagina": 184
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Prohibido estacionar o detenerse"
+   "nombreApp": "Prohibido estacionar o detenerse",
+   "descripcion": "A diferencia de la anterior señal, esta prohíbe a los conductores no sólo estacionar sino también a detenerse."
   },
   {
    "id": "no-estacionar-ni-detenerse-sobre-la-ciclovia",
@@ -377,7 +394,8 @@
     "pagina": 184
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Prohibido cambiar de carril"
+   "nombreApp": "Prohibido cambiar de carril",
+   "descripcion": "Muy similar a la anterior señal, pero esta indica que no se puede cambiar de carril."
   },
   {
    "id": "limitacion-de-peso",
@@ -391,7 +409,8 @@
     "pagina": 185
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Límite de peso"
+   "nombreApp": "Límite de peso",
+   "descripcion": "Esta señal es muy común en ciudades y advierte sobre el peso máximo que puede tener un vehículo, también es muy común encontrarlas en puentes."
   },
   {
    "id": "limitacion-de-peso-por-eje",
@@ -418,7 +437,8 @@
     "pagina": 185
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Límite de altura"
+   "nombreApp": "Límite de altura",
+   "descripcion": "Muy similar a la señal preventiva \"altura limitada\", advierte al conductor la imposibilidad de pasar por ese trayecto si sobrepasa la altura que indica el cartel."
   },
   {
    "id": "limitacion-de-ancho",
@@ -432,7 +452,8 @@
     "pagina": 185
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Límite de ancho"
+   "nombreApp": "Límite de ancho",
+   "descripcion": "Es de la misma familia de señales que indican altura y ancho permitida para pasar por determinados caminos."
   },
   {
    "id": "limitacion-de-largo-de-vehiculo",
@@ -446,7 +467,8 @@
     "pagina": 185
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Límite de largo"
+   "nombreApp": "Límite de largo",
+   "descripcion": "Otra señal que indica en este caso el largo permitido que puede tener un vehículo para acceder a determinados lugares."
   },
   {
    "id": "limite-de-velocidad-maxima",
@@ -460,7 +482,8 @@
     "pagina": 185
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Límite de velocidad"
+   "nombreApp": "Límite de velocidad",
+   "descripcion": "De las más comunes de las señales de tránsito, la podemos encontrar en rutas y caminos o calles de ciudad."
   },
   {
    "id": "limite-de-velocidad-minima",
@@ -474,7 +497,8 @@
     "pagina": 185
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Límite de velocidad mínima"
+   "nombreApp": "Límite de velocidad mínima",
+   "descripcion": "Esta señal la encontramos en sectores de rutas, autopistas o caminos donde la velocidad de los vehículos no debe ser menor a la indicada por la señal."
   },
   {
    "id": "estacionamiento-exclusivo",
@@ -488,7 +512,8 @@
     "pagina": 185
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Estacionamiento exclusivo"
+   "nombreApp": "Estacionamiento exclusivo",
+   "descripcion": "Como su nombre lo indica, esta señal se refiere a espacios donde sólo pueden estacionar vehículos habilitados como por ejemplo personal de un juzgado o una institución."
   },
   {
    "id": "estacionamiento-exclusivo-cajon-azul",
@@ -528,7 +553,8 @@
     "pagina": 185
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Circulación exclusiva buses"
+   "nombreApp": "Circulación exclusiva buses",
+   "descripcion": "Por lo general esta señal de tránsito indica que los caminos señalados por esta es sólo para determinados vehículos, en este caso se trata de buses."
   },
   {
    "id": "circulacion-exclusiva-moto",
@@ -542,7 +568,8 @@
     "pagina": 185
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Circulación exclusiva motos"
+   "nombreApp": "Circulación exclusiva motos",
+   "descripcion": "Similar a la anterior señal de tránsito, la imagen muestra que sólo pueden circular motos."
   },
   {
    "id": "circulacion-exclusiva-bicicleta",
@@ -556,7 +583,8 @@
     "pagina": 185
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Circulación exclusiva ciclistas"
+   "nombreApp": "Circulación exclusiva ciclistas",
+   "descripcion": "Al igual que para las motos, o buses, esta señal hace referencia a la circulación exclusiva para ciclistas y la podemos encontrar en sectores donde hay bici sendas."
   },
   {
    "id": "circulacion-exclusiva-jinetes",
@@ -622,7 +650,8 @@
     "pagina": 185
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Giro obligatorio"
+   "nombreApp": "Giro obligatorio",
+   "descripcion": "Esta señal indica al conductor que debe girar obligatoriamente hacia la dirección que esta indica, y no hacia otra."
   },
   {
    "id": "giro-obligatorio-izquierda",
@@ -649,7 +678,8 @@
     "pagina": 185
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Sentido circulación"
+   "nombreApp": "Sentido circulación",
+   "descripcion": "Señal que indica en qué sentido se debe circular."
   },
   {
    "id": "pare",
@@ -663,7 +693,8 @@
     "pagina": 185
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Pare o Alto"
+   "nombreApp": "Pare o Alto",
+   "descripcion": "Otra de las señales más comunes, indicando esta la obligación de detener el vehículo. La solemos conocer también como \"alto\""
   },
   {
    "id": "ceda-el-paso",
@@ -677,7 +708,8 @@
     "pagina": 185
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Ceda el paso"
+   "nombreApp": "Ceda el paso",
+   "descripcion": "Señal indicadora de la posibilidad de darle el paso a aquellos vehículos que circular a mayor velocidad que otros."
   },
   {
    "id": "ceda-el-paso-a-ciclistas-y-peatones",
@@ -704,7 +736,8 @@
     "pagina": 185
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Avance"
+   "nombreApp": "Avance",
+   "descripcion": "Señal que indica que no hay que parar ni detenerse."
   },
   {
    "id": "descienda-de-la-bicicleta",
@@ -770,7 +803,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Curva"
+   "nombreApp": "Curva",
+   "descripcion": "Esta señal de tránsito es de las más conocidas, quedando en claro que indica la aproximación de una curva."
   },
   {
    "id": "curva-contracurva",
@@ -810,7 +844,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Camino sinuoso"
+   "nombreApp": "Camino sinuoso",
+   "descripcion": "La imagen de esta señal muestra claramente el tipo de caminos al que nos enfrentamos que en su mayoría son con curvas y contra curvas, serpenteantes u ondulantes, muy común en caminos montañosos."
   },
   {
    "id": "pendiente-descendente",
@@ -850,7 +885,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Estrechamiento de calzada de ambas mano"
+   "nombreApp": "Estrechamiento de calzada de ambas mano",
+   "descripcion": "A diferencia de las 2 anteriores, en este caso se estrechan ambas manos del camino."
   },
   {
    "id": "estrechamiento-en-una-sola-mano",
@@ -864,7 +900,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Estrechamiento de calzada derecha"
+   "nombreApp": "Estrechamiento de calzada derecha",
+   "descripcion": "Señal muy importante en ocasiones donde los caminos están siendo reparados, o cuando el camino empalma con una ruta vieja y más angosta."
   },
   {
    "id": "perfil-irregular-irregular",
@@ -878,7 +915,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Perfil irregular"
+   "nombreApp": "Perfil irregular",
+   "descripcion": "Esta señal indica que en las proximidades el camino se vuelve irregular"
   },
   {
    "id": "perfil-irregular-baden",
@@ -892,7 +930,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Badenes o baden"
+   "nombreApp": "Badenes o baden",
+   "descripcion": "Los badenes o baden son los desagotes de agua que atraviesan las rutas o calles. Es muy útil en zonas donde las lluvias son frecuentes. Se recomienda disminuir la velocidad."
   },
   {
    "id": "perfil-irregular-lomada",
@@ -906,7 +945,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Lomo de burro o de toro"
+   "nombreApp": "Lomo de burro o de toro",
+   "descripcion": "Una de las tantas señales que vemos a diario, en este caso indicando caminos o rutas con pequeñas lomas. Muchas de estas tienen la función de obligar al conductor a que conduzca a baja velocidad."
   },
   {
    "id": "calzada-resbaladiza",
@@ -920,7 +960,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Calzada resbaladiza"
+   "nombreApp": "Calzada resbaladiza",
+   "descripcion": "Simboliza concretamente a sectores de la calzada que pueden generar peligro, como por ejemplo calzada de tierra o con zanjas."
   },
   {
    "id": "proyeccion-de-piedras",
@@ -934,7 +975,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Proyección de piedras"
+   "nombreApp": "Proyección de piedras",
+   "descripcion": "En muchos caminos podemos encontrar la existencia de gran cantidad de piedras sobre el pavimento, éstas pisarlas causan daños a otros vehículos o personas"
   },
   {
    "id": "derrumbes",
@@ -948,7 +990,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Zona de Derrumbes"
+   "nombreApp": "Zona de Derrumbes",
+   "descripcion": "Generalmente ubicada en zonas montañosas, pero también cuando se acumulan grandes cantidades de nieve."
   },
   {
    "id": "tunel",
@@ -962,7 +1005,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Túnel"
+   "nombreApp": "Túnel",
+   "descripcion": "Indicador de proximación de un túnel"
   },
   {
    "id": "puente-angosto",
@@ -976,7 +1020,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Puente angosto"
+   "nombreApp": "Puente angosto",
+   "descripcion": "Proximidad de un puente angosto"
   },
   {
    "id": "puente-movil",
@@ -990,7 +1035,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Puente móvil"
+   "nombreApp": "Puente móvil",
+   "descripcion": "indicador de proximación de un puente móvil"
   },
   {
    "id": "altura-limitada",
@@ -1004,7 +1050,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Altura limitada o máxima"
+   "nombreApp": "Altura limitada o máxima",
+   "descripcion": "Esta señal está diseñada especialmente para aquellos vehículos de carga como camiones o que trasportan una carga superior en altura a lo normal."
   },
   {
    "id": "ancho-limitado",
@@ -1018,7 +1065,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Ancho limitado, máximo o permitido"
+   "nombreApp": "Ancho limitado, máximo o permitido",
+   "descripcion": "Al igual que \"altura limitada\" esta señal se refiere al ancho del vehículo, para así evitar que este se quede truncado."
   },
   {
    "id": "calzada-dividida",
@@ -1032,7 +1080,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Calzada dividida o camino dividido"
+   "nombreApp": "Calzada dividida o camino dividido",
+   "descripcion": "como su nombre lo indica, esta señal indica una división en el camino, generado así 2 senderos de ida y vuelta."
   },
   {
    "id": "rotonda",
@@ -1046,7 +1095,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Rotonda"
+   "nombreApp": "Rotonda",
+   "descripcion": "Indicador de cercanía de una rotonda de ciruculación"
   },
   {
    "id": "incorporacion-de-transito-lateral",
@@ -1060,7 +1110,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Incorporación del tránsito lateral por derecha"
+   "nombreApp": "Incorporación del tránsito lateral por derecha",
+   "descripcion": "Similar a la señal de tránsito \"empalme\" o \"bifurcación\" pero esta tiene la particularidad que el tráfico se incorpora en nuestra dirección."
   },
   {
    "id": "inicio-de-doble-circulacion",
@@ -1074,7 +1125,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Inicio de doble circulación, vía o sentido"
+   "nombreApp": "Inicio de doble circulación, vía o sentido",
+   "descripcion": "Después de ir en un camino de una sola mano, podemos toparnos con un camino de doble circulación."
   },
   {
    "id": "encrucijada-cruce",
@@ -1088,7 +1140,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Cruce de caminos"
+   "nombreApp": "Cruce de caminos",
+   "descripcion": "Como su figura lo indica, 2 caminos que se cruzan alertan al conductor a tomar precauciones. También es conocida esta señal como \"cruce peligroso de vías\"."
   },
   {
    "id": "encrucijada-empalme",
@@ -1102,7 +1155,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Empalmes laterales de izquierda"
+   "nombreApp": "Empalmes laterales de izquierda",
+   "descripcion": "Igual que las 2 anterior, pero el empalme es por la izquierda."
   },
   {
    "id": "encrucijada-bifurcacion-en-y",
@@ -1116,7 +1170,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Bifurcación en Y"
+   "nombreApp": "Bifurcación en Y",
+   "descripcion": "Muchas rutas y calles sufren lo que se llama bifurcación, un cambio de dirección o la apertura de una nueva ruta o camino."
   },
   {
    "id": "encrucijada-bifurcacion-en-t",
@@ -1130,7 +1185,8 @@
     "pagina": 186
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Bifurcación o empalme en T"
+   "nombreApp": "Bifurcación o empalme en T",
+   "descripcion": "Al igual que la bifurcación en v también tenemos la bifurcación o empalme en forma de t"
   },
   {
    "id": "escolares",
@@ -1144,7 +1200,8 @@
     "pagina": 187
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Escuela cerca"
+   "nombreApp": "Escuela cerca",
+   "descripcion": "Esta señal de tránsito es muy útil todas las instituciones educativas, especialmente donde concurren niños. Similares \"despacio escuela\", \"cuidado escuela\" o \"zona de escuela\"."
   },
   {
    "id": "ninos",
@@ -1158,7 +1215,8 @@
     "pagina": 187
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Niños jugando"
+   "nombreApp": "Niños jugando",
+   "descripcion": "La solemos encontrar en espacio exclusivos para juegos o lugares públicos como plazas. También son conocidas como \"niños en la vía\" o \"niños cruzando\""
   },
   {
    "id": "cruce-de-ciclistas",
@@ -1172,7 +1230,8 @@
     "pagina": 187
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Ciclistas en la vía"
+   "nombreApp": "Ciclistas en la vía",
+   "descripcion": "En la actualidad la podemos encontrar en ciudades donde existen sendas exclusivas para andar en bicicleta o triciclos. Esta señal también la conocemos como \"ciclovía\""
   },
   {
    "id": "jinetes",
@@ -1186,7 +1245,8 @@
     "pagina": 187
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Jinetes"
+   "nombreApp": "Jinetes",
+   "descripcion": "Otra señal de tránsito correspondiente a zonas rurales, parajes o espacios de esparcimiento donde las personas suelen montar a caballos u otro tipo de animales."
   },
   {
    "id": "animales-sueltos-vaca",
@@ -1200,7 +1260,8 @@
     "pagina": 187
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Animales sueltos"
+   "nombreApp": "Animales sueltos",
+   "descripcion": "Alerta de presencia de animales en la vía, ubicada en zonas rurales. Se la puede encontrar con otra imagen como una vaca o alce. También puede indicar \"animales libres\" o \"animales en la vía\"."
   },
   {
    "id": "animales-sueltos-ciervo",
@@ -1227,7 +1288,8 @@
     "pagina": 187
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Corredor aéreo"
+   "nombreApp": "Corredor aéreo",
+   "descripcion": "el corredor aéreo es una ruta obligada en un determinado trayecto del vuelo de un avión, esta zona debe estar liberada para evitar problemas."
   },
   {
    "id": "presencia-de-vehiculos-extranos-tranvia",
@@ -1241,7 +1303,8 @@
     "pagina": 187
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Tranvía"
+   "nombreApp": "Tranvía",
+   "descripcion": "Indicador de proximación de línea de tranvía"
   },
   {
    "id": "presencia-de-vehiculos-extranos-tractor",
@@ -1255,7 +1318,8 @@
     "pagina": 187
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Maquinaria agrícola"
+   "nombreApp": "Maquinaria agrícola",
+   "descripcion": "Indicador de precencia de tracores o maquinarias agrícolas"
   },
   {
    "id": "presencia-de-vehiculos-extranos-ambulancia",
@@ -1269,7 +1333,8 @@
     "pagina": 187
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Ambulancia"
+   "nombreApp": "Ambulancia",
+   "descripcion": "Ubicada en hospitales o sanatorios clínicos para facilitar estacionamiento. Las sirenas encendidas le dan derecho de paso a las ambulancias. También indica entrada y salida de ambulancias."
   },
   {
    "id": "cruce-ferroviario",
@@ -1283,7 +1348,8 @@
     "pagina": 187
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Cruce de trenes o ferroviario"
+   "nombreApp": "Cruce de trenes o ferroviario",
+   "descripcion": "Perteneciente a las señales ferroviarias, en este caso indicado presencia o cruce de vías de tren."
   },
   {
    "id": "paneles-de-prevencion-aproximacion",
@@ -1362,7 +1428,8 @@
     "pagina": 187
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Curva peligrosa hacia la izquierda"
+   "nombreApp": "Curva peligrosa hacia la izquierda",
+   "descripcion": "Este tipo de señales son muy eficaces a la hora de evitar derrapes o salidas de ruta estrepitosas."
   },
   {
    "id": "cruce-de-peatones",
@@ -1415,7 +1482,8 @@
     "pagina": 187
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Flechas direccionales"
+   "nombreApp": "Flechas direccionales",
+   "descripcion": "Esta señal en especial está indicando distintas direcciones ayudando mucho a la hora de orientar al conductor."
   },
   {
    "id": "flecha-direccional-doble",
@@ -1442,7 +1510,8 @@
     "pagina": 187
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Indicador de semáforo"
+   "nombreApp": "Indicador de semáforo",
+   "descripcion": "Esta señalización previene al conductor que está próximo a un semáforo"
   },
   {
    "id": "proximidad-de-senal-restrictiva-pare",
@@ -1469,7 +1538,8 @@
     "pagina": 187
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Proximidad de señal restrictiva"
+   "nombreApp": "Proximidad de señal restrictiva",
+   "descripcion": "Indica la proximidad de una señal de trántio, ésta puede ser de cualquiera tipo, por ejemplo pare."
   },
   {
    "id": "proximidad-de-senal-restrictiva-otras",
@@ -1509,7 +1579,8 @@
     "pagina": 188
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Comienzo de autopista o autovía"
+   "nombreApp": "Comienzo de autopista o autovía",
+   "descripcion": "Señalización que nos indica el comienzo de una autopista o colectora cercana."
   },
   {
    "id": "fin-de-autopista",
@@ -1523,7 +1594,8 @@
     "pagina": 188
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Fin de autopista o autovía"
+   "nombreApp": "Fin de autopista o autovía",
+   "descripcion": "Esta señal suele ser muy útil para tomar precauciones al entrar por ejemplo a zonas urbanas o de mucho tráfico."
   },
   {
    "id": "indicadora-de-utilizacion-de-carriles",
@@ -1550,7 +1622,8 @@
     "pagina": 188
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Calle sin salida"
+   "nombreApp": "Calle sin salida",
+   "descripcion": "Esta señal como dice su nombre indica que la calle no tiene salida, dando opciones de salidas posibles."
   },
   {
    "id": "camino-o-calle-sin-salida-lateral",
@@ -1902,7 +1975,8 @@
     "pagina": 189
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Direcciones permitidas"
+   "nombreApp": "Direcciones permitidas",
+   "descripcion": "Esta señal de tránsito indica que sólo se pueden tomar las direcciones que esta señala."
   },
   {
    "id": "direcciones-permitidas-derecha-e-izquierda",
@@ -2085,7 +2159,8 @@
     "pagina": 189
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Ruta Panamericana"
+   "nombreApp": "Ruta Panamericana",
+   "descripcion": "Las rutas panamericanas son aquellas que circulan por varios países, como por ejemplo la ruta nacional 9 (panamericana) que empieza en buenos aires y termina en bolivia como ruta 14."
   },
   {
    "id": "ruta-nacional",
@@ -2177,7 +2252,8 @@
     "pagina": 189
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Orientación"
+   "nombreApp": "Orientación",
+   "descripcion": "Esta señal de color verde y letras blancas da a las personas una noción de ubicación geográfica, también se ven estas señales con la cantidad de kilómetros de distancia a la ciudad indicada."
   },
   {
    "id": "orientacion-en-caminos-secundarios",
@@ -2243,7 +2319,8 @@
     "pagina": 189
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Autopista o autovía"
+   "nombreApp": "Autopista o autovía",
+   "descripcion": "Señal que nos indica que estamos conduciendo en una autopista o autovía, muchas veces nos indican el nombre de la misma."
   },
   {
    "id": "puesto-sanitario",
@@ -2257,7 +2334,8 @@
     "pagina": 190
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Puesto sanitario"
+   "nombreApp": "Puesto sanitario",
+   "descripcion": "Señal que hace alusión a un hospital o sala de emergencias fija o móvil."
   },
   {
    "id": "servicio-telefonico",
@@ -2271,7 +2349,8 @@
     "pagina": 190
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Servicio telefónico"
+   "nombreApp": "Servicio telefónico",
+   "descripcion": "Hace referencia a lugares donde se puede tener acceso a hacer llamadas telefónicas, en algunos lugares se puede encontrar también con servicio wifi (internet)."
   },
   {
    "id": "estacion-de-servicio",
@@ -2285,7 +2364,8 @@
     "pagina": 190
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Estación de servicio o gasolinera"
+   "nombreApp": "Estación de servicio o gasolinera",
+   "descripcion": "Indica presencia o cercanía de una estación de servicio, muchas de ellas también poseen mercado de compras u otros servicios."
   },
   {
    "id": "teleferico",
@@ -2299,7 +2379,8 @@
     "pagina": 190
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Teleférico"
+   "nombreApp": "Teleférico",
+   "descripcion": "Siguiendo con las señales de tránsito que hacen referencia a transportes públicos, en este caso la señal indica acceso a teleféricos."
   },
   {
    "id": "servicio-mecanico",
@@ -2313,7 +2394,8 @@
     "pagina": 190
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Servicio mecánico"
+   "nombreApp": "Servicio mecánico",
+   "descripcion": "Este tipo de señales suelen aparecen en rutas o parajes. Podemos también encontrar servicios mecánicos particulares u oficiales de automotrices."
   },
   {
    "id": "restaurante",
@@ -2327,7 +2409,8 @@
     "pagina": 190
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Restaurante"
+   "nombreApp": "Restaurante",
+   "descripcion": "Indica la presencia o cercanía a un restaurant o local donde se pueden consumir alimentos. La podemos encontrar en zonas rurales o ciudad."
   },
   {
    "id": "aeropuerto",
@@ -2341,7 +2424,8 @@
     "pagina": 190
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Aeródromo o Aeropuerto"
+   "nombreApp": "Aeródromo o Aeropuerto",
+   "descripcion": "Esta señal de tránsito indica la cercanía o presencia de un aeropuerto o aeródromo."
   },
   {
    "id": "gomeria",
@@ -2355,7 +2439,8 @@
     "pagina": 190
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Gomería"
+   "nombreApp": "Gomería",
+   "descripcion": "Presencia de lugar o comercio que se dedica al recambio, reparación o compra y venta de neumáticos y llantas."
   },
   {
    "id": "estacionamiento",
@@ -2369,7 +2454,8 @@
     "pagina": 190
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Estacionamiento"
+   "nombreApp": "Estacionamiento",
+   "descripcion": "Es una de las señales más conocidas e indica que está habilitado para estacionar vehículos. Pertenece también al grupo de señales de tránsito reglamentarias."
   },
   {
    "id": "punto-panoramico",
@@ -2383,7 +2469,8 @@
     "pagina": 190
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Punto panorámico"
+   "nombreApp": "Punto panorámico",
+   "descripcion": "Esta señal es muy interesante, la misma hace referencia a lugares naturales o donde se tiene una privilegiada vista sobre el paisaje."
   },
   {
    "id": "plaza",
@@ -2397,7 +2484,8 @@
     "pagina": 190
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Plaza o plazoleta"
+   "nombreApp": "Plaza o plazoleta",
+   "descripcion": "Indicación de la presencia de una plaza, plazoleta o espacio público donde también se pueden realizar varios tipos de actividades recreativas."
   },
   {
    "id": "correo",
@@ -2411,7 +2499,8 @@
     "pagina": 190
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Servicio de Correo"
+   "nombreApp": "Servicio de Correo",
+   "descripcion": "Esta señal de tránsito nos muestra la cercanía o presencia de un correo o buzón de correo."
   },
   {
    "id": "estacionamiento-de-casas-rodantes",
@@ -2425,7 +2514,8 @@
     "pagina": 190
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Estacionamiento de Motorhome"
+   "nombreApp": "Estacionamiento de Motorhome",
+   "descripcion": "Esta señal de tránsito también es válida para casillas o casas rodantes indicando un lugar especial para estacionar este tipo de vehículos."
   },
   {
    "id": "museo",
@@ -2439,7 +2529,8 @@
     "pagina": 190
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Museo"
+   "nombreApp": "Museo",
+   "descripcion": "Dentro se las señales de tránsito referidas a servicios turísticos nos encontramos con esta señal que defne la presencia de un museo."
   },
   {
    "id": "policia",
@@ -2453,7 +2544,8 @@
     "pagina": 190
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Policía"
+   "nombreApp": "Policía",
+   "descripcion": "Clara indicación de la presencia de una comisaria o destacamento policial. A veces indica la presencia de un policía de guardia."
   },
   {
    "id": "zona-de-detencion-de-transporte-publico-de-pasajeros",
@@ -2467,7 +2559,8 @@
     "pagina": 190
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Parada de micros o buses"
+   "nombreApp": "Parada de micros o buses",
+   "descripcion": "Señalización de parada de micros o buses de larga o corta distancia, no se utiliza para trasporte urbano. También puede referirse a una estación de buses o terminal de ómnibus."
   },
   {
    "id": "taxi",
@@ -2481,7 +2574,8 @@
     "pagina": 190
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Parada de taxis"
+   "nombreApp": "Parada de taxis",
+   "descripcion": "Al igual que la señal para buses, esta hace referencia a lugares públicos donde se puede accedes al servicio de un taxi."
   },
   {
    "id": "terminal-de-omnibus",
@@ -2495,7 +2589,8 @@
     "pagina": 190
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Terminal de micros, ómnibus o buses"
+   "nombreApp": "Terminal de micros, ómnibus o buses",
+   "descripcion": "A diferencia de la otra señal sobre parada de buses, esta indica una estación o terminal de micros."
   },
   {
    "id": "estacion-de-ferrocarril",
@@ -2509,7 +2604,8 @@
     "pagina": 190
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Terminal o estación de ferrocarril"
+   "nombreApp": "Terminal o estación de ferrocarril",
+   "descripcion": "Otra señal sobre transporte público, una clara señalización sobre una estación de ferrocarril."
   },
   {
    "id": "teatro",
@@ -2822,7 +2918,8 @@
     "pagina": 192
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Estrechamiento mano derecha"
+   "nombreApp": "Estrechamiento mano derecha",
+   "descripcion": "Esta señal indica que el estrechamiento está en el lado derecho de la carretera."
   },
   {
    "id": "a-100-m-reduccion-de-calzada",
@@ -2875,7 +2972,8 @@
     "pagina": 192
    },
    "verificacion": "manual-caba-2023",
-   "nombreApp": "Hombres trabajando"
+   "nombreApp": "Hombres trabajando",
+   "descripcion": "Advertencia de la existencia de trabajadores situados en la ruta o camino en construcción."
   },
   {
    "id": "inicio-obras",
@@ -3033,7 +3131,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Rombo amarillo con flecha vertical y ramal que se incorpora desde la izquierda",
-   "nombreApp": "Incorporación del tránsito lateral por izquierda"
+   "nombreApp": "Incorporación del tránsito lateral por izquierda",
+   "descripcion": "Igual que la anterior pero desde otra dirección."
   },
   {
    "id": "app-exclusivo-discapacitados",
@@ -3048,7 +3147,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Rombo amarillo con símbolo de silla de ruedas",
-   "nombreApp": "Exclusivo discapacitados"
+   "nombreApp": "Exclusivo discapacitados",
+   "descripcion": "Esta señal indica la presencia o circulación de personas con ciertas limitaciones motrices."
   },
   {
    "id": "app-semaforo-de-ferrocarril",
@@ -3063,7 +3163,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Dibujo realista de cruce ferroviario: cruz de San Andrés con cartel FERROCARRIL, dos luces verdes, cartel VÍAS y barrera rayada roja y blanca (no es rombo amarillo)",
-   "nombreApp": "Semáforo de ferrocarril"
+   "nombreApp": "Semáforo de ferrocarril",
+   "descripcion": "Éste tipo de semáforos los encontramos cuando hay un cruce de vías con calles"
   },
   {
    "id": "app-fin-calzada-resbaladiza",
@@ -3078,7 +3179,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Rombo blanco con auto derrapando tachado por líneas diagonales",
-   "nombreApp": "Fin calzada resbaladiza"
+   "nombreApp": "Fin calzada resbaladiza",
+   "descripcion": "Similar a la anterior, esta indica precisamente el fin de una calzada resbaladiza."
   },
   {
    "id": "app-fin-de-zona-de-derrumbe",
@@ -3093,7 +3195,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Rombo blanco con dibujo de derrumbe y auto tachado por líneas diagonales",
-   "nombreApp": "Fin de zona de derrumbe"
+   "nombreApp": "Fin de zona de derrumbe",
+   "descripcion": "Con colores diferentes a las señales de este grupo, esta muestra el fin de una zona de derrumbe en el camino."
   },
   {
    "id": "app-peatones-por-izquierda",
@@ -3108,7 +3211,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Aro rojo con peatón negro y flecha pequeña hacia la izquierda",
-   "nombreApp": "Peatones por izquierda"
+   "nombreApp": "Peatones por izquierda",
+   "descripcion": "Para evitar inconvenientes con el tránsito, muchas veces se obliga a los peatones a circular por determinados lugares, en este caso por la izquierda."
   },
   {
    "id": "app-paso-obligado",
@@ -3123,7 +3227,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Aro rojo con flecha negra diagonal apuntando abajo a la derecha",
-   "nombreApp": "Paso obligado"
+   "nombreApp": "Paso obligado",
+   "descripcion": "por lo general esta señal indica al conductor que debe circular obligatoriamente por el lugar indicado por la figura."
   },
   {
    "id": "app-transporte-pesado-por-la-derecha",
@@ -3138,7 +3243,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Aro rojo con camión visto de atrás y flecha pequeña apuntándolo desde la izquierda",
-   "nombreApp": "Transporte pesado por la derecha"
+   "nombreApp": "Transporte pesado por la derecha",
+   "descripcion": "Micros, camiones, maquinarias agrícolas u otros vehículos de porte pesado deben circular por la derecha."
   },
   {
    "id": "app-puesto-de-control",
@@ -3153,7 +3259,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Aro rojo con barra horizontal negra gruesa en el centro",
-   "nombreApp": "Puesto de control"
+   "nombreApp": "Puesto de control",
+   "descripcion": "La solemos encontrar en puestos fronterizos, o cuando se está haciendo algún control vehicular."
   },
   {
    "id": "app-hotel",
@@ -3168,7 +3275,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Rectángulo azul con panel blanco: letra H negra, leyenda HOTEL",
-   "nombreApp": "Hotel"
+   "nombreApp": "Hotel",
+   "descripcion": "Esta señal aparece muchas veces en ciudades turísticas o parajes donde las personas pueden utilizar servicios hoteleros, de hotel o hostel."
   },
   {
    "id": "app-bar",
@@ -3183,7 +3291,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Rectángulo azul con panel blanco: taza/cafetera negra humeante, leyenda BAR",
-   "nombreApp": "Bar"
+   "nombreApp": "Bar",
+   "descripcion": "Nos indica presencia de un bar o taberna. También puede indicar un paraje donde las personas pueden beber algo."
   },
   {
    "id": "app-balneario",
@@ -3198,7 +3307,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Rectángulo azul con panel blanco: sombrilla y olas negras, leyenda BALNEARIO",
-   "nombreApp": "Balneario"
+   "nombreApp": "Balneario",
+   "descripcion": "Esta señal la solemos ver en ciudades turísticas, indicando así la cercanía de un balneario."
   },
   {
    "id": "app-campamento-o-camping",
@@ -3213,7 +3323,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Rectángulo azul con panel blanco: carpa negra, leyenda CAMPING",
-   "nombreApp": "Campamento o camping"
+   "nombreApp": "Campamento o camping",
+   "descripcion": "Nos indica la presencia de un lugar para acampar, o para pasar el día al aire libre. Perteneciente a grupo de señales informativas sobre turismo."
   },
   {
    "id": "app-iglesia",
@@ -3228,7 +3339,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Rectángulo azul con panel blanco: iglesia con cruz, leyenda IGLESIA",
-   "nombreApp": "Iglesia"
+   "nombreApp": "Iglesia",
+   "descripcion": "Señal indicadora de la presencia de una iglesia o santuario."
   },
   {
    "id": "app-discapacitados",
@@ -3243,7 +3355,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Rectángulo azul con panel blanco: símbolo de silla de ruedas negro",
-   "nombreApp": "Discapacitados"
+   "nombreApp": "Discapacitados",
+   "descripcion": "Señal perteneciente también al grupo de señales preventivas, esta indica presencia o circulación de personas con limitaciones motrices."
   },
   {
    "id": "app-estrechamiento-mano-izquierda",
@@ -3258,7 +3371,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Rombo naranja con calzada que se angosta por el lado izquierdo",
-   "nombreApp": "Estrechamiento mano izquierda"
+   "nombreApp": "Estrechamiento mano izquierda",
+   "descripcion": "Esta señal indica que el estrechamiento está en el lado izquierdo de la carretera."
   },
   {
    "id": "app-fin-de-construccion",
@@ -3273,7 +3387,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Valla naranja rayada con cartel \"FIN CONSTRUCCIÓN\"",
-   "nombreApp": "Fin de construcción"
+   "nombreApp": "Fin de construcción",
+   "descripcion": "Esta señal declara el fin del trayecto en el cual se estuvo trabajando."
   },
   {
    "id": "app-conos",
@@ -3288,7 +3403,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Cono vial naranja con franjas blancas",
-   "nombreApp": "Conos"
+   "nombreApp": "Conos",
+   "descripcion": "Si bien no es una señal de cartel, estos se utilizan generalmente para desviar el tránsito o crear zonas de exclusión."
   },
   {
    "id": "app-delineadores",
@@ -3303,7 +3419,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Poste vertical delgado naranja con franjas blancas y base negra",
-   "nombreApp": "Delineadores"
+   "nombreApp": "Delineadores",
+   "descripcion": "Similares a los conos en su función pero con distinta forma."
   },
   {
    "id": "app-vallas",
@@ -3318,7 +3435,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Valla doble de dos travesaños naranjas rayados en blanco",
-   "nombreApp": "Vallas"
+   "nombreApp": "Vallas",
+   "descripcion": "Estas señales son muy utilizadas para separar espacios o crear senderos en los caminos."
   },
   {
    "id": "app-equipo-pesado",
@@ -3333,7 +3451,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Rombo naranja con silueta de maquinaria vial (motoniveladora)",
-   "nombreApp": "Equipo pesado"
+   "nombreApp": "Equipo pesado",
+   "descripcion": "Hace alusión a las distintas maquinarias que trabajan en rutas y caminos."
   },
   {
    "id": "app-material-radioactivo",
@@ -3348,7 +3467,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Círculo amarillo-verdoso con el trébol negro de radiactividad",
-   "nombreApp": "Material radioactivo"
+   "nombreApp": "Material radioactivo",
+   "descripcion": "Ambas señales son válidas y estas indican la presencia de material radioactivo."
   },
   {
    "id": "app-zonas-explosivos",
@@ -3363,7 +3483,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Valla naranja rayada con cartel \"ZONA DE EXPLOSIVOS\"",
-   "nombreApp": "Zonas explosivos"
+   "nombreApp": "Zonas explosivos",
+   "descripcion": "Señal muy utilizada en zonas mineras o de excavaciones varias."
   },
   {
    "id": "app-trabajo-en-banquina",
@@ -3378,7 +3499,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Rombo naranja con obrero paleando junto a un delineador al costado",
-   "nombreApp": "Trabajo en banquina"
+   "nombreApp": "Trabajo en banquina",
+   "descripcion": "Similar a \"hombres trabajando\" esta se refiere a trabajadores situados en la banquina del camino."
   },
   {
    "id": "app-longitud-de-construccion",
@@ -3393,7 +3515,8 @@
    },
    "verificacion": "app-examen-de-reglas",
    "descripcionVisual": "Valla naranja rayada con cartel \"ZONA EN CONSTRUCCIÓN\"",
-   "nombreApp": "Longitud de construcción"
+   "nombreApp": "Longitud de construcción",
+   "descripcion": "Indica la distancia o longitud que tiene un trayecto de ruta o camino en construcción."
   },
   {
    "id": "app-acantilados",
@@ -3407,7 +3530,8 @@
     "video": "v2_0004.jpg"
    },
    "verificacion": "app-examen-de-reglas",
-   "descripcionVisual": "Rombo amarillo con auto negro cayendo por un barranco hacia agua"
+   "descripcionVisual": "Rombo amarillo con auto negro cayendo por un barranco hacia agua",
+   "descripcion": "Ubicada en zonas costeras, éstas indican que hay que tomar precaución para evitar todo tipos caídas hacia el vacío"
   },
   {
    "id": "app-fuertes-vientos-laterales",
@@ -3421,7 +3545,8 @@
     "video": "v2_0048.jpg"
    },
    "verificacion": "app-examen-de-reglas",
-   "descripcionVisual": "Rombo amarillo con árbol inclinado por el viento"
+   "descripcionVisual": "Rombo amarillo con árbol inclinado por el viento",
+   "descripcion": "Muy común encontrarlas en zonas geográficas donde el clima es extremo, muy tomada en cuenta por vehículos que trasportan mercaderías a altas alturas."
   },
   {
    "id": "app-rafagas-de-viento",
@@ -3435,7 +3560,8 @@
     "video": "v2_0048.jpg"
    },
    "verificacion": "app-examen-de-reglas",
-   "descripcionVisual": "Rombo amarillo con manga de viento (cono catavientos) en mástil"
+   "descripcionVisual": "Rombo amarillo con manga de viento (cono catavientos) en mástil",
+   "descripcion": "Tiene prácticamente el mismo uso que la anterior señal, y la solemos encontrar en aeródromos o aeropuertos pequeños."
   },
   {
    "id": "app-camino-en-zig-zag",
@@ -3449,7 +3575,8 @@
     "video": "v2_0015.jpg"
    },
    "verificacion": "app-examen-de-reglas",
-   "descripcionVisual": "Rombo amarillo con flecha negra en ángulos rectos (zigzag)"
+   "descripcionVisual": "Rombo amarillo con flecha negra en ángulos rectos (zigzag)",
+   "descripcion": "Esta señalización vial significa que el camino es en zig zag y que hay que tener precaución"
   },
   {
    "id": "app-camino-delineado",
@@ -3463,7 +3590,8 @@
     "video": "v4_0003.jpg"
    },
    "verificacion": "app-examen-de-reglas",
-   "descripcionVisual": "Rombo naranja con auto inclinado sobre un borde/montículo"
+   "descripcionVisual": "Rombo naranja con auto inclinado sobre un borde/montículo",
+   "descripcion": "Muchas veces nos encontramos en rutas o caminos en construcción donde los sectores de paso están con montículos de tierra u otro material, obligando al conductor a tomar precauciones."
   },
   {
    "id": "app-curva-peligrosa-hacia-la-derecha",
@@ -3477,7 +3605,8 @@
     "video": "v2_0022.jpg"
    },
    "verificacion": "app-examen-de-reglas",
-   "descripcionVisual": "Rombo amarillo con flecha negra curvada 90 grados a la derecha"
+   "descripcionVisual": "Rombo amarillo con flecha negra curvada 90 grados a la derecha",
+   "descripcion": "Igual que la anterior pero distinta dirección."
   },
   {
    "id": "app-estrechamiento-de-calzada-izquierda",
@@ -3491,7 +3620,8 @@
     "video": "v2_0037.jpg"
    },
    "verificacion": "app-examen-de-reglas",
-   "descripcionVisual": "Rombo amarillo con dos líneas: la izquierda se estrecha hacia adentro"
+   "descripcionVisual": "Rombo amarillo con dos líneas: la izquierda se estrecha hacia adentro",
+   "descripcion": "Igual que la anterior pero el estrachamiemto es por izquierda."
   },
   {
    "id": "app-empalmes-laterales-de-derecha",
@@ -3505,7 +3635,8 @@
     "video": "v2_0030.jpg"
    },
    "verificacion": "app-examen-de-reglas",
-   "descripcionVisual": "Rombo amarillo con flecha vertical y ramal que empalma por la derecha"
+   "descripcionVisual": "Rombo amarillo con flecha vertical y ramal que empalma por la derecha",
+   "descripcion": "El empalme es por la derecha."
   },
   {
    "id": "app-empalmes-laterales-de-izquierda-y-derecha",
@@ -3519,7 +3650,8 @@
     "video": "v2_0026.jpg"
    },
    "verificacion": "app-examen-de-reglas",
-   "descripcionVisual": "Rombo amarillo con línea vertical y dos ramales laterales (izquierda abajo, derecha arriba)"
+   "descripcionVisual": "Rombo amarillo con línea vertical y dos ramales laterales (izquierda abajo, derecha arriba)",
+   "descripcion": "En este tipo la señal de tránsito indica un empalme. En este caso es de izquierda a derecha, pero también puede haber a la inversa."
   },
   {
    "id": "app-empalme-contrarios-de-derecha-e-izquierda",
@@ -3533,7 +3665,8 @@
     "video": "v2_0028.jpg"
    },
    "verificacion": "app-examen-de-reglas",
-   "descripcionVisual": "Rombo amarillo con línea vertical y ramales opuestos, primero derecha arriba y luego izquierda abajo"
+   "descripcionVisual": "Rombo amarillo con línea vertical y ramales opuestos, primero derecha arriba y luego izquierda abajo",
+   "descripcion": "En este caso los empalmes de caminos van de derecha a izquierda"
   },
   {
    "id": "app-empalme-contrarios-de-izquierda-y-derecha",
@@ -3547,7 +3680,8 @@
     "video": "v2_0028.jpg"
    },
    "verificacion": "app-examen-de-reglas",
-   "descripcionVisual": "Rombo amarillo con línea vertical y ramales opuestos, primero izquierda arriba y luego derecha abajo"
+   "descripcionVisual": "Rombo amarillo con línea vertical y ramales opuestos, primero izquierda arriba y luego derecha abajo",
+   "descripcion": "A diferencia de la anterior, estos empalmes van de izquierda a derecha"
   },
   {
    "id": "app-vias-de-tren",
@@ -3561,7 +3695,8 @@
     "video": "v2_0053.jpg"
    },
    "verificacion": "app-examen-de-reglas",
-   "descripcionVisual": "Rombo amarillo con vía de tren perpendicular a un camino"
+   "descripcionVisual": "Rombo amarillo con vía de tren perpendicular a un camino",
+   "descripcion": "indica la proximidad de una vía de tran."
   },
   {
    "id": "app-comienzo-doble-mano",
@@ -3575,7 +3710,8 @@
     "video": "v3_0012.jpg"
    },
    "verificacion": "app-examen-de-reglas",
-   "descripcionVisual": "Círculo azul con dos flechas blancas verticales en sentidos opuestos"
+   "descripcionVisual": "Círculo azul con dos flechas blancas verticales en sentidos opuestos",
+   "descripcion": "Esta señal es de una gran importancia, ya que alerta a los conductores sobre la presencia o cercanía de una calle o avenida de doble mano."
   },
   {
    "id": "app-banderillero",
@@ -3589,7 +3725,8 @@
     "video": "v4_0003.jpg"
    },
    "verificacion": "app-examen-de-reglas",
-   "descripcionVisual": "Rombo naranja con figura negra de persona sosteniendo una bandera"
+   "descripcionVisual": "Rombo naranja con figura negra de persona sosteniendo una bandera",
+   "descripcion": "Esta señal la encontramos comúnmente en las rutas o caminos que están siendo pavimentos o arreglados."
   },
   {
    "id": "anuncio-de-obra",

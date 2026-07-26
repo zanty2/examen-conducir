@@ -90,9 +90,9 @@ console.log('— Sesión y resultado —');
   const s2 = crearSesion(ex);
   const r2 = resultado(s2);
   check(r2.correctas === 0 && r2.porcentaje === 0, 'sin responder = 0%');
-  responder(s2, ex[0].correcta);
-  responder(s2, 999); // segunda respuesta al mismo ítem debe ignorarse
-  check(s2.respuestas[0] === ex[0].correcta, 'no se puede cambiar la respuesta');
+  responder(s2, 0);
+  responder(s2, ex[0].correcta); // en examen se puede cambiar antes de avanzar
+  check(s2.respuestas[0] === ex[0].correcta, 'la respuesta puede cambiarse antes de avanzar');
 }
 
 if (fallos) {

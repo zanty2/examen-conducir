@@ -75,10 +75,10 @@ export function crearSesion(items) {
   };
 }
 
+// La respuesta puede cambiarse mientras el ítem siga en pantalla; la UI de
+// práctica bloquea los botones tras corregir, así que ahí no hay recambio.
 export function responder(sesion, indiceOpcion) {
-  if (sesion.respuestas[sesion.actual] === null) {
-    sesion.respuestas[sesion.actual] = indiceOpcion;
-  }
+  sesion.respuestas[sesion.actual] = indiceOpcion;
 }
 
 export function resultado(sesion) {

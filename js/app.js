@@ -244,8 +244,9 @@ function renderPregunta(sesion, opts) {
     if (performance.now() - montadoEn < 300) return;
     const i = Number(b.dataset.i);
     responder(sesion, i);
-    botones.forEach(x => { x.disabled = true; });
     if (opts.feedback) {
+      // práctica: se corrige al instante y la respuesta queda fija
+      botones.forEach(x => { x.disabled = true; });
       const ok = i === item.correcta;
       botones[item.correcta].classList.add('correcta');
       if (!ok) b.classList.add('incorrecta');
@@ -253,10 +254,14 @@ function renderPregunta(sesion, opts) {
         <p>${ok ? '✔ ¡Correcta!' : `✘ Incorrecta. La respuesta es: ${letra(item.correcta)} — ${escapar(item.respuestaLarga || item.opciones[item.correcta])}`}</p>
       </div>`));
     } else {
+      // examen: se puede cambiar de opción hasta pasar al siguiente ítem
+      botones.forEach(x => x.classList.remove('elegida'));
       b.classList.add('elegida');
     }
-    btnSig.hidden = false;
-    btnSig.focus();
+    if (btnSig.hidden) {
+      btnSig.hidden = false;
+      btnSig.focus();
+    }
   }));
 
   btnSig.addEventListener('click', () => {
@@ -365,6 +370,7 @@ function vistaCatalogo() {
         <img class="img-senal-cat" src="${escapar(s.img)}" alt="Señal: ${escapar(s.nombre)}" loading="lazy">
         <figcaption>${escapar(s.nombre)}
           <span class="cat">${escapar(s.categoria)}</span>
+          ${s.descripcion ? `<span class="desc">${escapar(s.descripcion)}</span>` : ''}
         </figcaption>
       </figure>`)));
   }

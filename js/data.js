@@ -5,8 +5,8 @@ let cache = null;
 export async function cargarDatos() {
   if (cache) return cache;
   const [pregRes, senRes] = await Promise.all([
-    fetch('data/preguntas.json'),
-    fetch('data/senales.json'),
+    fetch('data/preguntas.json', { cache: 'no-cache' }),
+    fetch('data/senales.json', { cache: 'no-cache' }),
   ]);
   if (!pregRes.ok) throw new Error(`No se pudo cargar preguntas.json (HTTP ${pregRes.status})`);
   if (!senRes.ok) throw new Error(`No se pudo cargar senales.json (HTTP ${senRes.status})`);
