@@ -385,7 +385,7 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
   font-weight: 400;
   font-size: .78rem;
   line-height: 1.35;
-  text-align: left;
+  text-align: center;
 }
 
 .contador-resultados { color: var(--tinta-suave); font-size: .9rem; margin: 0 0 .6rem; }
