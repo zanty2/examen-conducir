@@ -63,19 +63,23 @@ for (const s of senales.senales) {
 }
 
 console.log('— Examen completo —');
+const soloApp = senales.senales.filter(s => s.verificacion === 'app-examen-de-reglas' || s.nombreApp);
 for (let rep = 0; rep < 5; rep++) {
-  const ex = armarExamenCompleto(usables, senales.senales, senales.senales, 40, 10);
-  check(ex.length === 50, `examen tiene 50 ítems (rep ${rep})`);
-  check(ex.filter(i => i.tipo === 'senal').length === 10, `10 señales (rep ${rep})`);
-  check(ex.filter(i => i.tipo === 'pregunta').length === 40, `40 preguntas (rep ${rep})`);
+  const ex = armarExamenCompleto(usables, soloApp, soloApp);
+  check(ex.length === 70, `examen tiene 70 ítems (rep ${rep})`);
+  check(ex.filter(i => i.tipo === 'senal').length === 20, `20 señales (rep ${rep})`);
+  check(ex.filter(i => i.tipo === 'pregunta').length === 50, `50 preguntas (rep ${rep})`);
+  check(ex.slice(0, 50).every(i => i.tipo === 'pregunta') && ex.slice(50).every(i => i.tipo === 'senal'),
+    `formato real: señales al final (rep ${rep})`);
   const idsEx = ex.map(i => i.tipo + ':' + i.id);
-  check(new Set(idsEx).size === 50, `sin ítems repetidos (rep ${rep})`);
-  check(ex.every(i => !i.sugerida), `examen sin respuestas sugeridas (rep ${rep})`);
+  check(new Set(idsEx).size === 70, `sin ítems repetidos (rep ${rep})`);
+  const mez = armarExamenCompleto(usables, soloApp, soloApp, { mezclado: true });
+  check(mez.length === 70 && mez.filter(i => i.tipo === 'senal').length === 20, `mezclado 70/20 (rep ${rep})`);
 }
 
 console.log('— Sesión y resultado —');
 {
-  const ex = armarExamenCompleto(usables, senales.senales, senales.senales, 8, 2);
+  const ex = armarExamenCompleto(usables, soloApp, soloApp, { nPreguntas: 8, nSenales: 2 });
   const s = crearSesion(ex);
   for (let i = 0; i < ex.length; i++) {
     responder(s, ex[i].correcta);

@@ -68,7 +68,7 @@ body {
   text-decoration: none;
   font-size: 1.02rem;
 }
-.brand-badge { font-size: 1.35rem; }
+.brand-icon { color: var(--tinta); flex-shrink: 0; }
 .site-header nav {
   display: flex;
   gap: .25rem;

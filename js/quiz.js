@@ -102,9 +102,12 @@ export function letra(i) {
 }
 
 // ---- Armado de exámenes ----
-
-export function armarExamenCompleto(preguntas, senales, todasSenales, nPreguntas = 40, nSenales = 10) {
-  const itemsP = muestra(preguntas, Math.min(nPreguntas, preguntas.length)).map(itemDePregunta);
-  const itemsS = muestra(senales, Math.min(nSenales, senales.length)).map(s => itemDeSenal(s, todasSenales));
-  return barajar([...itemsP, ...itemsS]);
+// Formato del examen real: 50 preguntas y después 20 señales.
+// Con mezclado=true, las señales quedan entreveradas entre las preguntas.
+export function armarExamenCompleto(preguntas, senales, todasSenales, opts = {}) {
+  const nP = opts.nPreguntas ?? 50;
+  const nS = opts.nSenales ?? 20;
+  const itemsP = muestra(preguntas, Math.min(nP, preguntas.length)).map(itemDePregunta);
+  const itemsS = muestra(senales, Math.min(nS, senales.length)).map(s => itemDeSenal(s, todasSenales));
+  return opts.mezclado ? barajar([...itemsP, ...itemsS]) : [...itemsP, ...itemsS];
 }

@@ -51,12 +51,12 @@ function vistaInicio() {
   const nS = senalesTodas(datos).length;
   return el(`<section>
     <h1>¿Qué querés practicar hoy?</h1>
-    <p class="subtitulo">Banco de ${nP} preguntas y ${nS} señales del material de estudio oficial de la municipalidad.</p>
+    <p class="subtitulo">Banco de ${nP} preguntas y ${nS} señales de tránsito para practicar.</p>
     <div class="grid-modos">
       <a class="tarjeta-modo" href="#/preguntas">
         <span class="icono" aria-hidden="true">📝</span>
         <h2>Práctica de preguntas</h2>
-        <p>Multiple choice con corrección inmediata y explicación de la fuente.</p>
+        <p>Multiple choice con corrección inmediata.</p>
       </a>
       <a class="tarjeta-modo" href="#/senales">
         <span class="icono" aria-hidden="true">🚸</span>
@@ -66,7 +66,7 @@ function vistaInicio() {
       <a class="tarjeta-modo" href="#/examen">
         <span class="icono" aria-hidden="true">🎓</span>
         <h2>Examen completo</h2>
-        <p>50 ítems como el examen real: preguntas + señales, corrección al final.</p>
+        <p>Como el examen real: 50 preguntas + 20 señales, corrección al final.</p>
       </a>
       <a class="tarjeta-modo" href="#/catalogo">
         <span class="icono" aria-hidden="true">📖</span>
@@ -161,16 +161,15 @@ function vistaConfigSenales() {
 }
 
 function vistaConfigExamen() {
-  const nBanco = preguntasParaExamen(datos).length;
   const v = el(`<section>
     <h1>Examen completo</h1>
-    <p class="subtitulo">50 ítems, sin corrección hasta el final — como el examen real. Solo usa preguntas con respuesta confirmada en el material (${nBanco}).</p>
+    <p class="subtitulo">70 ítems sin corrección hasta el final, como el examen real: 50 preguntas y 20 señales.</p>
     <form class="panel" id="cfg">
       <div class="opciones-config">
         <fieldset>
-          <legend>Composición</legend>
-          <label><input type="radio" name="mix" value="mixto" checked> Mixto: 40 preguntas + 10 señales</label>
-          <label><input type="radio" name="mix" value="solo"> Solo preguntas (50)</label>
+          <legend>Orden</legend>
+          <label><input type="radio" name="orden" value="final" checked> Como el examen real: 50 preguntas y las 20 señales al final</label>
+          <label><input type="radio" name="orden" value="mezclado"> Señales entreveradas entre las preguntas</label>
         </fieldset>
         <fieldset>
           <legend>Señales</legend>
@@ -187,13 +186,12 @@ function vistaConfigExamen() {
   v.querySelector('#cfg').addEventListener('submit', e => {
     e.preventDefault();
     const fd = new FormData(e.target);
-    const mixto = fd.get('mix') === 'mixto';
     const bn = fd.get('color') === 'bn';
     const banco = preguntasParaExamen(datos);
     const todas = senalesTodas(datos);
-    const items = mixto
-      ? armarExamenCompleto(banco, todas, todas, 40, 10)
-      : muestra(banco, Math.min(50, banco.length)).map(itemDePregunta);
+    const items = armarExamenCompleto(banco, todas, todas, {
+      mezclado: fd.get('orden') === 'mezclado',
+    });
     iniciarQuiz(items, { feedback: false, titulo: 'Examen completo', bn, volver: '#/examen' });
   });
   return v;
@@ -224,7 +222,6 @@ function renderPregunta(sesion, opts) {
     <div class="panel">
       <h1 class="enunciado">${escapar(item.enunciado)}</h1>
       ${item.img ? `<img class="img-senal-quiz" src="${escapar(item.img)}" alt="${escapar(item.alt || '')}">` : ''}
-      ${item.sugerida ? `<p class="badge aviso">Respuesta sugerida — no marcada en el material original</p>` : ''}
       <ul class="lista-opciones" role="list">
         ${item.opciones.map((op, i) => `<li><button type="button" class="opcion" data-i="${i}"><span class="letra" aria-hidden="true">${letra(i)}</span><span>${escapar(op)}</span></button></li>`).join('')}
       </ul>
@@ -254,8 +251,6 @@ function renderPregunta(sesion, opts) {
       if (!ok) b.classList.add('incorrecta');
       fb.append(el(`<div class="feedback ${ok ? 'ok' : 'mal'}" role="status">
         <p>${ok ? '✔ ¡Correcta!' : `✘ Incorrecta. La respuesta es: ${letra(item.correcta)} — ${escapar(item.respuestaLarga || item.opciones[item.correcta])}`}</p>
-        ${item.notas ? `<div class="aviso-sugerida">${escapar(item.notas)}</div>` : ''}
-        <p class="nota-fuente">Fuente: ${escapar(item.fuente)}</p>
       </div>`));
     } else {
       b.classList.add('elegida');
@@ -307,8 +302,6 @@ function renderResultado(sesion, opts) {
             : d.acierto ? `<p class="resp-ok">${letra(d.respuesta)} — ${escapar(d.item.opciones[d.respuesta])}</p>`
             : `<p><span class="resp-mal">${letra(d.respuesta)} — ${escapar(d.item.opciones[d.respuesta])}</span></p>`}
           ${!d.acierto ? `<p class="resp-ok">Correcta: ${letra(d.item.correcta)} — ${escapar(d.item.respuestaLarga || d.item.opciones[d.item.correcta])}</p>` : ''}
-          ${d.item.notas ? `<div class="aviso-sugerida">${escapar(d.item.notas)}</div>` : ''}
-          <p class="nota-fuente">${escapar(d.item.fuente)}</p>
         </div>`).join('')}
     </div>
   </section>`);
@@ -331,7 +324,7 @@ function vistaCatalogo() {
   const cats = categoriasSenales(datos);
   const v = el(`<section>
     <h1>Catálogo de señales</h1>
-    <p class="subtitulo">Las señales del material de estudio oficial (app "Examen de reglas de tránsito"). Imágenes del Manual Teórico CABA 2023 cuando la señal figura en ambos.</p>
+    <p class="subtitulo">Buscá y filtrá todas las señales por categoría.</p>
     <div class="controles-catalogo">
       <label class="visually-hidden" for="f-cat">Filtrar por categoría</label>
       <select id="f-cat" aria-label="Filtrar por categoría">
@@ -371,7 +364,6 @@ function vistaCatalogo() {
       <figure class="tarjeta-senal">
         <img class="img-senal-cat" src="${escapar(s.img)}" alt="Señal: ${escapar(s.nombre)}" loading="lazy">
         <figcaption>${escapar(s.nombre)}
-          ${s.nombreApp && s.nombreApp !== s.nombre ? `<span class="cat">En la app: ${escapar(s.nombreApp)}</span>` : ''}
           <span class="cat">${escapar(s.categoria)}</span>
         </figcaption>
       </figure>`)));
