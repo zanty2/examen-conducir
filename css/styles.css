@@ -31,7 +31,14 @@ body {
   color: var(--tinta);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  /* footer siempre al pie de la ventana, aunque el contenido sea corto */
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
 }
+
+/* el foco programático en títulos (accesibilidad) no debe dibujar recuadro */
+[tabindex="-1"]:focus { outline: none; }
 
 .skip-link {
   position: absolute;
@@ -87,9 +94,11 @@ body {
 .site-header nav a[aria-current="page"] { background: var(--azul); color: #fff; }
 
 main {
+  width: 100%;
   max-width: 880px;
   margin: 0 auto;
   padding: 1.2rem 1rem 3rem;
+  flex: 1;
 }
 main:focus { outline: none; }
 
