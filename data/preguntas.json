@@ -1,0 +1,1633 @@
+{
+ "version": "2026-07-26",
+ "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx (preguntas en negrita, respuestas correctas en rojo)",
+ "total": 135,
+ "preguntas": [
+  {
+   "id": "q001",
+   "numeroFuente": "1",
+   "texto": "En una vía urbana de sentido único ¿dónde se colocará para girar a la izquierda?",
+   "opciones": [
+    "En el centro de la calzada.",
+    "En el borde derecho de la calzada.",
+    "En el borde izquierdo de la calzada."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q002",
+   "numeroFuente": "2",
+   "texto": "Como norma general, las luces delanteras de los vehículos son de color:",
+   "opciones": [
+    "Rojo.",
+    "Blanco",
+    "Amarillo."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q003",
+   "numeroFuente": "3",
+   "texto": "Qué deben hacer los conductores para facilitar el paso a un coche de bomberos en servicio de emergencia?",
+   "opciones": [
+    "Aumentar la velocidad para no ser un obstáculo.",
+    "Avisar a otros conductores usando repetidamente la bocina.",
+    "Apartarse normalmente a la derecha y, si es necesario, detenerse"
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q004",
+   "numeroFuente": "4",
+   "texto": "Debido al tránsito, lleva detenido más de dos minutos en el interior de un túnel . ¿Qué medida de seguridad, de las indicadas a continuación, debe tomar?",
+   "opciones": [
+    "Parar el motor",
+    "Conectar la señal de emergencia.",
+    "Apagar las luces."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q005",
+   "numeroFuente": "5",
+   "texto": "Al circular sobre una calzada mojada la distancia de detención será:",
+   "opciones": [
+    "Igual que cuando la calzada se encuentra seca.",
+    "Menor que cuando la calzada se encuentra seca.",
+    "Mayor que cuando la calzada se encuentra seca."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q006",
+   "numeroFuente": "6",
+   "texto": "Cuando no hay senda peatonal marcada en el piso ¿por dónde debemos cruzarlas calles?",
+   "opciones": [
+    "a mitad de cuadra.",
+    "En coincidencia con las paradas de transporte.",
+    "En la esquina, por la prolongación de la vereda sobre la calle."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q007",
+   "numeroFuente": "7",
+   "texto": "Ud. está llegando a un cruce de calles sin semáforos ni policía, una persona está cruzando por la senda peatonal, Ud. debe:",
+   "opciones": [
+    "Disminuir la marcha y tener cuidado.",
+    "Parar y cederle el paso al peatón.",
+    "Seguir y atravesar el cruce, porque tiene prioridad."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q008",
+   "numeroFuente": "8",
+   "texto": "Al atravesar túneles o puentes en una ruta ¿está permitido adelantarse a otro vehículo?",
+   "opciones": [
+    "Sí.",
+    "No.",
+    "Según los días y horas."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q009",
+   "numeroFuente": "9",
+   "texto": "Qué significa la doble línea continua amarilla?",
+   "opciones": [
+    "Es una señalización que se utiliza únicamente para dividir los sentidos decirculación.",
+    "Indica para ambos sentidos de circulación que no debe ser traspasada ni se puede circular sobre ella.",
+    "Significa que sólo pueden circular vehículos particulares."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q010",
+   "numeroFuente": "10",
+   "texto": "Qué es una arteria de doble mano?",
+   "opciones": [
+    "Una vía ancha que se cruza con otra vía.",
+    "Una vía donde se circula en ambos sentidos de tránsito.",
+    "Una vía reservada al uso de transporte público."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q011",
+   "numeroFuente": "11",
+   "texto": "De noche, dentro de la ciudad ¿está permitido utilizar la luz de largo alcance o luces altas?",
+   "opciones": [
+    "Sí, pero únicamente cuando circule a más de 40 kilómetros por hora y la víano esté iluminada.",
+    "Sí, cuando la vía esté insuficientemente iluminada, siempre que observe queno hay posibilidad de producir encandilamientos.",
+    "No, dentro de la ciudad está prohibida su utilización"
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q012",
+   "numeroFuente": "12",
+   "texto": "¿Cuál es la velocidad máxima permitida en calles?",
+   "opciones": [
+    "30 km/h.",
+    "40 km/h.",
+    "50km/h"
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q013",
+   "numeroFuente": "13",
+   "texto": "¿Cuál es la velocidad máxima permitida en semi autopistas según la Ley24.449?",
+   "opciones": [
+    "80 km/h.",
+    "100 km/h.",
+    "120 km/h."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q014",
+   "numeroFuente": "14",
+   "texto": "Entre los efectos que produce el alcohol en el conductor se encuentra la:",
+   "opciones": [
+    "Incorrecta apreciación de distancias y velocidades",
+    "Ampliación del campo visual.",
+    "Disminución de la distancia de frenado."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q015",
+   "numeroFuente": "15",
+   "texto": "Cuál es la velocidad máxima permitida en autopista según la Ley 24.449?",
+   "opciones": [
+    "60 km./h.",
+    "80 km./h.",
+    "130 km./h."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q016",
+   "numeroFuente": "16",
+   "texto": "Cuál es la forma correcta de adelantarse a otro vehículo?",
+   "opciones": [
+    "Por la derecha.",
+    "Por la banquina.",
+    "Por la izquierda, haciendo las señales respectivas."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q017",
+   "numeroFuente": "17",
+   "texto": "Qué debe hacer si observa que un vehículo está a punto de alcanzarlo y pasarlo?",
+   "opciones": [
+    "Ceñirse bien a la derecha, y si es necesario, bajar la velocidad.",
+    "Aumentar la velocidad.",
+    "Es indiferente la velocidad de su vehículo."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q018",
+   "numeroFuente": "18",
+   "texto": "¿Qué identifica la Cruz de San Andrés?",
+   "opciones": [
+    "Cruce de caminos.",
+    "Cruce de vías férreas",
+    "Cruce de peatones."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q019",
+   "numeroFuente": "19",
+   "texto": "La densidad del tránsito en zona urbana produce frecuentes congestionamientos, por lo que el conductor de una motocicleta deberá:",
+   "opciones": [
+    "Prever y anticiparse a los posibles comportamientos de los demás usuarios.",
+    "Advertir su presencia a los demás usuarios accionando la luz de largo alcance.",
+    "Aumentar la velocidad para evitar cuanto antes esta situación."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q020",
+   "numeroFuente": "20",
+   "texto": "Cuando la luz roja del semáforo peatonal se torna intermitente ¿Qué conducta debe tomar el peatón que espera para cruzar?",
+   "opciones": [
+    "No comenzar a cruzar la calzada.",
+    "Si está cruzando, finalizar el cruce con mucha precaución.",
+    "Ambas respuestas (a y b) son correctas."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q021",
+   "numeroFuente": "21",
+   "texto": "En un incidente de tránsito ¿qué significa que el conductor es considerado responsable por impericia?",
+   "opciones": [
+    "Que no ha respondido adecuadamente a una circunstancia del tránsitopor falta de conocimiento o práctica en la conducción.",
+    "Que ha realizado un acto con su vehículo que las reglas de prudenciaindican no hacer, o sea, que ha actuado peligrosamente.",
+    "Que ha tenido una conducta negligente al circular con un vehículo en malestado."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q022",
+   "numeroFuente": "21",
+   "texto": "Según la Ley Nº 24.449, ¿qué indica un cordón pintado de color rojo?",
+   "opciones": [
+    "Que está prohibido estacionar, pudiendo efectuarse la detención paraascenso y descenso de pasajeros.",
+    "Que ese un espacio reservadoal estacionamiento exclusivo de vehículosdestinados a servicio de emergencia.",
+    "Que está prohibido estacionar o detenerse al costado de la acera."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q023",
+   "numeroFuente": "22",
+   "texto": "Según la Ley Nº 24.449, ¿qué indica un cordón pintado de color amarillo?",
+   "opciones": [
+    "Indica que sólo está prohibido estacionar, pudiendo efectuarse detenciones para ascenso y descenso de carga y pasajeros.",
+    "Indica que es un lugar reservado para el estacionamiento exclusivo devehículos destinados al transporte de pasajeros.",
+    "Indica que está prohibido estacionar o detenerse al costado de la acera."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q024",
+   "numeroFuente": "23",
+   "texto": "¿Cuándo se considera que un vehículo está detenido?",
+   "opciones": [
+    "Se considera detención a la permanencia en un sector de la vía pública de un vehículo por circunstancias de la circulación o por causas de fuerza mayor.",
+    "Se considera detención a la permanencia de un vehículo junto a la acera por un tiempo estrictamente necesario para casos de control de tránsito realizado por autoridad competente, ascenso o descenso de pasajeros o para carga y descarga.",
+    "Lo indicado en a y b."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q025",
+   "numeroFuente": "24",
+   "texto": "De acuerdo a lo que establece la Ley Nacional (24.449) y su reglamentación, con respecto al vehículo ¿qué documentación debe llevar?",
+   "opciones": [
+    "Recibo de pago de patente y cédula verde.",
+    "Recibo de pago de patente y comprobante de pago del seguro.",
+    "Licencia de conducir, comprobante del seguro, cédula verde, y cuando correspondiera (taxi, remis, etc.) comprobante de verificación técnica del vehículo y habilitación."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q026",
+   "numeroFuente": "25",
+   "texto": "El alcohol produce en el conductor",
+   "opciones": [
+    "Un aumento del campo visual.",
+    "Un estado de euforia y de falsa seguridad en sí mismo.",
+    "Una reducción del tiempo de reacción."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q027",
+   "numeroFuente": "26",
+   "texto": "Se considera a la niebla un factor de riesgo porque:",
+   "opciones": [
+    "Reduce el alcance de la visibilidad, produce condiciones resbaladizas en la calzada e induce a calcular mal las distancias.",
+    "Aumenta la percepción de objetos pero se modifica la percepción de la distancia.",
+    "Ambas respuestas, la a y la b, son correctas."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q028",
+   "numeroFuente": "27",
+   "texto": "Para indicar las velocidades máximas a desarrollar en zonas donde es habitual la formación de bancos de niebla, se utilizan señales horizontales en forma de letra V invertida ¿cómo se saben o reconocen esas velocidades máximas?",
+   "opciones": [
+    "Cuando un conductor alcanza a ver sólo una señal V invertida, la velocidad máxima no deberá superar los 40 km./h.",
+    "Si alcanza a ver dos señales V invertidas, la velocidad máxima no deberá superar los 60 km./h.",
+    "Lo indicado en a y b."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q029",
+   "numeroFuente": "28",
+   "texto": "Si al aproximarse a una bocacalle sin semáforo, Ud. advierte que un peatón pretende efectuar el cruce desde su izquierda hacia su derecha, ¿qué deberá hacer?",
+   "opciones": [
+    "Cederle el paso, pues el peatón tiene prioridad",
+    "Avanzar a velocidad precautoria, pues sólo tiene prioridad aquel que vienepor la derecha.",
+    "La prioridad de paso es del vehículo ya que su marcha es más difícil decontrolar."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q030",
+   "numeroFuente": "29",
+   "texto": "Todo usuario de la vía pública debe, como premisa básica:",
+   "opciones": [
+    "Asumir la obligación de no generar peligro innecesario",
+    "Acreditar experiencia de manejo en vehículos, que por su categoría delicencia le corresponda, no menor a un año",
+    "Concurrir a cursos de actualización en temática vial, con una frecuencia nomayor a seis meses."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q031",
+   "numeroFuente": "30",
+   "texto": "En materia de responsabilidad Civil, ¿qué es lo que se considera como factor determinante para dar inicio a una demanda?",
+   "opciones": [
+    "La intención de la conducta dañosa;",
+    "La existencia de un daño real que afecte a algún particular, provocado como consecuencia del accidente",
+    "La edad de la persona que provoca el daño."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q032",
+   "numeroFuente": "31",
+   "texto": "En materia de responsabilidad Penal, ¿puede ésta transferirse de una persona(por ejemplo, el conductor del vehículo que provoca el accidente) a otra (por ejemplo, el dueño del vehículo)?",
+   "opciones": [
+    "No, porque la responsabilidad penal es intransferible.",
+    "Sí, y de éste último también puede transferirse a la Compañía de Seguros.",
+    "El Juez resolverá en función de la gravedad del accidente y sus consecuencias."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q033",
+   "numeroFuente": "32",
+   "texto": "En cualquier circunstancia o situación posible, durante la circulación, ¿a qué le prestaría atención Ud. a fin de aumentar su seguridad y la de otros?",
+   "opciones": [
+    "El estado del pavimento, del auto y el clima",
+    "Las condiciones en que se encuentra el automóvil, las condiciones relativas a infraestructura vial, las condiciones climáticas y el estado del conductor",
+    "Las condiciones en que se encuentra el conductor, caudal de tránsito y tipo de cubiertas."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q034",
+   "numeroFuente": "33",
+   "texto": "En caso de niebla si el conductor reduce la velocidad de circulación de su vehículo, ¿disminuiría la posibilidad de causar un accidente de tránsito?",
+   "opciones": [
+    "Solo en la medida en que el conductor no conserve su derecha.",
+    "Siempre, ya que la velocidad es un factor esencial por sí mismo en la producción de accidentes de tránsito.",
+    "Siempre y cuando la densidad del banco de niebla sea excesivamente intensa."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q035",
+   "numeroFuente": "34",
+   "texto": "Ante la presencia de bancos de niebla y a fin de reducir riesgos, ¿qué es lo que se recomienda?",
+   "opciones": [
+    "Utilizar las luces rompe niebla, lo cual es suficiente porque permite ampliar la visibilidad del conductor.",
+    "Conducir con ambas manos en el volante, reducir la velocidad ,aumentar la distancia entre vehículos y utilizar las luces del vehículo correspondientes.",
+    "Detenerse en la banquina hasta que levante el banco de niebla."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q036",
+   "numeroFuente": "35",
+   "texto": "Durante la circulación, el uso de telefonía celular está prohibida para el conductor porque en tanto factor de riesgo:",
+   "opciones": [
+    "Disminuye su capacidad atencional y limita el sentido de la audición ,aumentando el tiempo de reacción.",
+    "Debido a que el conductor debe mantener ambas manos comprometidas en la acción de conducir, el equipo celular reduciría la capacidad para maniobrar.",
+    "Ambas respuestas (a y b) son correctas"
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q037",
+   "numeroFuente": "36",
+   "texto": "Durante la circulación, la prohibición del uso de telefonía celular afecta también al acompañante:",
+   "opciones": [
+    "en condiciones normales, no; pero sí cuando la circulación se realiza en condiciones de máximo peligro.",
+    "La prohibición del uso de telefonía celular afecta sólo al conductor del vehículo.",
+    "Ambas respuestas (a y b) son correctas"
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q038",
+   "numeroFuente": "37",
+   "texto": "Ante un eventual control de tránsito en la vía pública, de constatar la Autoridad de Control algún tipo de falta por parte del conductor, el pago de la multa (sanción) podrá efectuarse:",
+   "opciones": [
+    "En ese mismo momento y ante la autoridad de control si ésta lo requiere.",
+    "Ante el Tribunal de Faltas que lo determina como sanción a aplicar.",
+    "Ambas respuestas (a y b) son correctas."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q039",
+   "numeroFuente": "38",
+   "texto": "Para realizar una maniobra de \"ingreso a.../egreso de...\" un garage o estacionamiento, el conductor debe cruzar la acera; si al hacerlo se encuentra con un transeúnte (peatón), ¿qué conducta debe adoptar el conductor?",
+   "opciones": [
+    "Priorizar la marcha del peatón, indefectiblemente.",
+    "Realizar una guiñada para advertir su preferencia de avance.",
+    "Completar la maniobra como sea posible, para evitar su mayor exposiciónpor encontrarse maniobrando en la vía de circulación."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q040",
+   "numeroFuente": "39",
+   "texto": "¿Qué vehículo puede realizar el remolque de otro vehículo averiado en la vía pública?",
+   "opciones": [
+    "Cualquier vehículo que posea potencia suficiente para remolcar a otrovehículo y un elemento para asirlo firmemente sin riesgo alguno.",
+    "Cualquier vehículo que posea al menos algún tipo de elemento para asirlofirmemente sin riesgo.",
+    "Sólo los vehículos destinados a ese fin."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q041",
+   "numeroFuente": "40",
+   "texto": "La ubicación y posición de las placas de identificación del vehículo (chapas patente) pueden sufrir algún tipo de modificación o cambio:",
+   "opciones": [
+    "Sólo eventualmente pueden amplificarse para mejorar su visibilidad.",
+    "De ninguna manera, deben estar colocadas en posición y forma normal en los lugares reglamentarios.",
+    "Sólo está prohibido modificar la placa de identificación delantera, no así laposterior."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q042",
+   "numeroFuente": "41",
+   "texto": "La negativa a realizar una prueba de alcoholemia ¿constituye una falta?",
+   "opciones": [
+    "Sólo si se ha incurrido en una infracción o participado en un accidente.",
+    "No.",
+    "Siempre."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q043",
+   "numeroFuente": "42",
+   "texto": "Si el conductor de un vehículo toca repetidamente la bocina y el acompañante saca el brazo agitando un pañuelo ¿qué están indicando?",
+   "opciones": [
+    "Que el vehículo tiene un desperfecto.",
+    "Que transportan a una persona grave a un hospital",
+    "Que va a detenerse de forma brusca."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q044",
+   "numeroFuente": "43",
+   "texto": "Se considera que la barrera está baja cuando:",
+   "opciones": [
+    "La barrera está en posición horizontal.",
+    "La barrera está descendiendo.",
+    "La barrera no ha descendido, pero se ha accionado la señal lumínico-sonara."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q045",
+   "numeroFuente": "44",
+   "texto": "¿Cuál es la velocidad máxima permitida en un cruce a nivel ferroviario sin barreras ni semáforos?",
+   "opciones": [
+    "10 km./h.",
+    "20 km./h.",
+    "30 km./h."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q046",
+   "numeroFuente": "45",
+   "texto": "Cuál es la velocidad máxima permitida en avenidas, salvo señalización en lo contrario?",
+   "opciones": [
+    "80 km/h.",
+    "60 km/h.",
+    "40 km/h."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q047",
+   "numeroFuente": "46",
+   "texto": "Le está permitido penetrar en un paso a nivel cuando las barreras están en movimiento?",
+   "opciones": [
+    "Sólo si me cercioro que puedo pasar con seguridad.",
+    "Sí, cuando están levantándose.",
+    "no"
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q048",
+   "numeroFuente": "47",
+   "texto": "Si la calzada está mojada y hay charcos ¿pueden perder eficacia los frenos?",
+   "opciones": [
+    "No, al contrario, se mejora la adherencia porque los neumáticos se limpian.",
+    "Sí, porque al mojarse no funcionan correctamente.",
+    "No, no resultan afectados .No."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q049",
+   "numeroFuente": "48",
+   "texto": "En los túneles bien iluminados ¿es necesario encender las luces?",
+   "opciones": [
+    "No.",
+    "Sí, las de posición y las bajas.",
+    "Sólo si una señal lo indica."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q050",
+   "numeroFuente": "49",
+   "texto": "A que distancia mínima en tiempo debe circular en relación al vehículo que lo antecede?",
+   "opciones": [
+    "A una separación en tiempo de cinco segundos (5).",
+    "A una separación en tiempo de dos segundos (2).",
+    "A una separación en tiempo de tres segundos (3)."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q051",
+   "numeroFuente": "50",
+   "texto": "Si la luz verde del semáforo nos da paso en un cruce de calles y por la transversal aún avanza algún vehículo, ¿qué debemos hacer?",
+   "opciones": [
+    "No iniciar el cruce, hasta que los demás vehículos hayan completado el suyo.",
+    "Avanzar, la prioridad es nuestra porque tenemos luz verde.",
+    "Esperar hasta que se reinicie el verde."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q052",
+   "numeroFuente": "51",
+   "texto": "Cuál de estas sustancias pueden afectar negativamente la capacidad de conducir?",
+   "opciones": [
+    "Cualquier medicamento.",
+    "Los refrescos azucarados.",
+    "Las bebidas alcohólicas."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q053",
+   "numeroFuente": "52",
+   "texto": "Es recomendable comer abundantemente antes de conducir?",
+   "opciones": [
+    "No, porque puede producir sueño.",
+    "Sí, porque contribuye a la relajación.",
+    "No, es mejor conducir con mucha hambre."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q054",
+   "numeroFuente": "53",
+   "texto": "El consumo de bebidas alcohólicas, incluso en cantidades pequeñas, entre otros, ¿qué efectos produce?",
+   "opciones": [
+    "Aumenta el tiempo de reacción.",
+    "Mejora la precisión en el manejo del vehículo.",
+    "Disminuye el tiempo de reacción."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q055",
+   "numeroFuente": "54",
+   "texto": "Al pretender abandonar una autopista o semi autopista, ¿cuándo se debe reducir la velocidad?",
+   "opciones": [
+    "Cuando se haya entrado en el carril de desaceleración",
+    "A la entrada de la nueva vía de circulación.",
+    "Poco antes de abandonar la misma."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q056",
+   "numeroFuente": "55",
+   "texto": "El vehículo que circule por el carril obligatorio para transito lento, ¿puede abandonarlo para adelantar a otro mas lento?",
+   "opciones": [
+    "No, nunca.",
+    "Si, siempre que se respete la velocidades establecidas en las señales",
+    "Es indistinto."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q057",
+   "numeroFuente": "56",
+   "texto": "Al efectuar un giro en una bocacalle estando encendida la luz verde del semáforo, entre el conductor y el peatón ¿Quién tiene prioridad de paso?",
+   "opciones": [
+    "El peatón.",
+    "El conductor.",
+    "Es indistinto."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q058",
+   "numeroFuente": "57",
+   "texto": "Qué debe hacer el conductor que transita por una calle de doble sentido de circulación y encuentra ante él su mano obstruida en el momento que se aproxima otro vehículo por la mano contraria?",
+   "opciones": [
+    "Debe ceder el paso al otro vehículo.",
+    "Tiene derecho a pasar primero.",
+    "No existe preferencia."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q059",
+   "numeroFuente": "58",
+   "texto": "Qué señales verticales (carteles) nos indican que no tenemos prioridad de paso en un cruce o bocacalle sin semáforo?",
+   "opciones": [
+    "Señal de Pare o Ceda el Paso",
+    "Señal de Prohibido Retomar.",
+    "Señal de Contramano o Dirección Obligatoria."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q060",
+   "numeroFuente": "59",
+   "texto": "Cuando vemos las luces rojas de un vehículo ¿qué significado tienen en cuantoal sentido de dirección de marcha del mismo?",
+   "opciones": [
+    "Que está ubicado para circular en la misma dirección que nosotros.",
+    "Que viene hacia nosotros.",
+    "Que está descompuesto."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q061",
+   "numeroFuente": "60",
+   "texto": "¿Qué vehículo tiene prioridad para adelantarse, cuando varios circulan encolumnados?",
+   "opciones": [
+    "El que lo intente primero.",
+    "El último de la fila.",
+    "El que circula primero detrás del vehículo que se desea adelantar"
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q062",
+   "numeroFuente": "61",
+   "texto": "¿Qué debe hacer cuando el automóvil que está adelante suyo, está esperando para doblar a la izquierda?",
+   "opciones": [
+    "Realizar el sobrepaso por la derecha colocando luz de giro y observando por los espejos.",
+    "Realizar el sobrepaso con cuidado por la izquierda.",
+    "Tocar bocina para indicarle que siga."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q063",
+   "numeroFuente": "62",
+   "texto": "En caso de niebla si el conductor reduce la velocidad de circulación de su vehículo, ¿disminuiría la posibilidad de causar un accidente de tránsito?",
+   "opciones": [
+    "Solo en la medida en que el conductor no conserve su derecha.",
+    "Siempre, ya que la velocidad es un factor esencial por sí mismo en la producción de accidentes de tránsito.",
+    "Siempre y cuando la densidad del banco de niebla sea excesivamente intensa."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx",
+   "duplicadaDe": "q034"
+  },
+  {
+   "id": "q064",
+   "numeroFuente": "63",
+   "texto": "EN ZONA RURAL, CUANDO UN PEATÓN TRANSITA POR LA BANQUINA ¿POR QUÉ LADO DEBE CAMINAR?",
+   "opciones": [
+    "Caminar en sentido contrario al tránsito que viene hacia él.",
+    "Transitar lo más próximo a la ruta.",
+    "Caminar en el mismo sentido que el tránsito."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q065",
+   "numeroFuente": "64",
+   "texto": "EN CASO DE REMOCIÓN DE VEHÍCULO HACIA EL CORRALÓN MUNICIPAL POR UNA INFRACCIÓN ¿QUIÉN DEBE HACERSECARGO DEL PAGO DE LA GRÚA PARA SU LIBERACIÓN?",
+   "opciones": [
+    "El infractor",
+    "La municipalidad",
+    "El seguro"
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q066",
+   "numeroFuente": "65",
+   "texto": "PARA CIRCULAR EN LA VÍA PÚBLICA ¿ES OBLIGATORIO PATENTAR Y UTILIZAR LA CHAPA PATENTE EN TODOS LOSVEHÍCULOS?",
+   "opciones": [
+    "No",
+    "Si, con la chapa patente colocada.",
+    "SI, una vez ingresada la solicitud en el registro del automotor correspondiente, aunque no se le haya entregado la patente"
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q067",
+   "numeroFuente": "66",
+   "texto": "¿ESTÁ PERMITIDO LLEVAR NIÑOS EN BRAZOS O RODILLAS DEL CONDUCTOR O ACOMPAÑANTE?",
+   "opciones": [
+    "Si.",
+    "No.",
+    "Solo en la parte trasera del vehículo."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q068",
+   "numeroFuente": "67",
+   "texto": "¿ESTÁ PERMITIDO ESTACIONAR EL VEHÍCULO SOBRE LA ACERA (VEREDA) PARA BAJAR A ABRIR O CERRAR EL ACCESO AUN GARAJE?",
+   "opciones": [
+    "Solo por poco tiempo.",
+    "Solo si la acera es ancha",
+    "No"
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q069",
+   "numeroFuente": "68",
+   "texto": "INGERIR ALIMENTOS ANTES DE CONDUCIR PUEDE AFECTAR NEGATIVAMENTE A LA CONDUCCIÓN. POR TANTO, ANTES DEINICIAR UN VIAJE Y PARA EVITAR LA APARICIÓN DE SUEÑO DEBE:",
+   "opciones": [
+    "Abstenerse de ingerir alimentos para viajar en ayunas.",
+    "Ingerir alimentos de alto contenido en grasas, que dan mayor vitalidad.",
+    "Ingerir alimentos livianos"
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q070",
+   "numeroFuente": "68b",
+   "texto": "¿DÓNDE DEBEN LLEVARSE LAS BALIZAS PORTÁTILES?",
+   "opciones": [
+    "En la guantera.",
+    "En el interior del baúl, debidamente sujetas.",
+    "En un lugar accesible."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q071",
+   "numeroFuente": "69",
+   "texto": "¿QUIÉN ES EL RESPONSABLE CIVIL POR UN ACCIDENTE DE TRÁNSITO PRODUCIDO POR UN MENOR DE EDAD POSEEDOR DEUNA LICENCIA DE CONDUCTOR?",
+   "opciones": [
+    "El que lo acompaña.",
+    "El que firmó la autorización para obtener la licencia.",
+    "El que le autorizó el uso del vehículo."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx",
+   "notas": "Respuesta confirmada por el usuario (2026-07-26). En el DOCX original no estaba marcada en rojo. Sin respuesta marcada en el DOCX. Sugerida por Ley 24.449 art. 11 (responsabilidad del firmante de la autorización del menor)."
+  },
+  {
+   "id": "q072",
+   "numeroFuente": "70",
+   "texto": "SI UD. SALE DE UN ESTACIONAMIENTO PARALELO AL CORDÓN, PREVIAMENTE DEBE:",
+   "opciones": [
+    "Tocar bocina e incorporarse al tránsito pasante",
+    "Salir con precaución cuando no haya tránsito pasante y colocar la luz de giro.",
+    "Salir lo más rápido posible porque tiene prioridad."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q073",
+   "numeroFuente": "71",
+   "texto": "¿A QUE SE LE LLAMA DISTANCIA DE FRENADO?",
+   "opciones": [
+    "A la cantidad de metros que lleva frenar un auto a cero.",
+    "Al tiempo que lleva frenar un auto a cero",
+    "A la distancia de seguridad que se debe tener con el vehículo que tiene delante"
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q074",
+   "numeroFuente": "72",
+   "texto": "¿QUÉ ES UN CARRIL DE ACELERACIÓN?",
+   "opciones": [
+    "Es el carril derecho de una autopista.",
+    "Es el carril de incorporación a una autopista.",
+    "Es el carril izquierdo de una autopista."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q075",
+   "numeroFuente": "73",
+   "texto": "¿QUÉ SIGNIFICA EL TÉRMINO HIDROPLANEO (ACUAPLANING)?",
+   "opciones": [
+    "Que las cubiertas comienzan a desplazarse únicamente sobre una película de aceite.",
+    "Que las cubiertas comienzan a desplazarse únicamente sobre una película de agua.",
+    "Es el plazo de vida útil del vehículo."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q076",
+   "numeroFuente": "74",
+   "texto": "CON CARÁCTER GENERAL ¿QUÉ VEHÍCULO TIENE PRIORIDAD DE PASO EN UNA PENDIENTE?",
+   "opciones": [
+    "Los vehículos que descienden por sobre los que ascienden.",
+    "Depende lo que indique la señal correspondiente.",
+    "Los vehículos que ascienden por sobre los que descienden"
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q077",
+   "numeroFuente": "75",
+   "texto": "SI UN AUTOMÓVIL POSEE 4 CINTURONES DE SEGURIDAD ¿CUANTAS PERSONAS PUEDEN VIAJAR EN ESE AUTOMÓVIL?",
+   "opciones": [
+    "Todas las que tengan un asiento",
+    "Solo 4 personas",
+    "Según el número de apoya-cabezas"
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q078",
+   "numeroFuente": "76",
+   "texto": "¿SE LE PUEDE RETENER EL REGISTRO A UN CONDUCTOR CUYA ALCOHOLEMIA LE DA POSITIVA?",
+   "opciones": [
+    "No",
+    "En ningún caso se puede retener el registro de conducir.",
+    "SI"
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q079",
+   "numeroFuente": "77",
+   "texto": "¿ESTÁ PERMITIDO EN LOS VEHÍCULOS AGREGAR EN LOS PARAGOLPES ELEMENTOS (DEFENSAS, ETC.) DE CUALQUIERNATURALEZA, QUE PUEDAN CONSIDERARSE PELIGROSOS PARA PERSONAS U OTROS VEHÍCULOS?",
+   "opciones": [
+    "No está permitido modificar paragolpes originales de fábrica agregándoles elementos que puedan considerarse peligrosos o agresivos.",
+    "Pueden agregarse defensas en vehículos pequeños.",
+    "Depende de la zona donde se circule."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q080",
+   "numeroFuente": "78",
+   "texto": "¿ADELANTARSE EN UNA CURVA ESTÁ PERMITIDO?",
+   "opciones": [
+    "Solo si la curva no es muy cerrada.",
+    "Solo si no viene un vehículo en sentido contrario.",
+    "No, está prohibido."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q081",
+   "numeroFuente": "79",
+   "texto": "SI AL APROXIMARSE A UNA BOCACALLE SIN SEMÁFORO, USTED ADVIERTE QUE UN PEATÓN PRETENDE EFECTUAR ELCRUCE DESDE SU IZQUIERDA HACIA SU DERECHA, ¿QUÉ DEBERIA HACER?",
+   "opciones": [
+    "Cederle el paso, pues el peatón tiene prioridad.",
+    "Avanzar a velocidad precautoria, pues sólo tiene prioridad aquel que viene por la derecha.",
+    "La prioridad de paso es del vehículo ya que su marcha es más difícil de controlar."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q082",
+   "numeroFuente": "80",
+   "texto": "¿QUIÉN TIENE PRIORIDAD DE PASO EN UNA ROTONDA?",
+   "opciones": [
+    "El que circula desde la derecha.",
+    "Depende del porte del vehiculó",
+    "El que circula por la rotonda"
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q083",
+   "numeroFuente": "81",
+   "texto": "USTED HA ADELANTADO A OTRO VEHÍCULO EN UNA INTERSECCIÓN. ¿ES CORRECTO SU COMPORTAMIENTO?",
+   "opciones": [
+    "Sí, porque en este caso tengo prioridad de paso en la intersección.",
+    "No, porque en las intersecciones siempre está prohibido adelantar",
+    "No, porque sólo está permitido adelantar en las intersecciones con rotonda."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q084",
+   "numeroFuente": "82",
+   "texto": "¿QUÉ UTILIDAD TIENEN LOS CINTURONES DE SEGURIDAD?",
+   "opciones": [
+    "Son útiles sólo para altas velocidades.",
+    "Sirven para proteger a los menores.",
+    "Evitan y/o disminuyen los daños físicos a las personas, en caso de accidentes"
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q085",
+   "numeroFuente": "83",
+   "texto": "LA NEGATIVA A REALIZAR UNA PRUEBA DE ALCOHOLEMIA ¿CONSTITUYE UNA FALTA?",
+   "opciones": [
+    "Sólo si se ha incurrido en una infracción o participado en un accidente",
+    "No.",
+    "Siempre."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx",
+   "duplicadaDe": "q042"
+  },
+  {
+   "id": "q086",
+   "numeroFuente": "84",
+   "texto": "USTED HA SUFRIDO UN DESPERFECTO EN SU VEHÍCULO Y LO HA DEJADO INMOVILIZADO EN LA BANQUINA. ¿DEBESEÑALIZARLO?",
+   "opciones": [
+    "Sí, con las balizas encendidas, los triángulos de señalización de peligro y con las luces de posición.",
+    "No, porque el vehículo no está en la calzada",
+    "Sí, con los triángulos de señalización de peligro."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q087",
+   "numeroFuente": "85",
+   "texto": "AL ATRAVESAR TÚNELES O PUENTES EN UNA RUTA ¿ESTÁ PERMITIDO ADELANTARSE A OTRO VEHÍCULO?",
+   "opciones": [
+    "Si",
+    "Según los días y horas.",
+    "No"
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q088",
+   "numeroFuente": "86",
+   "texto": "¿CUAL DE ESTOS FACTORES PROVOCA MAS ACCIDENTES DE TRANSITO?",
+   "opciones": [
+    "Giro a la izquierda",
+    "Calzada resbaladiza",
+    "Consumo de alcohol"
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q089",
+   "numeroFuente": "87",
+   "texto": "EL USO DEL CINTURÓN DE SEGURIDAD ¿ES OBLIGATORIO PARA TODOS LOS OCUPANTES DEL VEHÍCULO?",
+   "opciones": [
+    "Si",
+    "Solo para los que viajan en el asiento de atrás",
+    "No"
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q090",
+   "numeroFuente": "88",
+   "texto": "EL CINTURÓN DE SEGURIDAD ¿SOLO ES OBLIGATORIO SU USO EN RUTAS Y AUTOPISTAS?",
+   "opciones": [
+    "Verdadero",
+    "Falso",
+    "Solo el conductor"
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q091",
+   "numeroFuente": "89",
+   "texto": "¿UN CONDUCTOR PUEDE CIRCULAR CON AURICULARES PUESTOS?",
+   "opciones": [
+    "Si",
+    "No",
+    "Depende del camino"
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx",
+   "notas": "Respuesta confirmada por el usuario (2026-07-26). En el DOCX original no estaba marcada en rojo. Sin respuesta marcada en el DOCX. Sugerida por Ley 24.449 art. 48 inc. x (prohibición de conducir usando auriculares)."
+  },
+  {
+   "id": "q092",
+   "numeroFuente": "90",
+   "texto": "¿SE LE PUEDE RETENER EL REGISTRO A UN CONDUCTOR PORQUE ESTA VENCIDO?",
+   "opciones": [
+    "No se le puede retener el registro de conducir",
+    "Si",
+    "No"
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q093",
+   "numeroFuente": "91",
+   "texto": "¿HASTA QUÉ EDAD DEBEN LOS MENORES VIAJAR EN LOS DISPOSITIVOS DE RETENCIÓN INFANTIL EN EL ASIENTOTRASERO?",
+   "opciones": [
+    "3 Años",
+    "10 Años",
+    "5 Años"
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q094",
+   "numeroFuente": "92",
+   "texto": "¿CUAL DE ESTOS FACTORES PROVOCA LESIONES MAS GRAVES AL CONDUCTOR EN ACCIDENTES DE TRANSITO?",
+   "opciones": [
+    "No poner los giros para señalizar",
+    "Ausencia del uso de cinturón de seguridad",
+    "No tener luces bajas encendidas"
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx",
+   "notas": "Respuesta confirmada por el usuario (2026-07-26). En el DOCX original no estaba marcada en rojo. Sin respuesta marcada en el DOCX. Coherente con las preguntas 82 y 87 del mismo material sobre el cinturón de seguridad."
+  },
+  {
+   "id": "q095",
+   "numeroFuente": "93",
+   "texto": "¿CUÁL DE ESTOS FACTORES PROVOCA MÁS ACCIDENTES DE TRÁNSITO?",
+   "opciones": [
+    "Consumo excesivo de alimentos antes de un viaje",
+    "Exceso de velocidad",
+    "Cruce de ferrocarril"
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q096",
+   "numeroFuente": "94",
+   "texto": "¿ES OBLIGATORIO EL USO DE LAS LUCES ENCENDIDAS LAS 24 HS EN RUTAS Y AUTOPISTAS?",
+   "opciones": [
+    "Si",
+    "No",
+    "Solo en rutas naciones"
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q097",
+   "numeroFuente": "95",
+   "texto": "¿QUÉ MEDIDAS DE PRECAUCIÓN SE DEBEN TOMAR AL CONDUCIR EN CASO DE LLUVIA EN RUTA?",
+   "opciones": [
+    "Colocar luces altas o de largo alcance para aumentar la visibilidad.",
+    "Disminuir la velocidad y aumentar la distancia entre vehículos.",
+    "Detener el vehículo sobre la banquina para resguardo."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q098",
+   "numeroFuente": "96",
+   "texto": "PARA EFECTUAR LAS MANIOBRAS DE ADELANTAMIENTO POR EL CARRIL IZQUIERDO EN UNA AUTOPISTA, ¿CUÁL ES LAVELOCIDAD MÁXIMA QUE PUEDE ALCANZAR?",
+   "opciones": [
+    "150 km/h.",
+    "130 km/h.",
+    "90 km/h."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q099",
+   "numeroFuente": "97",
+   "texto": "¿DEBE TENER LUZ LA PATENTE TRASERA?",
+   "opciones": [
+    "No es obligatorio.",
+    "Sólo en vehículos afectados a servicios públicos.",
+    "Sí, es obligatorio."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q100",
+   "numeroFuente": "98",
+   "texto": "¿PUEDE UN CONDUCTOR LLEVAR A MENORES DE 10 AÑOS EN LOS ASIENTOS DELANTEROS?",
+   "opciones": [
+    "Sí, cuando lo haga utilizando un dispositivo homologado",
+    "No.",
+    "En principio no, pero podría hacerlo en una pick up."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q101",
+   "numeroFuente": "99",
+   "texto": "EN UN AUTOMÓVIL, ¿DÓNDE DEBE UBICARSE EL MATAFUEGOS?",
+   "opciones": [
+    "En el baúl firmemente amarrado.",
+    "Suelto debajo del asiento.",
+    "En el interior del vehículo, firmemente amarrado."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q102",
+   "numeroFuente": "100",
+   "texto": "SI PARA ADELANTAR DEBE INVADIR UN CARRIL EXCLUSIVO PARA ÓMNIBUS Y TAXIS; ¿LE ESTÁ PERMITIDO REALIZAR LAMANIOBRA?",
+   "opciones": [
+    "No, porque está prohibido utilizar dicho carril",
+    "Sí, cuando la línea longitudinal del lado exterior de este carril sea continúa.",
+    "Sí, este tipo de maniobras siempre están permitidas."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q103",
+   "numeroFuente": "101",
+   "texto": "SI USTED SE ENCUENTRA CIRCULANDO EN UNA RUTA Y OBSERVA VARIOS VEHÍCULOS ENCOLUMNADOS, LA PRIORIDAD DEPASO PARA EL ADELANTAMIENTO LA TIENE:",
+   "opciones": [
+    "El que circula último en la columna.",
+    "El que circula inmediatamente detrás del primero.",
+    "Ninguno tiene prioridad."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q104",
+   "numeroFuente": "102",
+   "texto": "SI CONDUZCO UN VEHÍCULO QUE NO REÚNE LAS CONDICIONES DE SEGURIDAD:",
+   "opciones": [
+    "La autoridad de control puede labrarme un acta, pero no puede retener mi vehículo.",
+    "La autoridad de control debe llevar mi vehículo a un taller de reparación",
+    "La autoridad de control está facultada para retener mi vehículo y remitirlo al depósito o corralón."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q105",
+   "numeroFuente": "103",
+   "texto": "¿CON QUÉ LUCES ENCENDIDAS SE DEBE CIRCULAR DE NOCHE EN LA CIUDAD?",
+   "opciones": [
+    "Con luz de posición, luz baja y luz de chapa patente.",
+    "Con luz de alcance medio o faros rompe nieblas.",
+    "Con luz alta, bajando a luz de alcance medio en caso de aproximarse un vehículo de frente."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q106",
+   "numeroFuente": "104",
+   "texto": "SI CONDUZCO UN VEHÍCULO QUE NO REÚNE LAS CONDICIONES DE SEGURIDAD:",
+   "opciones": [
+    "La autoridad de control está facultada para retener mi vehículo y remitirlo al depósito o corralón.",
+    "La autoridad de control puede labrarme un acta, pero no puede retener mi vehículo.",
+    "La autoridad de control debe llevar mi vehículo a un taller de reparación."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q107",
+   "numeroFuente": "105",
+   "texto": "ANTE UN CONTROL DE TRÁNSITO, ¿PUEDO NEGARME A DETENER MI VEHÍCULO Y A SOMETERME A UN TEST DEALCOHOLEMIA?",
+   "opciones": [
+    "Sí, puedo evadir el control y negarme a realizar el test de alcoholemia porque es un derecho consagrado en la Constitución Nacional.",
+    "No, porque es deber de todo conductor sujetarse a las pruebas o exámenes expresamente autorizados, destinados a determinar su aptitud para conducir y su estado de intoxicación alcohólica.",
+    "Sólo puedo negarme si tengo licencia de conducir."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q108",
+   "numeroFuente": "106",
+   "texto": "UNA DENUNCIA POLICIAL DE EXTRAVÍO DE LA LICENCIA DE CONDUCIR, ¿LO HABILITA A CONDUCIR?",
+   "opciones": [
+    "Sí.",
+    "Depende cuánto tiempo transcurrió del extravío.",
+    "No"
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q109",
+   "numeroFuente": "107",
+   "texto": "EN CASO DE QUE UN INSPECTOR DE TRÁNSITO INDIQUE CIRCULAR TRASPASANDO EL SEMÁFORO EN ROJO:",
+   "opciones": [
+    "Debe respetar la señal de tránsito como corresponde.",
+    "Rige la norma legal en el caso particular.",
+    "Debe respetar la indicación de la autoridad de comprobación."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q110",
+   "numeroFuente": "108",
+   "texto": "EN CASO DE QUE ME DETENGAN EN UN OPERATIVO:",
+   "opciones": [
+    "Sólo debo presentar la documentación en caso de que la autoridad corresponda a mi localidad, provincia o nación en el que resido.",
+    "Tengo derecho a no presentar la documentación para circular.",
+    "Al sólo requerimiento de la autoridad competente debo presentar la licencia de conducir y demás documentación exigible."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q111",
+   "numeroFuente": "109",
+   "texto": "SEGÚN LAS DISPOSICIONES DE LA LEY NACIONAL Nº 24.449 RELATIVAS A ADELANTAMIENTO DE VEHÍCULOS, PARA INDICARA LOS VEHÍCULOS POSTERIORES LA INCONVENIENCIA DE ADELANTARSE, SE PONDRÁ:",
+   "opciones": [
+    "La luz de giro derecha, ante la cual los mismos se abstendrán del sobrepaso.",
+    "La baliza, ante la cual los mismos se abstendrán del sobrepaso",
+    "La luz de giro izquierda, ante la cual los mismos se abstendrán del sobrepaso."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q112",
+   "numeroFuente": "110",
+   "texto": "DESPUÉS DE REALIZAR UN ADELANTAMIENTO ¿ TIENE USTED LA OBLIGACIÓN DE SEÑALIZAR LA MANIOBRA DE VOLVER ALCARRIL DERECHO?",
+   "opciones": [
+    "Sí, porque altero de nuevo mi posición en la calzada",
+    "No, porque cumplo sencillamente con una obligación.",
+    "No, es indiferente."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q113",
+   "numeroFuente": "111",
+   "texto": "LAS PLACAS DE IDENTIFICACIÓN DE DOMINIO (CHAPAS PATENTE) ¿ESTÁ PERMITIDO UBICARLAS EN LA LUNETA TRASERADEL VEHÍCULO U OTRO LUGAR QUE NOSOTROS DESEAMOS?",
+   "opciones": [
+    "Si, siempre que sean bien visibles.",
+    "Sí, pero solo la placa trasera.",
+    "No, las placas deben ubicarse en los lugares indicados para ello, sin excepción."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q114",
+   "numeroFuente": "112",
+   "texto": "¿QUE VEHÍCULO TIENE PRIORIDAD DE PASO EN UNA INTERSECCIÓN DE CALLE DE IGUAL JERARQUÍA?",
+   "opciones": [
+    "El que llega primero a la intersección",
+    "El vehículo de porte mayor",
+    "El que circula desde la derecha"
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q115",
+   "numeroFuente": "113",
+   "texto": "ANTE UN EVENTUAL CONTROL DE TRÁNSITO EN VÍA PÚBLICA, DE CONSTATAR LA AUTORIDAD DE CONTROL ALGÚN TIPO DEFALTA POR PARTE DEL CONDUCTOR, EL PAGO DE LA MULTA (SANCIÓN) PODRÁ EFECTUARSE:",
+   "opciones": [
+    "En ese mismo momento y ante la autoridad de control si ésta lo requiere.",
+    "Ante el Tribunal de Faltas que lo determina como sanción a aplicar.",
+    "Ambas respuestas anteriores son correctas"
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q116",
+   "numeroFuente": "114",
+   "texto": "¿ESTÁ PERMITIDO DETENER UN VEHÍCULO SOBRE UNA SENDA PEATONAL?",
+   "opciones": [
+    "Sí.",
+    "Según los casos.",
+    "No"
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q117",
+   "numeroFuente": "115",
+   "texto": "EN UNA AUTOPISTA, ¿ESTÁ PERMITIDO REMOLCAR CON SU VEHÍCULO A OTRO QUE SE ENCUENTRA DESCOMPUESTO?",
+   "opciones": [
+    "Sí, pero sólo hasta el lugar más próximo donde pueda quedar inmovilizado.",
+    "Sí, pero sólo si soy titular de un permiso que autoriza a conducir vehículos con remolque.",
+    "No, porque está prohibido."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q118",
+   "numeroFuente": "116",
+   "texto": "ANTE UN CARTEL DE \"PARE\"¿CUÁL ES LA CONDUCTA A SEGUIR?",
+   "opciones": [
+    "Continuar la marcha porque tiene prioridad de paso",
+    "Disminuir la marcha para observar el tránsito.",
+    "Detener el vehículo en forma total y seguir solo cuando no circule ningún vehículo por la otra vía, ni esté cruzando un peatón."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q119",
+   "numeroFuente": "117",
+   "texto": "¿DÓNDE ESTÁ PROHIBIDO ADELANTARSE?",
+   "opciones": [
+    "En los tramos de una ruta en donde la señalización horizontal sea una línea discontinua.",
+    "En autopistas y semiautopistas.",
+    "En puentes, túneles, pasos a nivel, bocacalles y curvas."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q120",
+   "numeroFuente": "118",
+   "texto": "EN UN CONTROL VEHICULAR ¿EN QUE CIRCUNSTANCIA PUEDE SER RETENIDA LA LICENCIA DE CONDUCIR?",
+   "opciones": [
+    "Por una alcoholemia positiva",
+    "Por no tener seguro",
+    "Por no tener VTV el vehículo"
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx",
+   "notas": "Respuesta confirmada por el usuario (2026-07-26). En el DOCX original no estaba marcada en rojo. Sin respuesta marcada en el DOCX. Coherente con las preguntas 76 y 128 del mismo material (alcoholemia positiva habilita retención)."
+  },
+  {
+   "id": "q121",
+   "numeroFuente": "119",
+   "texto": "EN UN CONTROL VEHICULAR ¿EN QUE CIRCUNSTANCIA PUEDE SER RETENIDA LA LICENCIA DE CONDUCIR?",
+   "opciones": [
+    "Por no tener el cinturón puesto",
+    "Por estar vencida",
+    "Por no tener las luces reglamentarias encendidas"
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q122",
+   "numeroFuente": "120",
+   "texto": "EN UN CONTROL VEHICULAR ¿EN QUE CIRCUNSTANCIA PUEDE SER RETENIDA LA LICENCIA DE CONDUCIR?",
+   "opciones": [
+    "Por estar adulterada o ser apócrifa",
+    "Por no tener seguro al día",
+    "Usar telefonía celular"
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q123",
+   "numeroFuente": "121",
+   "texto": "CON UNA LICENCIA CLASE B.1 PODRÁ CONDUCIR:",
+   "opciones": [
+    "Automóviles, pick-up y camiones cuyo peso total no superen los 3.500 kg.",
+    "Automóviles, pick-up y ciclomotores de 50cc.",
+    "Automóviles y pick-up cuyo peso total sea 5000 kg"
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q124",
+   "numeroFuente": "122",
+   "texto": "SI CONDUCE UN AUTOMÓVIL QUE TENGA AIR-BAG EN LA PARTE DELANTERA, ¿ES OBLIGATORIO ABROCHARSE ELCINTURÓN DE SEGURIDAD? SELECCIONE UNA:",
+   "opciones": [
+    "No, porque el vehículo dispone de un dispositivo de seguridad pasiva análoga.",
+    "Sólo para el acompañante del asiento delantero, el conductor además de ir tomado del volante cuenta con la protección adicional del air-bag.",
+    "Sí, la obligatoriedad es indistinta del air-bag."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q125",
+   "numeroFuente": "123",
+   "texto": "EN UNA CAMIONETA ¿PUEDEN TRANSPORTARSE PERSONAS EN EL SECTOR DE CARGA?",
+   "opciones": [
+    "Sí.",
+    "No",
+    "Depende de las condiciones de seguridad de los ocupantes."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q126",
+   "numeroFuente": "124",
+   "texto": "¿CON QUÉ LUCES ENCENDIDAS CRUZA DE NOCHE UN PASO A NIVEL SIN BARRERAS?",
+   "opciones": [
+    "Con luz de posición, haciendo destellos intermitentes de luz alta para ser notado por un tren que pudiera estar aproximándose u otros vehículos.",
+    "Con luz de posición para poder observar mejor las luces de un tren que pudiera estar aproximándose y ser vistos por otro auto.",
+    "Con las luces apagadas para poder observar mejor las luces de un tren que pudiera estar aproximándose."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q127",
+   "numeroFuente": "125",
+   "texto": "EL GAS EMITIDO POR EL ESCAPE (MONOXIDO DE CARBONO) ES:",
+   "opciones": [
+    "Inofensivo para la salud.",
+    "Ninguna de las dos",
+    "Venenoso, incoloro y no tiene olor."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q128",
+   "numeroFuente": "126",
+   "texto": "SI USTED ACABA DE SALIR DE UNA CALLE INUNDADA ¿QUÉ ES LO PRIMERO QUE DEBERÍA HACER?",
+   "opciones": [
+    "Activar el limpia parabrisas",
+    "Detenerse y revisar sus neumáticos",
+    "Revisar el funcionamiento de sus frenos"
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q129",
+   "numeroFuente": "127",
+   "texto": "¿CUÁL ES LA CAUSA MÁS COMÚN PARA QUE SE DÉ EL EFECTO ACUAPLANING?",
+   "opciones": [
+    "Frenos en mal estado",
+    "Exceso de velocidad en relación al estado de la calzada",
+    "Fallas en el sistema de dirección"
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q130",
+   "numeroFuente": "128",
+   "texto": "SELECCIONE LA INFRACCIÓN QUE CONSIDERA MAS GRAVE:",
+   "opciones": [
+    "Alcoholemia positiva",
+    "No tener seguro vigente",
+    "No tener vtv"
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q131",
+   "numeroFuente": "129",
+   "texto": "SI USTED DEBE ESTACIONAR EN UNA CALLE CON BAJADA EN PENDIENTE PRONUNCIADA ¿QUÉ RECAUDO DEBE TOMAR?",
+   "opciones": [
+    "Estacionar detrás de otro auto",
+    "Dejar el volante girado hacia la acera y el freno de mano puesto",
+    "Estacionar con dos ruedas sobre la acera"
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q132",
+   "numeroFuente": "130",
+   "texto": "SOBRE EL CONCEPTO DE EDUCACIÓN VIAL: ¿A QUE SE HACE REFERENCIA?",
+   "opciones": [
+    "Al aprendizaje de las normas de la ley de transito.",
+    "Ambas",
+    "A la adquisición de valores para poder lograr una mejor convivencia."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q133",
+   "numeroFuente": "131",
+   "texto": "SU DOCTOR LE HA RECETADO UN TRATAMIENTO: ¿POR QUÉ USTED DEBE CONSULTARLE SI PUEDE CONDUCIR O NO?",
+   "opciones": [
+    "Porque algunas medicinas pueden hacer que sus reacciones sean mas lentas.",
+    "Porque en caso de accidente no lo cubre su seguro",
+    "No tiene importancia."
+   ],
+   "correcta": 0,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q134",
+   "numeroFuente": "132",
+   "texto": "ESTACIONAR EN DOBLE FILA ESTA PERMITIDO ÚNICAMENTE:",
+   "opciones": [
+    "En días de lluvia, frente a establecimientos escolares.",
+    "Si pongo las balizas, está permitido.",
+    "No esta permitido el estacionarse en doble fila."
+   ],
+   "correcta": 2,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  },
+  {
+   "id": "q135",
+   "numeroFuente": "133",
+   "texto": "ANTE LA APROXIMACIÓN DE UN VEHÍCULO DE EMERGENCIA CON SUS SIRENAS ENCENDIDAS ¿HACIA QUE SECTOR ESRECOMENDABLE APARTARSE?",
+   "opciones": [
+    "Siempre a la izquierda.",
+    "Sobre la derecha.",
+    "Aumentar la velocidad y continuar en el carril."
+   ],
+   "correcta": 1,
+   "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
+  }
+ ]
+}

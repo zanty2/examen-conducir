@@ -1,0 +1,4368 @@
+{
+ "version": "2026-07-25-c",
+ "fuentePrincipal": "MANUAL_Vehiculo_4Ruedas_2023 SA.pdf — CABA, Anexo IV Señales Viales (págs. impresas 184-192)",
+ "total": 321,
+ "categorias": [
+  "Reglamentarias",
+  "Preventivas",
+  "Informativas",
+  "Transitorias",
+  "Demarcación horizontal"
+ ],
+ "senales": [
+  {
+   "id": "no-avanzar",
+   "nombre": "No avanzar",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-avanzar.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Prohibido avanzar"
+  },
+  {
+   "id": "contramano",
+   "nombre": "Contramano",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/contramano.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Contramano"
+  },
+  {
+   "id": "no-circular-automovil",
+   "nombre": "No circular (Automóvil)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-circular-automovil.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Prohibido circular autos"
+  },
+  {
+   "id": "no-circular-moto",
+   "nombre": "No circular (Moto)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-circular-moto.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Prohibido circular motos"
+  },
+  {
+   "id": "no-circular-bicicleta",
+   "nombre": "No circular (Bicicleta)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-circular-bicicleta.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Prohibido circular bicicletas"
+  },
+  {
+   "id": "no-circular-camion",
+   "nombre": "No circular (Camión)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-circular-camion.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Prohibido circular camiones"
+  },
+  {
+   "id": "no-circular-acoplado",
+   "nombre": "No circular (Acoplado)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-circular-acoplado.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "no-circular-peaton",
+   "nombre": "No circular (Peatón)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-circular-peaton.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Prohibido circular peatones"
+  },
+  {
+   "id": "no-circular-carro-de-traccion-animal",
+   "nombre": "No circular (Carro de tracción animal)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-circular-carro-de-traccion-animal.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Prohibido circular con tracción a sangre"
+  },
+  {
+   "id": "no-circular-jinetes",
+   "nombre": "No circular (Jinetes)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-circular-jinetes.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Prohibido circular con animales"
+  },
+  {
+   "id": "no-circular-carro-a-mano",
+   "nombre": "No circular (Carro a mano)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-circular-carro-a-mano.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "no-circular-tractor-agricola",
+   "nombre": "No circular (Tractor agrícola)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-circular-tractor-agricola.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Prohibido circular tractor"
+  },
+  {
+   "id": "no-girar-izquierda",
+   "nombre": "No girar (Izquierda)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-girar-izquierda.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Prohibido girar a la izquierda"
+  },
+  {
+   "id": "no-girar-derecha",
+   "nombre": "No girar (Derecha)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-girar-derecha.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Prohibido girar a la derecha"
+  },
+  {
+   "id": "no-girar-en-u",
+   "nombre": "No girar en U",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-girar-en-u.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Prohibido girar en U"
+  },
+  {
+   "id": "no-adelantar",
+   "nombre": "No adelantar",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-adelantar.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Prohibido adelantarse"
+  },
+  {
+   "id": "no-ruidos-molestos",
+   "nombre": "No ruidos molestos",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-ruidos-molestos.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Prohibido ruidos molestos"
+  },
+  {
+   "id": "no-estacionar",
+   "nombre": "No estacionar",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-estacionar.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Prohibido estacionar"
+  },
+  {
+   "id": "no-estacionar-acarreo-de-infractores",
+   "nombre": "No estacionar (Acarreo de infractores)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-estacionar-acarreo-de-infractores.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "no-estacionar-acarreo-de-infractores-dias-habiles",
+   "nombre": "No estacionar (Acarreo de infractores, días hábiles)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-estacionar-acarreo-de-infractores-dias-habiles.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "no-estacionar-entre-discos",
+   "nombre": "No estacionar (Entre discos)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-estacionar-entre-discos.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "no-estacionar-entre-discos-2",
+   "nombre": "No estacionar (Entre discos)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-estacionar-entre-discos-2.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "no-estacionar-zona-de-caudales",
+   "nombre": "No estacionar (Zona de caudales)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-estacionar-zona-de-caudales.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "no-estacionar-zona-de-caudales-2",
+   "nombre": "No estacionar (Zona de caudales)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-estacionar-zona-de-caudales-2.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "no-estacionar-ni-detenerse",
+   "nombre": "No estacionar ni detenerse",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-estacionar-ni-detenerse.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Prohibido estacionar o detenerse"
+  },
+  {
+   "id": "no-estacionar-ni-detenerse-sobre-la-ciclovia",
+   "nombre": "No estacionar ni detenerse (Sobre la ciclovía)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-estacionar-ni-detenerse-sobre-la-ciclovia.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "no-cambiar-de-carril",
+   "nombre": "No cambiar de carril",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prohibición",
+   "img": "img/senales/no-cambiar-de-carril.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 184
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Prohibido cambiar de carril"
+  },
+  {
+   "id": "limitacion-de-peso",
+   "nombre": "Limitación de peso",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De restricción",
+   "img": "img/senales/limitacion-de-peso.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Límite de peso"
+  },
+  {
+   "id": "limitacion-de-peso-por-eje",
+   "nombre": "Limitación de peso por eje",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De restricción",
+   "img": "img/senales/limitacion-de-peso-por-eje.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "limitacion-de-altura",
+   "nombre": "Limitación de altura",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De restricción",
+   "img": "img/senales/limitacion-de-altura.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Límite de altura"
+  },
+  {
+   "id": "limitacion-de-ancho",
+   "nombre": "Limitación de ancho",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De restricción",
+   "img": "img/senales/limitacion-de-ancho.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Límite de ancho"
+  },
+  {
+   "id": "limitacion-de-largo-de-vehiculo",
+   "nombre": "Limitación de largo de vehículo",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De restricción",
+   "img": "img/senales/limitacion-de-largo-de-vehiculo.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Límite de largo"
+  },
+  {
+   "id": "limite-de-velocidad-maxima",
+   "nombre": "Límite de velocidad máxima",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De restricción",
+   "img": "img/senales/limite-de-velocidad-maxima.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Límite de velocidad"
+  },
+  {
+   "id": "limite-de-velocidad-minima",
+   "nombre": "Límite de velocidad mínima",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De restricción",
+   "img": "img/senales/limite-de-velocidad-minima.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Límite de velocidad mínima"
+  },
+  {
+   "id": "estacionamiento-exclusivo",
+   "nombre": "Estacionamiento exclusivo",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De restricción",
+   "img": "img/senales/estacionamiento-exclusivo.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Estacionamiento exclusivo"
+  },
+  {
+   "id": "estacionamiento-exclusivo-cajon-azul",
+   "nombre": "Estacionamiento exclusivo (Cajón azul)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De restricción",
+   "img": "img/senales/estacionamiento-exclusivo-cajon-azul.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "estacionamiento-exclusivo-discapacitados",
+   "nombre": "Estacionamiento exclusivo (Discapacitados)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De restricción",
+   "img": "img/senales/estacionamiento-exclusivo-discapacitados.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "circulacion-exclusiva-transporte-publico",
+   "nombre": "Circulación exclusiva (Transporte público)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De restricción",
+   "img": "img/senales/circulacion-exclusiva-transporte-publico.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Circulación exclusiva buses"
+  },
+  {
+   "id": "circulacion-exclusiva-moto",
+   "nombre": "Circulación exclusiva (Moto)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De restricción",
+   "img": "img/senales/circulacion-exclusiva-moto.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Circulación exclusiva motos"
+  },
+  {
+   "id": "circulacion-exclusiva-bicicleta",
+   "nombre": "Circulación exclusiva (Bicicleta)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De restricción",
+   "img": "img/senales/circulacion-exclusiva-bicicleta.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Circulación exclusiva ciclistas"
+  },
+  {
+   "id": "circulacion-exclusiva-jinetes",
+   "nombre": "Circulación exclusiva (Jinetes)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De restricción",
+   "img": "img/senales/circulacion-exclusiva-jinetes.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "circulacion-exclusiva-peatones",
+   "nombre": "Circulación exclusiva (Peatones)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De restricción",
+   "img": "img/senales/circulacion-exclusiva-peatones.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "circulacion-exclusiva-convivencia",
+   "nombre": "Circulación exclusiva (Convivencia)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De restricción",
+   "img": "img/senales/circulacion-exclusiva-convivencia.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "uso-de-cadenas-para-nieve",
+   "nombre": "Uso de cadenas para nieve",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De restricción",
+   "img": "img/senales/uso-de-cadenas-para-nieve.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "giro-obligatorio-derecha",
+   "nombre": "Giro obligatorio (Derecha)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De restricción",
+   "img": "img/senales/giro-obligatorio-derecha.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Giro obligatorio"
+  },
+  {
+   "id": "giro-obligatorio-izquierda",
+   "nombre": "Giro obligatorio (Izquierda)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De restricción",
+   "img": "img/senales/giro-obligatorio-izquierda.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "sentido-de-circulacion-derecha",
+   "nombre": "Sentido de circulación (Derecha)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De restricción",
+   "img": "img/senales/sentido-de-circulacion-derecha.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Sentido circulación"
+  },
+  {
+   "id": "pare",
+   "nombre": "Pare",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prioridad",
+   "img": "img/senales/pare.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Pare o Alto"
+  },
+  {
+   "id": "ceda-el-paso",
+   "nombre": "Ceda el paso",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prioridad",
+   "img": "img/senales/ceda-el-paso.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Ceda el paso"
+  },
+  {
+   "id": "ceda-el-paso-a-ciclistas-y-peatones",
+   "nombre": "Ceda el paso (A ciclistas y peatones)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prioridad",
+   "img": "img/senales/ceda-el-paso-a-ciclistas-y-peatones.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "preferencia-de-avance",
+   "nombre": "Preferencia de avance",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prioridad",
+   "img": "img/senales/preferencia-de-avance.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Avance"
+  },
+  {
+   "id": "descienda-de-la-bicicleta",
+   "nombre": "Descienda de la bicicleta",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prioridad",
+   "img": "img/senales/descienda-de-la-bicicleta.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "barreras-ferroviarias",
+   "nombre": "Barreras ferroviarias",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De prioridad",
+   "img": "img/senales/barreras-ferroviarias.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "fin-de-la-prescripcion",
+   "nombre": "Fin de la prescripción",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De fin de prescripción",
+   "img": "img/senales/fin-de-la-prescripcion.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "fin-de-la-prescripcion-velocidad",
+   "nombre": "Fin de la prescripción (Velocidad)",
+   "categoria": "Reglamentarias",
+   "subcategoria": "De fin de prescripción",
+   "img": "img/senales/fin-de-la-prescripcion-velocidad.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 185
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "curva-comun-y-pronunciada",
+   "nombre": "Curva (Común y pronunciada)",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/curva-comun-y-pronunciada.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Curva"
+  },
+  {
+   "id": "curva-contracurva",
+   "nombre": "Curva (Contracurva)",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/curva-contracurva.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "curva-en-s",
+   "nombre": "Curva (En \"S\")",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/curva-en-s.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "camino-sinuoso",
+   "nombre": "Camino sinuoso",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/camino-sinuoso.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Camino sinuoso"
+  },
+  {
+   "id": "pendiente-descendente",
+   "nombre": "Pendiente (Descendente)",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/pendiente-descendente.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "pendiente-ascendente",
+   "nombre": "Pendiente (Ascendente)",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/pendiente-ascendente.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "estrechamiento-ambas-manos",
+   "nombre": "Estrechamiento (Ambas manos)",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/estrechamiento-ambas-manos.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Estrechamiento de calzada de ambas mano"
+  },
+  {
+   "id": "estrechamiento-en-una-sola-mano",
+   "nombre": "Estrechamiento (En una sola mano)",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/estrechamiento-en-una-sola-mano.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Estrechamiento de calzada derecha"
+  },
+  {
+   "id": "perfil-irregular-irregular",
+   "nombre": "Perfil irregular (Irregular)",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/perfil-irregular-irregular.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Perfil irregular"
+  },
+  {
+   "id": "perfil-irregular-baden",
+   "nombre": "Perfil irregular (Badén)",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/perfil-irregular-baden.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Badenes o baden"
+  },
+  {
+   "id": "perfil-irregular-lomada",
+   "nombre": "Perfil irregular (Lomada)",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/perfil-irregular-lomada.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Lomo de burro o de toro"
+  },
+  {
+   "id": "calzada-resbaladiza",
+   "nombre": "Calzada resbaladiza",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/calzada-resbaladiza.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Calzada resbaladiza"
+  },
+  {
+   "id": "proyeccion-de-piedras",
+   "nombre": "Proyección de piedras",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/proyeccion-de-piedras.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Proyección de piedras"
+  },
+  {
+   "id": "derrumbes",
+   "nombre": "Derrumbes",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/derrumbes.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Zona de Derrumbes"
+  },
+  {
+   "id": "tunel",
+   "nombre": "Túnel",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/tunel.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Túnel"
+  },
+  {
+   "id": "puente-angosto",
+   "nombre": "Puente angosto",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/puente-angosto.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Puente angosto"
+  },
+  {
+   "id": "puente-movil",
+   "nombre": "Puente móvil",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/puente-movil.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Puente móvil"
+  },
+  {
+   "id": "altura-limitada",
+   "nombre": "Altura limitada",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/altura-limitada.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Altura limitada o máxima"
+  },
+  {
+   "id": "ancho-limitado",
+   "nombre": "Ancho limitado",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/ancho-limitado.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Ancho limitado, máximo o permitido"
+  },
+  {
+   "id": "calzada-dividida",
+   "nombre": "Calzada dividida",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/calzada-dividida.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Calzada dividida o camino dividido"
+  },
+  {
+   "id": "rotonda",
+   "nombre": "Rotonda",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/rotonda.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Rotonda"
+  },
+  {
+   "id": "incorporacion-de-transito-lateral",
+   "nombre": "Incorporación de tránsito lateral",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/incorporacion-de-transito-lateral.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Incorporación del tránsito lateral por derecha"
+  },
+  {
+   "id": "inicio-de-doble-circulacion",
+   "nombre": "Inicio de doble circulación",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/inicio-de-doble-circulacion.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Inicio de doble circulación, vía o sentido"
+  },
+  {
+   "id": "encrucijada-cruce",
+   "nombre": "Encrucijada (Cruce)",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/encrucijada-cruce.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Cruce de caminos"
+  },
+  {
+   "id": "encrucijada-empalme",
+   "nombre": "Encrucijada (Empalme)",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/encrucijada-empalme.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Empalmes laterales de izquierda"
+  },
+  {
+   "id": "encrucijada-bifurcacion-en-y",
+   "nombre": "Encrucijada (Bifurcación en \"Y\")",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/encrucijada-bifurcacion-en-y.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Bifurcación en Y"
+  },
+  {
+   "id": "encrucijada-bifurcacion-en-t",
+   "nombre": "Encrucijada (Bifurcación en \"T\")",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias sobre características de la vía",
+   "img": "img/senales/encrucijada-bifurcacion-en-t.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 186
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Bifurcación o empalme en T"
+  },
+  {
+   "id": "escolares",
+   "nombre": "Escolares",
+   "categoria": "Preventivas",
+   "subcategoria": "Posibilidad de riesgo eventual",
+   "img": "img/senales/escolares.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Escuela cerca"
+  },
+  {
+   "id": "ninos",
+   "nombre": "Niños",
+   "categoria": "Preventivas",
+   "subcategoria": "Posibilidad de riesgo eventual",
+   "img": "img/senales/ninos.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Niños jugando"
+  },
+  {
+   "id": "cruce-de-ciclistas",
+   "nombre": "Cruce de ciclistas",
+   "categoria": "Preventivas",
+   "subcategoria": "Posibilidad de riesgo eventual",
+   "img": "img/senales/cruce-de-ciclistas.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Ciclistas en la vía"
+  },
+  {
+   "id": "jinetes",
+   "nombre": "Jinetes",
+   "categoria": "Preventivas",
+   "subcategoria": "Posibilidad de riesgo eventual",
+   "img": "img/senales/jinetes.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Jinetes"
+  },
+  {
+   "id": "animales-sueltos-vaca",
+   "nombre": "Animales sueltos (Vaca)",
+   "categoria": "Preventivas",
+   "subcategoria": "Posibilidad de riesgo eventual",
+   "img": "img/senales/animales-sueltos-vaca.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Animales sueltos"
+  },
+  {
+   "id": "animales-sueltos-ciervo",
+   "nombre": "Animales sueltos (Ciervo)",
+   "categoria": "Preventivas",
+   "subcategoria": "Posibilidad de riesgo eventual",
+   "img": "img/senales/animales-sueltos-ciervo.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "corredor-aereo",
+   "nombre": "Corredor aéreo",
+   "categoria": "Preventivas",
+   "subcategoria": "Posibilidad de riesgo eventual",
+   "img": "img/senales/corredor-aereo.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Corredor aéreo"
+  },
+  {
+   "id": "presencia-de-vehiculos-extranos-tranvia",
+   "nombre": "Presencia de vehículos extraños (Tranvía)",
+   "categoria": "Preventivas",
+   "subcategoria": "Posibilidad de riesgo eventual",
+   "img": "img/senales/presencia-de-vehiculos-extranos-tranvia.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Tranvía"
+  },
+  {
+   "id": "presencia-de-vehiculos-extranos-tractor",
+   "nombre": "Presencia de vehículos extraños (Tractor)",
+   "categoria": "Preventivas",
+   "subcategoria": "Posibilidad de riesgo eventual",
+   "img": "img/senales/presencia-de-vehiculos-extranos-tractor.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Maquinaria agrícola"
+  },
+  {
+   "id": "presencia-de-vehiculos-extranos-ambulancia",
+   "nombre": "Presencia de vehículos extraños (Ambulancia)",
+   "categoria": "Preventivas",
+   "subcategoria": "Posibilidad de riesgo eventual",
+   "img": "img/senales/presencia-de-vehiculos-extranos-ambulancia.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Ambulancia"
+  },
+  {
+   "id": "cruce-ferroviario",
+   "nombre": "Cruce ferroviario",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias de máximo peligro",
+   "img": "img/senales/cruce-ferroviario.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Cruce de trenes o ferroviario"
+  },
+  {
+   "id": "paneles-de-prevencion-aproximacion",
+   "nombre": "Paneles de prevención (Aproximación)",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias de máximo peligro",
+   "img": "img/senales/paneles-de-prevencion-aproximacion.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "paneles-de-prevencion-objeto-rigido",
+   "nombre": "Paneles de prevención (Objeto rígido)",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias de máximo peligro",
+   "img": "img/senales/paneles-de-prevencion-objeto-rigido.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "paneles-de-prevencion-curva-chevron",
+   "nombre": "Paneles de prevención (Curva / chevrón)",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias de máximo peligro",
+   "img": "img/senales/paneles-de-prevencion-curva-chevron.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "cruz-de-san-andres-hasta-dos-vias",
+   "nombre": "Cruz de San Andrés (Hasta dos vías)",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias de máximo peligro",
+   "img": "img/senales/cruz-de-san-andres-hasta-dos-vias.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "cruz-de-san-andres-mas-de-dos-vias",
+   "nombre": "Cruz de San Andrés (Más de dos vías)",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias de máximo peligro",
+   "img": "img/senales/cruz-de-san-andres-mas-de-dos-vias.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "curva-cerrada",
+   "nombre": "Curva cerrada",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias de máximo peligro",
+   "img": "img/senales/curva-cerrada.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Curva peligrosa hacia la izquierda"
+  },
+  {
+   "id": "cruce-de-peatones",
+   "nombre": "Cruce de peatones",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias de máximo peligro",
+   "img": "img/senales/cruce-de-peatones.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "cruce-de-peatones-prioridad-peaton",
+   "nombre": "Cruce de peatones (Prioridad peatón)",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias de máximo peligro",
+   "img": "img/senales/cruce-de-peatones-prioridad-peaton.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "atencion",
+   "nombre": "Atención",
+   "categoria": "Preventivas",
+   "subcategoria": "Advertencias de máximo peligro",
+   "img": "img/senales/atencion.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "flecha-direccional",
+   "nombre": "Flecha direccional",
+   "categoria": "Preventivas",
+   "subcategoria": "Anticipo de otros dispositivos de control del tránsito",
+   "img": "img/senales/flecha-direccional.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Flechas direccionales"
+  },
+  {
+   "id": "flecha-direccional-doble",
+   "nombre": "Flecha direccional (Doble)",
+   "categoria": "Preventivas",
+   "subcategoria": "Anticipo de otros dispositivos de control del tránsito",
+   "img": "img/senales/flecha-direccional-doble.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "proximidad-de-semaforo",
+   "nombre": "Proximidad de semáforo",
+   "categoria": "Preventivas",
+   "subcategoria": "Anticipo de otros dispositivos de control del tránsito",
+   "img": "img/senales/proximidad-de-semaforo.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Indicador de semáforo"
+  },
+  {
+   "id": "proximidad-de-senal-restrictiva-pare",
+   "nombre": "Proximidad de señal restrictiva (Pare)",
+   "categoria": "Preventivas",
+   "subcategoria": "Anticipo de otros dispositivos de control del tránsito",
+   "img": "img/senales/proximidad-de-senal-restrictiva-pare.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "proximidad-de-senal-restrictiva-paso",
+   "nombre": "Proximidad de señal restrictiva (Paso)",
+   "categoria": "Preventivas",
+   "subcategoria": "Anticipo de otros dispositivos de control del tránsito",
+   "img": "img/senales/proximidad-de-senal-restrictiva-paso.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Proximidad de señal restrictiva"
+  },
+  {
+   "id": "proximidad-de-senal-restrictiva-otras",
+   "nombre": "Proximidad de señal restrictiva (Otras)",
+   "categoria": "Preventivas",
+   "subcategoria": "Anticipo de otros dispositivos de control del tránsito",
+   "img": "img/senales/proximidad-de-senal-restrictiva-otras.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "fin-de-prevencion",
+   "nombre": "Fin de prevención",
+   "categoria": "Preventivas",
+   "subcategoria": "Fin de prevención",
+   "img": "img/senales/fin-de-prevencion.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 187
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "comienzo-de-autopista",
+   "nombre": "Comienzo de autopista",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/comienzo-de-autopista.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Comienzo de autopista o autovía"
+  },
+  {
+   "id": "fin-de-autopista",
+   "nombre": "Fin de autopista",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/fin-de-autopista.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Fin de autopista o autovía"
+  },
+  {
+   "id": "indicadora-de-utilizacion-de-carriles",
+   "nombre": "Indicadora de utilización de carriles",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/indicadora-de-utilizacion-de-carriles.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "camino-o-calle-sin-salida",
+   "nombre": "Camino o calle sin salida",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/camino-o-calle-sin-salida.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Calle sin salida"
+  },
+  {
+   "id": "camino-o-calle-sin-salida-lateral",
+   "nombre": "Camino o calle sin salida (Lateral)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/camino-o-calle-sin-salida-lateral.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "camino-o-paso-transitable-cerrado",
+   "nombre": "Camino o paso transitable (Cerrado)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/camino-o-paso-transitable-cerrado.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "camino-o-paso-transitable-abierto",
+   "nombre": "Camino o paso transitable (Abierto)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/camino-o-paso-transitable-abierto.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "velocidades-maximas-permitidas",
+   "nombre": "Velocidades máximas permitidas",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/velocidades-maximas-permitidas.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "esquema-de-recorrido",
+   "nombre": "Esquema de recorrido",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/esquema-de-recorrido.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "desvio-por-cambio-de-sentido-de-circulacion",
+   "nombre": "Desvío por cambio de sentido de circulación",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/desvio-por-cambio-de-sentido-de-circulacion.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "estacionamiento-permitido",
+   "nombre": "Estacionamiento permitido",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/estacionamiento-permitido.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "estacionamiento-permitido-a-45-o-90",
+   "nombre": "Estacionamiento permitido (A 45° o 90°)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/estacionamiento-permitido-a-45-o-90.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "estacionamiento-permitido-motos-a-45",
+   "nombre": "Estacionamiento permitido (Motos a 45°)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/estacionamiento-permitido-motos-a-45.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "estacionamiento-ordenado",
+   "nombre": "Estacionamiento ordenado",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/estacionamiento-ordenado.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "estacionamiento-ordenado-tarifado",
+   "nombre": "Estacionamiento ordenado (Tarifado)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/estacionamiento-ordenado-tarifado.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "estacionamiento-ordenado-a-45",
+   "nombre": "Estacionamiento ordenado (A 45°)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/estacionamiento-ordenado-a-45.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "estacionamiento-ordenado-a-45-tarifado",
+   "nombre": "Estacionamiento ordenado (A 45°, tarifado)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/estacionamiento-ordenado-a-45-tarifado.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "estacionamiento-ordenado-a-90",
+   "nombre": "Estacionamiento ordenado (A 90°)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/estacionamiento-ordenado-a-90.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "estacionamiento-ordenado-a-90-tarifado",
+   "nombre": "Estacionamiento ordenado (A 90°, tarifado)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/estacionamiento-ordenado-a-90-tarifado.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "estacionamiento-ordenado-con-horario",
+   "nombre": "Estacionamiento ordenado (Con horario)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/estacionamiento-ordenado-con-horario.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "estacionamiento-ordenado-motos",
+   "nombre": "Estacionamiento ordenado (Motos)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/estacionamiento-ordenado-motos.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "estacionamiento-ordenado-tarifa-simple",
+   "nombre": "Estacionamiento ordenado (Tarifa simple)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/estacionamiento-ordenado-tarifa-simple.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "estacionamiento-ordenado-tarifa-progresiva",
+   "nombre": "Estacionamiento ordenado (Tarifa progresiva)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/estacionamiento-ordenado-tarifa-progresiva.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "permitido-girar-derecha",
+   "nombre": "Permitido girar (Derecha)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/permitido-girar-derecha.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "permitido-girar-izquierda",
+   "nombre": "Permitido girar (Izquierda)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/permitido-girar-izquierda.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "direcciones-permitidas-derecha",
+   "nombre": "Direcciones permitidas (Derecha)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/direcciones-permitidas-derecha.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "direcciones-permitidas-izquierda",
+   "nombre": "Direcciones permitidas (Izquierda)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/direcciones-permitidas-izquierda.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "direcciones-permitidas-igual-sentido-o-derecha",
+   "nombre": "Direcciones permitidas (Igual sentido o derecha)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/direcciones-permitidas-igual-sentido-o-derecha.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "direcciones-permitidas-igual-sentido-o-izquierda",
+   "nombre": "Direcciones permitidas (Igual sentido o izquierda)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/direcciones-permitidas-igual-sentido-o-izquierda.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "direcciones-permitidas-ambas-direcciones",
+   "nombre": "Direcciones permitidas (Ambas direcciones)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/direcciones-permitidas-ambas-direcciones.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 188
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "direcciones-permitidas-bifurcacion",
+   "nombre": "Direcciones permitidas (Bifurcación)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/direcciones-permitidas-bifurcacion.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Direcciones permitidas"
+  },
+  {
+   "id": "direcciones-permitidas-derecha-e-izquierda",
+   "nombre": "Direcciones permitidas (Derecha e izquierda)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/direcciones-permitidas-derecha-e-izquierda.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "direcciones-permitidas-giro-en-u",
+   "nombre": "Direcciones permitidas (Giro en \"U\")",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/direcciones-permitidas-giro-en-u.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "camara-de-control-electronico",
+   "nombre": "Cámara de control electrónico",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/camara-de-control-electronico.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "fin-de-camino-peatonal-a-100-m",
+   "nombre": "Fin de camino peatonal (A 100 m)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/fin-de-camino-peatonal-a-100-m.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "fin-de-camino-peatonal",
+   "nombre": "Fin de camino peatonal",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/fin-de-camino-peatonal.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "cruce-peatonal-derecha",
+   "nombre": "Cruce peatonal (Derecha)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/cruce-peatonal-derecha.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "cruce-peatonal-izquierda",
+   "nombre": "Cruce peatonal (Izquierda)",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/cruce-peatonal-izquierda.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "direccionadores-en-ciclovia",
+   "nombre": "Direccionadores en ciclovía",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/direccionadores-en-ciclovia.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "proximidad-de-ciclovia",
+   "nombre": "Proximidad de ciclovía",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/proximidad-de-ciclovia.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "descenso-de-la-bicicleta",
+   "nombre": "Descenso de la bicicleta",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/descenso-de-la-bicicleta.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "finalizacion-de-la-ciclovia",
+   "nombre": "Finalización de la ciclovía",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/finalizacion-de-la-ciclovia.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "advertencia-de-escuela",
+   "nombre": "Advertencia de escuela",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/advertencia-de-escuela.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "advertencia-general",
+   "nombre": "Advertencia general",
+   "categoria": "Informativas",
+   "subcategoria": "Características de la vía",
+   "img": "img/senales/advertencia-general.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "ruta-panamericana",
+   "nombre": "Ruta Panamericana",
+   "categoria": "Informativas",
+   "subcategoria": "Nomenclatura vial y urbana",
+   "img": "img/senales/ruta-panamericana.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Ruta Panamericana"
+  },
+  {
+   "id": "ruta-nacional",
+   "nombre": "Ruta nacional",
+   "categoria": "Informativas",
+   "subcategoria": "Nomenclatura vial y urbana",
+   "img": "img/senales/ruta-nacional.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "ruta-provincial",
+   "nombre": "Ruta provincial",
+   "categoria": "Informativas",
+   "subcategoria": "Nomenclatura vial y urbana",
+   "img": "img/senales/ruta-provincial.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "nomenclatura-urbana",
+   "nombre": "Nomenclatura urbana",
+   "categoria": "Informativas",
+   "subcategoria": "Nomenclatura vial y urbana",
+   "img": "img/senales/nomenclatura-urbana.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "nomenclatura-urbana-altura-y-comuna",
+   "nombre": "Nomenclatura urbana (Altura y comuna)",
+   "categoria": "Informativas",
+   "subcategoria": "Nomenclatura vial y urbana",
+   "img": "img/senales/nomenclatura-urbana-altura-y-comuna.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "identificacion-de-region-y-localidad",
+   "nombre": "Identificación de región y localidad",
+   "categoria": "Informativas",
+   "subcategoria": "Nomenclatura vial y urbana",
+   "img": "img/senales/identificacion-de-region-y-localidad.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "identificacion-de-region-y-localidad-variante",
+   "nombre": "Identificación de región y localidad (Variante)",
+   "categoria": "Informativas",
+   "subcategoria": "Nomenclatura vial y urbana",
+   "img": "img/senales/identificacion-de-region-y-localidad-variante.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "orientacion-en-caminos-primarios-y-secundarios",
+   "nombre": "Orientación (En caminos primarios y secundarios)",
+   "categoria": "Informativas",
+   "subcategoria": "Nomenclatura vial y urbana",
+   "img": "img/senales/orientacion-en-caminos-primarios-y-secundarios.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Orientación"
+  },
+  {
+   "id": "orientacion-en-caminos-secundarios",
+   "nombre": "Orientación (En caminos secundarios)",
+   "categoria": "Informativas",
+   "subcategoria": "Nomenclatura vial y urbana",
+   "img": "img/senales/orientacion-en-caminos-secundarios.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "comienzo-o-fin-de-zona-urbana",
+   "nombre": "Comienzo o fin de zona urbana",
+   "categoria": "Informativas",
+   "subcategoria": "Nomenclatura vial y urbana",
+   "img": "img/senales/comienzo-o-fin-de-zona-urbana.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "identificacion-de-jurisdiccion-o-accidente",
+   "nombre": "Identificación de jurisdicción o accidente",
+   "categoria": "Informativas",
+   "subcategoria": "Nomenclatura vial y urbana",
+   "img": "img/senales/identificacion-de-jurisdiccion-o-accidente.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "mojon-kilometrico",
+   "nombre": "Mojón kilométrico",
+   "categoria": "Informativas",
+   "subcategoria": "Nomenclatura vial y urbana",
+   "img": "img/senales/mojon-kilometrico.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "nomenclatura-de-autopista",
+   "nombre": "Nomenclatura de autopista",
+   "categoria": "Informativas",
+   "subcategoria": "Nomenclatura vial y urbana",
+   "img": "img/senales/nomenclatura-de-autopista.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 189
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Autopista o autovía"
+  },
+  {
+   "id": "puesto-sanitario",
+   "nombre": "Puesto sanitario",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/puesto-sanitario.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Puesto sanitario"
+  },
+  {
+   "id": "servicio-telefonico",
+   "nombre": "Servicio telefónico",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/servicio-telefonico.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Servicio telefónico"
+  },
+  {
+   "id": "estacion-de-servicio",
+   "nombre": "Estación de servicio",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/estacion-de-servicio.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Estación de servicio o gasolinera"
+  },
+  {
+   "id": "teleferico",
+   "nombre": "Teleférico",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/teleferico.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Teleférico"
+  },
+  {
+   "id": "servicio-mecanico",
+   "nombre": "Servicio mecánico",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/servicio-mecanico.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Servicio mecánico"
+  },
+  {
+   "id": "restaurante",
+   "nombre": "Restaurante",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/restaurante.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Restaurante"
+  },
+  {
+   "id": "aeropuerto",
+   "nombre": "Aeropuerto",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/aeropuerto.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Aeródromo o Aeropuerto"
+  },
+  {
+   "id": "gomeria",
+   "nombre": "Gomería",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/gomeria.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Gomería"
+  },
+  {
+   "id": "estacionamiento",
+   "nombre": "Estacionamiento",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/estacionamiento.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Estacionamiento"
+  },
+  {
+   "id": "punto-panoramico",
+   "nombre": "Punto panorámico",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/punto-panoramico.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Punto panorámico"
+  },
+  {
+   "id": "plaza",
+   "nombre": "Plaza",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/plaza.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Plaza o plazoleta"
+  },
+  {
+   "id": "correo",
+   "nombre": "Correo",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/correo.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Servicio de Correo"
+  },
+  {
+   "id": "estacionamiento-de-casas-rodantes",
+   "nombre": "Estacionamiento de casas rodantes",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/estacionamiento-de-casas-rodantes.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Estacionamiento de Motorhome"
+  },
+  {
+   "id": "museo",
+   "nombre": "Museo",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/museo.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Museo"
+  },
+  {
+   "id": "policia",
+   "nombre": "Policía",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/policia.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Policía"
+  },
+  {
+   "id": "zona-de-detencion-de-transporte-publico-de-pasajeros",
+   "nombre": "Zona de detención de transporte público de pasajeros",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/zona-de-detencion-de-transporte-publico-de-pasajeros.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Parada de micros o buses"
+  },
+  {
+   "id": "taxi",
+   "nombre": "Taxi",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/taxi.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Parada de taxis"
+  },
+  {
+   "id": "terminal-de-omnibus",
+   "nombre": "Terminal de ómnibus",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/terminal-de-omnibus.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Terminal de micros, ómnibus o buses"
+  },
+  {
+   "id": "estacion-de-ferrocarril",
+   "nombre": "Estación de ferrocarril",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/estacion-de-ferrocarril.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Terminal o estación de ferrocarril"
+  },
+  {
+   "id": "teatro",
+   "nombre": "Teatro",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/teatro.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "turismo",
+   "nombre": "Turismo",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/turismo.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "institucion-religiosa-ascenso-y-descenso",
+   "nombre": "Institución religiosa (Ascenso y descenso)",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/institucion-religiosa-ascenso-y-descenso.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "escolares-ascenso-y-descenso",
+   "nombre": "Escolares (Ascenso y descenso)",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/escolares-ascenso-y-descenso.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "escolares-ciclovia",
+   "nombre": "Escolares (Ciclovía)",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/escolares-ciclovia.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "personas-con-movilidad-reducida-ascenso-y-descenso",
+   "nombre": "Personas con movilidad reducida (Ascenso y descenso)",
+   "categoria": "Informativas",
+   "subcategoria": "Información turística y de servicios",
+   "img": "img/senales/personas-con-movilidad-reducida-ascenso-y-descenso.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "evite-accidentes-estacione-lejos-de-la-calzada",
+   "nombre": "Evite accidentes. Estacione lejos de la calzada",
+   "categoria": "Informativas",
+   "subcategoria": "Educativas y anuncios especiales",
+   "img": "img/senales/evite-accidentes-estacione-lejos-de-la-calzada.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "destruir-senales-es-un-delito",
+   "nombre": "Destruir señales es un delito",
+   "categoria": "Informativas",
+   "subcategoria": "Educativas y anuncios especiales",
+   "img": "img/senales/destruir-senales-es-un-delito.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "evite-encandilar",
+   "nombre": "Evite encandilar",
+   "categoria": "Informativas",
+   "subcategoria": "Educativas y anuncios especiales",
+   "img": "img/senales/evite-encandilar.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "no-se-adelante-sin-advertir",
+   "nombre": "No se adelante sin advertir",
+   "categoria": "Informativas",
+   "subcategoria": "Educativas y anuncios especiales",
+   "img": "img/senales/no-se-adelante-sin-advertir.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "transite-dentro-de-su-carril",
+   "nombre": "Transite dentro de su carril",
+   "categoria": "Informativas",
+   "subcategoria": "Educativas y anuncios especiales",
+   "img": "img/senales/transite-dentro-de-su-carril.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "no-adelantarse-en-curvas-y-puentes",
+   "nombre": "No adelantarse en curvas y puentes",
+   "categoria": "Informativas",
+   "subcategoria": "Educativas y anuncios especiales",
+   "img": "img/senales/no-adelantarse-en-curvas-y-puentes.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "adelantese-por-la-izquierda",
+   "nombre": "Adelántese por la izquierda",
+   "categoria": "Informativas",
+   "subcategoria": "Educativas y anuncios especiales",
+   "img": "img/senales/adelantese-por-la-izquierda.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "respete-las-senales",
+   "nombre": "Respete las señales",
+   "categoria": "Informativas",
+   "subcategoria": "Educativas y anuncios especiales",
+   "img": "img/senales/respete-las-senales.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "en-conmemoracion-a-una-victima-de-transito-estrella-amarilla",
+   "nombre": "En conmemoración a una víctima de tránsito (Estrella Amarilla)",
+   "categoria": "Informativas",
+   "subcategoria": "Educativas y anuncios especiales",
+   "img": "img/senales/en-conmemoracion-a-una-victima-de-transito-estrella-amarilla.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 190
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "no-girar-izquierda-2",
+   "nombre": "No girar (Izquierda)",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/no-girar-izquierda-2.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "no-girar-derecha-2",
+   "nombre": "No girar (Derecha)",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/no-girar-derecha-2.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "a-100-m-giro-anulado",
+   "nombre": "A 100 m giro anulado",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/a-100-m-giro-anulado.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "no-estacionar-ni-detenerse-2",
+   "nombre": "No estacionar ni detenerse",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/no-estacionar-ni-detenerse-2.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "limite-de-velocidad-maxima-2",
+   "nombre": "Límite de velocidad máxima",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/limite-de-velocidad-maxima-2.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "sentido-de-circulacion-izquierda",
+   "nombre": "Sentido de circulación (Izquierda)",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/sentido-de-circulacion-izquierda.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "sentido-de-circulacion-derecha-2",
+   "nombre": "Sentido de circulación (Derecha)",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/sentido-de-circulacion-derecha-2.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "direcciones-permitidas-ambas-direcciones-2",
+   "nombre": "Direcciones permitidas (Ambas direcciones)",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/direcciones-permitidas-ambas-direcciones-2.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "estrechamiento-en-una-sola-mano-2",
+   "nombre": "Estrechamiento (En una sola mano)",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/estrechamiento-en-una-sola-mano-2.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Estrechamiento mano derecha"
+  },
+  {
+   "id": "a-100-m-reduccion-de-calzada",
+   "nombre": "A 100 m reducción de calzada",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/a-100-m-reduccion-de-calzada.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "calzada-dividida-2",
+   "nombre": "Calzada dividida",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/calzada-dividida-2.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "a-100-m-calzada-dividida",
+   "nombre": "A 100 m calzada dividida",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/a-100-m-calzada-dividida.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "personas-trabajando",
+   "nombre": "Personas trabajando",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/personas-trabajando.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023",
+   "nombreApp": "Hombres trabajando"
+  },
+  {
+   "id": "inicio-obras",
+   "nombre": "Inicio obras",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/inicio-obras.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "a-x-m-inicio-obras",
+   "nombre": "A X m inicio obras",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/a-x-m-inicio-obras.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "fin-obras",
+   "nombre": "Fin obras",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/fin-obras.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "desvio",
+   "nombre": "Desvío",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/desvio.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "a-x-m-desvio",
+   "nombre": "A X m desvío",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/a-x-m-desvio.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "a-x-m-calle-cerrada",
+   "nombre": "A X m calle cerrada",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/a-x-m-calle-cerrada.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "a-x-m-calle-transversal-en-obra",
+   "nombre": "A X m calle transversal en obra",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/a-x-m-calle-transversal-en-obra.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "inicio-evento",
+   "nombre": "Inicio evento",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/inicio-evento.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "a-x-m-evento",
+   "nombre": "A X m evento",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/a-x-m-evento.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "solo-acceso-frentistas",
+   "nombre": "Sólo acceso frentistas",
+   "categoria": "Transitorias",
+   "subcategoria": "Viales",
+   "img": "img/senales/solo-acceso-frentistas.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "desvio-peatonal-y-de-ciclovia",
+   "nombre": "Desvío (Peatonal y de ciclovía)",
+   "categoria": "Transitorias",
+   "subcategoria": "Peatonales y de ciclovías",
+   "img": "img/senales/desvio-peatonal-y-de-ciclovia.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 192
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "app-incorporacion-del-transito-lateral-por-izquierda",
+   "nombre": "Incorporación del tránsito lateral por izquierda",
+   "categoria": "Preventivas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-incorporacion-del-transito-lateral-por-izquierda.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "PREVENTIVAS",
+    "video": "v2_0075.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rombo amarillo con flecha vertical y ramal que se incorpora desde la izquierda",
+   "nombreApp": "Incorporación del tránsito lateral por izquierda"
+  },
+  {
+   "id": "app-exclusivo-discapacitados",
+   "nombre": "Exclusivo discapacitados",
+   "categoria": "Preventivas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-exclusivo-discapacitados.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "PREVENTIVAS",
+    "video": "v2_0042.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rombo amarillo con símbolo de silla de ruedas",
+   "nombreApp": "Exclusivo discapacitados"
+  },
+  {
+   "id": "app-semaforo-de-ferrocarril",
+   "nombre": "Semáforo de ferrocarril",
+   "categoria": "Preventivas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-semaforo-de-ferrocarril.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "PREVENTIVAS",
+    "video": "v2_0076.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Dibujo realista de cruce ferroviario: cruz de San Andrés con cartel FERROCARRIL, dos luces verdes, cartel VÍAS y barrera rayada roja y blanca (no es rombo amarillo)",
+   "nombreApp": "Semáforo de ferrocarril"
+  },
+  {
+   "id": "app-fin-calzada-resbaladiza",
+   "nombre": "Fin calzada resbaladiza",
+   "categoria": "Preventivas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-fin-calzada-resbaladiza.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "PREVENTIVAS",
+    "video": "v2_0042.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rombo blanco con auto derrapando tachado por líneas diagonales",
+   "nombreApp": "Fin calzada resbaladiza"
+  },
+  {
+   "id": "app-fin-de-zona-de-derrumbe",
+   "nombre": "Fin de zona de derrumbe",
+   "categoria": "Preventivas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-fin-de-zona-de-derrumbe.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "PREVENTIVAS",
+    "video": "v2_0042.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rombo blanco con dibujo de derrumbe y auto tachado por líneas diagonales",
+   "nombreApp": "Fin de zona de derrumbe"
+  },
+  {
+   "id": "app-peatones-por-izquierda",
+   "nombre": "Peatones por izquierda",
+   "categoria": "Reglamentarias",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-peatones-por-izquierda.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "REGLAMENTARIAS",
+    "video": "v3_0041.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Aro rojo con peatón negro y flecha pequeña hacia la izquierda",
+   "nombreApp": "Peatones por izquierda"
+  },
+  {
+   "id": "app-paso-obligado",
+   "nombre": "Paso obligado",
+   "categoria": "Reglamentarias",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-paso-obligado.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "REGLAMENTARIAS",
+    "video": "v3_0041.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Aro rojo con flecha negra diagonal apuntando abajo a la derecha",
+   "nombreApp": "Paso obligado"
+  },
+  {
+   "id": "app-transporte-pesado-por-la-derecha",
+   "nombre": "Transporte pesado por la derecha",
+   "categoria": "Reglamentarias",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-transporte-pesado-por-la-derecha.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "REGLAMENTARIAS",
+    "video": "v3_0065.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Aro rojo con camión visto de atrás y flecha pequeña apuntándolo desde la izquierda",
+   "nombreApp": "Transporte pesado por la derecha"
+  },
+  {
+   "id": "app-puesto-de-control",
+   "nombre": "Puesto de control",
+   "categoria": "Reglamentarias",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-puesto-de-control.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "REGLAMENTARIAS",
+    "video": "v3_0065.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Aro rojo con barra horizontal negra gruesa en el centro",
+   "nombreApp": "Puesto de control"
+  },
+  {
+   "id": "app-hotel",
+   "nombre": "Hotel",
+   "categoria": "Informativas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-hotel.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "INFORMATIVAS",
+    "video": "v1_0032.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rectángulo azul con panel blanco: letra H negra, leyenda HOTEL",
+   "nombreApp": "Hotel"
+  },
+  {
+   "id": "app-bar",
+   "nombre": "Bar",
+   "categoria": "Informativas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-bar.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "INFORMATIVAS",
+    "video": "v1_0023.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rectángulo azul con panel blanco: taza/cafetera negra humeante, leyenda BAR",
+   "nombreApp": "Bar"
+  },
+  {
+   "id": "app-balneario",
+   "nombre": "Balneario",
+   "categoria": "Informativas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-balneario.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "INFORMATIVAS",
+    "video": "v1_0023.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rectángulo azul con panel blanco: sombrilla y olas negras, leyenda BALNEARIO",
+   "nombreApp": "Balneario"
+  },
+  {
+   "id": "app-campamento-o-camping",
+   "nombre": "Campamento o camping",
+   "categoria": "Informativas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-campamento-o-camping.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "INFORMATIVAS",
+    "video": "v1_0026.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rectángulo azul con panel blanco: carpa negra, leyenda CAMPING",
+   "nombreApp": "Campamento o camping"
+  },
+  {
+   "id": "app-iglesia",
+   "nombre": "Iglesia",
+   "categoria": "Informativas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-iglesia.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "INFORMATIVAS",
+    "video": "v1_0032.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rectángulo azul con panel blanco: iglesia con cruz, leyenda IGLESIA",
+   "nombreApp": "Iglesia"
+  },
+  {
+   "id": "app-discapacitados",
+   "nombre": "Discapacitados",
+   "categoria": "Informativas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-discapacitados.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "INFORMATIVAS",
+    "video": "v1_0028.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rectángulo azul con panel blanco: símbolo de silla de ruedas negro",
+   "nombreApp": "Discapacitados"
+  },
+  {
+   "id": "app-estrechamiento-mano-izquierda",
+   "nombre": "Estrechamiento mano izquierda",
+   "categoria": "Transitorias",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-estrechamiento-mano-izquierda.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "TRANSITORIAS",
+    "video": "v4_0025.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rombo naranja con calzada que se angosta por el lado izquierdo",
+   "nombreApp": "Estrechamiento mano izquierda"
+  },
+  {
+   "id": "app-fin-de-construccion",
+   "nombre": "Fin de construcción",
+   "categoria": "Transitorias",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-fin-de-construccion.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "TRANSITORIAS",
+    "video": "v4_0012.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Valla naranja rayada con cartel \"FIN CONSTRUCCIÓN\"",
+   "nombreApp": "Fin de construcción"
+  },
+  {
+   "id": "app-conos",
+   "nombre": "Conos",
+   "categoria": "Transitorias",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-conos.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "TRANSITORIAS",
+    "video": "v4_0012.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Cono vial naranja con franjas blancas",
+   "nombreApp": "Conos"
+  },
+  {
+   "id": "app-delineadores",
+   "nombre": "Delineadores",
+   "categoria": "Transitorias",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-delineadores.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "TRANSITORIAS",
+    "video": "v4_0012.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Poste vertical delgado naranja con franjas blancas y base negra",
+   "nombreApp": "Delineadores"
+  },
+  {
+   "id": "app-vallas",
+   "nombre": "Vallas",
+   "categoria": "Transitorias",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-vallas.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "TRANSITORIAS",
+    "video": "v4_0018.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Valla doble de dos travesaños naranjas rayados en blanco",
+   "nombreApp": "Vallas"
+  },
+  {
+   "id": "app-equipo-pesado",
+   "nombre": "Equipo pesado",
+   "categoria": "Transitorias",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-equipo-pesado.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "TRANSITORIAS",
+    "video": "v4_0007.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rombo naranja con silueta de maquinaria vial (motoniveladora)",
+   "nombreApp": "Equipo pesado"
+  },
+  {
+   "id": "app-material-radioactivo",
+   "nombre": "Material radioactivo",
+   "categoria": "Transitorias",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-material-radioactivo.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "TRANSITORIAS",
+    "video": "v4_0011.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Círculo amarillo-verdoso con el trébol negro de radiactividad",
+   "nombreApp": "Material radioactivo"
+  },
+  {
+   "id": "app-zonas-explosivos",
+   "nombre": "Zonas explosivos",
+   "categoria": "Transitorias",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-zonas-explosivos.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "TRANSITORIAS",
+    "video": "v4_0012.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Valla naranja rayada con cartel \"ZONA DE EXPLOSIVOS\"",
+   "nombreApp": "Zonas explosivos"
+  },
+  {
+   "id": "app-trabajo-en-banquina",
+   "nombre": "Trabajo en banquina",
+   "categoria": "Transitorias",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-trabajo-en-banquina.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "TRANSITORIAS",
+    "video": "v4_0007.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rombo naranja con obrero paleando junto a un delineador al costado",
+   "nombreApp": "Trabajo en banquina"
+  },
+  {
+   "id": "app-longitud-de-construccion",
+   "nombre": "Longitud de construcción",
+   "categoria": "Transitorias",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-longitud-de-construccion.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "TRANSITORIAS",
+    "video": "v4_0018.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Valla naranja rayada con cartel \"ZONA EN CONSTRUCCIÓN\"",
+   "nombreApp": "Longitud de construcción"
+  },
+  {
+   "id": "app-acantilados",
+   "nombre": "Acantilados",
+   "categoria": "Preventivas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-acantilados.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "PREVENTIVAS",
+    "video": "v2_0004.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rombo amarillo con auto negro cayendo por un barranco hacia agua"
+  },
+  {
+   "id": "app-fuertes-vientos-laterales",
+   "nombre": "Fuertes vientos laterales",
+   "categoria": "Preventivas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-fuertes-vientos-laterales.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "PREVENTIVAS",
+    "video": "v2_0048.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rombo amarillo con árbol inclinado por el viento"
+  },
+  {
+   "id": "app-rafagas-de-viento",
+   "nombre": "Ráfagas de viento",
+   "categoria": "Preventivas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-rafagas-de-viento.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "PREVENTIVAS",
+    "video": "v2_0048.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rombo amarillo con manga de viento (cono catavientos) en mástil"
+  },
+  {
+   "id": "app-camino-en-zig-zag",
+   "nombre": "Camino en Zig Zag",
+   "categoria": "Preventivas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-camino-en-zig-zag.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "PREVENTIVAS",
+    "video": "v2_0015.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rombo amarillo con flecha negra en ángulos rectos (zigzag)"
+  },
+  {
+   "id": "app-camino-delineado",
+   "nombre": "Camino delineado",
+   "categoria": "Transitorias",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-camino-delineado.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "TRANSITORIAS",
+    "video": "v4_0003.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rombo naranja con auto inclinado sobre un borde/montículo"
+  },
+  {
+   "id": "app-curva-peligrosa-hacia-la-derecha",
+   "nombre": "Curva peligrosa hacia la derecha",
+   "categoria": "Preventivas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-curva-peligrosa-hacia-la-derecha.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "PREVENTIVAS",
+    "video": "v2_0022.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rombo amarillo con flecha negra curvada 90 grados a la derecha"
+  },
+  {
+   "id": "app-estrechamiento-de-calzada-izquierda",
+   "nombre": "Estrechamiento de calzada izquierda",
+   "categoria": "Preventivas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-estrechamiento-de-calzada-izquierda.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "PREVENTIVAS",
+    "video": "v2_0037.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rombo amarillo con dos líneas: la izquierda se estrecha hacia adentro"
+  },
+  {
+   "id": "app-empalmes-laterales-de-derecha",
+   "nombre": "Empalmes laterales de derecha",
+   "categoria": "Preventivas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-empalmes-laterales-de-derecha.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "PREVENTIVAS",
+    "video": "v2_0030.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rombo amarillo con flecha vertical y ramal que empalma por la derecha"
+  },
+  {
+   "id": "app-empalmes-laterales-de-izquierda-y-derecha",
+   "nombre": "Empalmes laterales de izquierda y derecha",
+   "categoria": "Preventivas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-empalmes-laterales-de-izquierda-y-derecha.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "PREVENTIVAS",
+    "video": "v2_0026.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rombo amarillo con línea vertical y dos ramales laterales (izquierda abajo, derecha arriba)"
+  },
+  {
+   "id": "app-empalme-contrarios-de-derecha-e-izquierda",
+   "nombre": "Empalme contrarios de derecha e izquierda",
+   "categoria": "Preventivas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-empalme-contrarios-de-derecha-e-izquierda.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "PREVENTIVAS",
+    "video": "v2_0028.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rombo amarillo con línea vertical y ramales opuestos, primero derecha arriba y luego izquierda abajo"
+  },
+  {
+   "id": "app-empalme-contrarios-de-izquierda-y-derecha",
+   "nombre": "Empalme contrarios de izquierda y derecha",
+   "categoria": "Preventivas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-empalme-contrarios-de-izquierda-y-derecha.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "PREVENTIVAS",
+    "video": "v2_0028.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rombo amarillo con línea vertical y ramales opuestos, primero izquierda arriba y luego derecha abajo"
+  },
+  {
+   "id": "app-vias-de-tren",
+   "nombre": "Vías de tren",
+   "categoria": "Preventivas",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-vias-de-tren.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "PREVENTIVAS",
+    "video": "v2_0053.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rombo amarillo con vía de tren perpendicular a un camino"
+  },
+  {
+   "id": "app-comienzo-doble-mano",
+   "nombre": "Comienzo doble mano",
+   "categoria": "Reglamentarias",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-comienzo-doble-mano.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "REGLAMENTARIAS",
+    "video": "v3_0012.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Círculo azul con dos flechas blancas verticales en sentidos opuestos"
+  },
+  {
+   "id": "app-banderillero",
+   "nombre": "Banderillero",
+   "categoria": "Transitorias",
+   "subcategoria": "App Examen de reglas (no está en el manual CABA 2023)",
+   "img": "img/senales/app-banderillero.png",
+   "fuente": {
+    "documento": "App \"Examen de reglas de tránsito\" (Google Play, dev. Faddel)",
+    "seccion": "TRANSITORIAS",
+    "video": "v4_0003.jpg"
+   },
+   "verificacion": "app-examen-de-reglas",
+   "descripcionVisual": "Rombo naranja con figura negra de persona sosteniendo una bandera"
+  },
+  {
+   "id": "anuncio-de-obra",
+   "nombre": "Anuncio de obra",
+   "categoria": "Transitorias",
+   "subcategoria": "Peatonales",
+   "img": "img/senales/anuncio-de-obra.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "comienzo-de-obra",
+   "nombre": "Comienzo de obra",
+   "categoria": "Transitorias",
+   "subcategoria": "Peatonales",
+   "img": "img/senales/comienzo-de-obra.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "desvio-peatonal",
+   "nombre": "Desvío (Peatonal)",
+   "categoria": "Transitorias",
+   "subcategoria": "Peatonales",
+   "img": "img/senales/desvio-peatonal.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "anulacion-temporal-de-paradas",
+   "nombre": "Anulación temporal de paradas",
+   "categoria": "Transitorias",
+   "subcategoria": "Peatonales",
+   "img": "img/senales/anulacion-temporal-de-paradas.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "acerquese-a-la-parada-mas-cercana",
+   "nombre": "Acérquese a la parada más cercana",
+   "categoria": "Transitorias",
+   "subcategoria": "Peatonales",
+   "img": "img/senales/acerquese-a-la-parada-mas-cercana.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "anulacion-de-parada",
+   "nombre": "Anulación de parada",
+   "categoria": "Transitorias",
+   "subcategoria": "Peatonales",
+   "img": "img/senales/anulacion-de-parada.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023",
+   "significado": "Anulación de parada, se traslada a la siguiente"
+  },
+  {
+   "id": "prohibido-el-paso",
+   "nombre": "Prohibido el paso",
+   "categoria": "Transitorias",
+   "subcategoria": "Peatonales",
+   "img": "img/senales/prohibido-el-paso.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "senda-deshabilitada",
+   "nombre": "Senda deshabilitada",
+   "categoria": "Transitorias",
+   "subcategoria": "Peatonales",
+   "img": "img/senales/senda-deshabilitada.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "interrupcion-de-ciclovia-anticipacion",
+   "nombre": "Interrupción de ciclovía (Anticipación)",
+   "categoria": "Transitorias",
+   "subcategoria": "De ciclovías",
+   "img": "img/senales/interrupcion-de-ciclovia-anticipacion.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "interrupcion-de-ciclovia",
+   "nombre": "Interrupción de ciclovía",
+   "categoria": "Transitorias",
+   "subcategoria": "De ciclovías",
+   "img": "img/senales/interrupcion-de-ciclovia.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "descenso-de-la-bicicleta-transitoria",
+   "nombre": "Descenso de la bicicleta (Transitoria)",
+   "categoria": "Transitorias",
+   "subcategoria": "De ciclovías",
+   "img": "img/senales/descenso-de-la-bicicleta-transitoria.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "valla-barricada",
+   "nombre": "Valla barricada",
+   "categoria": "Transitorias",
+   "subcategoria": "Otros dispositivos",
+   "img": "img/senales/valla-barricada.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "valla-peatonal",
+   "nombre": "Valla peatonal",
+   "categoria": "Transitorias",
+   "subcategoria": "Otros dispositivos",
+   "img": "img/senales/valla-peatonal.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "valla-de-obra",
+   "nombre": "Valla de obra",
+   "categoria": "Transitorias",
+   "subcategoria": "Otros dispositivos",
+   "img": "img/senales/valla-de-obra.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "anuncio-de-obra-caballete",
+   "nombre": "Anuncio de obra (Caballete)",
+   "categoria": "Transitorias",
+   "subcategoria": "Otros dispositivos",
+   "img": "img/senales/anuncio-de-obra-caballete.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "conos",
+   "nombre": "Conos",
+   "categoria": "Transitorias",
+   "subcategoria": "Otros dispositivos",
+   "img": "img/senales/conos.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "tambores",
+   "nombre": "Tambores",
+   "categoria": "Transitorias",
+   "subcategoria": "Otros dispositivos",
+   "img": "img/senales/tambores.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "delineadores-dispositivo",
+   "nombre": "Delineadores (Dispositivo)",
+   "categoria": "Transitorias",
+   "subcategoria": "Otros dispositivos",
+   "img": "img/senales/delineadores-dispositivo.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "barandas-canalizadoras-de-transito",
+   "nombre": "Barandas canalizadoras de tránsito",
+   "categoria": "Transitorias",
+   "subcategoria": "Otros dispositivos",
+   "img": "img/senales/barandas-canalizadoras-de-transito.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "barandas-canalizadoras-de-transito-hormigon",
+   "nombre": "Barandas canalizadoras de tránsito (Hormigón)",
+   "categoria": "Transitorias",
+   "subcategoria": "Otros dispositivos",
+   "img": "img/senales/barandas-canalizadoras-de-transito-hormigon.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "reflector",
+   "nombre": "Reflector",
+   "categoria": "Transitorias",
+   "subcategoria": "Otros dispositivos",
+   "img": "img/senales/reflector.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "baliza-delineadora",
+   "nombre": "Baliza delineadora",
+   "categoria": "Transitorias",
+   "subcategoria": "Otros dispositivos",
+   "img": "img/senales/baliza-delineadora.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "baliza-intermitente",
+   "nombre": "Baliza intermitente",
+   "categoria": "Transitorias",
+   "subcategoria": "Otros dispositivos",
+   "img": "img/senales/baliza-intermitente.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "flecha-vial-intermitente",
+   "nombre": "Flecha vial intermitente",
+   "categoria": "Transitorias",
+   "subcategoria": "Otros dispositivos",
+   "img": "img/senales/flecha-vial-intermitente.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "semaforo-transitorio",
+   "nombre": "Semáforo (Transitorio)",
+   "categoria": "Transitorias",
+   "subcategoria": "Otros dispositivos",
+   "img": "img/senales/semaforo-transitorio.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "paneles",
+   "nombre": "Paneles",
+   "categoria": "Transitorias",
+   "subcategoria": "Otros dispositivos",
+   "img": "img/senales/paneles.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 193
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "linea-de-separacion-de-circulacion",
+   "nombre": "Línea de separación de circulación",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas longitudinales",
+   "img": "img/senales/linea-de-separacion-de-circulacion.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 194
+   },
+   "verificacion": "manual-caba-2023",
+   "significado": "No debe ser traspasada ni circular sobre ella"
+  },
+  {
+   "id": "lineas-continuas-y-discontinuas-paralelas",
+   "nombre": "Líneas continuas y discontinuas paralelas",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas longitudinales",
+   "img": "img/senales/lineas-continuas-y-discontinuas-paralelas.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 194
+   },
+   "verificacion": "manual-caba-2023",
+   "significado": "Línea discontinua del lado del carril que se circula: traspaso autorizado"
+  },
+  {
+   "id": "lineas-de-separacion-de-sentido-de-circulacion-opuesta",
+   "nombre": "Líneas de separación de sentido de circulación opuesta",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas longitudinales",
+   "img": "img/senales/lineas-de-separacion-de-sentido-de-circulacion-opuesta.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 194
+   },
+   "verificacion": "manual-caba-2023",
+   "significado": "No debe ser traspasada ni circular sobre ella"
+  },
+  {
+   "id": "lineas-divisorias-de-carriles-con-corrientes-de-transito-del-mismo-sentido",
+   "nombre": "Líneas divisorias de carriles con corrientes de tránsito del mismo sentido",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas longitudinales",
+   "img": "img/senales/lineas-divisorias-de-carriles-con-corrientes-de-transito-del-mismo-sentido.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 194
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "linea-de-separacion-de-sentido-de-circulacion",
+   "nombre": "Línea de separación de sentido de circulación",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas longitudinales",
+   "img": "img/senales/linea-de-separacion-de-sentido-de-circulacion.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 194
+   },
+   "verificacion": "manual-caba-2023",
+   "significado": "Indica la posibilidad de ser traspasada"
+  },
+  {
+   "id": "linea-de-carril-exclusivo-bicicleta",
+   "nombre": "Línea de carril exclusivo (Bicicleta)",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas longitudinales",
+   "img": "img/senales/linea-de-carril-exclusivo-bicicleta.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 194
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "carril-preferencial-omnibus",
+   "nombre": "Carril preferencial (Ómnibus)",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas longitudinales",
+   "img": "img/senales/carril-preferencial-omnibus.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 194
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "linea-de-separacion-de-sentido-de-circulacion-en-vias-con-sentido-reversible",
+   "nombre": "Línea de separación de sentido de circulación en vías con sentido reversible",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas longitudinales",
+   "img": "img/senales/linea-de-separacion-de-sentido-de-circulacion-en-vias-con-sentido-reversible.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 194
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "lineas-de-borde-de-calzada",
+   "nombre": "Líneas de borde de calzada",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas longitudinales",
+   "img": "img/senales/lineas-de-borde-de-calzada.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 194
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "linea-de-detencion",
+   "nombre": "Línea de detención",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas transversales",
+   "img": "img/senales/linea-de-detencion.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 194
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "senda-peatonal-o-senda-para-cruce-de-ciclistas-punteada",
+   "nombre": "Senda peatonal o senda para cruce de ciclistas (Punteada)",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas transversales",
+   "img": "img/senales/senda-peatonal-o-senda-para-cruce-de-ciclistas-punteada.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 194
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "senda-peatonal",
+   "nombre": "Senda peatonal",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas transversales",
+   "img": "img/senales/senda-peatonal.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 194
+   },
+   "verificacion": "manual-caba-2023",
+   "significado": "Prohibido detener o estacionar vehículos sobre la misma"
+  },
+  {
+   "id": "senda-peatonal-o-senda-para-cruce-de-ciclistas-dos-lineas",
+   "nombre": "Senda peatonal o senda para cruce de ciclistas (Dos líneas)",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas transversales",
+   "img": "img/senales/senda-peatonal-o-senda-para-cruce-de-ciclistas-dos-lineas.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 194
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "senda-peatonal-con-linea-de-frenado-previa",
+   "nombre": "Senda peatonal con línea de frenado previa",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas transversales",
+   "img": "img/senales/senda-peatonal-con-linea-de-frenado-previa.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 194
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "lineas-auxiliares-para-reduccion-de-velocidad",
+   "nombre": "Líneas auxiliares para reducción de velocidad",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas transversales",
+   "img": "img/senales/lineas-auxiliares-para-reduccion-de-velocidad.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 194
+   },
+   "verificacion": "manual-caba-2023",
+   "significado": "Distribución logarítmica"
+  },
+  {
+   "id": "marcas-canalizadoras-de-transito-e-isletas-para-circulacion-bidireccional",
+   "nombre": "Marcas canalizadoras de tránsito e isletas para circulación bidireccional",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas especiales",
+   "img": "img/senales/marcas-canalizadoras-de-transito-e-isletas-para-circulacion-bidireccional.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 195
+   },
+   "verificacion": "manual-caba-2023",
+   "significado": "No se puede circular sobre ellas"
+  },
+  {
+   "id": "marcas-canalizadoras-de-transito-e-isletas-para-circulacion-bidireccional-variante",
+   "nombre": "Marcas canalizadoras de tránsito e isletas para circulación bidireccional (Variante)",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas especiales",
+   "img": "img/senales/marcas-canalizadoras-de-transito-e-isletas-para-circulacion-bidireccional-variante.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 195
+   },
+   "verificacion": "manual-caba-2023",
+   "significado": "No se puede circular sobre ellas"
+  },
+  {
+   "id": "flechas-indicadoras-de-circulacion-dentro-del-carril",
+   "nombre": "Flechas indicadoras de circulación dentro del carril",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas especiales",
+   "img": "img/senales/flechas-indicadoras-de-circulacion-dentro-del-carril.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 195
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "marcas-canalizadoras-de-transito-e-isletas-para-circulacion-unidireccional",
+   "nombre": "Marcas canalizadoras de tránsito e isletas para circulación unidireccional",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas especiales",
+   "img": "img/senales/marcas-canalizadoras-de-transito-e-isletas-para-circulacion-unidireccional.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 195
+   },
+   "verificacion": "manual-caba-2023",
+   "significado": "No se puede circular sobre ellas"
+  },
+  {
+   "id": "marcas-canalizadoras-de-transito-e-isletas-para-circulacion-unidireccional-variante",
+   "nombre": "Marcas canalizadoras de tránsito e isletas para circulación unidireccional (Variante)",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas especiales",
+   "img": "img/senales/marcas-canalizadoras-de-transito-e-isletas-para-circulacion-unidireccional-variante.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 195
+   },
+   "verificacion": "manual-caba-2023",
+   "significado": "No se puede circular sobre ellas"
+  },
+  {
+   "id": "pare-marca-sobre-calzada",
+   "nombre": "Pare (Marca sobre calzada)",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas especiales",
+   "img": "img/senales/pare-marca-sobre-calzada.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 195
+   },
+   "verificacion": "manual-caba-2023",
+   "significado": "Obligación de detener totalmente la marcha"
+  },
+  {
+   "id": "espacios-destinados-a-estacionamiento",
+   "nombre": "Espacios destinados a estacionamiento",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas especiales",
+   "img": "img/senales/espacios-destinados-a-estacionamiento.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 195
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "cordones",
+   "nombre": "Cordones",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas especiales",
+   "img": "img/senales/cordones.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 195
+   },
+   "verificacion": "manual-caba-2023",
+   "significado": "Amarillo: prohibición de estacionar, pudiendo detenerse"
+  },
+  {
+   "id": "espacios-destinados-a-estacionamiento-bicicletas",
+   "nombre": "Espacios destinados a estacionamiento (Bicicletas)",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas especiales",
+   "img": "img/senales/espacios-destinados-a-estacionamiento-bicicletas.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 195
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "tachas-no-reflectivas",
+   "nombre": "Tachas no reflectivas",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas especiales",
+   "img": "img/senales/tachas-no-reflectivas.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 195
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "espacios-restringidos-al-estacionamiento",
+   "nombre": "Espacios restringidos al estacionamiento",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas especiales",
+   "img": "img/senales/espacios-restringidos-al-estacionamiento.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 195
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "tachas-reflectivas",
+   "nombre": "Tachas reflectivas",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas especiales",
+   "img": "img/senales/tachas-reflectivas.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 195
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "simbolos-sobre-la-calzada-ceda-el-paso-velocidad-maxima-carril-exclusivo-parada-de-transporte",
+   "nombre": "Símbolos sobre la calzada (Ceda el paso, velocidad máxima, carril exclusivo, parada de transporte)",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas especiales",
+   "img": "img/senales/simbolos-sobre-la-calzada-ceda-el-paso-velocidad-maxima-carril-exclusivo-parada-de-transporte.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 195
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "delineadores-marca",
+   "nombre": "Delineadores (Marca)",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas especiales",
+   "img": "img/senales/delineadores-marca.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 195
+   },
+   "verificacion": "manual-caba-2023",
+   "significado": "Canalizan o guían el tránsito y destacan variaciones en la vía"
+  },
+  {
+   "id": "advertencia-de-cruce-ferroviario-marca-sobre-calzada",
+   "nombre": "Advertencia de cruce ferroviario (Marca sobre calzada)",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas especiales",
+   "img": "img/senales/advertencia-de-cruce-ferroviario-marca-sobre-calzada.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 195
+   },
+   "verificacion": "manual-caba-2023"
+  },
+  {
+   "id": "para-niebla",
+   "nombre": "Para niebla",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas especiales",
+   "img": "img/senales/para-niebla.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 195
+   },
+   "verificacion": "manual-caba-2023",
+   "significado": "Si se ve una: máx. 40 km/h; si se ven dos: máx. 60 km/h"
+  },
+  {
+   "id": "separadores-fisicos-de-transito",
+   "nombre": "Separadores físicos de tránsito",
+   "categoria": "Demarcación horizontal",
+   "subcategoria": "Marcas especiales",
+   "img": "img/senales/separadores-fisicos-de-transito.png",
+   "fuente": {
+    "documento": "Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023 (CABA)",
+    "seccion": "Anexo IV — Señales Viales",
+    "pagina": 195
+   },
+   "verificacion": "manual-caba-2023"
+  }
+ ],
+ "fuentes": [
+  "MANUAL_Vehiculo_4Ruedas_2023 SA.pdf — CABA, Anexo IV Señales Viales (págs. impresas 184-192)",
+  "App \"Examen de reglas de tránsito\" (videos del usuario, 2026-07-25)"
+ ]
+}

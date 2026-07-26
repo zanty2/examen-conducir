@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Práctica — Examen teórico de conducir</title>
+<meta name="description" content="Web para practicar el examen teórico de conducir: preguntas multiple choice y señales de tránsito (a color y en blanco y negro).">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%23d32f2f'/><rect x='20' y='42' width='60' height='16' rx='4' fill='white'/></svg>">
+</head>
+<body>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<header class="site-header">
+  <a href="#/" class="brand" aria-label="Inicio">
+    <span class="brand-badge" aria-hidden="true">🚗</span>
+    <span>Práctica de Examen de Conducir</span>
+  </a>
+  <nav aria-label="Secciones">
+    <a href="#/preguntas">Preguntas</a>
+    <a href="#/senales">Señales</a>
+    <a href="#/examen">Examen</a>
+    <a href="#/catalogo">Catálogo</a>
+  </nav>
+</header>
+
+<main id="contenido" tabindex="-1">
+  <div id="app" aria-live="polite">
+    <div class="estado-carga" role="status">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Cargando contenido…</p>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <p>Material: <em>2024 Material de Estudio (auto)</em>, <em>Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023</em> (CABA, Anexo IV — Señales Viales)
+  y señales complementarias de la app <em>Examen de reglas de tránsito</em>.
+  Uso educativo. El criterio de aprobación real depende de tu municipio.</p>
+  <p>Imágenes de señales: recortes del manual del <a href="https://buenosaires.gob.ar" rel="external">Gobierno de la Ciudad de Buenos Aires</a>,
+  contenidos bajo licencia <a href="https://creativecommons.org/licenses/by/2.5/ar/" rel="license external">CC BY 2.5 AR</a>.
+  Este sitio no está patrocinado ni avalado por el GCBA ni por ningún organismo oficial.</p>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

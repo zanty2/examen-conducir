@@ -1,0 +1,413 @@
+// SPA mínima por hash. Vistas: inicio, práctica de preguntas, práctica de
+// señales, examen completo y catálogo. La lógica de quiz vive en quiz.js y
+// el contenido en data/*.json.
+import { cargarDatos, preguntasParaExamen, preguntasParaPractica, senalesTodas, categoriasSenales, muestra, barajar } from './data.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, letra, armarExamenCompleto } from './quiz.js';
+
+const app = document.getElementById('app');
+let datos = null;
+
+// ---------- utilidades ----------
+
+function el(html) {
+  const t = document.createElement('template');
+  t.innerHTML = html.trim();
+  return t.content.firstElementChild;
+}
+
+function escapar(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function render(nodo) {
+  app.replaceChildren(nodo);
+  const foco = nodo.querySelector('h1');
+  if (foco) { foco.setAttribute('tabindex', '-1'); foco.focus({ preventScroll: false }); }
+  window.scrollTo({ top: 0 });
+}
+
+function marcarNav(ruta) {
+  document.querySelectorAll('.site-header nav a').forEach(a => {
+    const destino = a.getAttribute('href').replace('#', '');
+    if (ruta.startsWith(destino) && destino !== '/') a.setAttribute('aria-current', 'page');
+    else if (destino === '/' && ruta === '/') a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+}
+
+function vistaError(err) {
+  return el(`<div class="estado-error" role="alert">
+    <p><strong>No se pudo cargar el contenido.</strong></p>
+    <p>${escapar(err.message)}</p>
+    <p>Si abriste el archivo directamente (file://), serví la carpeta con un servidor local, por ejemplo:<br><code>python3 -m http.server</code></p>
+    <p><button class="btn" onclick="location.reload()">Reintentar</button></p>
+  </div>`);
+}
+
+// ---------- vistas ----------
+
+function vistaInicio() {
+  const nP = preguntasParaPractica(datos).length;
+  const nS = senalesTodas(datos).length;
+  return el(`<section>
+    <h1>¿Qué querés practicar hoy?</h1>
+    <p class="subtitulo">Banco de ${nP} preguntas y ${nS} señales del material de estudio oficial de la municipalidad.</p>
+    <div class="grid-modos">
+      <a class="tarjeta-modo" href="#/preguntas">
+        <span class="icono" aria-hidden="true">📝</span>
+        <h2>Práctica de preguntas</h2>
+        <p>Multiple choice con corrección inmediata y explicación de la fuente.</p>
+      </a>
+      <a class="tarjeta-modo" href="#/senales">
+        <span class="icono" aria-hidden="true">🚸</span>
+        <h2>Práctica de señales</h2>
+        <p>Identificá señales a color o en blanco y negro (solo por su forma).</p>
+      </a>
+      <a class="tarjeta-modo" href="#/examen">
+        <span class="icono" aria-hidden="true">🎓</span>
+        <h2>Examen completo</h2>
+        <p>50 ítems como el examen real: preguntas + señales, corrección al final.</p>
+      </a>
+      <a class="tarjeta-modo" href="#/catalogo">
+        <span class="icono" aria-hidden="true">📖</span>
+        <h2>Catálogo de señales</h2>
+        <p>Todas las señales por categoría, con modo blanco y negro.</p>
+      </a>
+    </div>
+  </section>`);
+}
+
+function vistaConfigPreguntas() {
+  const total = preguntasParaPractica(datos).length;
+  const v = el(`<section>
+    <h1>Práctica de preguntas</h1>
+    <p class="subtitulo">Corrección inmediata después de cada respuesta.</p>
+    <form class="panel" id="cfg">
+      <div class="opciones-config">
+        <fieldset>
+          <legend>Cantidad de preguntas</legend>
+          <label><input type="radio" name="n" value="10" checked> 10 preguntas</label>
+          <label><input type="radio" name="n" value="25"> 25 preguntas</label>
+          <label><input type="radio" name="n" value="50"> 50 preguntas</label>
+          <label><input type="radio" name="n" value="${total}"> Todas (${total})</label>
+        </fieldset>
+      </div>
+      <div class="acciones">
+        <button class="btn" type="submit">Empezar</button>
+        <a class="btn secundario" href="#/">Volver</a>
+      </div>
+    </form>
+  </section>`);
+  v.querySelector('#cfg').addEventListener('submit', e => {
+    e.preventDefault();
+    const n = Number(new FormData(e.target).get('n'));
+    const items = muestra(preguntasParaPractica(datos), n).map(itemDePregunta);
+    iniciarQuiz(items, { feedback: true, titulo: 'Práctica de preguntas', volver: '#/preguntas' });
+  });
+  return v;
+}
+
+function vistaConfigSenales() {
+  const total = senalesTodas(datos).length;
+  const v = el(`<section>
+    <h1>Práctica de señales</h1>
+    <p class="subtitulo">Elegí cómo practicar. El modo blanco y negro sirve para reconocer el tipo de señal solo por su forma.</p>
+    <form class="panel" id="cfg">
+      <div class="opciones-config">
+        <fieldset>
+          <legend>Cantidad</legend>
+          <label><input type="radio" name="n" value="10" checked> 10 señales</label>
+          <label><input type="radio" name="n" value="20"> 20 señales</label>
+          <label><input type="radio" name="n" value="40"> 40 señales</label>
+        </fieldset>
+        <fieldset>
+          <legend>Tipo de pregunta</legend>
+          <label><input type="radio" name="modo" value="nombre" checked> ¿Qué indica la señal?</label>
+          <label><input type="radio" name="modo" value="categoria"> ¿Qué tipo de señal es? (por forma)</label>
+        </fieldset>
+        <fieldset>
+          <legend>Colores</legend>
+          <label><input type="radio" name="color" value="color" checked> A color</label>
+          <label><input type="radio" name="color" value="bn"> Blanco y negro</label>
+        </fieldset>
+        <fieldset>
+          <legend>Categorías (${total} señales)</legend>
+          ${categoriasSenales(datos).map(c => `<label><input type="checkbox" name="cat" value="${escapar(c)}" checked> ${escapar(c)}</label>`).join('')}
+        </fieldset>
+      </div>
+      <div class="acciones">
+        <button class="btn" type="submit">Empezar</button>
+        <a class="btn secundario" href="#/">Volver</a>
+      </div>
+    </form>
+  </section>`);
+  v.querySelector('#cfg').addEventListener('submit', e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const n = Number(fd.get('n'));
+    const modo = fd.get('modo');
+    const bn = fd.get('color') === 'bn';
+    const cats = fd.getAll('cat');
+    const todas = senalesTodas(datos);
+    const pool = todas.filter(s => cats.includes(s.categoria));
+    if (!pool.length) {
+      alert('Elegí al menos una categoría.');
+      return;
+    }
+    const items = muestra(pool, Math.min(n, pool.length)).map(s => itemDeSenal(s, todas, modo));
+    iniciarQuiz(items, { feedback: true, titulo: 'Práctica de señales', bn, volver: '#/senales' });
+  });
+  return v;
+}
+
+function vistaConfigExamen() {
+  const nBanco = preguntasParaExamen(datos).length;
+  const v = el(`<section>
+    <h1>Examen completo</h1>
+    <p class="subtitulo">50 ítems, sin corrección hasta el final — como el examen real. Solo usa preguntas con respuesta confirmada en el material (${nBanco}).</p>
+    <form class="panel" id="cfg">
+      <div class="opciones-config">
+        <fieldset>
+          <legend>Composición</legend>
+          <label><input type="radio" name="mix" value="mixto" checked> Mixto: 40 preguntas + 10 señales</label>
+          <label><input type="radio" name="mix" value="solo"> Solo preguntas (50)</label>
+        </fieldset>
+        <fieldset>
+          <legend>Señales</legend>
+          <label><input type="radio" name="color" value="color" checked> A color</label>
+          <label><input type="radio" name="color" value="bn"> Blanco y negro</label>
+        </fieldset>
+      </div>
+      <div class="acciones">
+        <button class="btn" type="submit">Empezar examen</button>
+        <a class="btn secundario" href="#/">Volver</a>
+      </div>
+    </form>
+  </section>`);
+  v.querySelector('#cfg').addEventListener('submit', e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const mixto = fd.get('mix') === 'mixto';
+    const bn = fd.get('color') === 'bn';
+    const banco = preguntasParaExamen(datos);
+    const todas = senalesTodas(datos);
+    const items = mixto
+      ? armarExamenCompleto(banco, todas, todas, 40, 10)
+      : muestra(banco, Math.min(50, banco.length)).map(itemDePregunta);
+    iniciarQuiz(items, { feedback: false, titulo: 'Examen completo', bn, volver: '#/examen' });
+  });
+  return v;
+}
+
+// ---------- quiz ----------
+
+function iniciarQuiz(items, opts) {
+  if (!items.length) {
+    render(el(`<div class="estado-vacio"><p>No hay contenido disponible para esta selección.</p><p><a class="btn" href="${opts.volver}">Volver</a></p></div>`));
+    return;
+  }
+  const sesion = crearSesion(items);
+  renderPregunta(sesion, opts);
+}
+
+function renderPregunta(sesion, opts) {
+  const item = sesion.items[sesion.actual];
+  const n = sesion.actual + 1;
+  const total = sesion.items.length;
+  const esUltima = n === total;
+  const v = el(`<section class="${opts.bn ? 'bn' : ''}">
+    <div class="quiz-progreso">
+      <span>Ítem ${n} de ${total}</span>
+      <div class="barra" role="progressbar" aria-valuenow="${n}" aria-valuemin="1" aria-valuemax="${total}" aria-label="Progreso"><div style="width:${(n / total) * 100}%"></div></div>
+      <span class="badge ${item.tipo === 'senal' ? 'senal' : 'pregunta'}">${item.tipo === 'senal' ? 'Señal' : 'Pregunta'}</span>
+    </div>
+    <div class="panel">
+      <h1 class="enunciado">${escapar(item.enunciado)}</h1>
+      ${item.img ? `<img class="img-senal-quiz" src="${escapar(item.img)}" alt="${escapar(item.alt || '')}">` : ''}
+      ${item.sugerida ? `<p class="badge aviso">Respuesta sugerida — no marcada en el material original</p>` : ''}
+      <ul class="lista-opciones" role="list">
+        ${item.opciones.map((op, i) => `<li><button type="button" class="opcion" data-i="${i}"><span class="letra" aria-hidden="true">${letra(i)}</span><span>${escapar(op)}</span></button></li>`).join('')}
+      </ul>
+      <div id="feedback"></div>
+      <div class="acciones">
+        <button class="btn" id="siguiente" hidden>${esUltima ? 'Ver resultado' : 'Siguiente'}</button>
+        <a class="btn secundario" href="${opts.volver}" id="salir">Salir</a>
+      </div>
+    </div>
+  </section>`);
+
+  const botones = [...v.querySelectorAll('.opcion')];
+  const btnSig = v.querySelector('#siguiente');
+  const fb = v.querySelector('#feedback');
+  const montadoEn = performance.now();
+
+  botones.forEach(b => b.addEventListener('click', () => {
+    // Evita respuestas fantasma: el click que montó la vista puede volver a
+    // dispararse sobre la opción que quedó en la misma posición.
+    if (performance.now() - montadoEn < 300) return;
+    const i = Number(b.dataset.i);
+    responder(sesion, i);
+    botones.forEach(x => { x.disabled = true; });
+    if (opts.feedback) {
+      const ok = i === item.correcta;
+      botones[item.correcta].classList.add('correcta');
+      if (!ok) b.classList.add('incorrecta');
+      fb.append(el(`<div class="feedback ${ok ? 'ok' : 'mal'}" role="status">
+        <p>${ok ? '✔ ¡Correcta!' : `✘ Incorrecta. La respuesta es: ${letra(item.correcta)} — ${escapar(item.respuestaLarga || item.opciones[item.correcta])}`}</p>
+        ${item.notas ? `<div class="aviso-sugerida">${escapar(item.notas)}</div>` : ''}
+        <p class="nota-fuente">Fuente: ${escapar(item.fuente)}</p>
+      </div>`));
+    } else {
+      b.classList.add('elegida');
+    }
+    btnSig.hidden = false;
+    btnSig.focus();
+  }));
+
+  btnSig.addEventListener('click', () => {
+    if (sesion.actual + 1 < sesion.items.length) {
+      sesion.actual++;
+      renderPregunta(sesion, opts);
+    } else {
+      renderResultado(sesion, opts);
+    }
+  });
+
+  v.querySelector('#salir').addEventListener('click', e => {
+    if (!confirm('¿Salir? Se perderá el progreso de esta sesión.')) e.preventDefault();
+  });
+
+  render(v);
+}
+
+function renderResultado(sesion, opts) {
+  const r = resultado(sesion);
+  const clase = r.porcentaje >= 80 ? 'ok' : r.porcentaje >= 60 ? 'regular' : 'mal';
+  const v = el(`<section class="${opts.bn ? 'bn' : ''}">
+    <div class="panel">
+      <div class="resultado-encabezado">
+        <h1>Resultado — ${escapar(opts.titulo)}</h1>
+        <p class="resultado-nota ${clase}">${r.porcentaje}%</p>
+        <p>${r.correctas} de ${r.total} correctas</p>
+        <p class="nota-fuente">El criterio de aprobación depende de tu municipio; consultalo antes de rendir.</p>
+      </div>
+      <div class="acciones" style="justify-content:center">
+        <button class="btn" id="denuevo">Practicar de nuevo</button>
+        ${r.detalle.some(d => !d.acierto) ? '<button class="btn secundario" id="errores">Repasar solo mis errores</button>' : ''}
+        <a class="btn secundario" href="#/">Inicio</a>
+      </div>
+    </div>
+    <h2>Revisión</h2>
+    <div class="resumen-revision">
+      ${r.detalle.map((d, i) => `
+        <div class="item-revision ${d.acierto ? 'ok' : 'mal'}">
+          <p><strong>${i + 1}.</strong> ${escapar(d.item.enunciado)} ${d.acierto ? '✔' : '✘'}</p>
+          ${d.item.img ? `<img src="${escapar(d.item.img)}" alt="${escapar(d.item.alt || '')}">` : ''}
+          ${d.respuesta === null ? '<p class="resp-mal">Sin responder</p>'
+            : d.acierto ? `<p class="resp-ok">${letra(d.respuesta)} — ${escapar(d.item.opciones[d.respuesta])}</p>`
+            : `<p><span class="resp-mal">${letra(d.respuesta)} — ${escapar(d.item.opciones[d.respuesta])}</span></p>`}
+          ${!d.acierto ? `<p class="resp-ok">Correcta: ${letra(d.item.correcta)} — ${escapar(d.item.respuestaLarga || d.item.opciones[d.item.correcta])}</p>` : ''}
+          ${d.item.notas ? `<div class="aviso-sugerida">${escapar(d.item.notas)}</div>` : ''}
+          <p class="nota-fuente">${escapar(d.item.fuente)}</p>
+        </div>`).join('')}
+    </div>
+  </section>`);
+  v.querySelector('#denuevo').addEventListener('click', () => {
+    const barajados = barajar(sesion.items);
+    iniciarQuiz(barajados, opts);
+  });
+  const btnErr = v.querySelector('#errores');
+  if (btnErr) btnErr.addEventListener('click', () => {
+    const errados = r.detalle.filter(d => !d.acierto).map(d => d.item);
+    iniciarQuiz(barajar(errados), { ...opts, feedback: true, titulo: opts.titulo + ' — repaso de errores' });
+  });
+  render(v);
+}
+
+// ---------- catálogo ----------
+
+function vistaCatalogo() {
+  const senales = senalesTodas(datos);
+  const cats = categoriasSenales(datos);
+  const v = el(`<section>
+    <h1>Catálogo de señales</h1>
+    <p class="subtitulo">Las señales del material de estudio oficial (app "Examen de reglas de tránsito"). Imágenes del Manual Teórico CABA 2023 cuando la señal figura en ambos.</p>
+    <div class="controles-catalogo">
+      <label class="visually-hidden" for="f-cat">Filtrar por categoría</label>
+      <select id="f-cat" aria-label="Filtrar por categoría">
+        <option value="">Todas las categorías</option>
+        ${cats.map(c => `<option>${escapar(c)}</option>`).join('')}
+      </select>
+      <input type="search" id="f-q" placeholder="Buscar señal…" aria-label="Buscar señal por nombre">
+      <label class="toggle-bn"><input type="checkbox" id="f-bn"> Blanco y negro</label>
+    </div>
+    <p class="contador-resultados" id="contador" role="status"></p>
+    <div class="grid-senales" id="grilla"></div>
+  </section>`);
+
+  const grilla = v.querySelector('#grilla');
+  const contador = v.querySelector('#contador');
+  const fCat = v.querySelector('#f-cat');
+  const fQ = v.querySelector('#f-q');
+  const fBn = v.querySelector('#f-bn');
+
+  function normalizar(s) {
+    return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  }
+
+  function pintar() {
+    const cat = fCat.value;
+    const q = normalizar(fQ.value.trim());
+    const visibles = senales.filter(s =>
+      (!cat || s.categoria === cat) && (!q || normalizar(s.nombre).includes(q)));
+    contador.textContent = visibles.length
+      ? `${visibles.length} señal${visibles.length !== 1 ? 'es' : ''}`
+      : '';
+    if (!visibles.length) {
+      grilla.replaceChildren(el('<div class="estado-vacio"><p>No se encontraron señales con ese filtro.</p></div>'));
+      return;
+    }
+    grilla.replaceChildren(...visibles.map(s => el(`
+      <figure class="tarjeta-senal">
+        <img class="img-senal-cat" src="${escapar(s.img)}" alt="Señal: ${escapar(s.nombre)}" loading="lazy">
+        <figcaption>${escapar(s.nombre)}
+          ${s.nombreApp && s.nombreApp !== s.nombre ? `<span class="cat">En la app: ${escapar(s.nombreApp)}</span>` : ''}
+          <span class="cat">${escapar(s.categoria)}</span>
+        </figcaption>
+      </figure>`)));
+  }
+
+  fBn.addEventListener('change', () => v.classList.toggle('bn', fBn.checked));
+  fCat.addEventListener('change', pintar);
+  fQ.addEventListener('input', pintar);
+  pintar();
+  return v;
+}
+
+// ---------- router ----------
+
+const rutas = {
+  '/': vistaInicio,
+  '/preguntas': vistaConfigPreguntas,
+  '/senales': vistaConfigSenales,
+  '/examen': vistaConfigExamen,
+  '/catalogo': vistaCatalogo,
+};
+
+async function navegar() {
+  const ruta = location.hash.replace('#', '') || '/';
+  marcarNav(ruta);
+  if (!datos) {
+    try {
+      datos = await cargarDatos();
+    } catch (err) {
+      render(vistaError(err));
+      return;
+    }
+  }
+  const vista = rutas[ruta] || vistaInicio;
+  render(vista());
+}
+
+window.addEventListener('hashchange', navegar);
+navegar();
