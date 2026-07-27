@@ -408,4 +408,20 @@ async function navegar() {
 }
 
 window.addEventListener('hashchange', navegar);
+
+// Un link al hash actual no dispara hashchange, así que el navegador no
+// re-renderiza: sin esto, "Salir" (o el nav) no sacan al usuario del quiz,
+// porque el quiz se muestra sobre la misma ruta desde la que se inició.
+document.addEventListener('click', e => {
+  if (e.defaultPrevented) return; // p. ej. el confirm de "Salir" canceló
+  const enlace = e.target.closest('a[href^="#/"]');
+  if (!enlace) return;
+  const destino = enlace.getAttribute('href').replace('#', '') || '/';
+  const actual = location.hash.replace('#', '') || '/';
+  if (destino === actual) {
+    e.preventDefault();
+    navegar();
+  }
+});
+
 navegar();
