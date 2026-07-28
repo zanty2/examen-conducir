@@ -1,6 +1,7 @@
 // SPA mínima por hash. Vistas: inicio, práctica de preguntas, práctica de
 // señales, examen completo y catálogo. La lógica de quiz vive en quiz.js y
 // el contenido en data/*.json.
+import { iniciarTema } from './tema.js';
 import { cargarDatos, preguntasParaExamen, preguntasParaPractica, senalesTodas, categoriasSenales, muestra, barajar } from './data.js';
 import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, letra, armarExamenCompleto } from './quiz.js';
 
@@ -424,4 +425,5 @@ document.addEventListener('click', e => {
   }
 });
 
+iniciarTema();
 navegar();

@@ -5,8 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Práctica — Examen teórico de conducir</title>
 <meta name="description" content="Web para practicar el examen teórico de conducir: preguntas multiple choice y señales de tránsito (a color y en blanco y negro).">
-<link rel="stylesheet" href="css/styles.css?v=13">
+<link rel="stylesheet" href="css/styles.css?v=15">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%23d32f2f'/><rect x='20' y='42' width='60' height='16' rx='4' fill='white'/></svg>">
+<script>
+  // Se aplica el tema guardado antes de pintar, para que no aparezca un
+  // destello claro al abrir la página de noche.
+  try {
+    var t = localStorage.getItem('tema');
+    if (t === 'claro' || t === 'oscuro') document.documentElement.dataset.tema = t;
+  } catch (e) { /* navegación privada: queda el tema del sistema */ }
+</script>
 </head>
 <body>
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -21,6 +29,16 @@
     <a href="#/examen">Examen</a>
     <a href="#/catalogo">Catálogo</a>
   </nav>
+  <button type="button" id="btn-tema" class="btn-tema" aria-pressed="false" title="Cambiar entre modo claro y oscuro">
+    <svg class="icono-sol" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="4.2"/>
+      <path d="M12 2.6v2.2M12 19.2v2.2M4.2 12H2M22 12h-2.2M6.3 6.3 4.8 4.8M19.2 19.2l-1.5-1.5M17.7 6.3l1.5-1.5M4.8 19.2l1.5-1.5"/>
+    </svg>
+    <svg class="icono-luna" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2z"/>
+    </svg>
+    <span class="visualmente-oculto">Cambiar tema</span>
+  </button>
 </header>
 
 <main id="contenido" tabindex="-1">
@@ -41,7 +59,7 @@
   Este sitio no está patrocinado ni avalado por el GCBA ni por ningún organismo oficial.</p>
 </footer>
 
-<script type="module" src="js/app.js?v=13"></script>
+<script type="module" src="js/app.js?v=15"></script>
 </body>
 </html>
 <!-- deploy: git -->
