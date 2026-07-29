@@ -110,6 +110,10 @@
 
 * { box-sizing: border-box; }
 
+/* Sin el recuadro celeste que Chrome y Safari pintan al tocar en el
+   teléfono. El foco por teclado no se toca: se maneja con :focus-visible. */
+* { -webkit-tap-highlight-color: transparent; }
+
 [hidden] { display: none !important; }
 
 html { scroll-behavior: smooth; }
@@ -333,6 +337,13 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .btn.peligro { background: var(--rojo); }
 .btn:disabled { opacity: .55; cursor: not-allowed; }
 .acciones { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+
+/* respuesta al toque, en reemplazo del resaltado del navegador */
+.btn:active:not(:disabled) { filter: brightness(.9); }
+.btn-tema:active,
+.site-header nav a:active { background: var(--fondo); }
+.opcion:active:not(:disabled) { background: var(--opcion-hover); }
+.tarjeta-modo:active { transform: translateY(0); box-shadow: var(--sombra); }
 
 /* ===== Quiz ===== */
 .quiz-progreso {
