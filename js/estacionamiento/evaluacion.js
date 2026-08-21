@@ -1,0 +1,125 @@
+// Evaluación de la maniobra: detección de "estacionado" y nota final.
+// Módulo puro, testeable en Node.
+
+import { CONFIG } from './config.js';
+import {
+  esquinasAuto, esquinasRect, centroAuto, dentroDeRect,
+  distanciaOBB, difAngulo,
+} from './fisica.js';
+import { obstaculosColision } from './escenarios.js';
+
+// Estado geométrico del auto respecto del espacio objetivo.
+export function estadoEnObjetivo(est, esc, cfg = CONFIG) {
+  const ev = cfg.evaluacion;
+  const auto = esquinasAuto(est, cfg);
+  const dentro = dentroDeRect(auto, esc.objetivo, ev.margenObjetivo);
+
+  let dif = difAngulo(est.rumbo, esc.objetivo.ang);
+  if (esc.permitirInvertido) {
+    const difInv = difAngulo(est.rumbo, esc.objetivo.ang + Math.PI);
+    if (Math.abs(difInv) < Math.abs(dif)) dif = difInv;
+  }
+
+  // desvíos del centro del auto en el marco del objetivo
+  const c = centroAuto(est, cfg);
+  const ux = Math.cos(esc.objetivo.ang), uy = Math.sin(esc.objetivo.ang);
+  const dx = c.x - esc.objetivo.cx, dy = c.y - esc.objetivo.cy;
+
+  return {
+    dentro,
+    difAngulo: dif,
+    anguloOk: Math.abs(dif) <= esc.tolAngulo,
+    detenido: Math.abs(est.v) <= ev.vDetenido,
+    desvioLong: dx * ux + dy * uy,
+    desvioLat: dx * -uy + dy * ux,
+  };
+}
+
+export function holguraMinima(est, esc, cfg = CONFIG) {
+  const auto = esquinasAuto(est, cfg);
+  let min = Infinity;
+  for (const o of obstaculosColision(esc)) {
+    const { d } = distanciaOBB(auto, esquinasRect(o));
+    if (d < min) min = d;
+  }
+  return min;
+}
+
+// ¿La maniobra puede darse por completada en este instante?
+// (la interfaz además exige que la parada se sostenga unos instantes)
+export function maniobraCompleta(est, esc, cfg = CONFIG) {
+  const g = estadoEnObjetivo(est, esc, cfg);
+  return g.dentro && g.anguloOk && g.detenido && holguraMinima(est, esc, cfg) >= 0.10;
+}
+
+const puntos = (valor, lleno, vacio, max) => {
+  if (valor <= lleno) return max;
+  if (valor >= vacio) return 0;
+  return Math.round(max * (vacio - valor) / (vacio - lleno));
+};
+
+// Nota y desglose. `stats` = { colisiones, cambiosSentido, cambiosVolante, segundos }.
+export function evaluar(est, esc, stats, cfg = CONFIG) {
+  const ev = cfg.evaluacion;
+  const g = estadoEnObjetivo(est, esc, cfg);
+  const holgura = holguraMinima(est, esc, cfg);
+  const correcciones = stats.cambiosSentido + stats.cambiosVolante;
+
+  const grados = Math.abs(g.difAngulo) * 180 / Math.PI;
+  const desvio = Math.hypot(g.desvioLong, g.desvioLat);
+  // posición medida contra el margen que deja el espacio: 0 = centrado,
+  // 1 = tocando el límite de lo aceptable
+  const slackLong = Math.max(0.15, esc.objetivo.largo / 2 + ev.margenObjetivo - cfg.auto.largo / 2);
+  const slackLat = Math.max(0.15, esc.objetivo.ancho / 2 + ev.margenObjetivo - cfg.auto.ancho / 2);
+  const uso = Math.max(Math.abs(g.desvioLong) / slackLong, Math.abs(g.desvioLat) / slackLat);
+
+  const aspectos = [
+    {
+      nombre: 'Posición en el espacio',
+      puntos: puntos(uso, 0.35, 1.05, 25), max: 25,
+      detalle: `desvío del centro: ${desvio.toFixed(2)} m`,
+    },
+    {
+      nombre: 'Alineación',
+      puntos: puntos(grados, 2, esc.tolAngulo * 180 / Math.PI + 4, 25), max: 25,
+      detalle: `${grados.toFixed(1)}° respecto del espacio`,
+    },
+    {
+      nombre: 'Distancia a los obstáculos',
+      puntos: puntos(-holgura, -ev.holguraIdeal, -0.05, 20), max: 20,
+      detalle: `holgura mínima: ${holgura.toFixed(2)} m`,
+    },
+    {
+      nombre: 'Sin choques',
+      puntos: Math.max(0, 20 - stats.colisiones * 7), max: 20,
+      detalle: stats.colisiones === 0 ? 'ningún contacto' : `${stats.colisiones} contacto(s)`,
+    },
+    {
+      nombre: 'Prolijidad',
+      puntos: puntos(correcciones, 7, 18, 10), max: 10,
+      detalle: `${correcciones} correcciones de volante o de sentido`,
+    },
+  ];
+
+  const nota = aspectos.reduce((s, a) => s + a.puntos, 0);
+
+  const recomendaciones = [];
+  if (stats.colisiones > 0) recomendaciones.push('Movete más despacio cerca de los obstáculos: el freno es parte de la maniobra.');
+  if (grados > 4) recomendaciones.push(esc.id === 'paralelo'
+    ? 'Para terminar alineado, hacé el contravolante un poco antes y enderezá al final.'
+    : 'Enderezá el volante apenas el auto quede apuntando al centro del espacio.');
+  if (desvio > 0.4) recomendaciones.push('Usá las referencias del espacio para centrarte: podés corregir con un movimiento corto adelante o atrás.');
+  if (holgura < 0.2) recomendaciones.push('Quedaste muy pegado a un obstáculo: dejá más margen al elegir el punto de giro.');
+  if (correcciones > 10) recomendaciones.push('Muchas correcciones: repasá el momento exacto de giro en el modo guiado.');
+  if (!recomendaciones.length) recomendaciones.push('Muy buena maniobra. Repetila un par de veces para fijarla.');
+
+  return {
+    completada: g.dentro && g.anguloOk && g.detenido && holgura >= 0.10,
+    nota,
+    aspectos,
+    recomendaciones,
+    segundos: stats.segundos,
+    geometria: g,
+    holgura,
+  };
+}

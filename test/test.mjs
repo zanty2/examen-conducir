@@ -95,6 +95,9 @@ console.log('— Sesión y resultado —');
   check(s2.respuestas[0] === ex[0].correcta, 'la respuesta puede cambiarse antes de avanzar');
 }
 
+const fallosEstacionamiento = (await import('./test-estacionamiento.mjs')).probar();
+fallos += fallosEstacionamiento;
+
 if (fallos) {
   console.error(`\n${fallos} fallo(s).`);
   process.exit(1);

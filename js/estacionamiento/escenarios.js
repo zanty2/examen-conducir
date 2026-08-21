@@ -1,0 +1,321 @@
+// Escenarios del simulador: geometría del mundo, obstáculos, espacio
+// objetivo, pose inicial y fases del modo guiado.
+//
+// Módulo puro (sin DOM). Las marcas de giro no son números mágicos: se
+// calculan con el radio de giro real del auto (distEjes / tan(deltaMax)),
+// así la guía es geométricamente correcta y los tests pueden verificarla
+// manejando el auto con las mismas instrucciones que ve el usuario.
+
+import { CONFIG } from './config.js';
+import { esquinasAuto, difAngulo } from './fisica.js';
+
+const A90 = Math.PI / 2;
+const A45 = Math.PI / 4;
+const RAD = g => g * Math.PI / 180;
+
+// Radio de giro del eje trasero con el volante a fondo.
+const R_GIRO = CONFIG.auto.distEjes / Math.tan(CONFIG.fisica.deltaMax);
+
+function autoRect(cx, cy, ang) {
+  return { cx, cy, largo: CONFIG.auto.largo, ancho: CONFIG.auto.ancho, ang, tipo: 'auto' };
+}
+
+function veredaRect(x, y, ancho, alto) {
+  return { cx: x + ancho / 2, cy: y + alto / 2, largo: ancho, ancho: alto, ang: 0, tipo: 'vereda' };
+}
+
+/* ============================== PARALELO ============================== */
+
+function crearParalelo() {
+  const mundo = { ancho: 26, alto: 13 };
+  const cordonSup = 2, cordonInf = 10.4;
+  const filaY = cordonInf - 0.3 - CONFIG.auto.ancho / 2; // 9.2: fila de estacionados
+  const autoB = autoRect(5.0, filaY, 0);   // detrás del espacio
+  const autoA = autoRect(16.0, filaY, 0);  // adelante del espacio
+  const autoC = autoRect(20.7, filaY, 0);  // decorativo
+  const colaA = autoA.cx - CONFIG.auto.largo / 2;      // 13.8
+  const trompaB = autoB.cx + CONFIG.auto.largo / 2;    // 7.7
+
+  const objetivo = {
+    cx: (trompaB + colaA) / 2, cy: filaY,
+    largo: colaA - trompaB - 0.5, ancho: 2.0, ang: 0,
+  };
+
+  // Pose de referencia "en paralelo al auto A": colas alineadas, ~0,7 m de luz.
+  const fantasma = {
+    x: colaA + CONFIG.auto.voladizoTras,
+    y: autoA.cy - CONFIG.auto.ancho - 0.7,
+    rumbo: 0,
+  };
+  const marcaX = colaA + 0.2; // eje trasero a la altura de la cola de A
+
+  return {
+    id: 'paralelo',
+    nombre: 'Paralelo al cordón',
+    descripcion: 'Retroceder al espacio entre dos autos junto al cordón.',
+    mundo,
+    inicio: { x: 2.4, y: fantasma.y, rumbo: 0 },
+    objetivo,
+    tolAngulo: CONFIG.evaluacion.tolAnguloParalelo,
+    permitirInvertido: false,
+    obstaculos: [autoB, autoA, autoC],
+    veredas: [veredaRect(0, 0, mundo.ancho, cordonSup), veredaRect(0, cordonInf, mundo.ancho, mundo.alto - cordonInf)],
+    decorado: {
+      cordones: [
+        { x1: 0, y1: cordonSup, x2: mundo.ancho, y2: cordonSup },
+        { x1: 0, y1: cordonInf, x2: mundo.ancho, y2: cordonInf },
+      ],
+      lineas: [{ x1: 0, y1: 6.2, x2: mundo.ancho, y2: 6.2, tipo: 'centro' }],
+      sentido: { x: 3, y: 4.2 },
+    },
+    marca: { x: marcaX, y1: 6.0, y2: cordonInf, faseGiro: 2, tolPronto: 0.8, tolTarde: 1.0 },
+    guia: [
+      {
+        texto: 'Avanzá y frená en paralelo al auto gris de adelante, con las colas alineadas y a menos de un metro de distancia.',
+        hecho: est => est.x >= fantasma.x - 0.35 && Math.abs(est.y - fantasma.y) < 0.9 && Math.abs(difAngulo(est.rumbo, 0)) < RAD(10),
+        dibujo: { fantasma },
+        receta: { avanzar: true },
+      },
+      {
+        texto: 'Marcha atrás en línea recta hasta que tu eje trasero quede a la altura de la cola del otro auto (línea amarilla).',
+        hecho: est => est.x <= marcaX,
+        dibujo: { marca: true },
+        receta: { atras: true, enderezar: true },
+      },
+      {
+        texto: 'Volante a fondo hacia el cordón (derecha) y retrocedé despacio hasta quedar a unos 45°.',
+        hecho: est => est.rumbo <= -RAD(35),
+        dibujo: { marca: true },
+        receta: { atras: true, der: true, vMax: 1.4 },
+      },
+      {
+        texto: 'Enderezá el volante y seguí retrocediendo derecho hasta que tu trompa pase la cola del auto de adelante.',
+        hecho: (est, cfg) => {
+          const e = esquinasAuto(est, cfg);
+          return Math.max(e[0].x, e[1].x) <= colaA + 0.2;
+        },
+        dibujo: { lineaX: colaA },
+        receta: { atras: true, enderezar: true },
+      },
+      {
+        texto: 'Ahora volante a fondo al lado contrario (izquierda) y retrocedé para alinear el auto con el cordón.',
+        hecho: est => est.rumbo >= -RAD(6),
+        dibujo: {},
+        receta: { atras: true, izq: true, vMax: 1.4 },
+      },
+      {
+        texto: 'Enderezá las ruedas, centrate en el espacio y frená.',
+        hecho: () => false, // la cierra la evaluación
+        dibujo: {},
+        receta: { final: true },
+      },
+    ],
+    refs: { autoA, autoB, colaA, fantasma },
+  };
+}
+
+/* =========================== PERPENDICULAR ============================ */
+
+function crearPerpendicular() {
+  const mundo = { ancho: 24, alto: 14 };
+  const cordonSup = 1.6;
+  const bocaY = 8.0;            // boca de las bahías
+  const fondoY = 13.2;          // cordón del fondo
+  const anchoBahia = 2.8;
+  const bordes = [3.0, 5.8, 8.6, 11.4, 14.2, 17.0, 19.8];
+  const objetivoIdx = 2;        // bahía 8.6–11.4
+  const cxObjetivo = (bordes[objetivoIdx] + bordes[objetivoIdx + 1]) / 2; // 10.0
+
+  const profundidad = fondoY - bocaY; // 5.2
+  const autosCy = bocaY + profundidad / 2;
+  const obstaculos = [];
+  for (let i = 0; i < bordes.length - 1; i++) {
+    if (i === objetivoIdx) continue;
+    obstaculos.push(autoRect((bordes[i] + bordes[i + 1]) / 2, autosCy, A90));
+  }
+
+  const objetivo = { cx: cxObjetivo, cy: autosCy, largo: profundidad - 0.4, ancho: anchoBahia - 0.4, ang: A90 };
+
+  // Geometría de la maniobra (cuarto de círculo + tramo recto):
+  //   eje trasero final = centro − 1,4·u ; giro adelantado 0,4 m para que el
+  //   frente no barra el auto del otro lado del espacio.
+  const rearFinalY = autosCy - (CONFIG.auto.largo / 2 - CONFIG.auto.voladizoTras); // 9.2
+  const carrilY = 4.2;
+  // Giro anticipado: 0,35 m compensan lo que tarda el volante en llegar a
+  // fondo y 0,45 m dan margen con el auto del lado lejano. El desvío que
+  // esto genera se corrige entrando "apuntando al centro" (fase 3).
+  const marcaX = cxObjetivo - R_GIRO - 0.8;
+
+  return {
+    id: 'perpendicular',
+    nombre: 'Perpendicular (90°)',
+    descripcion: 'Entrar de frente a una bahía en batería a 90°.',
+    mundo,
+    inicio: { x: 2.0, y: carrilY, rumbo: 0 },
+    objetivo,
+    tolAngulo: CONFIG.evaluacion.tolAnguloBateria,
+    permitirInvertido: true, // marcha atrás también es una posición final válida
+    obstaculos,
+    veredas: [veredaRect(0, 0, mundo.ancho, cordonSup), veredaRect(0, fondoY, mundo.ancho, mundo.alto - fondoY)],
+    decorado: {
+      cordones: [
+        { x1: 0, y1: cordonSup, x2: mundo.ancho, y2: cordonSup },
+        { x1: 0, y1: fondoY, x2: mundo.ancho, y2: fondoY },
+      ],
+      lineas: bordes.map(x => ({ x1: x, y1: bocaY, x2: x, y2: fondoY, tipo: 'bahia' })),
+      sentido: { x: 3, y: 2.9 },
+    },
+    marca: { x: marcaX, y1: 3.0, y2: bocaY, faseGiro: 1, tolPronto: 0.8, tolTarde: 1.0 },
+    guia: [
+      {
+        texto: 'Avanzá derecho por el carril, dejando lugar con la fila de autos, hasta que la línea amarilla quede a la altura de tu eje trasero.',
+        hecho: est => est.x >= marcaX - 0.05,
+        dibujo: { marca: true },
+        receta: { avanzar: true },
+      },
+      {
+        texto: 'Sin frenar del todo, girá el volante a fondo a la derecha y dejá que el auto entre solo.',
+        hecho: est => difAngulo(est.rumbo, A90) > -RAD(8),
+        dibujo: { marca: true },
+        receta: { avanzar: true, der: true, vMax: 1.6 },
+      },
+      {
+        texto: 'Enderezá y entrá despacio, apuntando al centro del espacio.',
+        hecho: est => est.y >= rearFinalY - 0.15,
+        dibujo: {},
+        receta: { avanzar: true, apuntar: true, vMax: 1.2 },
+      },
+      {
+        texto: 'Frená dentro del espacio, sin acercarte al cordón del fondo.',
+        hecho: () => false,
+        dibujo: {},
+        receta: { final: true },
+      },
+    ],
+    refs: { rearFinalY, carrilY },
+    apuntar(est, cfg) {
+      const fx = est.x + Math.cos(est.rumbo) * cfg.auto.distEjes;
+      const err = cxObjetivo - fx;
+      const rumboObj = A90 - Math.max(-0.35, Math.min(0.35, err * 0.6));
+      return difAngulo(rumboObj, est.rumbo) * 2.5;
+    },
+  };
+}
+
+/* ============================= OBLICUO 45° ============================ */
+
+function crearOblicuo() {
+  const mundo = { ancho: 26, alto: 14 };
+  const cordonSup = 1.6;
+  const bocaY = 8.2;
+  const cordonFondo = 12.6; // deja lugar a la diagonal del auto a 45°
+  const largoBahia = 5.0, anchoBahia = 2.7;
+  const pasoX = anchoBahia / Math.sin(A45); // 3.82 entre bocas
+  const bocas = [6.0, 6.0 + pasoX, 6.0 + 2 * pasoX, 6.0 + 3 * pasoX, 6.0 + 4 * pasoX];
+  const objetivoIdx = 2;
+  const u = { x: Math.cos(A45), y: Math.sin(A45) };
+
+  const centroBahia = bx => ({ x: bx + u.x * largoBahia / 2, y: bocaY + u.y * largoBahia / 2 });
+
+  const obstaculos = [];
+  bocas.forEach((bx, i) => {
+    if (i === objetivoIdx) return;
+    const c = centroBahia(bx);
+    obstaculos.push(autoRect(c.x + u.x * 0.5, c.y + u.y * 0.5, A45)); // bien metidos al fondo
+  });
+
+  const cObj = centroBahia(bocas[objetivoIdx]);
+  const objetivo = { cx: cObj.x, cy: cObj.y, largo: largoBahia - 0.4, ancho: anchoBahia - 0.35, ang: A45 };
+
+  // Arco de 45°: Δx = R·sin45, Δy = R·(1−cos45); después un tramo recto s.
+  const rearFinal = {
+    x: cObj.x + u.x * 0.1 - u.x * (CONFIG.auto.largo / 2 - CONFIG.auto.voladizoTras),
+    y: cObj.y + u.y * 0.1 - u.y * (CONFIG.auto.largo / 2 - CONFIG.auto.voladizoTras),
+  };
+  const carrilY = 6.2;
+  const s = (rearFinal.y - carrilY - R_GIRO * (1 - Math.cos(A45))) / u.y;
+  // La rampa del volante corre el arco un poco hacia adelante; ese desvío
+  // se corrige en la entrada "apuntando al centro", así la marca vale
+  // igual yendo rápido o despacio.
+  const marcaX = rearFinal.x - s * u.x - R_GIRO * Math.sin(A45);
+
+  return {
+    id: 'oblicuo',
+    nombre: 'Oblicuo (45°)',
+    descripcion: 'Entrar de frente a una bahía en diagonal a 45°.',
+    mundo,
+    inicio: { x: 2.5, y: carrilY, rumbo: 0 },
+    objetivo,
+    tolAngulo: CONFIG.evaluacion.tolAnguloBateria,
+    permitirInvertido: false,
+    obstaculos,
+    veredas: [veredaRect(0, 0, mundo.ancho, cordonSup), veredaRect(0, cordonFondo, mundo.ancho, mundo.alto - cordonFondo)],
+    decorado: {
+      cordones: [
+        { x1: 0, y1: cordonSup, x2: mundo.ancho, y2: cordonSup },
+        { x1: 0, y1: cordonFondo, x2: mundo.ancho, y2: cordonFondo },
+      ],
+      lineas: bocas.map(bx => ({
+        x1: bx, y1: bocaY,
+        x2: bx + u.x * largoBahia, y2: bocaY + u.y * largoBahia,
+        tipo: 'bahia',
+      })),
+      sentido: { x: 3, y: 3.5 },
+    },
+    marca: { x: marcaX, y1: 4.4, y2: bocaY, faseGiro: 1, tolPronto: 0.8, tolTarde: 1.0 },
+    guia: [
+      {
+        texto: 'Avanzá por el carril a un metro de la fila, hasta que la línea amarilla quede a la altura de tu eje trasero.',
+        hecho: est => est.x >= marcaX - 0.05,
+        dibujo: { marca: true },
+        receta: { avanzar: true },
+      },
+      {
+        texto: 'Girá el volante a fondo a la derecha, sin detenerte, hasta quedar en diagonal con el espacio.',
+        hecho: est => difAngulo(est.rumbo, A45) > -RAD(3),
+        dibujo: { marca: true },
+        receta: { avanzar: true, der: true, vMax: 1.6 },
+      },
+      {
+        texto: 'Enderezá y entrá despacio por el medio de la bahía.',
+        hecho: (est, cfg) => {
+          const d = (est.x - rearFinal.x) * u.x + (est.y - rearFinal.y) * u.y;
+          return d >= -0.15;
+        },
+        dibujo: {},
+        receta: { avanzar: true, apuntar: true, vMax: 1.2 },
+      },
+      {
+        texto: 'Frená dentro del espacio, con el auto alineado a 45°.',
+        hecho: () => false,
+        dibujo: {},
+        receta: { final: true },
+      },
+    ],
+    refs: { rearFinal, carrilY, u },
+    apuntar(est, cfg) {
+      // seguir el eje de la bahía: error lateral respecto de la línea central
+      const nx = -u.y, ny = u.x;
+      const errLat = (est.x - rearFinal.x) * nx + (est.y - rearFinal.y) * ny;
+      const rumboObj = A45 - Math.max(-0.4, Math.min(0.4, errLat * 0.9));
+      return difAngulo(rumboObj, est.rumbo) * 2.5;
+    },
+  };
+}
+
+/* ============================== EXPORTS =============================== */
+
+export const ESCENARIOS = {
+  paralelo: crearParalelo(),
+  perpendicular: crearPerpendicular(),
+  oblicuo: crearOblicuo(),
+};
+
+export const ORDEN_ESCENARIOS = ['paralelo', 'oblicuo', 'perpendicular'];
+
+// Todos los rectángulos contra los que se puede chocar.
+export function obstaculosColision(esc) {
+  return [...esc.obstaculos, ...esc.veredas];
+}
+
+export { R_GIRO };

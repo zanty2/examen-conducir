@@ -1,0 +1,50 @@
+// Modo guiado: sigue las fases del escenario, sin bloquear al usuario.
+// Si una fase posterior ya se cumple, la guía salta hacia adelante.
+// También detecta si el giro clave empezó demasiado pronto o tarde.
+
+import { CONFIG } from './config.js';
+
+export function crearGuia(esc, cfg = CONFIG) {
+  let fase = 0;
+  let avisoTiming = null;      // 'pronto' | 'tarde' (una sola vez por intento)
+
+  function actualizar(est) {
+    // avanzar todas las fases ya cumplidas (permite saltear pasos)
+    while (fase < esc.guia.length - 1 && esc.guia[fase].hecho(est, cfg)) fase++;
+
+    // aviso de timing en la fase de giro clave
+    let aviso = null;
+    if (!avisoTiming && esc.marca) {
+      const girando = Math.abs(est.delta) > cfg.fisica.deltaMax * 0.55;
+      const enMovimiento = Math.abs(est.v) > 0.15;
+      if (girando && enMovimiento) {
+        const haciaLaMarca = esc.id === 'paralelo' ? est.x > esc.marca.x + esc.marca.tolPronto
+                                                  : est.x < esc.marca.x - esc.marca.tolPronto;
+        const pasadoDeLargo = esc.id === 'paralelo' ? est.x < esc.marca.x - esc.marca.tolTarde
+                                                   : est.x > esc.marca.x + esc.marca.tolTarde;
+        if (fase <= esc.marca.faseGiro && haciaLaMarca) {
+          avisoTiming = 'pronto';
+          aviso = 'Empezaste a girar demasiado pronto: la referencia es la línea amarilla.';
+        } else if (fase === esc.marca.faseGiro && pasadoDeLargo) {
+          avisoTiming = 'tarde';
+          aviso = 'Giraste un poco tarde: no pasa nada, corregí con un movimiento extra.';
+        }
+      }
+    }
+
+    const f = esc.guia[fase];
+    return {
+      indice: fase,
+      total: esc.guia.length,
+      texto: f.texto,
+      dibujo: f.dibujo || {},
+      aviso,
+    };
+  }
+
+  return {
+    actualizar,
+    reiniciar() { fase = 0; avisoTiming = null; },
+    get fase() { return fase; },
+  };
+}

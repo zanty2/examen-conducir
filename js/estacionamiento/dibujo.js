@@ -1,0 +1,247 @@
+// Render del simulador en Canvas 2D. La paleta sale de las variables CSS,
+// así el simulador acompaña el modo claro/oscuro del sitio.
+
+import { CONFIG } from './config.js';
+import { esquinasRect, trayectoriaPrevista } from './fisica.js';
+
+const VARS = [
+  'sim-calzada', 'sim-vereda', 'sim-cordon', 'sim-linea', 'sim-amarillo',
+  'sim-auto', 'sim-auto-detalle', 'sim-ajeno', 'sim-ajeno-detalle',
+  'sim-objetivo', 'sim-objetivo-fondo', 'sim-ok', 'sim-peligro',
+  'sim-texto', 'sim-texto-fondo', 'sim-guia',
+];
+
+let paletaCache = null;
+
+export function paletaActual() {
+  if (!paletaCache) {
+    const cs = getComputedStyle(document.documentElement);
+    paletaCache = {};
+    for (const v of VARS) paletaCache[v] = cs.getPropertyValue('--' + v).trim();
+  }
+  return paletaCache;
+}
+
+export function invalidarPaleta() { paletaCache = null; }
+
+// refrescar la paleta cuando cambia el tema (botón o sistema)
+if (typeof window !== 'undefined') {
+  new MutationObserver(invalidarPaleta)
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', invalidarPaleta);
+}
+
+export function crearPintor(canvas, mundo) {
+  const ctx = canvas.getContext('2d');
+  const pintor = { canvas, ctx, mundo, escala: 1 };
+
+  pintor.redimensionar = () => {
+    const dpr = window.devicePixelRatio || 1;
+    const anchoCss = canvas.clientWidth;
+    const altoCss = anchoCss * (mundo.alto / mundo.ancho);
+    canvas.style.height = altoCss + 'px';
+    canvas.width = Math.round(anchoCss * dpr);
+    canvas.height = Math.round(altoCss * dpr);
+    pintor.escala = canvas.width / mundo.ancho;
+  };
+
+  pintor.redimensionar();
+  return pintor;
+}
+
+function trazarRect(ctx, e, r) {
+  const pts = esquinasRect(r);
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x * e, pts[0].y * e);
+  for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x * e, pts[i].y * e);
+  ctx.closePath();
+}
+
+// Auto visto desde arriba. `delta` rota las ruedas delanteras (solo jugador).
+function dibujarAuto(ctx, e, pose, colores, delta = null) {
+  const { largo, ancho, distEjes, voladizoTras } = CONFIG.auto;
+  ctx.save();
+  ctx.translate(pose.x * e, pose.y * e);
+  ctx.rotate(pose.rumbo);
+  // pose.x/y del jugador es el eje trasero; para ajenos es el centro
+  const offCentro = pose.esEjeTrasero ? (largo / 2 - voladizoTras) : 0;
+  ctx.translate(offCentro * e, 0);
+
+  const L = largo * e, W = ancho * e;
+  const radio = 0.35 * e;
+
+  // ruedas (las delanteras giran con el volante)
+  const rw = 0.62 * e, rh = 0.26 * e;
+  const ejeDelX = (distEjes - (largo / 2 - voladizoTras)) * e;
+  const ejeTrasX = -(largo / 2 - voladizoTras) * e;
+  ctx.fillStyle = colores.detalle;
+  for (const lado of [-1, 1]) {
+    ctx.save();
+    ctx.translate(ejeDelX, lado * (W / 2 - rh / 2));
+    if (delta !== null) ctx.rotate(delta);
+    ctx.fillRect(-rw / 2, -rh / 2, rw, rh);
+    ctx.restore();
+    ctx.fillRect(ejeTrasX - rw / 2, lado * (W / 2 - rh / 2) - rh / 2, rw, rh);
+  }
+
+  // carrocería
+  ctx.beginPath();
+  ctx.roundRect(-L / 2, -W / 2, L, W, radio);
+  ctx.fillStyle = colores.cuerpo;
+  ctx.fill();
+
+  // parabrisas y luneta (indican hacia dónde apunta)
+  ctx.fillStyle = colores.detalle;
+  ctx.beginPath();
+  ctx.roundRect(L * 0.06, -W * 0.36, L * 0.16, W * 0.72, 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.roundRect(-L * 0.34, -W * 0.33, L * 0.10, W * 0.66, 2);
+  ctx.fill();
+  // trompa
+  ctx.beginPath();
+  ctx.moveTo(L * 0.40, -W * 0.22);
+  ctx.lineTo(L * 0.50 - radio * 0.4, 0);
+  ctx.lineTo(L * 0.40, W * 0.22);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function lineaDiscontinua(ctx, e, l, patron, color, grosor) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = grosor;
+  ctx.setLineDash(patron);
+  ctx.beginPath();
+  ctx.moveTo(l.x1 * e, l.y1 * e);
+  ctx.lineTo(l.x2 * e, l.y2 * e);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// opts: { est, guiaDibujo, ayudas, prediccion, sentidoPrediccion,
+//         distancias, completada, marcaVisible }
+export function pintarEscena(p, esc, opts) {
+  const { ctx, escala: e, canvas } = p;
+  const pal = paletaActual();
+  const est = opts.est;
+
+  // fondo
+  ctx.fillStyle = pal['sim-calzada'];
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // veredas
+  for (const v of esc.veredas) {
+    ctx.fillStyle = pal['sim-vereda'];
+    trazarRect(ctx, e, v);
+    ctx.fill();
+  }
+
+  // líneas de la calzada y de las bahías
+  for (const l of esc.decorado.lineas) {
+    if (l.tipo === 'centro') lineaDiscontinua(ctx, e, l, [0.9 * e, 0.7 * e], pal['sim-amarillo'], 0.10 * e);
+    else lineaDiscontinua(ctx, e, l, [], pal['sim-linea'], 0.09 * e);
+  }
+
+  // cordones
+  for (const c of esc.decorado.cordones) {
+    lineaDiscontinua(ctx, e, c, [], pal['sim-cordon'], 0.14 * e);
+  }
+
+  // flecha del sentido de circulación
+  const s = esc.decorado.sentido;
+  ctx.save();
+  ctx.translate(s.x * e, s.y * e);
+  ctx.fillStyle = pal['sim-linea'];
+  ctx.globalAlpha = 0.85;
+  ctx.beginPath();
+  ctx.moveTo(0, -0.16 * e); ctx.lineTo(1.6 * e, -0.16 * e); ctx.lineTo(1.6 * e, -0.4 * e);
+  ctx.lineTo(2.5 * e, 0); ctx.lineTo(1.6 * e, 0.4 * e); ctx.lineTo(1.6 * e, 0.16 * e);
+  ctx.lineTo(0, 0.16 * e);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  // espacio objetivo
+  ctx.save();
+  trazarRect(ctx, e, esc.objetivo);
+  ctx.fillStyle = pal['sim-objetivo-fondo'];
+  ctx.fill();
+  ctx.strokeStyle = opts.completada ? pal['sim-ok'] : pal['sim-objetivo'];
+  ctx.lineWidth = (opts.completada ? 0.12 : 0.07) * e;
+  ctx.setLineDash(opts.completada ? [] : [0.5 * e, 0.35 * e]);
+  ctx.stroke();
+  ctx.restore();
+
+  // autos ajenos
+  for (const o of esc.obstaculos) {
+    if (o.tipo !== 'auto') continue;
+    dibujarAuto(ctx, e, { x: o.cx, y: o.cy, rumbo: o.ang }, {
+      cuerpo: pal['sim-ajeno'], detalle: pal['sim-ajeno-detalle'],
+    });
+  }
+
+  // --- ayudas visuales ---
+  if (opts.ayudas) {
+    const g = opts.guiaDibujo || {};
+
+    if ((g.marca || opts.marcaVisible) && esc.marca) {
+      lineaDiscontinua(ctx, e,
+        { x1: esc.marca.x, y1: esc.marca.y1, x2: esc.marca.x, y2: esc.marca.y2 },
+        [0.35 * e, 0.25 * e], pal['sim-amarillo'], 0.09 * e);
+    }
+    if (g.lineaX !== undefined) {
+      lineaDiscontinua(ctx, e,
+        { x1: g.lineaX, y1: esc.objetivo.cy - 3.5, x2: g.lineaX, y2: esc.objetivo.cy + 1.5 },
+        [0.3 * e, 0.22 * e], pal['sim-guia'], 0.07 * e);
+    }
+    if (g.fantasma) {
+      ctx.save();
+      ctx.globalAlpha = 0.35;
+      dibujarAuto(ctx, e, { ...g.fantasma, esEjeTrasero: true }, {
+        cuerpo: pal['sim-guia'], detalle: pal['sim-guia'],
+      });
+      ctx.restore();
+    }
+
+    // trayectoria prevista (huellas de las ruedas traseras)
+    if (opts.prediccion && Math.abs(est.delta) > 0.02) {
+      const tr = trayectoriaPrevista(est, opts.sentidoPrediccion || 1);
+      ctx.save();
+      ctx.strokeStyle = pal['sim-guia'];
+      ctx.globalAlpha = 0.7;
+      ctx.lineWidth = 0.05 * e;
+      ctx.setLineDash([0.25 * e, 0.3 * e]);
+      for (const linea of [tr.izq, tr.der]) {
+        ctx.beginPath();
+        linea.forEach((pt, i) => i ? ctx.lineTo(pt.x * e, pt.y * e) : ctx.moveTo(pt.x * e, pt.y * e));
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // distancias a los obstáculos cercanos
+    for (const d of opts.distancias || []) {
+      ctx.save();
+      ctx.font = `600 ${0.62 * e}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const texto = d.d.toFixed(1) + ' m';
+      const ancho = ctx.measureText(texto).width + 0.3 * e;
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = pal['sim-texto-fondo'];
+      ctx.beginPath();
+      ctx.roundRect(d.p.x * e - ancho / 2, d.p.y * e - 0.45 * e, ancho, 0.9 * e, 0.2 * e);
+      ctx.fill();
+      ctx.fillStyle = d.d < 0.35 ? pal['sim-peligro'] : pal['sim-texto'];
+      ctx.fillText(texto, d.p.x * e, d.p.y * e);
+      ctx.restore();
+    }
+  }
+
+  // auto del jugador
+  dibujarAuto(ctx, e, { x: est.x, y: est.y, rumbo: est.rumbo, esEjeTrasero: true }, {
+    cuerpo: pal['sim-auto'], detalle: pal['sim-auto-detalle'],
+  }, est.delta);
+}

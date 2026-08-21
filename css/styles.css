@@ -36,6 +36,23 @@
   --radio: 12px;
   --sombra: 0 1px 3px rgba(16, 24, 40, .08), 0 4px 14px rgba(16, 24, 40, .06);
   --sombra-alta: 0 6px 20px rgba(16, 24, 40, .12);
+  /* --- simulador y teoría de estacionamiento --- */
+  --sim-calzada: #b9bfc7;
+  --sim-vereda: #dde2e8;
+  --sim-cordon: #8d97a3;
+  --sim-linea: #ffffff;
+  --sim-amarillo: #e2a900;
+  --sim-auto: #1657a0;
+  --sim-auto-detalle: #0e3a6d;
+  --sim-ajeno: #6c7683;
+  --sim-ajeno-detalle: #49525d;
+  --sim-objetivo: #2e7d32;
+  --sim-objetivo-fondo: rgba(46, 125, 50, .14);
+  --sim-ok: #2e7d32;
+  --sim-peligro: #c62828;
+  --sim-texto: #1c2430;
+  --sim-texto-fondo: rgba(255, 255, 255, .9);
+  --sim-guia: #7b3fb8;
 }
 
 /* modo oscuro automático, salvo que se haya elegido el claro a mano */
@@ -71,6 +88,23 @@
     --invertir-logo: invert(1);
     --sombra: 0 1px 3px rgba(0, 0, 0, .5), 0 4px 14px rgba(0, 0, 0, .35);
     --sombra-alta: 0 6px 20px rgba(0, 0, 0, .5);
+    /* --- simulador y teoría de estacionamiento --- */
+    --sim-calzada: #262d36;
+    --sim-vereda: #39424e;
+    --sim-cordon: #5b6673;
+    --sim-linea: #cfd6de;
+    --sim-amarillo: #e9bb3f;
+    --sim-auto: #4f92e6;
+    --sim-auto-detalle: #14335c;
+    --sim-ajeno: #77828f;
+    --sim-ajeno-detalle: #515b66;
+    --sim-objetivo: #5fd68b;
+    --sim-objetivo-fondo: rgba(95, 214, 139, .13);
+    --sim-ok: #5fd68b;
+    --sim-peligro: #ff7b7b;
+    --sim-texto: #e7eef7;
+    --sim-texto-fondo: rgba(15, 20, 27, .88);
+    --sim-guia: #c39bea;
   }
 }
 
@@ -106,6 +140,23 @@
   --invertir-logo: invert(1);
   --sombra: 0 1px 3px rgba(0, 0, 0, .5), 0 4px 14px rgba(0, 0, 0, .35);
   --sombra-alta: 0 6px 20px rgba(0, 0, 0, .5);
+  /* --- simulador y teoría de estacionamiento --- */
+  --sim-calzada: #262d36;
+  --sim-vereda: #39424e;
+  --sim-cordon: #5b6673;
+  --sim-linea: #cfd6de;
+  --sim-amarillo: #e9bb3f;
+  --sim-auto: #4f92e6;
+  --sim-auto-detalle: #14335c;
+  --sim-ajeno: #77828f;
+  --sim-ajeno-detalle: #515b66;
+  --sim-objetivo: #5fd68b;
+  --sim-objetivo-fondo: rgba(95, 214, 139, .13);
+  --sim-ok: #5fd68b;
+  --sim-peligro: #ff7b7b;
+  --sim-texto: #e7eef7;
+  --sim-texto-fondo: rgba(15, 20, 27, .88);
+  --sim-guia: #c39bea;
 }
 
 * { box-sizing: border-box; }
@@ -568,12 +619,347 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
     overflow-x: auto;
   }
   .site-header nav a {
-    padding: .4rem .5rem;
-    font-size: .9rem;
+    padding: .35rem .42rem;
+    font-size: .86rem;
     white-space: nowrap;
   }
   main { padding: .9rem .7rem 2.5rem; }
   .panel { padding: 1rem; }
   h1 { font-size: 1.28rem; }
   .resultado-nota { font-size: 2.4rem; }
+}
+
+/* ===== Estacionamiento: teoría ===== */
+.teo-cta { margin: .2rem 0 1rem; }
+.teo-tabs {
+  display: flex;
+  gap: .4rem;
+  flex-wrap: wrap;
+  margin-bottom: .4rem;
+}
+.teo-tabs [role="tab"] {
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  color: var(--tinta-suave);
+  border-radius: 99px;
+  padding: .5rem 1rem;
+  font-weight: 700;
+  font-size: .95rem;
+  cursor: pointer;
+}
+.teo-tabs [role="tab"]:hover { color: var(--tinta); }
+.teo-tabs [role="tab"]:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.teo-tabs [role="tab"][aria-selected="true"] { background: var(--btn-fondo); border-color: var(--btn-fondo); color: var(--btn-texto); }
+
+.teo-cuerpo h3 { margin: 1.3rem 0 .4rem; font-size: 1.05rem; }
+.teo-cuando { margin: .2rem 0 0; }
+.teo-lista { margin: .2rem 0; padding-left: 1.2rem; }
+.teo-lista li { margin: .25rem 0; }
+
+.teo-paneles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: .8rem;
+}
+.teo-panel {
+  margin: 0;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--superficie);
+}
+.teo-panel svg { display: block; width: 100%; height: auto; }
+.teo-panel figcaption {
+  padding: .5rem .7rem;
+  font-size: .85rem;
+  font-weight: 600;
+  border-top: 1px solid var(--borde);
+}
+.teo-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: var(--btn-fondo);
+  color: var(--btn-texto);
+  font-size: .8rem;
+  margin-right: .3rem;
+}
+
+/* SVG teórico (hereda el tema) */
+.tsvg-calzada { fill: var(--sim-calzada); }
+.tsvg-vereda { fill: var(--sim-vereda); }
+.tsvg-cordon { stroke: var(--sim-cordon); stroke-width: 1.6; }
+.tsvg-linea { stroke: var(--sim-linea); stroke-width: 1; }
+.tsvg-propio .tsvg-cuerpo { fill: var(--sim-auto); }
+.tsvg-propio .tsvg-vidrio { fill: var(--sim-auto-detalle); }
+.tsvg-propio .tsvg-rueda { fill: var(--sim-auto-detalle); }
+.tsvg-ajeno .tsvg-cuerpo { fill: var(--sim-ajeno); }
+.tsvg-ajeno .tsvg-vidrio { fill: var(--sim-ajeno-detalle); }
+.tsvg-ajeno .tsvg-rueda { fill: var(--sim-ajeno-detalle); }
+.tsvg-objetivo {
+  fill: var(--sim-objetivo-fondo);
+  stroke: var(--sim-objetivo);
+  stroke-width: 1;
+  stroke-dasharray: 5 3.5;
+}
+.tsvg-marca { stroke: var(--sim-amarillo); stroke-width: 1.6; stroke-dasharray: 4 3; }
+.tsvg-trayecto { fill: none; stroke: var(--sim-guia); stroke-width: 1.4; stroke-dasharray: 3 3; }
+.tsvg-flecha { fill: none; stroke: var(--sim-guia); stroke-width: 1.6; }
+.tsvg-punta { fill: var(--sim-guia); }
+.tsvg-cota { stroke: var(--sim-texto); stroke-width: .7; }
+.tsvg-texto { fill: var(--sim-texto); font-size: 5.4px; font-weight: 600; font-family: system-ui, sans-serif; }
+
+.teo-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem .9rem;
+  font-size: .82rem;
+  color: var(--tinta-suave);
+  margin: .5rem 0 0;
+}
+.teo-leyenda-item::before {
+  content: '';
+  display: inline-block;
+  width: .85em;
+  height: .85em;
+  border-radius: 3px;
+  margin-right: .35em;
+  vertical-align: -0.08em;
+}
+.teo-leyenda-propio::before { background: var(--sim-auto); }
+.teo-leyenda-ajeno::before { background: var(--sim-ajeno); }
+.teo-leyenda-objetivo::before { background: var(--sim-objetivo-fondo); border: 1.5px dashed var(--sim-objetivo); }
+.teo-leyenda-marca::before { background: var(--sim-amarillo); }
+.teo-leyenda-trayecto::before { background: var(--sim-guia); }
+
+.teo-pasos { padding-left: 1.3rem; }
+.teo-pasos li { margin: .6rem 0; }
+.teo-pasos p { margin: .25rem 0 0; }
+.teo-chip {
+  display: inline-block;
+  font-size: .74rem;
+  font-weight: 700;
+  padding: .1rem .5rem;
+  border-radius: 99px;
+  background: var(--badge-pregunta-fondo);
+  color: var(--azul);
+  margin-left: .25rem;
+  vertical-align: middle;
+}
+
+.teo-errores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: .6rem;
+}
+.teo-error {
+  border: 1px solid var(--borde);
+  border-left: 4px solid var(--mal);
+  border-radius: 8px;
+  padding: .5rem .7rem;
+  font-size: .92rem;
+}
+.teo-error p { margin: .2rem 0; }
+.teo-error-titulo { font-weight: 700; color: var(--mal); }
+
+.teo-aviso {
+  margin-top: 1rem;
+  font-size: .82rem;
+  color: var(--tinta-suave);
+  border-top: 1px solid var(--borde);
+  padding-top: .7rem;
+}
+
+/* ===== Estacionamiento: simulador ===== */
+.btn-chico { padding: .4rem .7rem; font-size: .86rem; }
+
+.sim-controles-guia {
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  padding: .6rem .9rem .8rem;
+  margin-top: .6rem;
+  font-size: .93rem;
+}
+.sim-controles-guia h2 { font-size: 1rem; margin: .2rem 0 .4rem; }
+.sim-controles-guia ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: .2rem .9rem;
+}
+.sim-controles-guia p { margin: .5rem 0 0; color: var(--tinta-suave); }
+kbd {
+  background: var(--btn-sec-fondo);
+  border: 1px solid var(--borde);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 0 .35em;
+  font-family: inherit;
+  font-size: .88em;
+  font-weight: 700;
+}
+
+.sim-hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: .4rem 0 .6rem;
+}
+.sim-hud-titulo .cat { display: block; color: var(--tinta-suave); font-size: .8rem; }
+.sim-hud-datos {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+}
+.sim-dato {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  padding: .3rem .6rem;
+  font-size: .88rem;
+  font-variant-numeric: tabular-nums;
+}
+.sim-volante img {
+  width: 22px;
+  height: 22px;
+  vertical-align: -0.35em;
+  filter: var(--invertir-logo);
+  transition: transform .1s linear;
+}
+.sim-hud-acciones { display: flex; gap: .4rem; flex-wrap: wrap; }
+.sim-hud-acciones .btn[aria-pressed="true"] { outline: 2px solid var(--azul); }
+
+.sim-lienzo-wrap {
+  position: relative;
+  border-radius: var(--radio);
+  overflow: hidden;
+  border: 1px solid var(--borde);
+  box-shadow: var(--sombra);
+}
+.sim-lienzo-wrap:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.sim-canvas { display: block; width: 100%; }
+
+.sim-mensaje {
+  min-height: 2.6em;
+  margin: .6rem 0 0;
+  font-weight: 600;
+}
+
+.sim-toast {
+  position: absolute;
+  top: .6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 92%;
+  background: var(--sim-texto-fondo);
+  color: var(--sim-texto);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  padding: .45rem .8rem;
+  font-size: .9rem;
+  font-weight: 600;
+  box-shadow: var(--sombra);
+}
+
+.sim-tactil {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: .6rem;
+  pointer-events: none;
+}
+.sim-tactil-grupo { display: flex; gap: .5rem; pointer-events: auto; }
+.sim-boton {
+  min-width: 52px;
+  min-height: 52px;
+  border-radius: 12px;
+  border: 1px solid var(--borde);
+  background: var(--sim-texto-fondo);
+  color: var(--sim-texto);
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sim-boton-freno { font-size: .8rem; letter-spacing: .03em; }
+.sim-boton.activo { background: var(--btn-fondo); color: var(--btn-texto); }
+.sim-boton:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .sim-tactil { display: none; }  /* con teclado y mouse no hacen falta */
+}
+
+.sim-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 30;
+  overflow: auto;
+}
+.sim-resultado { max-width: 560px; width: 100%; max-height: 90vh; overflow: auto; }
+.sim-nota {
+  font-size: 2.6rem;
+  font-weight: 800;
+  margin: .1rem 0 .4rem;
+  color: var(--azul);
+}
+.sim-nota span { font-size: 1.1rem; color: var(--tinta-suave); font-weight: 600; }
+.sim-aspectos { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.sim-aspectos li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .1rem .6rem;
+  align-items: center;
+  font-size: .92rem;
+}
+.sim-aspectos small { grid-column: 1 / -1; color: var(--tinta-suave); }
+.sim-aspecto-nombre { font-weight: 600; }
+.sim-barra {
+  grid-column: 1 / 2;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--borde);
+  overflow: hidden;
+}
+.sim-barra span { display: block; height: 100%; background: var(--azul); border-radius: 99px; }
+.sim-aspecto-puntos { font-variant-numeric: tabular-nums; font-weight: 700; }
+.sim-recomendaciones { margin: .2rem 0; padding-left: 1.2rem; }
+.sim-recomendaciones li { margin: .25rem 0; }
+
+@media (max-width: 700px) {
+  /* en pantallas chicas el lienzo es bajo: los controles van debajo,
+     no encima de la escena */
+  .sim-tactil {
+    position: static;
+    padding: .5rem .6rem;
+    background: var(--superficie);
+    border-top: 1px solid var(--borde);
+  }
+  .sim-tactil-grupo { flex: 1; justify-content: space-around; }
+  .sim-boton { flex: 1; max-width: 76px; background: var(--btn-sec-fondo); color: var(--tinta); }
+}
+
+@media (max-width: 560px) {
+  .sim-hud-datos { order: 3; width: 100%; justify-content: flex-start; }
+  .sim-mensaje { font-size: .92rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sim-volante img { transition: none; }
 }

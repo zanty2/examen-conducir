@@ -1,24 +1,17 @@
 // SPA mínima por hash. Vistas: inicio, práctica de preguntas, práctica de
 // señales, examen completo y catálogo. La lógica de quiz vive en quiz.js y
 // el contenido en data/*.json.
+import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
 import { cargarDatos, preguntasParaExamen, preguntasParaPractica, senalesTodas, categoriasSenales, muestra, barajar } from './data.js';
 import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, letra, armarExamenCompleto } from './quiz.js';
+import { vistaEstacionamiento } from './estacionamiento/teoria.js';
+import { vistaSimulador } from './estacionamiento/simulador.js';
 
 const app = document.getElementById('app');
 let datos = null;
 
 // ---------- utilidades ----------
-
-function el(html) {
-  const t = document.createElement('template');
-  t.innerHTML = html.trim();
-  return t.content.firstElementChild;
-}
-
-function escapar(s) {
-  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
 
 function render(nodo) {
   app.replaceChildren(nodo);
@@ -28,6 +21,7 @@ function render(nodo) {
 }
 
 function marcarNav(ruta) {
+  if (ruta === '/simulador') ruta = '/estacionamiento'; // misma sección del nav
   document.querySelectorAll('.site-header nav a').forEach(a => {
     const destino = a.getAttribute('href').replace('#', '');
     if (ruta.startsWith(destino) && destino !== '/') a.setAttribute('aria-current', 'page');
@@ -73,6 +67,11 @@ function vistaInicio() {
         <span class="icono" aria-hidden="true">📖</span>
         <h2>Catálogo de señales</h2>
         <p>Todas las señales por categoría, con modo blanco y negro.</p>
+      </a>
+      <a class="tarjeta-modo" href="#/estacionamiento">
+        <span class="icono" aria-hidden="true">🅿️</span>
+        <h2>Estacionamiento</h2>
+        <p>Teoría ilustrada y simulador de las tres maniobras: paralelo, 45° y 90°.</p>
       </a>
     </div>
   </section>`);
@@ -391,6 +390,8 @@ const rutas = {
   '/senales': vistaConfigSenales,
   '/examen': vistaConfigExamen,
   '/catalogo': vistaCatalogo,
+  '/estacionamiento': vistaEstacionamiento,
+  '/simulador': vistaSimulador,
 };
 
 async function navegar() {
