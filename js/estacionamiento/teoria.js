@@ -148,10 +148,12 @@ function panelesOblicuo() {
 }
 
 function panelesPerpendicular() {
-  const W = 150, H = 100;
+  // Método marcha atrás (como lo enseñan las autoescuelas): se pasa de largo
+  // el espacio y la cola entra en un cuarto de círculo en reversa.
+  const W = 170, H = 100;
   const bahias = (conMarca) => {
     let lineas = '';
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 6; i++) {
       const bx = 22 + i * 26;
       lineas += `<line x1="${bx}" y1="50" x2="${bx}" y2="95" class="tsvg-linea"/>`;
     }
@@ -159,32 +161,33 @@ function panelesPerpendicular() {
       <rect x="0" y="95" width="${W}" height="5" class="tsvg-vereda"/>
       <line x1="0" y1="95" x2="${W}" y2="95" class="tsvg-cordon"/>
       ${lineas}
-      ${svgAuto(35, 73, 90, 'tsvg-ajeno')}
-      ${svgAuto(113, 73, 90, 'tsvg-ajeno')}
+      ${svgAuto(35, 73, -90, 'tsvg-ajeno')}
+      ${svgAuto(61, 73, -90, 'tsvg-ajeno')}
+      ${svgAuto(113, 73, -90, 'tsvg-ajeno')}
       ${svgObjetivo(87, 73, 24, 36)}
-      ${conMarca ? svgMarca(50, 20, 50) : ''}`;
+      ${conMarca ? svgMarca(124, 20, 50) : ''}`;
   };
   return [
-    panel(1, 'Aproximate abierto: un metro y medio de la fila', W, H, `
+    panel(1, 'Pasá de largo el espacio, con las ruedas derechas', W, H, `
       ${bahias(true)}
-      ${svgAuto(26, 34, 0, 'tsvg-propio')}
-      ${svgCota(26, 44, 26, 50, '~1,5 m')}
-      ${svgFlecha('M 52 34 L 66 34')}
-      <text x="50" y="14" class="tsvg-texto" text-anchor="middle">girá cuando tu eje trasero llegue acá</text>`),
-    panel(2, 'Volante a fondo: el auto hace un cuarto de círculo', W, H, `
+      ${svgAuto(138, 34, 0, 'tsvg-propio')}
+      ${svgCota(138, 44, 138, 50, '~1,5 m')}
+      ${svgFlecha('M 76 34 L 106 34')}
+      <text x="95" y="14" class="tsvg-texto" text-anchor="middle">frená con tu eje trasero en la línea amarilla</text>`),
+    panel(2, 'Volante a fondo y marcha atrás: la cola entra sola', W, H, `
       ${bahias(true)}
-      <path d="M 36 34 Q 68 36 80 54" class="tsvg-trayecto"/>
-      ${svgAuto(78, 52, 52, 'tsvg-propio', 30)}
-      ${svgFlecha('M 88 66 L 91 72')}`),
-    panel(3, 'Enderezá y apuntá al centro del espacio', W, H, `
+      <path d="M 136 32 L 124 33 Q 120 58 98 57" class="tsvg-trayecto"/>
+      ${svgAuto(112, 31, -40, 'tsvg-propio', 30)}
+      ${svgFlecha('M 91 49 L 84 56')}`),
+    panel(3, 'Enderezá cuando quedes derecho entre las líneas', W, H, `
       ${bahias(false)}
-      ${svgAuto(87, 62, 90, 'tsvg-propio')}
+      ${svgAuto(87, 62, -90, 'tsvg-propio')}
       ${svgFlecha('M 87 79 L 87 87')}
       <text x="55" y="16" class="tsvg-texto" text-anchor="middle">líneas parejas en los dos espejos</text>`),
-    panel(4, 'Entrá hasta el fondo y frená', W, H, `
+    panel(4, 'Retrocedé hasta el fondo y frená', W, H, `
       ${bahias(false)}
-      ${svgAuto(87, 71, 90, 'tsvg-propio')}
-      <text x="50" y="16" class="tsvg-texto" text-anchor="middle">derecho, centrado y detenido ✓</text>`),
+      ${svgAuto(87, 71, -90, 'tsvg-propio')}
+      <text x="55" y="16" class="tsvg-texto" text-anchor="middle">trompa hacia el pasillo, listo para salir ✓</text>`),
   ];
 }
 
@@ -225,6 +228,12 @@ function seccionTipo(tipo) {
         <p>${escapar(p.texto)}</p>
       </li>`).join('')}
     </ol>
+
+    ${tipo.variante ? `
+    <h3>${escapar(tipo.variante.titulo)}</h3>
+    <ol class="teo-pasos">
+      ${tipo.variante.pasos.map(p => `<li><p>${escapar(p)}</p></li>`).join('')}
+    </ol>` : ''}
 
     <h3>Referencias visuales</h3>
     <ul class="teo-lista">${tipo.referencias.map(r => `<li>${escapar(r)}</li>`).join('')}</ul>

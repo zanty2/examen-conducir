@@ -18,8 +18,11 @@ export function crearGuia(esc, cfg = CONFIG) {
       const girando = Math.abs(est.delta) > cfg.fisica.deltaMax * 0.55;
       const enMovimiento = Math.abs(est.v) > 0.15;
       if (girando && enMovimiento) {
-        const haciaLaMarca = esc.id === 'paralelo' ? est.x > esc.marca.x + esc.marca.tolPronto
-                                                  : est.x < esc.marca.x - esc.marca.tolPronto;
+        // "pronto" solo cuenta si todavía se viene ACERCANDO a la marca
+        // (en paralelo se llega marcha atrás; en los demás, de frente)
+        const haciaLaMarca = esc.id === 'paralelo'
+          ? est.v < 0 && est.x > esc.marca.x + esc.marca.tolPronto
+          : est.v > 0 && est.x < esc.marca.x - esc.marca.tolPronto;
         const pasadoDeLargo = esc.id === 'paralelo' ? est.x < esc.marca.x - esc.marca.tolTarde
                                                    : est.x > esc.marca.x + esc.marca.tolTarde;
         if (fase <= esc.marca.faseGiro && haciaLaMarca) {

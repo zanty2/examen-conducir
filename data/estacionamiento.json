@@ -1,29 +1,30 @@
 {
-  "version": "2026-07-29",
-  "aviso": "Técnica general de manejo para practicar. Las distancias y referencias son aproximadas y pueden variar según el vehículo; en la vía pública mandan la señalización y las indicaciones del examinador.",
+  "version": "2026-08-21",
+  "aviso": "Técnica general de manejo para practicar, basada en cómo la enseñan escuelas de conducción. Las distancias y referencias son aproximadas y pueden variar según el vehículo; en la vía pública mandan la señalización y las indicaciones del examinador.",
   "tipos": [
     {
       "id": "paralelo",
       "titulo": "Paralelo al cordón",
       "cuando": "Es el estacionamiento típico de calle: un espacio entre dos autos, pegado al cordón. Es la maniobra que más se toma en los exámenes prácticos y la única forma razonable de entrar en un hueco apenas más largo que tu auto: se entra marcha atrás, porque el auto dobla mucho mejor de cola que de trompa.",
       "preparacion": [
-        "Elegí un espacio claramente más largo que tu auto (con medio auto extra ya se trabaja cómodo).",
-        "Poné el guiño hacia el cordón y frená en paralelo al auto que quedará adelante de tu espacio, a menos de un metro de distancia, con las colas más o menos alineadas.",
+        "Elegí un espacio claramente más largo que tu auto: con un metro libre adelante y otro atrás ya se trabaja cómodo.",
+        "Poné el guiño hacia el cordón y frená en paralelo al auto que quedará adelante de tu espacio, a 0,5–0,7 m de distancia. Referencia clásica: espejo con espejo si los autos son parecidos, o las colas más o menos alineadas.",
         "Mirá espejos y punto ciego antes de empezar a retroceder: la trompa va a invadir el carril durante la maniobra."
       ],
       "pasos": [
-        { "titulo": "Alinearse", "marcha": "D", "volante": "centrado", "texto": "Quedate en paralelo al auto de adelante, cerca (menos de un metro) y con las colas alineadas. Esa es la posición de largada de toda la maniobra." },
+        { "titulo": "Alinearse", "marcha": "D", "volante": "centrado", "texto": "Quedate en paralelo al auto de adelante, cerca (0,5–0,7 m) y con las colas alineadas — o espejo con espejo si es un auto parecido al tuyo. Esa es la posición de largada de toda la maniobra." },
         { "titulo": "Retroceder recto hasta la referencia", "marcha": "R", "volante": "centrado", "texto": "Andá marcha atrás derecho y despacio hasta que tu eje trasero quede a la altura de la cola del auto de adelante. Esa es la referencia clave: girar antes te deja lejos del cordón; girar después te acerca de golpe." },
         { "titulo": "Volante a fondo hacia el cordón", "marcha": "R", "volante": "todo hacia el cordón", "texto": "Con el auto casi detenido, girá el volante a fondo hacia el cordón y seguí retrocediendo. La cola entra al espacio y el auto queda en diagonal, a unos 45°." },
-        { "titulo": "Enderezar y pasar la cola del de adelante", "marcha": "R", "volante": "centrado", "texto": "Enderezá las ruedas y retrocedé derecho en diagonal hasta que tu trompa pase la cola del auto de adelante. Ahí ya tenés lugar para el contravolante." },
+        { "titulo": "Enderezar y pasar la cola del de adelante", "marcha": "R", "volante": "centrado", "texto": "Cuando en el espejo del lado de la calle aparezca la trompa (o la patente) del auto de atrás, enderezá las ruedas y retrocedé derecho en diagonal hasta que tu trompa pase la cola del auto de adelante. Ahí ya tenés lugar para el contravolante." },
         { "titulo": "Contravolante para alinear", "marcha": "R", "volante": "todo al lado contrario", "texto": "Girá el volante a fondo hacia el lado contrario (hacia la calle) y seguí retrocediendo: la trompa entra al espacio y el auto se va poniendo paralelo al cordón." },
-        { "titulo": "Centrarse y frenar", "marcha": "D/R", "volante": "centrado", "texto": "Enderezá las ruedas y acomodate con movimientos cortos hasta quedar centrado entre los dos autos, paralelo y cerca del cordón. Frená y dejá el volante derecho." }
+        { "titulo": "Centrarse y frenar", "marcha": "D/R", "volante": "centrado", "texto": "Enderezá las ruedas y acomodate con movimientos cortos hasta quedar centrado entre los dos autos, paralelo y a unos 30 cm del cordón. Frená y dejá el volante derecho." }
       ],
       "referencias": [
-        "Cola del auto de adelante a la altura de tu eje trasero: momento del primer giro.",
+        "Cola del auto de adelante a la altura de tu eje trasero (o espejo con espejo al alinearte): momento del primer giro.",
+        "La trompa o la patente del auto de atrás asoma en el espejo del lado de la calle: momento de enderezar.",
         "Tu trompa pasa la cola del auto de adelante: momento del contravolante.",
-        "El cordón visto por el espejo derecho te avisa si estás quedando lejos o por tocarlo.",
-        "Al terminar, similar espacio libre adelante y atrás: quedaste centrado."
+        "El cordón visto por el espejo derecho te avisa si estás quedando lejos o por tocarlo; al final quedás a unos 30 cm.",
+        "Al terminar, similar espacio libre adelante y atrás: quedaste centrado. Cada auto tiene además referencias propias (espejos, manijas): cuando encuentres tu punto exacto, la maniobra sale siempre igual."
       ],
       "errores": [
         { "error": "Girar antes de la referencia.", "correccion": "El auto queda cruzado y lejos del cordón. Volvé a salir, alineate de nuevo y esperá a que tu eje trasero llegue a la cola del otro auto." },
@@ -40,62 +41,84 @@
     {
       "id": "oblicuo",
       "titulo": "Oblicuo a 45°",
-      "cuando": "Se usa en playas y calles con bahías pintadas en diagonal. Es la maniobra más amable de las tres: se entra de frente y el ángulo de la bahía ya te deja medio orientado, con un solo giro suave.",
+      "cuando": "Se usa en playas y calles con bahías pintadas en diagonal. Tiene dos versiones: de frente, cuando las bahías apuntan a favor de tu marcha (lo más común en playas, y lo que practica el simulador), y en reversa, cuando las bahías apuntan en contra o el examen lo pide así. De frente es la maniobra más amable de las tres: el ángulo ya te deja medio orientado, con un solo giro.",
       "preparacion": [
-        "Circulá despacio y dejá alrededor de un metro entre tu auto y la fila de autos estacionados.",
+        "Circulá despacio y mantené tu distancia normal con la fila de autos estacionados (alrededor de un metro).",
         "Poné el guiño hacia el lado de la bahía apenas la elijas.",
         "Mirá que la bahía esté libre y que nadie esté saliendo de las vecinas."
       ],
       "pasos": [
         { "titulo": "Aproximarse", "marcha": "D", "volante": "centrado", "texto": "Avanzá paralelo a la fila, a un metro aproximadamente, mirando la bahía elegida." },
-        { "titulo": "Girar en la referencia", "marcha": "D", "volante": "todo hacia la bahía", "texto": "Cuando tu eje trasero llegue a la altura de la boca de la bahía anterior a la tuya, girá el volante a fondo hacia la bahía, sin detenerte, bien despacio." },
+        { "titulo": "Girar en la referencia", "marcha": "D", "volante": "todo hacia la bahía", "texto": "Cuando tu eje trasero llegue a la altura de la boca de la bahía anterior a la tuya (tu cuerpo a la altura del faro del auto que delimita tu espacio, si lo hay), girá el volante a fondo hacia la bahía, sin detenerte, bien despacio: la entrada sale en un solo movimiento continuo." },
         { "titulo": "Tomar la diagonal", "marcha": "D", "volante": "se endereza", "texto": "Apenas el auto queda en diagonal con la bahía (los 45°), enderezá y entrá apuntando al medio del espacio, entre las dos líneas." },
-        { "titulo": "Entrar y frenar", "marcha": "D", "volante": "centrado", "texto": "Entrá derecho hasta que el auto quede completo dentro de la bahía y frená antes del cordón del fondo." }
+        { "titulo": "Entrar y frenar", "marcha": "D", "volante": "centrado", "texto": "Entrá derecho hasta que el auto quede completo dentro de la bahía, frená antes del cordón del fondo y dejá las ruedas rectas: si quedan dobladas, al salir te vas encima del auto de al lado." }
       ],
+      "variante": {
+        "titulo": "Variante en reversa (como en algunas pistas de examen)",
+        "pasos": [
+          "Pasá de frente por delante del espacio, a unos 50 cm de la fila (o de los conos, en una pista), y seguí hasta que tu espejo del lado del espacio quede alineado con la línea de inicio del hueco — en pista: un metro más allá del segundo cono. Detenete por completo.",
+          "Con el auto detenido, girá todo el volante hacia el lado del espacio y empezá a retroceder bien despacio, controlando por el espejo de ese lado que la cola no toque el límite de entrada.",
+          "Seguí retrocediendo hasta que el auto quede paralelo a las dos líneas de la bahía: se controla por los dos espejos, viendo la línea entera de cada lado.",
+          "Enderezá el volante (en la mayoría de los autos, una vuelta y media desde el tope) y retrocedé suave hasta el fondo, sin subirte al cordón.",
+          "Para salir: sin mover el volante, salí de frente despacio; quedás apuntando hacia la salida."
+        ]
+      },
       "referencias": [
-        "La boca de la bahía anterior a la tuya a la altura de tu eje trasero: momento del giro.",
+        "La boca de la bahía anterior a la tuya a la altura de tu eje trasero: momento del giro (de frente).",
         "Las dos líneas de tu bahía a los costados, parejas en los espejos: vas centrado.",
-        "El cordón del fondo por el parabrisas: te marca dónde detenerte."
+        "El cordón del fondo por el parabrisas: te marca dónde detenerte.",
+        "En reversa: tu espejo alineado con la línea de inicio del espacio es el punto exacto de detención y giro."
       ],
       "errores": [
         { "error": "Girar tarde y quedar mordiendo la línea del lado lejano.", "correccion": "Retrocedé recto hacia el carril hasta liberar el espacio y volvé a entrar apuntando al medio." },
         { "error": "Entrar con demasiado ángulo (más de 45°).", "correccion": "Enderezaste tarde. Corregí en la entrada apuntando al centro de la bahía mientras todavía estás en movimiento." },
-        { "error": "Quedar torcido dentro de la bahía.", "correccion": "Un retroceso corto enderezando y una nueva entrada suave lo solucionan." }
+        { "error": "Quedar torcido dentro de la bahía.", "correccion": "Un retroceso corto enderezando y una nueva entrada suave lo solucionan." },
+        { "error": "Salir con las ruedas dobladas.", "correccion": "El auto se echa encima del vehículo de al lado. Antes de mover el auto, verificá que las ruedas estén rectas; si entraste de frente, retrocedé recto hasta superar en medio metro al auto contiguo y recién ahí girá." }
       ],
       "seguridad": [
-        "El guiño avisa a los que vienen atrás que vas a frenar y girar.",
+        "El guiño (o las balizas, en una pista de examen) avisa a los demás que vas a frenar y girar.",
         "Entrá a paso de hombre: dentro de una playa aparecen peatones entre los autos.",
-        "Al salir de una bahía a 45° se retrocede hacia el carril: hacelo despacio y mirando por los dos espejos."
+        "Al salir de una bahía a 45° entrada de frente se retrocede hacia el carril: hacelo despacio, mirando por los dos espejos, y girá recién cuando tu auto haya superado al vecino."
       ]
     },
     {
       "id": "perpendicular",
       "titulo": "Perpendicular a 90°",
-      "cuando": "El clásico de estacionamientos, supermercados y cocheras: bahías perpendiculares a la circulación. De frente es la entrada más simple de entender; también es válido entrar marcha atrás, que deja el auto listo para salir con mejor visibilidad.",
+      "cuando": "El clásico de estacionamientos, supermercados y cocheras: bahías perpendiculares a la circulación. Las escuelas de conducción la enseñan marcha atrás: el auto dobla mucho mejor de cola, entrás en un solo arco y quedás con la trompa hacia el pasillo, listo para salir de frente y con visibilidad. Entrar de frente también vale, pero cuesta más quedar centrado y después salís retrocediendo a ciegas.",
       "preparacion": [
-        "Dejá más distancia lateral que en el oblicuo: alrededor de un metro y medio con la fila de autos, para que la trompa tenga lugar de barrer.",
+        "Dejá alrededor de un metro a un metro y medio de distancia lateral con la fila de autos estacionados.",
         "Guiño hacia el lado de la bahía y velocidad de paso de hombre.",
-        "Chequeá las bahías vecinas: un auto mal centrado al lado achica tu entrada."
+        "Llevá las ruedas derechas al pasar frente al espacio: si venís doblando, la referencia del espejo deja de servir y el auto se descuadra."
       ],
       "pasos": [
-        { "titulo": "Aproximarse abierto", "marcha": "D", "volante": "centrado", "texto": "Avanzá dejando aproximadamente un metro y medio con la fila. Cuanto más lugar lateral, más fácil entra el auto de un solo movimiento." },
-        { "titulo": "Girar a fondo en la referencia", "marcha": "D", "volante": "todo hacia la bahía", "texto": "Cuando tu eje trasero esté a la altura del auto anterior a tu espacio, girá el volante a fondo hacia la bahía sin frenar del todo: el auto describe un cuarto de círculo hacia la entrada." },
-        { "titulo": "Apuntar al centro", "marcha": "D", "volante": "se endereza", "texto": "Apenas quedás perpendicular, enderezá y entrá despacio apuntando al centro del espacio, con las líneas parejas a los costados." },
-        { "titulo": "Entrar hasta el fondo y frenar", "marcha": "D", "volante": "centrado", "texto": "Entrá derecho hasta que el auto quede completo dentro de la bahía y frená sin acercarte al límite del fondo." }
+        { "titulo": "Pasar de largo el espacio", "marcha": "D", "volante": "centrado", "texto": "Avanzá derecho y pasá de largo tu espacio. Referencia clásica de autoescuela: seguí hasta que tu espejo quede a la altura del final de la segunda línea, contando desde el auto de referencia (el que está junto a tu hueco) — aproximadamente dos lugares. Detenete ahí." },
+        { "titulo": "Volante a fondo y marcha atrás", "marcha": "R", "volante": "todo hacia el espacio", "texto": "Detenido, girá el volante a fondo hacia el espacio y retrocedé bien despacio: la cola entra sola describiendo un cuarto de círculo. Controlá primero el espejo del lado del espacio (que la cola no se acerque al auto vecino) y después alterná con el otro." },
+        { "titulo": "Enderezar entre las líneas", "marcha": "R", "volante": "se endereza", "texto": "Apenas veas por los espejos el auto paralelo entre las dos líneas de la bahía, pará un segundo y poné las ruedas derechas. Desde adentro parece que entrás muy cruzado: fiate de los espejos, que muestran las líneas de verdad." },
+        { "titulo": "Retroceder recto hasta el fondo", "marcha": "R", "volante": "centrado", "texto": "Con las ruedas derechas, retrocedé recto hasta quedar dentro del espacio. Referencia de profundidad: quedar más o menos puerta con puerta con el auto de al lado, sin acercarte al límite del fondo." }
       ],
+      "variante": {
+        "titulo": "Variante angulada (otra forma de entrar de cola)",
+        "pasos": [
+          "Avanzá junto a la fila y detenete cuando tu espejo quede alineado con la esquina de la línea de tu espacio (más o menos a la altura de tu puerta).",
+          "Girá el volante a fondo hacia el lado contrario al espacio y avanzá hasta quedar a unos 45°, con la cola apuntando a la entrada del hueco.",
+          "Cuando la esquina del espacio aparezca en el espejo del lado del hueco, frená, girá el volante a fondo hacia el espacio y retrocedé.",
+          "Al quedar derecho entre las líneas, enderezá y terminá de entrar recto, igual que en el método principal."
+        ]
+      },
       "referencias": [
-        "El auto estacionado anterior a tu espacio a la altura de tu eje trasero: momento del giro.",
-        "Las líneas de la bahía parejas en ambos espejos: vas centrado.",
-        "Si la entrada quedó corta o mordiste una línea: marcha atrás recta hacia el carril y una segunda entrada, sin vergüenza — es la corrección normal."
+        "Tu espejo a la altura del final de la segunda línea (dos lugares más allá): punto de detención y giro.",
+        "El auto de referencia junto a tu espacio: lo vas siguiendo por el espejo durante toda la reversa.",
+        "Las líneas de la bahía parejas en ambos espejos: vas centrado (aunque desde adentro parezca muy angulado).",
+        "Puerta con puerta con el auto de al lado: profundidad justa, sin comprometer al auto de atrás."
       ],
       "errores": [
-        { "error": "Girar demasiado pronto.", "correccion": "La trompa muerde el auto o la línea cercana. Retrocedé recto al carril y volvé a entrar girando un poco más adelante." },
-        { "error": "Aproximarse demasiado pegado a la fila.", "correccion": "Sin lugar lateral el auto no completa el giro en una sola entrada. Abrite más en la aproximación." },
-        { "error": "Quedar descentrado sobre una línea.", "correccion": "Salí un largo de auto marcha atrás, derecho, y entrá de nuevo apuntando al centro." }
+        { "error": "Quedar demasiado cerca del auto vecino al entrar.", "correccion": "Puede que de un tirón no entre — es normal. Pará, girá el volante a fondo al lado contrario y avanzá un poco para cuadrar el auto; cuando lo veas derecho entre las líneas, ruedas rectas y reversa de nuevo." },
+        { "error": "Llegar a la referencia con las ruedas dobladas.", "correccion": "El auto se va descuadrando y la referencia del espejo deja de servir. Pasá frente al espacio con el volante derecho." },
+        { "error": "Girar a fondo apenas empezás a salir.", "correccion": "La trompa barre contra el auto de al lado. Salí un poco recto hasta que tus espejos pasen la cola del auto de referencia y recién ahí girá, con el auto en movimiento." }
       ],
       "seguridad": [
         "En playas y cocheras circulan peatones por cualquier lado: velocidad mínima y atención a los espejos.",
-        "Al salir marcha atrás de una bahía a 90° la visibilidad es poca: retrocedé de a centímetros hasta ganar visión del carril.",
+        "Entrar de cola es también una decisión de seguridad: al salir lo hacés de frente, viendo el pasillo.",
         "Si otro auto espera tu maniobra, no te apures: una maniobra lenta y limpia es más rápida que dos apuradas."
       ]
     }

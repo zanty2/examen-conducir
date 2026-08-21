@@ -37,8 +37,25 @@ export function crearPintor(canvas, mundo) {
 
   pintor.redimensionar = () => {
     const dpr = window.devicePixelRatio || 1;
-    const anchoCss = canvas.clientWidth;
-    const altoCss = anchoCss * (mundo.alto / mundo.ancho);
+    const aspecto = mundo.alto / mundo.ancho;
+    let anchoCss, altoCss;
+    if (pintor.ajustarAlto) {
+      // Pantalla completa: el lienzo entra tanto a lo ancho como a lo alto
+      // del contenedor y queda centrado (letterbox).
+      const cont = canvas.parentElement;
+      anchoCss = cont.clientWidth;
+      altoCss = anchoCss * aspecto;
+      const altoCont = cont.clientHeight;
+      if (altoCont > 1 && altoCss > altoCont) {
+        altoCss = altoCont;
+        anchoCss = altoCss / aspecto;
+      }
+      canvas.style.width = anchoCss + 'px';
+    } else {
+      canvas.style.width = '';
+      anchoCss = canvas.clientWidth;
+      altoCss = anchoCss * aspecto;
+    }
     canvas.style.height = altoCss + 'px';
     canvas.width = Math.round(anchoCss * dpr);
     canvas.height = Math.round(altoCss * dpr);

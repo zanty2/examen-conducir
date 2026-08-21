@@ -131,30 +131,33 @@ function crearPerpendicular() {
   const obstaculos = [];
   for (let i = 0; i < bordes.length - 1; i++) {
     if (i === objetivoIdx) continue;
-    obstaculos.push(autoRect((bordes[i] + bordes[i + 1]) / 2, autosCy, A90));
+    // -A90: estacionados de cola, con la trompa hacia el pasillo (como enseña la guía)
+    obstaculos.push(autoRect((bordes[i] + bordes[i + 1]) / 2, autosCy, -A90));
   }
 
   const objetivo = { cx: cxObjetivo, cy: autosCy, largo: profundidad - 0.4, ancho: anchoBahia - 0.4, ang: A90 };
 
-  // Geometría de la maniobra (cuarto de círculo + tramo recto):
-  //   eje trasero final = centro − 1,4·u ; giro adelantado 0,4 m para que el
-  //   frente no barra el auto del otro lado del espacio.
-  const rearFinalY = autosCy - (CONFIG.auto.largo / 2 - CONFIG.auto.voladizoTras); // 9.2
+  // La maniobra se enseña MARCHA ATRÁS, como en las autoescuelas: se pasa de
+  // largo el espacio y la cola entra con un cuarto de círculo en reversa.
+  // El arco del eje trasero con volante a fondo termina en el centro de la
+  // bahía si se arranca con el eje trasero R_GIRO más allá del centro.
+  // Pose final: cola al fondo, trompa hacia el pasillo (rumbo −90°).
+  const rearFinalY = autosCy + (CONFIG.auto.largo / 2 - CONFIG.auto.voladizoTras); // 12.0
   const carrilY = 4.2;
-  // Giro anticipado: 0,35 m compensan lo que tarda el volante en llegar a
-  // fondo y 0,45 m dan margen con el auto del lado lejano. El desvío que
-  // esto genera se corrige entrando "apuntando al centro" (fase 3).
-  const marcaX = cxObjetivo - R_GIRO - 0.8;
+  // 0,3 m de anticipación compensan el frenado entre "llegar a la marca" y
+  // empezar a retroceder; el desvío restante se corrige en la entrada
+  // "apuntando al centro" (fase 3).
+  const marcaX = cxObjetivo + R_GIRO - 0.3;
 
   return {
     id: 'perpendicular',
     nombre: 'Perpendicular (90°)',
-    descripcion: 'Entrar de frente a una bahía en batería a 90°.',
+    descripcion: 'Entrar marcha atrás a una bahía en batería a 90°.',
     mundo,
     inicio: { x: 2.0, y: carrilY, rumbo: 0 },
     objetivo,
     tolAngulo: CONFIG.evaluacion.tolAnguloBateria,
-    permitirInvertido: true, // marcha atrás también es una posición final válida
+    permitirInvertido: true, // entrar de frente también es una posición final válida
     obstaculos,
     veredas: [veredaRect(0, 0, mundo.ancho, cordonSup), veredaRect(0, fondoY, mundo.ancho, mundo.alto - fondoY)],
     decorado: {
@@ -168,25 +171,25 @@ function crearPerpendicular() {
     marca: { x: marcaX, y1: 3.0, y2: bocaY, faseGiro: 1, tolPronto: 0.8, tolTarde: 1.0 },
     guia: [
       {
-        texto: 'Avanzá derecho por el carril, dejando lugar con la fila de autos, hasta que la línea amarilla quede a la altura de tu eje trasero.',
+        texto: 'Pasá de largo el espacio, despacio y con las ruedas derechas, hasta que la línea amarilla quede a la altura de tu eje trasero.',
         hecho: est => est.x >= marcaX - 0.05,
         dibujo: { marca: true },
-        receta: { avanzar: true },
+        receta: { avanzar: true, vMax: 1.4 },
       },
       {
-        texto: 'Sin frenar del todo, girá el volante a fondo a la derecha y dejá que el auto entre solo.',
-        hecho: est => difAngulo(est.rumbo, A90) > -RAD(8),
+        texto: 'Frená, volante a fondo a la derecha y marcha atrás bien despacio: la cola entra sola al espacio.',
+        hecho: est => difAngulo(est.rumbo, -A90) < RAD(8),
         dibujo: { marca: true },
-        receta: { avanzar: true, der: true, vMax: 1.6 },
+        receta: { atras: true, der: true, vMax: 1.2 },
       },
       {
-        texto: 'Enderezá y entrá despacio, apuntando al centro del espacio.',
+        texto: 'Cuando el auto quede derecho entre las líneas, enderezá y retrocedé recto, con las líneas parejas en los dos espejos.',
         hecho: est => est.y >= rearFinalY - 0.15,
         dibujo: {},
-        receta: { avanzar: true, apuntar: true, vMax: 1.2 },
+        receta: { atras: true, apuntar: true, vMax: 1.2 },
       },
       {
-        texto: 'Frená dentro del espacio, sin acercarte al cordón del fondo.',
+        texto: 'Frená antes del cordón del fondo. Quedás con la trompa hacia el pasillo, listo para salir de frente.',
         hecho: () => false,
         dibujo: {},
         receta: { final: true },
@@ -194,10 +197,10 @@ function crearPerpendicular() {
     ],
     refs: { rearFinalY, carrilY },
     apuntar(est, cfg) {
-      const fx = est.x + Math.cos(est.rumbo) * cfg.auto.distEjes;
-      const err = cxObjetivo - fx;
-      const rumboObj = A90 - Math.max(-0.35, Math.min(0.35, err * 0.6));
-      return difAngulo(rumboObj, est.rumbo) * 2.5;
+      // reversa: corrige el eje trasero hacia el centro de la bahía
+      const err = est.x - cxObjetivo;
+      const rumboObj = -A90 + Math.max(-0.35, Math.min(0.35, err * 0.6));
+      return difAngulo(rumboObj, est.rumbo) * -2.5;
     },
   };
 }

@@ -113,6 +113,7 @@ function vistaJuego(escenarioId, modo) {
         ${guiado ? '' : '<button type="button" class="btn secundario btn-chico" id="sim-como-voy">¿Cómo voy?</button>'}
         <button type="button" class="btn secundario btn-chico" id="sim-reiniciar">Reiniciar</button>
         <button type="button" class="btn secundario btn-chico" id="sim-cambiar">Cambiar ejercicio</button>
+        <button type="button" class="btn secundario btn-chico" id="sim-fs" aria-pressed="false">⛶ Pantalla completa</button>
       </div>
     </div>
 
@@ -135,6 +136,7 @@ function vistaJuego(escenarioId, modo) {
     </div>
 
     <p class="sim-mensaje" id="sim-mensaje" aria-live="polite"></p>
+    <p class="sim-girar" aria-hidden="true">📱 Girá el teléfono: en horizontal se juega más cómodo.</p>
 
     <div class="sim-overlay" id="sim-overlay" hidden>
       <div class="panel sim-resultado" role="dialog" aria-modal="false" aria-labelledby="sim-res-titulo"></div>
@@ -281,14 +283,52 @@ function vistaJuego(escenarioId, modo) {
   }
 
   function cambiarEjercicio() {
+    salirFs();
     const selector = vistaSimulador();
     v.replaceWith(selector);
     const h1 = selector.querySelector('h1');
     if (h1) { h1.setAttribute('tabindex', '-1'); h1.focus(); }
   }
 
+  // ------- pantalla completa (con reserva CSS para iPhone, sin API) -------
+  let fsActiva = false;
+  async function entrarFs() {
+    fsActiva = true;
+    document.body.classList.add('sim-fs');
+    v.classList.add('sim-fs-activa');
+    btnFs.textContent = '✕ Salir';
+    btnFs.setAttribute('aria-pressed', 'true');
+    try { await v.requestFullscreen({ navigationUI: 'hide' }); } catch { /* iPhone: alcanza el modo CSS */ }
+    try { await screen.orientation.lock('landscape'); } catch { /* no soportado: queda el aviso de girar */ }
+    pintor.ajustarAlto = true;
+    pintor.redimensionar();
+    requestAnimationFrame(() => pintor.redimensionar());
+    wrap.focus();
+  }
+  function salirFs() {
+    if (!fsActiva) return;
+    fsActiva = false;
+    document.body.classList.remove('sim-fs');
+    v.classList.remove('sim-fs-activa');
+    btnFs.textContent = '⛶ Pantalla completa';
+    btnFs.setAttribute('aria-pressed', 'false');
+    try { screen.orientation.unlock(); } catch { /* no soportado */ }
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => { /* ya salió */ });
+    pintor.ajustarAlto = false;
+    pintor.redimensionar();
+    requestAnimationFrame(() => pintor.redimensionar());
+  }
+  function onFsChange() {
+    // El sistema puede sacar del modo nativo (gesto o Esc): se sincroniza.
+    if (!document.fullscreenElement && fsActiva) salirFs();
+    else pintor.redimensionar();
+    requestAnimationFrame(() => pintor.redimensionar());
+  }
+  document.addEventListener('fullscreenchange', onFsChange);
+
   // ------- entradas: teclado -------
   function onKeyDown(e) {
+    if (e.key === 'Escape' && fsActiva) { salirFs(); return; }
     if (e.key === 'r' || e.key === 'R') { e.preventDefault(); reiniciar(); wrap.focus(); return; }
     const accion = TECLAS[e.key];
     if (!accion) return;
@@ -328,6 +368,8 @@ function vistaJuego(escenarioId, modo) {
   });
   v.querySelector('#sim-reiniciar').addEventListener('click', () => { reiniciar(); wrap.focus(); });
   v.querySelector('#sim-cambiar').addEventListener('click', cambiarEjercicio);
+  const btnFs = v.querySelector('#sim-fs');
+  btnFs.addEventListener('click', () => { if (fsActiva) salirFs(); else entrarFs(); });
   v.querySelector('#sim-como-voy')?.addEventListener('click', () => {
     const g = estadoEnObjetivo(est, esc, cfg);
     if (maniobraCompleta(est, esc, cfg)) toast('¡Ya casi! Mantenete detenido para cerrar la maniobra.');
@@ -385,10 +427,12 @@ function vistaJuego(escenarioId, modo) {
 
   instancia = {
     destruir() {
+      salirFs();
       cancelAnimationFrame(raf);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('resize', onResize);
+      document.removeEventListener('fullscreenchange', onFsChange);
       clearTimeout(toastTimer);
     },
   };

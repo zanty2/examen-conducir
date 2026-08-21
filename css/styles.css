@@ -960,6 +960,76 @@ kbd {
   .sim-mensaje { font-size: .92rem; }
 }
 
+/* ---- simulador en pantalla completa ---- */
+body.sim-fs { overflow: hidden; }
+body.sim-fs .site-header,
+body.sim-fs .site-footer { display: none; }
+
+.sim-fs-activa {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--fondo);
+  padding: max(.4rem, env(safe-area-inset-top)) max(.6rem, env(safe-area-inset-right))
+           max(.4rem, env(safe-area-inset-bottom)) max(.6rem, env(safe-area-inset-left));
+}
+/* dentro del modo nativo el navegador pinta detrás del elemento */
+.sim-fs-activa:fullscreen { background: var(--fondo); }
+
+.sim-fs-activa .sim-hud { margin: 0 0 .35rem; gap: .3rem .6rem; }
+.sim-fs-activa .sim-hud-titulo,
+.sim-fs-activa #sim-cambiar { display: none; }
+.sim-fs-activa .sim-hud-datos { order: 0; width: auto; }
+
+.sim-fs-activa .sim-lienzo-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sim-fs-activa .sim-mensaje {
+  margin: .3rem 0 0;
+  min-height: 0;
+  font-size: .9rem;
+  text-align: center;
+}
+
+/* controles a los costados, al alcance de los pulgares */
+.sim-fs-activa .sim-tactil {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: .8rem;
+  background: transparent;
+  border-top: 0;
+}
+.sim-fs-activa .sim-boton {
+  flex: none;
+  width: 62px;
+  height: 62px;
+  max-width: none;
+  background: var(--sim-texto-fondo);
+  color: var(--sim-texto);
+  opacity: .95;
+}
+
+.sim-girar { display: none; }
+@media (orientation: portrait) {
+  .sim-fs-activa .sim-girar {
+    display: block;
+    margin: .25rem 0 0;
+    text-align: center;
+    font-size: .85rem;
+    color: var(--tinta-suave);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sim-volante img { transition: none; }
 }

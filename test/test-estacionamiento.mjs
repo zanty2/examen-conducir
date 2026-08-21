@@ -103,9 +103,13 @@ function conducirSegunGuia(esc, factorVel = 1) {
       quieto = maniobraCompleta(est, esc) ? quieto + dt : 0;
       if (quieto >= CONFIG.evaluacion.msDetenidoParaCerrar / 1000) { stats.segundos = t; break; }
       const g = estadoEnObjetivo(est, esc);
+      // si quedó con la cola hacia adentro (invertido), adelante y atrás se espejan
+      const alineado = Math.cos(difAngulo(est.rumbo, esc.objetivo.ang)) >= 0;
+      const haciaAdentro = alineado ? { avanzar: true, enderezar: true } : { atras: true, enderezar: true };
+      const haciaAfuera = alineado ? { atras: true, enderezar: true } : { avanzar: true, enderezar: true };
       if (Math.abs(est.v) > 0.5) ent = { freno: true, enderezar: true };
-      else if (g.desvioLong < -0.25) ent = { avanzar: true, enderezar: true };
-      else if (g.desvioLong > 0.25) ent = { atras: true, enderezar: true };
+      else if (g.desvioLong < -0.25) ent = haciaAdentro;
+      else if (g.desvioLong > 0.25) ent = haciaAfuera;
       else ent = { freno: true, enderezar: true };
     } else {
       ent = { ...receta };
@@ -143,6 +147,11 @@ function probarAutopiloto() {
         + `dentro=${g.dentro}, v=${est.v.toFixed(2)}`);
       if (res.completada) {
         check(res.nota >= 60, `${et}: nota razonable siguiendo la guía (${res.nota})`);
+      }
+      if (esc.id === 'perpendicular') {
+        // la guía enseña a entrar de cola: trompa hacia el pasillo (rumbo −90°)
+        check(Math.abs(difAngulo(est.rumbo, -Math.PI / 2)) < 0.2,
+          `${et}: terminó marcha atrás, con la trompa hacia el pasillo (rumbo ${(est.rumbo * 180 / Math.PI).toFixed(0)}°)`);
       }
     }
   }
