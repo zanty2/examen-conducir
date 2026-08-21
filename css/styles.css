@@ -695,8 +695,7 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .tsvg-linea { stroke: var(--sim-linea); stroke-width: 1; }
 .tsvg-propio .tsvg-cuerpo { fill: var(--sim-auto); }
 .tsvg-propio .tsvg-vidrio { fill: var(--sim-auto-detalle); }
-.tsvg-propio .tsvg-rueda { fill: var(--sim-auto-detalle); }
-.tsvg-propio .tsvg-rueda-giro { stroke: rgba(255, 255, 255, .88); stroke-width: .7; }
+.tsvg-propio .tsvg-rueda { fill: var(--sim-auto-detalle); stroke: rgba(255, 255, 255, .45); stroke-width: .7; }
 .tsvg-ajeno .tsvg-cuerpo { fill: var(--sim-ajeno); }
 .tsvg-ajeno .tsvg-vidrio { fill: var(--sim-ajeno-detalle); }
 .tsvg-ajeno .tsvg-rueda { fill: var(--sim-ajeno-detalle); }

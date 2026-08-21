@@ -18,21 +18,22 @@ async function cargarTeoria() {
 // Escala: 10 unidades = 1 metro. Auto: 44 × 18.
 
 function svgAuto(x, y, ang, clase, ruedas = 0) {
-  const rueda = (rx, ry, giro, extra = '') =>
-    `<rect x="${rx - 3.2}" y="${ry - 1.4}" width="6.4" height="2.8" rx="0.8" class="tsvg-rueda${extra}"
+  const rueda = (rx, ry, giro) =>
+    `<rect x="${rx - 3.2}" y="${ry - 1.4}" width="6.4" height="2.8" rx="0.8" class="tsvg-rueda"
        ${giro ? `transform="rotate(${giro} ${rx} ${ry})"` : ''}/>`;
-  // con las ruedas giradas, las delanteras van al final (encima del cuerpo),
-  // asomando y con borde claro, para que el giro se distinga
-  const delanteras = ruedas
-    ? rueda(13, -9, ruedas, ' tsvg-rueda-giro') + rueda(13, 9, ruedas, ' tsvg-rueda-giro')
-    : rueda(13, -8, 0) + rueda(13, 8, 0);
+  // en el auto propio las cuatro ruedas van encima del cuerpo, asomando y con
+  // un borde claro suave (las delanteras giran); en los ajenos, debajo y al ras
+  const propio = clase.includes('propio');
+  const todas = propio
+    ? rueda(13, -9, ruedas) + rueda(13, 9, ruedas) + rueda(-13, -9, 0) + rueda(-13, 9, 0)
+    : rueda(13, -8, 0) + rueda(13, 8, 0) + rueda(-13, -8, 0) + rueda(-13, 8, 0);
   return `<g transform="translate(${x} ${y}) rotate(${ang})" class="${clase}">
-    ${ruedas ? '' : delanteras}${rueda(-13, -8, 0)}${rueda(-13, 8, 0)}
+    ${propio ? '' : todas}
     <rect x="-22" y="-9" width="44" height="18" rx="3.6" class="tsvg-cuerpo"/>
     <rect x="2" y="-6.6" width="7" height="13.2" rx="1.6" class="tsvg-vidrio"/>
     <rect x="-15" y="-6" width="4.4" height="12" rx="1.4" class="tsvg-vidrio"/>
     <path d="M 17.5 -4 L 21.4 0 L 17.5 4 Z" class="tsvg-vidrio"/>
-    ${ruedas ? delanteras : ''}
+    ${propio ? todas : ''}
   </g>`;
 }
 
