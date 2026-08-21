@@ -258,9 +258,11 @@ function crearOblicuo() {
         { x1: 0, y1: cordonSup, x2: mundo.ancho, y2: cordonSup },
         { x1: 0, y1: cordonFondo, x2: mundo.ancho, y2: cordonFondo },
       ],
-      lineas: bocas.map(bx => ({
-        x1: bx, y1: bocaY,
-        x2: bx + u.x * largoBahia, y2: bocaY + u.y * largoBahia,
+      // las bocas son los CENTROS de cada bahía: las líneas pintadas van a
+      // media bahía de cada centro (y hace falta una más para cerrar la última)
+      lineas: [...bocas, bocas[bocas.length - 1] + pasoX].map(bx => ({
+        x1: bx - pasoX / 2, y1: bocaY,
+        x2: bx - pasoX / 2 + u.x * largoBahia, y2: bocaY + u.y * largoBahia,
         tipo: 'bahia',
       })),
       sentido: { x: 3, y: 3.5 },
