@@ -92,13 +92,17 @@ function dibujarAuto(ctx, e, pose, colores, delta = null) {
   const ejeDelX = (distEjes - (largo / 2 - voladizoTras)) * e;
   const ejeTrasX = -(largo / 2 - voladizoTras) * e;
   ctx.fillStyle = colores.detalle;
-  for (const lado of [-1, 1]) {
-    ctx.save();
-    ctx.translate(ejeDelX, lado * (W / 2 - rh / 2));
-    if (delta !== null) ctx.rotate(delta);
-    ctx.fillRect(-rw / 2, -rh / 2, rw, rh);
-    ctx.restore();
-    ctx.fillRect(ejeTrasX - rw / 2, lado * (W / 2 - rh / 2) - rh / 2, rw, rh);
+  if (delta === null) {
+    // ajenos: las cuatro ruedas al ras, debajo de la carrocería
+    for (const lado of [-1, 1]) {
+      ctx.fillRect(ejeDelX - rw / 2, lado * (W / 2 - rh / 2) - rh / 2, rw, rh);
+      ctx.fillRect(ejeTrasX - rw / 2, lado * (W / 2 - rh / 2) - rh / 2, rw, rh);
+    }
+  } else {
+    // jugador: las traseras asoman por debajo del cuerpo
+    for (const lado of [-1, 1]) {
+      ctx.fillRect(ejeTrasX - rw / 2, lado * (W / 2) - rh / 2, rw, rh);
+    }
   }
 
   // carrocería
@@ -122,6 +126,25 @@ function dibujarAuto(ctx, e, pose, colores, delta = null) {
   ctx.lineTo(L * 0.40, W * 0.22);
   ctx.closePath();
   ctx.fill();
+
+  // ruedas delanteras del jugador: por encima del cuerpo, sobresaliendo y
+  // con borde claro, para que el giro del volante se vea de un vistazo
+  if (delta !== null) {
+    const rwD = 0.80 * e, rhD = 0.34 * e;
+    ctx.fillStyle = colores.detalle;
+    ctx.strokeStyle = 'rgba(255,255,255,.88)';
+    ctx.lineWidth = Math.max(1, 0.07 * e);
+    for (const lado of [-1, 1]) {
+      ctx.save();
+      ctx.translate(ejeDelX, lado * (W / 2));
+      ctx.rotate(delta);
+      ctx.beginPath();
+      ctx.roundRect(-rwD / 2, -rhD / 2, rwD, rhD, 0.09 * e);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
 
   ctx.restore();
 }
