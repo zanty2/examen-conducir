@@ -1024,6 +1024,13 @@ body.sim-fs .site-footer { display: none; }
   opacity: .95;
 }
 
+/* teléfonos en horizontal: poco alto, botones más compactos y translúcidos */
+@media (max-height: 440px) {
+  .sim-fs-activa .sim-boton { width: 50px; height: 50px; font-size: 1.1rem; opacity: .85; }
+  .sim-fs-activa .sim-tactil { padding: .5rem; }
+  .sim-fs-activa .sim-hud { margin-bottom: .25rem; }
+}
+
 .sim-girar { display: none; }
 @media (orientation: portrait) {
   .sim-fs-activa .sim-girar {

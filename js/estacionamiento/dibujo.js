@@ -35,31 +35,37 @@ export function crearPintor(canvas, mundo) {
   const ctx = canvas.getContext('2d');
   const pintor = { canvas, ctx, mundo, escala: 1 };
 
+  pintor.offX = 0; // desplazamiento (px) de la escena dentro del lienzo
+  pintor.offY = 0;
+
   pintor.redimensionar = () => {
     const dpr = window.devicePixelRatio || 1;
     const aspecto = mundo.alto / mundo.ancho;
-    let anchoCss, altoCss;
     if (pintor.ajustarAlto) {
-      // Pantalla completa: el lienzo entra tanto a lo ancho como a lo alto
-      // del contenedor y queda centrado (letterbox).
+      // Pantalla completa: el lienzo ocupa todo el contenedor; la escena se
+      // escala para entrar completa y se centra, y la calle se prolonga
+      // hasta los bordes (ver pintarEscena), sin franjas vacías.
       const cont = canvas.parentElement;
-      anchoCss = cont.clientWidth;
-      altoCss = anchoCss * aspecto;
-      const altoCont = cont.clientHeight;
-      if (altoCont > 1 && altoCss > altoCont) {
-        altoCss = altoCont;
-        anchoCss = altoCss / aspecto;
-      }
+      const anchoCss = cont.clientWidth;
+      const altoCss = cont.clientHeight > 1 ? cont.clientHeight : anchoCss * aspecto;
       canvas.style.width = anchoCss + 'px';
+      canvas.style.height = altoCss + 'px';
+      canvas.width = Math.round(anchoCss * dpr);
+      canvas.height = Math.round(altoCss * dpr);
+      pintor.escala = Math.min(canvas.width / mundo.ancho, canvas.height / mundo.alto);
+      pintor.offX = (canvas.width - mundo.ancho * pintor.escala) / 2;
+      pintor.offY = (canvas.height - mundo.alto * pintor.escala) / 2;
     } else {
       canvas.style.width = '';
-      anchoCss = canvas.clientWidth;
-      altoCss = anchoCss * aspecto;
+      const anchoCss = canvas.clientWidth;
+      const altoCss = anchoCss * aspecto;
+      canvas.style.height = altoCss + 'px';
+      canvas.width = Math.round(anchoCss * dpr);
+      canvas.height = Math.round(altoCss * dpr);
+      pintor.escala = canvas.width / mundo.ancho;
+      pintor.offX = 0;
+      pintor.offY = 0;
     }
-    canvas.style.height = altoCss + 'px';
-    canvas.width = Math.round(anchoCss * dpr);
-    canvas.height = Math.round(altoCss * dpr);
-    pintor.escala = canvas.width / mundo.ancho;
   };
 
   pintor.redimensionar();
@@ -166,25 +172,41 @@ export function pintarEscena(p, esc, opts) {
   const est = opts.est;
 
   // fondo
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = pal['sim-calzada'];
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // En pantalla completa la escena va centrada y la calle se prolonga hasta
+  // los bordes del lienzo: lo que toca un borde del mundo se extiende.
+  ctx.save();
+  ctx.translate(p.offX, p.offY);
+  const mx = p.offX / e + 0.5, my = p.offY / e + 0.5;
+  const { ancho: MA, alto: MH } = esc.mundo;
+  const extenderX = (x1, x2) => [x1 <= 0.01 ? x1 - mx : x1, x2 >= MA - 0.01 ? x2 + mx : x2];
+  const extenderY = (y1, y2) => [y1 <= 0.01 ? y1 - my : y1, y2 >= MH - 0.01 ? y2 + my : y2];
 
   // veredas
   for (const v of esc.veredas) {
     ctx.fillStyle = pal['sim-vereda'];
-    trazarRect(ctx, e, v);
-    ctx.fill();
+    const [x1, x2] = extenderX(v.cx - v.largo / 2, v.cx + v.largo / 2);
+    const [y1, y2] = extenderY(v.cy - v.ancho / 2, v.cy + v.ancho / 2);
+    ctx.fillRect(x1 * e, y1 * e, (x2 - x1) * e, (y2 - y1) * e);
   }
 
   // líneas de la calzada y de las bahías
   for (const l of esc.decorado.lineas) {
-    if (l.tipo === 'centro') lineaDiscontinua(ctx, e, l, [0.9 * e, 0.7 * e], pal['sim-amarillo'], 0.10 * e);
-    else lineaDiscontinua(ctx, e, l, [], pal['sim-linea'], 0.09 * e);
+    if (l.tipo === 'centro') {
+      const [x1, x2] = extenderX(l.x1, l.x2);
+      lineaDiscontinua(ctx, e, { ...l, x1, x2 }, [0.9 * e, 0.7 * e], pal['sim-amarillo'], 0.10 * e);
+    } else {
+      lineaDiscontinua(ctx, e, l, [], pal['sim-linea'], 0.09 * e);
+    }
   }
 
   // cordones
   for (const c of esc.decorado.cordones) {
-    lineaDiscontinua(ctx, e, c, [], pal['sim-cordon'], 0.14 * e);
+    const [x1, x2] = extenderX(c.x1, c.x2);
+    lineaDiscontinua(ctx, e, { ...c, x1, x2 }, [], pal['sim-cordon'], 0.14 * e);
   }
 
   // flecha del sentido de circulación
@@ -281,4 +303,6 @@ export function pintarEscena(p, esc, opts) {
   dibujarAuto(ctx, e, { x: est.x, y: est.y, rumbo: est.rumbo, esEjeTrasero: true }, {
     cuerpo: pal['sim-auto'], detalle: pal['sim-auto-detalle'],
   }, est.delta);
+
+  ctx.restore(); // fin del desplazamiento de la escena
 }
