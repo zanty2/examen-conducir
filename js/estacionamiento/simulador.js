@@ -292,8 +292,11 @@ function vistaJuego(escenarioId, modo) {
 
   // ------- pantalla completa (con reserva CSS para iPhone, sin API) -------
   let fsActiva = false;
+  // en pantalla completa, con las ayudas apagadas, la guía de abajo se oculta
+  function actualizarMensajeVisible() { elMensaje.hidden = fsActiva && !ayudas; }
   async function entrarFs() {
     fsActiva = true;
+    actualizarMensajeVisible();
     document.body.classList.add('sim-fs');
     v.classList.add('sim-fs-activa');
     btnFs.textContent = '✕ Salir';
@@ -308,6 +311,7 @@ function vistaJuego(escenarioId, modo) {
   function salirFs() {
     if (!fsActiva) return;
     fsActiva = false;
+    actualizarMensajeVisible();
     document.body.classList.remove('sim-fs');
     v.classList.remove('sim-fs-activa');
     btnFs.textContent = '⛶ Pantalla completa';
@@ -365,6 +369,7 @@ function vistaJuego(escenarioId, modo) {
   btnAyudas.addEventListener('click', () => {
     ayudas = !ayudas;
     btnAyudas.setAttribute('aria-pressed', String(ayudas));
+    actualizarMensajeVisible();
   });
   v.querySelector('#sim-reiniciar').addEventListener('click', () => { reiniciar(); wrap.focus(); });
   v.querySelector('#sim-cambiar').addEventListener('click', cambiarEjercicio);

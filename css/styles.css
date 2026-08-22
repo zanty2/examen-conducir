@@ -883,6 +883,11 @@ kbd {
 .sim-boton {
   min-width: 52px;
   min-height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
   border-radius: 12px;
   border: 1px solid var(--borde);
   background: var(--sim-texto-fondo);
