@@ -148,10 +148,12 @@ function probarAutopiloto() {
       if (res.completada) {
         check(res.nota >= 60, `${et}: nota razonable siguiendo la guía (${res.nota})`);
       }
-      if (esc.id === 'perpendicular') {
-        // la guía enseña a entrar de cola: trompa hacia el pasillo (rumbo −90°)
-        check(Math.abs(difAngulo(est.rumbo, -Math.PI / 2)) < 0.2,
-          `${et}: terminó marcha atrás, con la trompa hacia el pasillo (rumbo ${(est.rumbo * 180 / Math.PI).toFixed(0)}°)`);
+      // las tres maniobras se enseñan de cola: el auto termina con la trompa
+      // hacia la calle (en el paralelo, alineado con el cordón)
+      const rumboEsperado = { perpendicular: -Math.PI / 2, oblicuo: -Math.PI / 4 }[esc.id];
+      if (rumboEsperado !== undefined) {
+        check(Math.abs(difAngulo(est.rumbo, rumboEsperado)) < 0.2,
+          `${et}: terminó marcha atrás, con la trompa hacia el carril (rumbo ${(est.rumbo * 180 / Math.PI).toFixed(0)}°)`);
       }
     }
   }

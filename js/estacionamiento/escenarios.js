@@ -211,12 +211,16 @@ function crearOblicuo() {
   const mundo = { ancho: 26, alto: 14 };
   const cordonSup = 1.6;
   const bocaY = 8.2;
-  const cordonFondo = 12.6; // deja lugar a la diagonal del auto a 45°
+  const cordonFondo = 12.8; // deja lugar a la diagonal del auto a 45°
   const largoBahia = 5.0, anchoBahia = 2.7;
   const pasoX = anchoBahia / Math.sin(A45); // 3.82 entre bocas
   const bocas = [6.0, 6.0 + pasoX, 6.0 + 2 * pasoX, 6.0 + 3 * pasoX, 6.0 + 4 * pasoX];
   const objetivoIdx = 2;
-  const u = { x: Math.cos(A45), y: Math.sin(A45) };
+  // Diagonal en contra del sentido de circulación: se pasa de largo la bahía
+  // y se entra de cola con un solo giro de 45°, como el resto de las
+  // maniobras. `u` apunta hacia el fondo de la bahía.
+  const u = { x: -Math.cos(A45), y: Math.sin(A45) };
+  const rumboFinal = -A45; // estacionado de cola: la trompa mira al carril
 
   const centroBahia = bx => ({ x: bx + u.x * largoBahia / 2, y: bocaY + u.y * largoBahia / 2 });
 
@@ -224,33 +228,35 @@ function crearOblicuo() {
   bocas.forEach((bx, i) => {
     if (i === objetivoIdx) return;
     const c = centroBahia(bx);
-    obstaculos.push(autoRect(c.x + u.x * 0.5, c.y + u.y * 0.5, A45)); // bien metidos al fondo
+    obstaculos.push(autoRect(c.x + u.x * 0.4, c.y + u.y * 0.4, rumboFinal)); // bien metidos al fondo
   });
 
   const cObj = centroBahia(bocas[objetivoIdx]);
-  const objetivo = { cx: cObj.x, cy: cObj.y, largo: largoBahia - 0.4, ancho: anchoBahia - 0.35, ang: A45 };
+  const objetivo = { cx: cObj.x, cy: cObj.y, largo: largoBahia - 0.4, ancho: anchoBahia - 0.35, ang: rumboFinal };
 
-  // Arco de 45°: Δx = R·sin45, Δy = R·(1−cos45); después un tramo recto s.
+  // Entrando de cola el eje trasero queda MÁS adentro que el centro del auto.
+  // Arco de 45° en reversa: Δx = −R·sin45, Δy = R·(1−cos45); después el tramo
+  // recto s por el eje de la bahía.
+  const dEje = CONFIG.auto.largo / 2 - CONFIG.auto.voladizoTras;
   const rearFinal = {
-    x: cObj.x + u.x * 0.1 - u.x * (CONFIG.auto.largo / 2 - CONFIG.auto.voladizoTras),
-    y: cObj.y + u.y * 0.1 - u.y * (CONFIG.auto.largo / 2 - CONFIG.auto.voladizoTras),
+    x: cObj.x + u.x * (dEje - 0.1),
+    y: cObj.y + u.y * (dEje - 0.1),
   };
   const carrilY = 6.2;
   const s = (rearFinal.y - carrilY - R_GIRO * (1 - Math.cos(A45))) / u.y;
-  // La rampa del volante corre el arco un poco hacia adelante; ese desvío
-  // se corrige en la entrada "apuntando al centro", así la marca vale
-  // igual yendo rápido o despacio.
-  const marcaX = rearFinal.x - s * u.x - R_GIRO * Math.sin(A45);
+  // 0,4 m de anticipación cubren lo que el auto sigue avanzando mientras
+  // frena; el desvío que quede se corrige entrando "apuntando al centro".
+  const marcaX = rearFinal.x + R_GIRO * Math.sin(A45) - s * u.x - 0.4;
 
   return {
     id: 'oblicuo',
     nombre: 'Oblicuo (45°)',
-    descripcion: 'Entrar de frente a una bahía en diagonal a 45°.',
+    descripcion: 'Entrar marcha atrás a una bahía en diagonal a 45°.',
     mundo,
     inicio: { x: 2.5, y: carrilY, rumbo: 0 },
     objetivo,
     tolAngulo: CONFIG.evaluacion.tolAnguloBateria,
-    permitirInvertido: false,
+    permitirInvertido: true,
     obstaculos,
     veredas: [veredaRect(0, 0, mundo.ancho, cordonSup), veredaRect(0, cordonFondo, mundo.ancho, mundo.alto - cordonFondo)],
     decorado: {
@@ -270,40 +276,40 @@ function crearOblicuo() {
     marca: { x: marcaX, y1: 4.4, y2: bocaY, faseGiro: 1, tolPronto: 0.8, tolTarde: 1.0 },
     guia: [
       {
-        texto: 'Avanzá por el carril a un metro de la fila, hasta que la línea amarilla quede a la altura de tu eje trasero.',
+        texto: 'Pasá de largo la bahía, despacio y con las ruedas derechas, hasta que la línea amarilla quede a la altura de tu eje trasero.',
         hecho: est => est.x >= marcaX - 0.05,
         dibujo: { marca: true },
-        receta: { avanzar: true },
+        receta: { avanzar: true, vMax: 1.4 },
       },
       {
-        texto: 'Girá el volante a fondo a la derecha, sin detenerte, hasta quedar en diagonal con el espacio.',
-        hecho: est => difAngulo(est.rumbo, A45) > -RAD(3),
+        texto: 'Frená, volante a fondo a la derecha y marcha atrás despacio: la cola entra en diagonal a la bahía.',
+        hecho: est => difAngulo(est.rumbo, rumboFinal) < RAD(8),
         dibujo: { marca: true },
-        receta: { avanzar: true, der: true, vMax: 1.6 },
+        receta: { atras: true, der: true, vMax: 1.2 },
       },
       {
-        texto: 'Enderezá y entrá despacio por el medio de la bahía.',
-        hecho: (est, cfg) => {
+        texto: 'Con el auto ya en diagonal, enderezá y retrocedé derecho por el medio, con las líneas parejas a los costados.',
+        hecho: (est) => {
           const d = (est.x - rearFinal.x) * u.x + (est.y - rearFinal.y) * u.y;
           return d >= -0.15;
         },
         dibujo: {},
-        receta: { avanzar: true, apuntar: true, vMax: 1.2 },
+        receta: { atras: true, apuntar: true, vMax: 1.2 },
       },
       {
-        texto: 'Frená dentro del espacio, con el auto alineado a 45°.',
+        texto: 'Frená antes del cordón del fondo. Quedás con la trompa hacia el carril, listo para salir de frente.',
         hecho: () => false,
         dibujo: {},
         receta: { final: true },
       },
     ],
     refs: { rearFinal, carrilY, u },
-    apuntar(est, cfg) {
+    apuntar(est) {
       // seguir el eje de la bahía: error lateral respecto de la línea central
-      const nx = -u.y, ny = u.x;
+      const nx = u.y, ny = -u.x;
       const errLat = (est.x - rearFinal.x) * nx + (est.y - rearFinal.y) * ny;
-      const rumboObj = A45 - Math.max(-0.4, Math.min(0.4, errLat * 0.9));
-      return difAngulo(rumboObj, est.rumbo) * 2.5;
+      const rumboObj = rumboFinal + Math.max(-0.4, Math.min(0.4, errLat * 0.9));
+      return difAngulo(rumboObj, est.rumbo) * -2.5;
     },
   };
 }

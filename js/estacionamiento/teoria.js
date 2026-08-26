@@ -113,44 +113,46 @@ function panelesParalelo() {
 }
 
 function panelesOblicuo() {
-  // Bahías a 45°: líneas cada 34 u en horizontal (ancho perpendicular 24 u),
-  // profundidad 44 u. Grises en las bahías 1 y 3, objetivo en la del medio.
-  const W = 150, H = 100;
+  // Bahías a 45° en contra del sentido de circulación (se entra de cola):
+  // líneas cada 34 u en horizontal, profundidad 44 u hacia abajo-izquierda.
+  // Grises en las bahías 1 y 3, objetivo en la del medio.
+  const W = 190, H = 100;
   const bahias = (conMarca) => {
     let lineas = '';
     for (let i = 0; i < 4; i++) {
-      const bx = 20 + i * 34;
-      lineas += `<line x1="${bx}" y1="47" x2="${bx + 44}" y2="91" class="tsvg-linea"/>`;
+      const bx = 50 + i * 34;
+      lineas += `<line x1="${bx}" y1="47" x2="${bx - 44}" y2="91" class="tsvg-linea"/>`;
     }
     return `
       <rect x="0" y="91" width="${W}" height="9" class="tsvg-vereda"/>
       <line x1="0" y1="91" x2="${W}" y2="91" class="tsvg-cordon"/>
       ${lineas}
-      ${svgAuto(59, 69, 45, 'tsvg-ajeno')}
-      ${svgAuto(127, 69, 45, 'tsvg-ajeno')}
-      ${svgObjetivo(93, 69, 44, 20, 45)}
-      ${conMarca ? svgMarca(54, 18, 47) : ''}`;
+      ${svgAuto(46.5, 67.5, -45, 'tsvg-ajeno')}
+      ${svgAuto(114.5, 67.5, -45, 'tsvg-ajeno')}
+      ${svgObjetivo(83, 65, 44, 20, -45)}
+      ${conMarca ? svgMarca(136, 18, 47) : ''}`;
   };
   return [
-    panel(1, 'Aproximate a un metro de la fila', W, H, `
+    panel(1, 'Pasá de largo la bahía, con las ruedas derechas', W, H, `
       ${bahias(true)}
-      ${svgAuto(30, 30, 0, 'tsvg-propio')}
-      ${svgFlecha('M 58 30 L 74 30')}
-      <text x="60" y="14" class="tsvg-texto" text-anchor="middle">girá cuando tu eje trasero llegue acá</text>`),
-    panel(2, 'Volante a fondo hacia la bahía, sin detenerte', W, H, `
+      ${svgAuto(150, 27, 0, 'tsvg-propio')}
+      ${svgCota(150, 37, 150, 47, '~1 m')}
+      ${svgFlecha('M 96 27 L 124 27')}
+      <text x="86" y="14" class="tsvg-texto" text-anchor="middle">frená con tu eje trasero en la línea amarilla</text>`),
+    panel(2, 'Volante a fondo y marcha atrás: la cola entra en diagonal', W, H, `
       ${bahias(true)}
-      <path d="M 44 30 Q 66 32 80 45" class="tsvg-trayecto"/>
-      ${svgAuto(74, 41, 30, 'tsvg-propio', 25)}
-      ${svgFlecha('M 94 54 L 101 61')}`),
-    panel(3, 'Tomá la diagonal y apuntá al medio', W, H, `
+      <path d="M 136 27 Q 128 34 110 38" class="tsvg-trayecto"/>
+      ${svgAuto(119.6, 28, -45, 'tsvg-propio', 30)}
+      ${svgFlecha('M 104 44 L 96 52')}`),
+    panel(3, 'Enderezá cuando quedes paralelo a las líneas', W, H, `
       ${bahias(false)}
-      ${svgAuto(82, 58, 45, 'tsvg-propio')}
-      ${svgFlecha('M 100 76 L 106 82')}
-      <text x="70" y="16" class="tsvg-texto" text-anchor="middle">líneas parejas a los costados</text>`),
-    panel(4, 'Entrá derecho y frená antes del fondo', W, H, `
+      ${svgAuto(101.8, 46, -45, 'tsvg-propio')}
+      ${svgFlecha('M 88 60 L 80 68')}
+      <text x="120" y="16" class="tsvg-texto" text-anchor="middle">líneas parejas a los costados</text>`),
+    panel(4, 'Retrocedé hasta el fondo y frená', W, H, `
       ${bahias(false)}
-      ${svgAuto(92, 68, 45, 'tsvg-propio')}
-      <text x="60" y="16" class="tsvg-texto" text-anchor="middle">auto completo dentro de la bahía ✓</text>`),
+      ${svgAuto(83, 65, -45, 'tsvg-propio')}
+      <text x="120" y="16" class="tsvg-texto" text-anchor="middle">trompa hacia el carril, listo para salir ✓</text>`),
   ];
 }
 

@@ -41,44 +41,45 @@
     {
       "id": "oblicuo",
       "titulo": "Oblicuo a 45°",
-      "cuando": "Se usa en playas y calles con bahías pintadas en diagonal. Tiene dos versiones: de frente, cuando las bahías apuntan a favor de tu marcha (lo más común en playas, y lo que practica el simulador), y en reversa, cuando las bahías apuntan en contra o el examen lo pide así. De frente es la maniobra más amable de las tres: el ángulo ya te deja medio orientado, con un solo giro.",
+      "cuando": "Se usa en playas, en calles con bahías pintadas en diagonal y en las pistas de examen. Se entra marcha atrás: el auto dobla mucho mejor de cola, la diagonal ya te deja medio orientado (el giro es de apenas 45°) y quedás con la trompa hacia el carril, listo para salir de frente y viendo lo que viene. Es la más amable de las tres maniobras.",
       "preparacion": [
-        "Circulá despacio y mantené tu distancia normal con la fila de autos estacionados (alrededor de un metro).",
+        "Circulá despacio y dejá una buena distancia lateral con la fila (medio metro a un metro): cuanto más lugar te dejes, más cómoda sale la maniobra.",
         "Poné el guiño hacia el lado de la bahía apenas la elijas.",
-        "Mirá que la bahía esté libre y que nadie esté saliendo de las vecinas."
+        "Mirá que la bahía esté libre, que nadie esté saliendo de las vecinas y que no venga nadie atrás: vas a retroceder invadiendo el carril."
       ],
       "pasos": [
-        { "titulo": "Aproximarse", "marcha": "D", "volante": "centrado", "texto": "Avanzá paralelo a la fila, a un metro aproximadamente, mirando la bahía elegida." },
-        { "titulo": "Girar en la referencia", "marcha": "D", "volante": "todo hacia la bahía", "texto": "Cuando tu eje trasero llegue a la altura de la boca de la bahía anterior a la tuya (tu cuerpo a la altura del faro del auto que delimita tu espacio, si lo hay), girá el volante a fondo hacia la bahía, sin detenerte, bien despacio: la entrada sale en un solo movimiento continuo." },
-        { "titulo": "Tomar la diagonal", "marcha": "D", "volante": "se endereza", "texto": "Apenas el auto queda en diagonal con la bahía (los 45°), enderezá y entrá apuntando al medio del espacio, entre las dos líneas." },
-        { "titulo": "Entrar y frenar", "marcha": "D", "volante": "centrado", "texto": "Entrá derecho hasta que el auto quede completo dentro de la bahía, frená antes del cordón del fondo y dejá las ruedas rectas: si quedan dobladas, al salir te vas encima del auto de al lado." }
+        { "titulo": "Pasar de largo la bahía", "marcha": "D", "volante": "centrado", "texto": "Avanzá paralelo a la fila y pasá de largo tu espacio, con las ruedas derechas. Frená cuando tu eje trasero (a la altura de tu asiento) llegue a la boca de la bahía siguiente, es decir cuando tu espejo del lado del espacio quede pasando la línea de entrada del hueco." },
+        { "titulo": "Volante a fondo y marcha atrás", "marcha": "R", "volante": "todo hacia la bahía", "texto": "Con el auto detenido, girá todo el volante hacia el lado de la bahía y empezá a retroceder bien despacio. La cola entra en diagonal al espacio; controlá por el espejo de ese lado que no toques la línea ni el auto vecino." },
+        { "titulo": "Enderezar en la diagonal", "marcha": "R", "volante": "se endereza", "texto": "Apenas veas el auto paralelo a las dos líneas de la bahía (las dos parejas en los espejos), pará un segundo y enderezá las ruedas. Desde adentro parece que entrás muy cruzado: fiate de los espejos." },
+        { "titulo": "Entrar hasta el fondo y frenar", "marcha": "R", "volante": "centrado", "texto": "Con las ruedas derechas, retrocedé recto hasta meter el auto completo, frenando antes del cordón del fondo. Dejá el volante derecho: quedás con la trompa hacia el carril, listo para salir de frente." }
       ],
       "variante": {
-        "titulo": "Variante en reversa (como en algunas pistas de examen)",
+        "titulo": "Variante de frente (bahías en diagonal a favor de tu marcha)",
         "pasos": [
-          "Pasá de frente por delante del espacio, a unos 50 cm de la fila (o de los conos, en una pista), y seguí hasta que tu espejo del lado del espacio quede alineado con la línea de inicio del hueco — en pista: un metro más allá del segundo cono. Detenete por completo.",
-          "Con el auto detenido, girá todo el volante hacia el lado del espacio y empezá a retroceder bien despacio, controlando por el espejo de ese lado que la cola no toque el límite de entrada.",
-          "Seguí retrocediendo hasta que el auto quede paralelo a las dos líneas de la bahía: se controla por los dos espejos, viendo la línea entera de cada lado.",
-          "Enderezá el volante (en la mayoría de los autos, una vuelta y media desde el tope) y retrocedé suave hasta el fondo, sin subirte al cordón.",
-          "Para salir: sin mover el volante, salí de frente despacio; quedás apuntando hacia la salida."
+          "En muchas playas las bahías están inclinadas a favor del sentido de circulación: ahí conviene entrar de frente, en un solo movimiento.",
+          "Avanzá paralelo a la fila, a un metro aproximadamente, con el guiño puesto.",
+          "Cuando tu eje trasero llegue a la boca de la bahía anterior a la tuya (tu cuerpo a la altura del faro del auto que delimita tu espacio), girá el volante a fondo hacia la bahía, sin detenerte y bien despacio.",
+          "Apenas el auto toma la diagonal, enderezá y entrá apuntando al medio, entre las dos líneas; frená antes del cordón del fondo y dejá las ruedas rectas.",
+          "Para salir vas a tener que retroceder hacia el carril: hacelo despacio, mirando por los dos espejos, y girá recién cuando hayas superado en medio metro al auto de al lado."
         ]
       },
       "referencias": [
-        "La boca de la bahía anterior a la tuya a la altura de tu eje trasero: momento del giro (de frente).",
-        "Las dos líneas de tu bahía a los costados, parejas en los espejos: vas centrado.",
-        "El cordón del fondo por el parabrisas: te marca dónde detenerte.",
-        "En reversa: tu espejo alineado con la línea de inicio del espacio es el punto exacto de detención y giro."
+        "Tu espejo pasando la línea de entrada del hueco (eje trasero en la boca de la bahía siguiente): punto exacto de detención y de giro.",
+        "El límite de entrada del lado de la bahía, por el espejo de ese lado: te avisa si la cola se está acercando demasiado.",
+        "Las dos líneas de tu bahía parejas en los dos espejos: el auto ya está en la diagonal, es el momento de enderezar.",
+        "El cordón del fondo por el espejo o la cámara: te marca dónde detenerte."
       ],
       "errores": [
-        { "error": "Girar tarde y quedar mordiendo la línea del lado lejano.", "correccion": "Retrocedé recto hacia el carril hasta liberar el espacio y volvé a entrar apuntando al medio." },
-        { "error": "Entrar con demasiado ángulo (más de 45°).", "correccion": "Enderezaste tarde. Corregí en la entrada apuntando al centro de la bahía mientras todavía estás en movimiento." },
-        { "error": "Quedar torcido dentro de la bahía.", "correccion": "Un retroceso corto enderezando y una nueva entrada suave lo solucionan." },
-        { "error": "Salir con las ruedas dobladas.", "correccion": "El auto se echa encima del vehículo de al lado. Antes de mover el auto, verificá que las ruedas estén rectas; si entraste de frente, retrocedé recto hasta superar en medio metro al auto contiguo y recién ahí girá." }
+        { "error": "Empezar a retroceder antes de pasar bien la bahía.", "correccion": "La cola entra corta y el auto queda cruzado, mordiendo la línea de entrada. Volvé al carril de frente, pasá de largo hasta la referencia y retomá desde ahí." },
+        { "error": "Enderezar tarde y seguir girando de más.", "correccion": "El auto se pasa de los 45° y se cruza dentro de la bahía. Enderezá apenas veas las dos líneas parejas en los espejos, no después." },
+        { "error": "Quedar torcido dentro de la bahía.", "correccion": "Un movimiento corto de frente hacia el carril, ruedas rectas, y una nueva entrada suave lo solucionan." },
+        { "error": "Salir con las ruedas dobladas.", "correccion": "El auto se echa encima del vehículo de al lado. Antes de mover el auto verificá que las ruedas estén rectas; si entraste de cola, salís de frente y recién girás cuando la trompa haya superado a los autos vecinos." }
       ],
       "seguridad": [
-        "El guiño (o las balizas, en una pista de examen) avisa a los demás que vas a frenar y girar.",
+        "El guiño (o las balizas, en una pista de examen) avisa a los demás que vas a frenar y retroceder.",
+        "Antes de retroceder mirá los dos espejos y el punto ciego: la maniobra invade el carril por detrás.",
         "Entrá a paso de hombre: dentro de una playa aparecen peatones entre los autos.",
-        "Al salir de una bahía a 45° entrada de frente se retrocede hacia el carril: hacelo despacio, mirando por los dos espejos, y girá recién cuando tu auto haya superado al vecino."
+        "Entrar de cola es también una decisión de seguridad: salís de frente, viendo el carril."
       ]
     },
     {
