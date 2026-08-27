@@ -6,9 +6,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Práctica — Examen teórico de conducir</title>
+<title>Práctica de examen de conducir</title>
 <meta name="description" content="Web para practicar el examen teórico de conducir: preguntas multiple choice y señales de tránsito (a color y en blanco y negro).">
-<link rel="stylesheet" href="css/styles.css?v=24">
+<link rel="stylesheet" href="css/styles.css?v=25">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%23d32f2f'/><rect x='20' y='42' width='60' height='16' rx='4' fill='white'/></svg>">
 <script>
   // Se aplica el tema guardado antes de pintar, para que no aparezca un
@@ -20,18 +20,18 @@
 </script>
 </head>
 <body>
-<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<a class="skip-link" href="#contenido" data-skip>Saltar al contenido</a>
 <header class="site-header">
   <a href="#/" class="brand" aria-label="Inicio">
     <img class="brand-icon" src="img/volante.png?v=2" width="24" height="24" alt="">
     <span>Práctica de Examen de Conducir</span>
   </a>
   <nav aria-label="Secciones">
-    <a href="#/preguntas">Preguntas</a>
-    <a href="#/senales">Señales</a>
-    <a href="#/examen">Examen</a>
-    <a href="#/catalogo">Catálogo</a>
-    <a href="#/estacionamiento">Estacionar</a>
+    <a href="#/preguntas"><span class="nav-icon" aria-hidden="true">📝</span><span>Preguntas</span></a>
+    <a href="#/senales"><span class="nav-icon" aria-hidden="true">🚸</span><span>Señales</span></a>
+    <a href="#/examen"><span class="nav-icon" aria-hidden="true">🎓</span><span>Examen</span></a>
+    <a href="#/catalogo"><span class="nav-icon" aria-hidden="true">📖</span><span>Catálogo</span></a>
+    <a href="#/estacionamiento"><span class="nav-icon" aria-hidden="true">🅿</span><span>Estacionar</span></a>
   </nav>
   <button type="button" id="btn-tema" class="btn-tema" aria-pressed="false" title="Cambiar entre modo claro y oscuro">
     <svg class="icono-sol" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
@@ -46,7 +46,7 @@
 </header>
 
 <main id="contenido" tabindex="-1">
-  <div id="app" aria-live="polite">
+  <div id="app">
     <div class="estado-carga" role="status">
       <div class="spinner" aria-hidden="true"></div>
       <p>Cargando contenido…</p>
@@ -55,15 +55,21 @@
 </main>
 
 <footer class="site-footer">
-  <p>Material: <em>2024 Material de Estudio (auto)</em>, <em>Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023</em> (CABA, Anexo IV — Señales Viales)
-  y señales complementarias de la app <em>Examen de reglas de tránsito</em>.
-  Uso educativo. El criterio de aprobación real depende de tu municipio.</p>
-  <p>Imágenes de señales: recortes del manual del <a href="https://buenosaires.gob.ar" rel="external">Gobierno de la Ciudad de Buenos Aires</a>,
-  contenidos bajo licencia <a href="https://creativecommons.org/licenses/by/2.5/ar/" rel="license external">CC BY 2.5 AR</a>.
-  Este sitio no está patrocinado ni avalado por el GCBA ni por ningún organismo oficial.</p>
+  <p>Uso educativo. El criterio de aprobación real depende de tu municipio.</p>
+  <details>
+    <summary>Fuentes y aviso legal</summary>
+    <p>Banco de preguntas: <em>2024 Material de Estudio (auto)</em> del curso municipal.
+    Señales: <em>Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023</em> (CABA, Anexo IV — Señales Viales)
+    y señales complementarias de la app <em>Examen de reglas de tránsito</em>.</p>
+    <p>Imágenes de señales: recortes del manual del <a href="https://buenosaires.gob.ar" rel="external">Gobierno de la Ciudad de Buenos Aires</a>,
+    contenidos bajo licencia <a href="https://creativecommons.org/licenses/by/2.5/ar/" rel="license external">CC BY 2.5 AR</a>.
+    Este sitio no está patrocinado, afiliado ni certificado por el GCBA ni por ningún organismo oficial.</p>
+    <p>El simulador de estacionamiento es educativo: sus referencias y distancias son técnicas de manejo aproximadas
+    y pueden variar según el vehículo, el espacio y la jurisdicción.</p>
+  </details>
 </footer>
 
-<script type="module" src="js/app.js?v=24"></script>
+<script type="module" src="js/app.js?v=25"></script>
 </body>
 </html>
 <!-- deploy: git -->

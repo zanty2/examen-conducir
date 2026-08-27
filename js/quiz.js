@@ -3,6 +3,12 @@ import { barajar, muestra } from './data.js';
 
 const LETRAS = ['A', 'B', 'C', 'D'];
 
+function fuenteDeSenal(senal) {
+  return senal.fuente?.pagina
+    ? `Señal "${senal.nombre}" — Manual CABA 2023, pág. ${senal.fuente.pagina}`
+    : `Señal "${senal.nombre}" — fuente complementaria indicada en el catálogo`;
+}
+
 // ---- Ítems ----
 
 // Pregunta MC del banco -> ítem normalizado.
@@ -36,7 +42,8 @@ export function itemDeSenal(senal, todas, modo = 'nombre') {
       opciones,
       correcta: opciones.indexOf(correctaTxt),
       respuestaLarga: `${senal.categoria} — ${senal.nombre}`,
-      fuente: `Señal "${senal.nombre}" — Manual CABA 2023, pág. ${senal.fuente.pagina}`,
+      notas: senal.descripcion || null,
+      fuente: fuenteDeSenal(senal),
     };
   }
   const mismas = todas.filter(s => s.id !== senal.id && s.nombre !== senal.nombre);
@@ -61,7 +68,8 @@ export function itemDeSenal(senal, todas, modo = 'nombre') {
     alt: 'Señal de tránsito a identificar',
     opciones,
     correcta: opciones.indexOf(senal.nombre),
-    fuente: `Señal "${senal.nombre}" — Manual CABA 2023, pág. ${senal.fuente.pagina}`,
+    notas: senal.descripcion || null,
+    fuente: fuenteDeSenal(senal),
   };
 }
 
@@ -72,6 +80,7 @@ export function crearSesion(items) {
     items,
     actual: 0,
     respuestas: new Array(items.length).fill(null),
+    marcadas: new Array(items.length).fill(false),
   };
 }
 
@@ -79,6 +88,24 @@ export function crearSesion(items) {
 // práctica bloquea los botones tras corregir, así que ahí no hay recambio.
 export function responder(sesion, indiceOpcion) {
   sesion.respuestas[sesion.actual] = indiceOpcion;
+}
+
+export function irA(sesion, indice) {
+  sesion.actual = Math.max(0, Math.min(sesion.items.length - 1, Number(indice) || 0));
+}
+
+export function alternarMarcada(sesion) {
+  if (!Array.isArray(sesion.marcadas) || sesion.marcadas.length !== sesion.items.length) {
+    sesion.marcadas = new Array(sesion.items.length).fill(false);
+  }
+  sesion.marcadas[sesion.actual] = !sesion.marcadas[sesion.actual];
+  return sesion.marcadas[sesion.actual];
+}
+
+export function resumenSesion(sesion) {
+  const respondidas = sesion.respuestas.filter(r => r !== null).length;
+  const marcadas = (sesion.marcadas || []).filter(Boolean).length;
+  return { respondidas, pendientes: sesion.items.length - respondidas, marcadas, total: sesion.items.length };
 }
 
 export function resultado(sesion) {

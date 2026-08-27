@@ -48,6 +48,10 @@ export function crearGuia(esc, cfg = CONFIG) {
   return {
     actualizar,
     reiniciar() { fase = 0; avisoTiming = null; },
+    irAFase(indice) {
+      fase = Math.max(0, Math.min(esc.guia.length - 1, Number(indice) || 0));
+      avisoTiming = null;
+    },
     get fase() { return fase; },
   };
 }

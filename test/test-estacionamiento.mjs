@@ -9,8 +9,10 @@ import {
   distanciaOBB, dentroDeRect, difAngulo,
 } from '../js/estacionamiento/fisica.js';
 import { ESCENARIOS, obstaculosColision, R_GIRO } from '../js/estacionamiento/escenarios.js';
-import { evaluar, maniobraCompleta, estadoEnObjetivo } from '../js/estacionamiento/evaluacion.js';
+import { criteriosManiobra, evaluar, maniobraCompleta, estadoEnObjetivo } from '../js/estacionamiento/evaluacion.js';
 import { crearGuia } from '../js/estacionamiento/guia.js';
+import { cantidadPasosIlustrados } from '../js/estacionamiento/teoria.js';
+import { generarFotogramasGuia } from '../js/estacionamiento/fotogramas-guia.js';
 
 let fallos = 0;
 function check(cond, msg) {
@@ -80,6 +82,8 @@ function probarEscenarios() {
       `${esc.id}: el espacio objetivo no pisa otros autos`);
     check(esc.guia.length >= 4 && esc.guia.every(f => f.texto && typeof f.hecho === 'function'),
       `${esc.id}: fases de guía completas`);
+    check(cantidadPasosIlustrados(esc.id) === esc.guia.length,
+      `${esc.id}: una ilustración por cada fase de guía`);
     check(esc.marca && esc.marca.x > 0 && esc.marca.x < esc.mundo.ancho, `${esc.id}: marca de giro dentro del mundo`);
   }
 }
@@ -159,6 +163,77 @@ function probarAutopiloto() {
   }
 }
 
+/* ------------ fotogramas teóricos producidos por el simulador ------------ */
+
+function probarFotogramasGuia() {
+  console.log('— Fotogramas reales de la guía —');
+  for (const esc of Object.values(ESCENARIOS)) {
+    const fotogramas = generarFotogramasGuia(esc);
+    const repetidos = generarFotogramasGuia(esc);
+    check(fotogramas.length === esc.guia.length,
+      `${esc.id}: un fotograma real por cada paso`);
+    check(JSON.stringify(fotogramas.map(f => f.est)) === JSON.stringify(repetidos.map(f => f.est)),
+      `${esc.id}: la secuencia visual es determinista`);
+
+    const obstaculos = obstaculosColision(esc).map(esquinasRect);
+    fotogramas.forEach((fotograma, i) => {
+      const est = fotograma.est;
+      const etiqueta = `${esc.id} paso ${i + 1}`;
+      check([est.x, est.y, est.rumbo, est.delta, est.v].every(Number.isFinite),
+        `${etiqueta}: pose finita`);
+      const auto = esquinasAuto(est);
+      check(auto.every(p => p.x >= 0 && p.y >= 0 && p.x <= esc.mundo.ancho && p.y <= esc.mundo.alto),
+        `${etiqueta}: auto dentro del escenario real`);
+      check(!obstaculos.some(o => chocanOBB(auto, o)),
+        `${etiqueta}: sin superposición con vehículos ni cordones`);
+      check(fotograma.holgura >= 0.10,
+        `${etiqueta}: conserva holgura física (${fotograma.holgura.toFixed(2)} m)`);
+      if (i < esc.guia.length - 1) {
+        check(esc.guia[i].hecho(est, CONFIG),
+          `${etiqueta}: muestra el objetivo del paso ya alcanzado`);
+      }
+    });
+
+    const final = fotogramas.at(-1).est;
+    check(maniobraCompleta(final, esc), `${esc.id}: el último fotograma es una maniobra válida`);
+  }
+
+  const paralelo = generarFotogramasGuia(ESCENARIOS.paralelo);
+  check(paralelo[0].holgura >= 0.5 && paralelo[0].holgura <= 0.9,
+    `paralelo paso 1: separación lateral realista (${paralelo[0].holgura.toFixed(2)} m)`);
+  const colaPropia = paralelo[0].est.x - CONFIG.auto.voladizoTras;
+  const colaAdelante = ESCENARIOS.paralelo.refs.autoA.cx - CONFIG.auto.largo / 2;
+  check(Math.abs(colaPropia - colaAdelante) < 0.10,
+    `paralelo paso 1: colas visualmente alineadas (${Math.abs(colaPropia - colaAdelante).toFixed(2)} m)`);
+  check(Math.abs(paralelo[1].est.x - ESCENARIOS.paralelo.marca.x) < 0.25,
+    'paralelo paso 2: eje trasero junto a la línea amarilla');
+  const anguloDiagonal = Math.abs(paralelo[2].est.rumbo) * 180 / Math.PI;
+  check(anguloDiagonal >= 35 && anguloDiagonal <= 55,
+    `paralelo paso 3: diagonal cercana a 45° (${anguloDiagonal.toFixed(1)}°)`);
+  const bordeCordon = 10.4;
+  const autoFinal = esquinasAuto(paralelo.at(-1).est);
+  const distanciaCordon = bordeCordon - Math.max(...autoFinal.map(p => p.y));
+  check(distanciaCordon >= 0.18 && distanciaCordon <= 0.45,
+    `paralelo final: distancia al cordón próxima a 30 cm (${distanciaCordon.toFixed(2)} m)`);
+  const libreAtras = distanciaOBB(autoFinal, esquinasRect(ESCENARIOS.paralelo.refs.autoB)).d;
+  const libreAdelante = distanciaOBB(autoFinal, esquinasRect(ESCENARIOS.paralelo.refs.autoA)).d;
+  check(Math.abs(libreAtras - libreAdelante) < 0.08,
+    `paralelo final: espacio equilibrado adelante y atrás (${libreAdelante.toFixed(2)}/${libreAtras.toFixed(2)} m)`);
+
+  const rumbosFinales = { perpendicular: -Math.PI / 2, oblicuo: -Math.PI / 4 };
+  for (const [id, rumbo] of Object.entries(rumbosFinales)) {
+    const final = generarFotogramasGuia(ESCENARIOS[id]).at(-1).est;
+    check(Math.abs(difAngulo(final.rumbo, rumbo)) < 0.2,
+      `${id}: orientación final coincide con el simulador`);
+  }
+
+  const perpendicular = generarFotogramasGuia(ESCENARIOS.perpendicular);
+  const bocaBahiaY = ESCENARIOS.perpendicular.decorado.lineas[0].y1;
+  const libreHastaBoca = bocaBahiaY - Math.max(...esquinasAuto(perpendicular[0].est).map(p => p.y));
+  check(libreHastaBoca >= 2.7 && libreHastaBoca <= 3.1,
+    `perpendicular paso 1: carril de maniobra coherente con la explicación (${libreHastaBoca.toFixed(2)} m)`);
+}
+
 /* --------------------------- evaluación --------------------------- */
 
 function probarEvaluacion() {
@@ -175,6 +250,8 @@ function probarEvaluacion() {
   const rPerf = evaluar(perfecto, esc, stats0);
   check(rPerf.completada, 'estado perfecto se considera completado');
   check(rPerf.nota >= 85, `estado perfecto con nota alta (${rPerf.nota})`);
+  const criterios = criteriosManiobra(perfecto, esc, stats0);
+  check(Object.values(criterios).filter(c => c.requerido).every(c => c.ok), 'checklist comparte los criterios de cierre');
 
   // cruzado a 30°: no completado
   const cruzado = crearEstado({ x: esc.objetivo.cx, y: esc.objetivo.cy, rumbo: 0.5 });
@@ -193,12 +270,17 @@ function probarEvaluacion() {
   const guia = crearGuia(esc);
   const paso = guia.actualizar(crearEstado(esc.inicio));
   check(paso.indice === 0 && paso.texto.length > 10 && paso.total === esc.guia.length, 'guía inicial coherente');
+  guia.irAFase(2);
+  check(guia.fase === 2, 'la guía puede volver a una fase guardada');
+  guia.irAFase(999);
+  check(guia.fase === esc.guia.length - 1, 'la fase restaurada se limita al rango válido');
 }
 
 export function probar() {
   probarFisica();
   probarEscenarios();
   probarAutopiloto();
+  probarFotogramasGuia();
   probarEvaluacion();
   return fallos;
 }

@@ -71,25 +71,25 @@ function crearParalelo() {
     marca: { x: marcaX, y1: 6.0, y2: cordonInf, faseGiro: 2, tolPronto: 0.8, tolTarde: 1.0 },
     guia: [
       {
-        texto: 'Avanzá y frená en paralelo al auto gris de adelante, con las colas alineadas y a menos de un metro de distancia.',
-        hecho: est => est.x >= fantasma.x - 0.35 && Math.abs(est.y - fantasma.y) < 0.9 && Math.abs(difAngulo(est.rumbo, 0)) < RAD(10),
+        texto: 'Alineá las colas con el auto de adelante y frená a 0,5–0,7 m.',
+        hecho: est => est.x >= fantasma.x - 0.08 && Math.abs(est.y - fantasma.y) < 0.20 && Math.abs(difAngulo(est.rumbo, 0)) < RAD(10),
         dibujo: { fantasma },
         receta: { avanzar: true },
       },
       {
-        texto: 'Marcha atrás en línea recta hasta que tu eje trasero quede a la altura de la cola del otro auto (línea amarilla).',
+        texto: 'Retrocedé recto hasta que tu eje trasero llegue a la línea amarilla.',
         hecho: est => est.x <= marcaX,
         dibujo: { marca: true },
         receta: { atras: true, enderezar: true },
       },
       {
-        texto: 'Volante a fondo hacia el cordón (derecha) y retrocedé despacio hasta quedar a unos 45°.',
+        texto: 'Girá a fondo hacia el cordón y retrocedé hasta quedar a 35°–45°.',
         hecho: est => est.rumbo <= -RAD(35),
         dibujo: { marca: true },
         receta: { atras: true, der: true, vMax: 1.4 },
       },
       {
-        texto: 'Enderezá el volante y seguí retrocediendo derecho hasta que tu trompa pase la cola del auto de adelante.',
+        texto: 'Enderezá y retrocedé hasta que tu trompa pase la cola del auto de adelante.',
         hecho: (est, cfg) => {
           const e = esquinasAuto(est, cfg);
           return Math.max(e[0].x, e[1].x) <= colaA + 0.2;
@@ -98,13 +98,13 @@ function crearParalelo() {
         receta: { atras: true, enderezar: true },
       },
       {
-        texto: 'Ahora volante a fondo al lado contrario (izquierda) y retrocedé para alinear el auto con el cordón.',
+        texto: 'Contravolante a fondo hacia la calle y retrocedé hasta quedar paralelo.',
         hecho: est => est.rumbo >= -RAD(6),
         dibujo: {},
         receta: { atras: true, izq: true, vMax: 1.4 },
       },
       {
-        texto: 'Enderezá las ruedas, centrate en el espacio y frená.',
+        texto: 'Enderezá, centrate en el espacio y frená.',
         hecho: () => false, // la cierra la evaluación
         dibujo: {},
         receta: { final: true },
@@ -171,25 +171,25 @@ function crearPerpendicular() {
     marca: { x: marcaX, y1: 3.0, y2: bocaY, faseGiro: 1, tolPronto: 0.8, tolTarde: 1.0 },
     guia: [
       {
-        texto: 'Pasá de largo el espacio, despacio y con las ruedas derechas, hasta que la línea amarilla quede a la altura de tu eje trasero.',
+        texto: 'Pasá el espacio y frená cuando tu eje trasero llegue a la línea amarilla.',
         hecho: est => est.x >= marcaX - 0.05,
         dibujo: { marca: true },
         receta: { avanzar: true, vMax: 1.4 },
       },
       {
-        texto: 'Frená, volante a fondo a la derecha y marcha atrás bien despacio: la cola entra sola al espacio.',
+        texto: 'Volante a fondo hacia el espacio y marcha atrás despacio.',
         hecho: est => difAngulo(est.rumbo, -A90) < RAD(8),
         dibujo: { marca: true },
         receta: { atras: true, der: true, vMax: 1.2 },
       },
       {
-        texto: 'Cuando el auto quede derecho entre las líneas, enderezá y retrocedé recto, con las líneas parejas en los dos espejos.',
+        texto: 'Al quedar derecho entre las líneas, enderezá y retrocedé recto.',
         hecho: est => est.y >= rearFinalY - 0.15,
         dibujo: {},
         receta: { atras: true, apuntar: true, vMax: 1.2 },
       },
       {
-        texto: 'Frená antes del cordón del fondo. Quedás con la trompa hacia el pasillo, listo para salir de frente.',
+        texto: 'Frená antes del cordón del fondo.',
         hecho: () => false,
         dibujo: {},
         receta: { final: true },
@@ -276,19 +276,19 @@ function crearOblicuo() {
     marca: { x: marcaX, y1: 4.4, y2: bocaY, faseGiro: 1, tolPronto: 0.8, tolTarde: 1.0 },
     guia: [
       {
-        texto: 'Pasá de largo la bahía, despacio y con las ruedas derechas, hasta que la línea amarilla quede a la altura de tu eje trasero.',
+        texto: 'Pasá la bahía y frená cuando tu eje trasero llegue a la línea amarilla.',
         hecho: est => est.x >= marcaX - 0.05,
         dibujo: { marca: true },
         receta: { avanzar: true, vMax: 1.4 },
       },
       {
-        texto: 'Frená, volante a fondo a la derecha y marcha atrás despacio: la cola entra en diagonal a la bahía.',
+        texto: 'Volante a fondo hacia la bahía y marcha atrás despacio.',
         hecho: est => difAngulo(est.rumbo, rumboFinal) < RAD(8),
         dibujo: { marca: true },
         receta: { atras: true, der: true, vMax: 1.2 },
       },
       {
-        texto: 'Con el auto ya en diagonal, enderezá y retrocedé derecho por el medio, con las líneas parejas a los costados.',
+        texto: 'Al tomar la diagonal, enderezá y retrocedé por el centro.',
         hecho: (est) => {
           const d = (est.x - rearFinal.x) * u.x + (est.y - rearFinal.y) * u.y;
           return d >= -0.15;
@@ -297,7 +297,7 @@ function crearOblicuo() {
         receta: { atras: true, apuntar: true, vMax: 1.2 },
       },
       {
-        texto: 'Frená antes del cordón del fondo. Quedás con la trompa hacia el carril, listo para salir de frente.',
+        texto: 'Frená antes del cordón del fondo.',
         hecho: () => false,
         dibujo: {},
         receta: { final: true },

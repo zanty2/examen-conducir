@@ -1,0 +1,84 @@
+const VERSION = 1;
+const CLAVE_SESION = 'examen-conducir:sesion-activa';
+const CLAVE_RESUMEN = 'examen-conducir:resumen';
+const CLAVE_PARKING = 'examen-conducir:estacionamiento';
+
+// Migración desde el prototipo: si la clave nueva no existe y hay datos bajo
+// la clave vieja `boceto-ux:*`, se copian tal cual (la validación de formato
+// la hace leer() en cada lectura) y se retira la clave vieja.
+for (const [nueva, vieja] of [
+  [CLAVE_SESION, 'boceto-ux:sesion-activa'],
+  [CLAVE_RESUMEN, 'boceto-ux:resumen'],
+  [CLAVE_PARKING, 'boceto-ux:estacionamiento'],
+]) {
+  try {
+    const dato = localStorage.getItem(vieja);
+    if (dato !== null && localStorage.getItem(nueva) === null) localStorage.setItem(nueva, dato);
+    if (dato !== null) localStorage.removeItem(vieja);
+  } catch { /* almacenamiento bloqueado: no hay nada para migrar */ }
+}
+
+function leer(clave, fallback) {
+  try {
+    const valor = JSON.parse(localStorage.getItem(clave));
+    return valor && valor.version === VERSION ? valor : fallback;
+  } catch { return fallback; }
+}
+
+function escribir(clave, valor) {
+  try { localStorage.setItem(clave, JSON.stringify({ version: VERSION, ...valor })); }
+  catch { /* almacenamiento bloqueado: la aplicación sigue funcionando */ }
+}
+
+export function guardarSesion(sesion, opts) {
+  escribir(CLAVE_SESION, { sesion, opts, actualizado: Date.now() });
+}
+
+export function cargarSesion() {
+  const valor = leer(CLAVE_SESION, null);
+  if (!valor?.sesion || !valor.opts || typeof valor.opts.feedback !== 'boolean' || !valor.opts.titulo
+      || !Array.isArray(valor.sesion.items) || !Array.isArray(valor.sesion.respuestas)) return null;
+  const total = valor.sesion.items.length;
+  if (!total || valor.sesion.respuestas.length !== total) return null;
+  const itemsValidos = valor.sesion.items.every(item => item && Array.isArray(item.opciones)
+    && Number.isInteger(item.correcta) && item.correcta >= 0 && item.correcta < item.opciones.length);
+  const respuestasValidas = valor.sesion.respuestas.every((r, i) => r === null
+    || (Number.isInteger(r) && r >= 0 && r < valor.sesion.items[i].opciones.length));
+  if (!itemsValidos || !respuestasValidas) return null;
+  valor.sesion.actual = Math.max(0, Math.min(total - 1, Number(valor.sesion.actual) || 0));
+  return valor;
+}
+
+export function borrarSesion() {
+  try { localStorage.removeItem(CLAVE_SESION); } catch { /* sin storage */ }
+}
+
+export function guardarResultadoQuiz(tipo, porcentaje) {
+  const previo = leer(CLAVE_RESUMEN, { version: VERSION, intentos: 0, mejores: {} });
+  escribir(CLAVE_RESUMEN, {
+    intentos: (previo.intentos || 0) + 1,
+    mejores: { ...(previo.mejores || {}), [tipo]: Math.max(previo.mejores?.[tipo] || 0, porcentaje) },
+  });
+}
+
+export function cargarResumen() {
+  return leer(CLAVE_RESUMEN, { version: VERSION, intentos: 0, mejores: {} });
+}
+
+export function guardarPasoParking(tipo, paso) {
+  const previo = leer(CLAVE_PARKING, { version: VERSION, pasos: {}, intentos: {}, mejores: {} });
+  escribir(CLAVE_PARKING, { ...previo, pasos: { ...(previo.pasos || {}), [tipo]: paso } });
+}
+
+export function cargarParking() {
+  return leer(CLAVE_PARKING, { version: VERSION, pasos: {}, intentos: {}, mejores: {} });
+}
+
+export function guardarResultadoParking(tipo, nota) {
+  const previo = cargarParking();
+  escribir(CLAVE_PARKING, {
+    ...previo,
+    intentos: { ...(previo.intentos || {}), [tipo]: (previo.intentos?.[tipo] || 0) + 1 },
+    mejores: { ...(previo.mejores || {}), [tipo]: Math.max(previo.mejores?.[tipo] || 0, nota) },
+  });
+}
