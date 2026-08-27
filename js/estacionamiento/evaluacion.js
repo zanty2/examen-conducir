@@ -45,11 +45,25 @@ export function holguraMinima(est, esc, cfg = CONFIG) {
   return min;
 }
 
+// Contrato único entre checklist, cierre automático y evaluación. Así la
+// interfaz nunca promete que un criterio está listo si la física dice otra cosa.
+export function criteriosManiobra(est, esc, stats = {}, cfg = CONFIG) {
+  const g = estadoEnObjetivo(est, esc, cfg);
+  const holgura = holguraMinima(est, esc, cfg);
+  return {
+    dentro: { ok: g.dentro, texto: 'Dentro del espacio', requerido: true },
+    alineado: { ok: g.anguloOk, texto: 'Auto alineado', requerido: true },
+    distancia: { ok: holgura >= 0.10, texto: 'Distancia segura', requerido: true, detalle: `${holgura.toFixed(2)} m` },
+    detenido: { ok: g.detenido, texto: 'Vehículo detenido', requerido: true },
+    sinChoques: { ok: (stats.colisiones || 0) === 0, texto: 'Sin contactos', requerido: false },
+  };
+}
+
 // ¿La maniobra puede darse por completada en este instante?
 // (la interfaz además exige que la parada se sostenga unos instantes)
 export function maniobraCompleta(est, esc, cfg = CONFIG) {
-  const g = estadoEnObjetivo(est, esc, cfg);
-  return g.dentro && g.anguloOk && g.detenido && holguraMinima(est, esc, cfg) >= 0.10;
+  const criterios = criteriosManiobra(est, esc, {}, cfg);
+  return Object.values(criterios).filter(c => c.requerido).every(c => c.ok);
 }
 
 const puntos = (valor, lleno, vacio, max) => {

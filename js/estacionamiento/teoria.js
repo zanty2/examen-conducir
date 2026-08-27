@@ -1,10 +1,15 @@
-// Sección teórica de estacionamiento: texto desde data/estacionamiento.json
-// e ilustraciones SVG en vista aérea generadas acá (heredan las variables
-// CSS, así que acompañan el modo claro/oscuro).
+// Sección teórica de estacionamiento. Los textos salen de los datos y cada
+// referencia visual se pinta con el mismo escenario, física y renderer Canvas
+// que después usa la práctica interactiva.
 
 import { el, escapar } from '../dom.js';
+import { cargarParking, guardarPasoParking } from '../progreso.js';
+import { ESCENARIOS } from './escenarios.js';
+import { fotogramasGuia } from './fotogramas-guia.js';
+import { crearPintor, pintarEscena } from './dibujo.js';
 
 let datosCache = null;
+let instanciaPreviews = null;
 
 async function cargarTeoria() {
   if (datosCache) return datosCache;
@@ -14,309 +19,276 @@ async function cargarTeoria() {
   return datosCache;
 }
 
-/* ------------------------- mini biblioteca SVG ------------------------- */
-// Escala: 10 unidades = 1 metro. Auto: 44 × 18.
-
-function svgAuto(x, y, ang, clase, ruedas = 0) {
-  const rueda = (rx, ry, giro) =>
-    `<rect x="${rx - 3.2}" y="${ry - 1.4}" width="6.4" height="2.8" rx="0.8" class="tsvg-rueda"
-       ${giro ? `transform="rotate(${giro} ${rx} ${ry})"` : ''}/>`;
-  // en el auto propio las cuatro ruedas van encima del cuerpo, asomando y con
-  // un borde claro suave (las delanteras giran); en los ajenos, debajo y al ras
-  const propio = clase.includes('propio');
-  const todas = propio
-    ? rueda(13, -9, ruedas) + rueda(13, 9, ruedas) + rueda(-13, -9, 0) + rueda(-13, 9, 0)
-    : rueda(13, -8, 0) + rueda(13, 8, 0) + rueda(-13, -8, 0) + rueda(-13, 8, 0);
-  return `<g transform="translate(${x} ${y}) rotate(${ang})" class="${clase}">
-    ${propio ? '' : todas}
-    <rect x="-22" y="-9" width="44" height="18" rx="3.6" class="tsvg-cuerpo"/>
-    <rect x="2" y="-6.6" width="7" height="13.2" rx="1.6" class="tsvg-vidrio"/>
-    <rect x="-15" y="-6" width="4.4" height="12" rx="1.4" class="tsvg-vidrio"/>
-    <path d="M 17.5 -4 L 21.4 0 L 17.5 4 Z" class="tsvg-vidrio"/>
-    ${propio ? todas : ''}
-  </g>`;
+function destruirPreviews() {
+  if (instanciaPreviews) {
+    instanciaPreviews.destruir();
+    instanciaPreviews = null;
+  }
+  document.body.classList.remove('teo-activa');
 }
 
-function svgFlecha(d, clase = 'tsvg-flecha') {
-  return `<path d="${d}" class="${clase}" marker-end="url(#tsvg-punta)"/>`;
+export function limpiarTeoria() {
+  destruirPreviews();
 }
 
-function svgCota(x1, y1, x2, y2, texto) {
-  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="tsvg-cota"/>
-    <text x="${mx}" y="${my - 3}" class="tsvg-texto" text-anchor="middle">${texto}</text>`;
+export function cantidadPasosIlustrados(tipo) {
+  const esc = ESCENARIOS[tipo];
+  return esc ? fotogramasGuia(esc).length : 0;
 }
 
-function svgMarca(x, y1, y2) {
-  return `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" class="tsvg-marca"/>`;
+function chip(texto, etiqueta = texto) {
+  return `<span class="teo-chip"${etiqueta !== texto ? ` aria-label="${escapar(etiqueta)}"` : ''}>${escapar(texto)}</span>`;
 }
 
-function svgObjetivo(x, y, ancho, alto, ang = 0) {
-  return `<rect x="${x - ancho / 2}" y="${y - alto / 2}" width="${ancho}" height="${alto}" rx="2"
-    class="tsvg-objetivo" ${ang ? `transform="rotate(${ang} ${x} ${y})"` : ''}/>`;
+function marchaAccesible(marcha) {
+  return ({ D: 'avance', R: 'marcha atrás', 'D/R': 'avance o marcha atrás' })[marcha] || marcha;
 }
 
-function panel(numero, titulo, ancho, alto, contenido) {
-  return `<figure class="teo-panel">
-    <svg viewBox="0 0 ${ancho} ${alto}" role="img" aria-label="Paso ${numero}: ${escapar(titulo)}">
-      <defs>
-        <marker id="tsvg-punta" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
-          <path d="M0,0 L7,3.5 L0,7 Z" class="tsvg-punta"/>
-        </marker>
-      </defs>
-      <rect x="0" y="0" width="${ancho}" height="${alto}" class="tsvg-calzada"/>
-      ${contenido}
-    </svg>
-    <figcaption><span class="teo-num">${numero}</span> ${escapar(titulo)}</figcaption>
+function figuraSimulador(tipo, paso, indice) {
+  const descripcion = `Vista del paso ${indice + 1}: ${paso.referencia}`;
+  return `<figure class="teo-sim-preview" data-preview data-tipo-preview="${tipo.id}" data-paso-preview="${indice}"
+                  aria-label="${escapar(descripcion)}">
+    <div class="teo-sim-preview-lienzo">
+      <canvas aria-hidden="true"></canvas>
+    </div>
   </figure>`;
-}
-
-/* ------------------- escenas por tipo (vista aérea) ------------------- */
-
-function panelesParalelo() {
-  // Hueco entre los grises: 62 u (6,2 m ≈ auto y medio), como en el simulador.
-  const W = 170, H = 92;
-  const vereda = `<rect x="0" y="70" width="${W}" height="22" class="tsvg-vereda"/>
-    <line x1="0" y1="70" x2="${W}" y2="70" class="tsvg-cordon"/>`;
-  const fila = (conMarca) => `
-    ${vereda}
-    ${svgObjetivo(79, 61, 56, 20)}
-    ${svgAuto(26, 61, 0, 'tsvg-ajeno')}
-    ${svgAuto(132, 61, 0, 'tsvg-ajeno')}
-    ${conMarca ? svgMarca(110, 18, 70) : ''}`;
-
-  return [
-    panel(1, 'Frená en paralelo al auto de adelante', W, H, `
-      ${fila(false)}
-      ${svgAuto(132, 39, 0, 'tsvg-propio')}
-      ${svgCota(132, 48, 132, 52, '~0,7 m')}
-      ${svgFlecha('M 68 39 L 100 39')}
-      <text x="132" y="26" class="tsvg-texto" text-anchor="middle">colas alineadas</text>`),
-    panel(2, 'Reversa recta hasta la referencia y volante a fondo al cordón', W, H, `
-      ${fila(true)}
-      <path d="M 132 39 L 112 39 Q 94 39 84 49" class="tsvg-trayecto"/>
-      ${svgAuto(76, 49, -38, 'tsvg-propio', 30)}
-      ${svgFlecha('M 62 60 L 53 67', 'tsvg-flecha')}
-      <text x="110" y="14" class="tsvg-texto" text-anchor="middle">tu eje trasero en la cola del gris</text>`),
-    panel(3, 'Enderezá, pasá la cola del de adelante y contravolante', W, H, `
-      ${fila(false)}
-      <path d="M 98 45 Q 85 50 78 54" class="tsvg-trayecto"/>
-      ${svgAuto(74, 55, -17, 'tsvg-propio', -30)}
-      ${svgFlecha('M 60 60 L 52 63')}
-      <text x="100" y="20" class="tsvg-texto" text-anchor="middle">tu trompa ya pasó la cola del gris</text>`),
-    panel(4, 'Centrate en el espacio, paralelo al cordón', W, H, `
-      ${fila(false)}
-      ${svgAuto(79, 61, 0, 'tsvg-propio')}
-      ${svgCota(52, 78, 106, 78, 'espacio parejo')}
-      <text x="79" y="26" class="tsvg-texto" text-anchor="middle">ruedas derechas, auto alineado ✓</text>`),
-  ];
-}
-
-function panelesOblicuo() {
-  // Bahías a 45° en contra del sentido de circulación (se entra de cola):
-  // líneas cada 34 u en horizontal, profundidad 44 u hacia abajo-izquierda.
-  // Grises en las bahías 1 y 3, objetivo en la del medio.
-  const W = 190, H = 100;
-  const bahias = (conMarca) => {
-    let lineas = '';
-    for (let i = 0; i < 4; i++) {
-      const bx = 50 + i * 34;
-      lineas += `<line x1="${bx}" y1="47" x2="${bx - 44}" y2="91" class="tsvg-linea"/>`;
-    }
-    return `
-      <rect x="0" y="91" width="${W}" height="9" class="tsvg-vereda"/>
-      <line x1="0" y1="91" x2="${W}" y2="91" class="tsvg-cordon"/>
-      ${lineas}
-      ${svgAuto(46.5, 67.5, -45, 'tsvg-ajeno')}
-      ${svgAuto(114.5, 67.5, -45, 'tsvg-ajeno')}
-      ${svgObjetivo(83, 65, 44, 20, -45)}
-      ${conMarca ? svgMarca(136, 18, 47) : ''}`;
-  };
-  return [
-    panel(1, 'Pasá de largo la bahía, con las ruedas derechas', W, H, `
-      ${bahias(true)}
-      ${svgAuto(150, 27, 0, 'tsvg-propio')}
-      ${svgCota(150, 37, 150, 47, '~1 m')}
-      ${svgFlecha('M 96 27 L 124 27')}
-      <text x="86" y="14" class="tsvg-texto" text-anchor="middle">frená con tu eje trasero en la línea amarilla</text>`),
-    panel(2, 'Volante a fondo y marcha atrás: la cola entra en diagonal', W, H, `
-      ${bahias(true)}
-      <path d="M 136 27 Q 128 34 110 38" class="tsvg-trayecto"/>
-      ${svgAuto(119.6, 28, -45, 'tsvg-propio', 30)}
-      ${svgFlecha('M 104 44 L 96 52')}`),
-    panel(3, 'Enderezá cuando quedes paralelo a las líneas', W, H, `
-      ${bahias(false)}
-      ${svgAuto(101.8, 46, -45, 'tsvg-propio')}
-      ${svgFlecha('M 88 60 L 80 68')}
-      <text x="120" y="16" class="tsvg-texto" text-anchor="middle">líneas parejas a los costados</text>`),
-    panel(4, 'Retrocedé hasta el fondo y frená', W, H, `
-      ${bahias(false)}
-      ${svgAuto(83, 65, -45, 'tsvg-propio')}
-      <text x="120" y="16" class="tsvg-texto" text-anchor="middle">trompa hacia el carril, listo para salir ✓</text>`),
-  ];
-}
-
-function panelesPerpendicular() {
-  // Método marcha atrás (como lo enseñan las autoescuelas): se pasa de largo
-  // el espacio y la cola entra en un cuarto de círculo en reversa.
-  const W = 170, H = 100;
-  const bahias = (conMarca) => {
-    let lineas = '';
-    for (let i = 0; i < 6; i++) {
-      const bx = 22 + i * 26;
-      lineas += `<line x1="${bx}" y1="50" x2="${bx}" y2="95" class="tsvg-linea"/>`;
-    }
-    return `
-      <rect x="0" y="95" width="${W}" height="5" class="tsvg-vereda"/>
-      <line x1="0" y1="95" x2="${W}" y2="95" class="tsvg-cordon"/>
-      ${lineas}
-      ${svgAuto(35, 73, -90, 'tsvg-ajeno')}
-      ${svgAuto(61, 73, -90, 'tsvg-ajeno')}
-      ${svgAuto(113, 73, -90, 'tsvg-ajeno')}
-      ${svgObjetivo(87, 73, 24, 36)}
-      ${conMarca ? svgMarca(124, 20, 50) : ''}`;
-  };
-  return [
-    panel(1, 'Pasá de largo el espacio, con las ruedas derechas', W, H, `
-      ${bahias(true)}
-      ${svgAuto(138, 34, 0, 'tsvg-propio')}
-      ${svgCota(138, 44, 138, 50, '~1,5 m')}
-      ${svgFlecha('M 76 34 L 106 34')}
-      <text x="95" y="14" class="tsvg-texto" text-anchor="middle">frená con tu eje trasero en la línea amarilla</text>`),
-    panel(2, 'Volante a fondo y marcha atrás: la cola entra sola', W, H, `
-      ${bahias(true)}
-      <path d="M 136 32 L 124 33 Q 120 58 98 57" class="tsvg-trayecto"/>
-      ${svgAuto(112, 31, -40, 'tsvg-propio', 30)}
-      ${svgFlecha('M 91 49 L 84 56')}`),
-    panel(3, 'Enderezá cuando quedes derecho entre las líneas', W, H, `
-      ${bahias(false)}
-      ${svgAuto(87, 62, -90, 'tsvg-propio')}
-      ${svgFlecha('M 87 79 L 87 87')}
-      <text x="55" y="16" class="tsvg-texto" text-anchor="middle">líneas parejas en los dos espejos</text>`),
-    panel(4, 'Retrocedé hasta el fondo y frená', W, H, `
-      ${bahias(false)}
-      ${svgAuto(87, 71, -90, 'tsvg-propio')}
-      <text x="55" y="16" class="tsvg-texto" text-anchor="middle">trompa hacia el pasillo, listo para salir ✓</text>`),
-  ];
-}
-
-const PANELES = {
-  paralelo: panelesParalelo,
-  oblicuo: panelesOblicuo,
-  perpendicular: panelesPerpendicular,
-};
-
-/* ------------------------------ la vista ------------------------------ */
-
-function chip(texto) {
-  return `<span class="teo-chip">${escapar(texto)}</span>`;
 }
 
 function seccionTipo(tipo) {
   return `
-    <p class="teo-cuando">${escapar(tipo.cuando)}</p>
-
-    <h3>Preparación</h3>
-    <ul class="teo-lista">${tipo.preparacion.map(p => `<li>${escapar(p)}</li>`).join('')}</ul>
-
-    <h3>La maniobra, vista desde arriba</h3>
-    <div class="teo-paneles">${PANELES[tipo.id]().join('')}</div>
-    <p class="teo-leyenda">
-      <span class="teo-leyenda-item teo-leyenda-propio">tu auto</span>
-      <span class="teo-leyenda-item teo-leyenda-ajeno">otros autos</span>
-      <span class="teo-leyenda-item teo-leyenda-objetivo">espacio</span>
-      <span class="teo-leyenda-item teo-leyenda-marca">referencia de giro</span>
-      <span class="teo-leyenda-item teo-leyenda-trayecto">trayectoria</span>
-    </p>
-
-    <h3>Paso a paso</h3>
-    <ol class="teo-pasos">
-      ${tipo.pasos.map(p => `<li>
-        <strong>${escapar(p.titulo)}.</strong>
-        ${chip('Marcha ' + p.marcha)} ${chip('Volante: ' + p.volante)}
-        <p>${escapar(p.texto)}</p>
-      </li>`).join('')}
-    </ol>
-
-    ${tipo.variante ? `
-    <h3>${escapar(tipo.variante.titulo)}</h3>
-    <ol class="teo-pasos">
-      ${tipo.variante.pasos.map(p => `<li><p>${escapar(p)}</p></li>`).join('')}
-    </ol>` : ''}
-
-    <h3>Referencias visuales</h3>
-    <ul class="teo-lista">${tipo.referencias.map(r => `<li>${escapar(r)}</li>`).join('')}</ul>
-
-    <h3>Errores frecuentes</h3>
-    <div class="teo-errores">
-      ${tipo.errores.map(e => `<div class="teo-error">
-        <p class="teo-error-titulo">✘ ${escapar(e.error)}</p>
-        <p>${escapar(e.correccion)}</p>
-      </div>`).join('')}
+    <div class="teo-resumen">
+      <p class="teo-cuando">${escapar(tipo.cuando)}</p>
+      <details><summary>Antes de empezar y seguridad</summary>
+        <ul class="teo-lista">${tipo.preparacion.map(p => `<li>${escapar(p)}</li>`).join('')}</ul>
+      </details>
     </div>
 
-    <h3>Seguridad</h3>
-    <ul class="teo-lista">${tipo.seguridad.map(s => `<li>${escapar(s)}</li>`).join('')}</ul>
+    <div class="teo-stepper" data-stepper="${tipo.id}">
+      <div class="teo-stepper-encabezado">
+        <p class="teo-paso-contador" aria-live="polite">Paso <strong data-paso-actual>1</strong> de ${tipo.pasos.length}</p>
+        <div class="teo-indicadores" aria-label="Elegir paso">
+          ${tipo.pasos.map((p, i) => `<button type="button" data-ir-paso="${i}" aria-label="Paso ${i + 1}: ${escapar(p.titulo)}" ${i === 0 ? 'aria-current="step"' : ''}>${i + 1}</button>`).join('')}
+        </div>
+      </div>
 
-    <div class="acciones">
-      <button type="button" class="btn" data-practicar="${tipo.id}">Practicar en el simulador</button>
+      ${tipo.pasos.map((p, i) => `<article class="teo-paso" data-paso="${i}" ${i ? 'hidden' : ''}>
+        <div class="teo-paso-visual">${figuraSimulador(tipo, p, i)}</div>
+        <div class="teo-paso-texto">
+          <h2 tabindex="-1">${escapar(p.titulo)}</h2>
+          <div class="teo-chips">${chip('Marcha ' + p.marcha, 'Marcha: ' + marchaAccesible(p.marcha))} ${chip('Volante: ' + p.volante)}</div>
+          <p class="teo-instruccion">${escapar(p.texto)}</p>
+          <p class="teo-referencia"><strong>Qué mirar:</strong> ${escapar(p.referencia)}</p>
+        </div>
+      </article>`).join('')}
+
+      <div class="teo-stepper-acciones">
+        <button type="button" class="btn secundario" data-paso-anterior disabled>← Anterior</button>
+        <a class="btn teo-practicar" href="#/simulador?ejercicio=${tipo.id}&modo=guiado&iniciar=1">Practicar ahora</a>
+        <button type="button" class="btn" data-paso-siguiente>Siguiente →</button>
+      </div>
+    </div>
+
+    <div class="teo-apoyos">
+      <details>
+        <summary>Errores frecuentes y cómo corregirlos</summary>
+        <div class="teo-errores">${tipo.errores.map(e => `<div class="teo-error">
+          <p class="teo-error-titulo">${escapar(e.error)}</p><p>${escapar(e.correccion)}</p>
+        </div>`).join('')}</div>
+      </details>
+      ${tipo.variante ? `<details><summary>${escapar(tipo.variante.titulo)}</summary>
+        <ol class="teo-lista">${tipo.variante.pasos.map(p => `<li>${escapar(p)}</li>`).join('')}</ol>
+      </details>` : ''}
     </div>`;
 }
 
-export function vistaEstacionamiento() {
-  const v = el(`<section>
-    <h1>Estacionamiento</h1>
-    <p class="subtitulo">Las tres maniobras del examen práctico: teoría ilustrada y un simulador para practicarlas.</p>
+function crearGestorPreviews(raiz) {
+  const pintores = new WeakMap();
+  let activo = true;
+
+  function esVisible(preview) {
+    const paso = preview.closest('[data-paso]');
+    const panel = preview.closest('[role="tabpanel"]');
+    return activo && preview.isConnected && !paso?.hidden && !panel?.hidden
+      && preview.querySelector('canvas')?.clientWidth > 1;
+  }
+
+  function pintar(preview) {
+    if (!esVisible(preview)) return;
+    try {
+      const esc = ESCENARIOS[preview.dataset.tipoPreview];
+      const fotograma = fotogramasGuia(esc)[Number(preview.dataset.pasoPreview)];
+      const canvas = preview.querySelector('canvas');
+      let pintor = pintores.get(canvas);
+      if (!pintor) {
+        pintor = crearPintor(canvas, esc.mundo);
+        pintores.set(canvas, pintor);
+      } else {
+        pintor.redimensionar();
+      }
+
+      // Al concluir el primer paso el auto real ya ocupa exactamente la silueta
+      // fantasma; ocultarla evita un doble borde sin cambiar ninguna geometría.
+      const guiaDibujo = { ...fotograma.guiaDibujo };
+      delete guiaDibujo.fantasma;
+      pintarEscena(pintor, esc, {
+        est: fotograma.est,
+        ayudas: true,
+        guiaDibujo,
+        marcaVisible: false,
+        prediccion: false,
+        sentidoPrediccion: fotograma.sentidoPrediccion,
+        distancias: [],
+        completada: fotograma.completada,
+      });
+    } catch (err) {
+      const lienzo = preview.querySelector('.teo-sim-preview-lienzo');
+      lienzo.replaceChildren(el('<p class="teo-preview-error" role="alert">No se pudo mostrar este fotograma.</p>'));
+      console.error(err);
+    }
+  }
+
+  function solicitar(preview) {
+    if (!preview) return;
+    requestAnimationFrame(() => pintar(preview));
+  }
+
+  function pintarVisibles() {
+    for (const preview of raiz.querySelectorAll('[data-preview]')) solicitar(preview);
+  }
+
+  const wrappers = [...raiz.querySelectorAll('.teo-sim-preview-lienzo')];
+  let resizeObserver = null;
+  const onResize = () => pintarVisibles();
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(entradas => {
+      for (const entrada of entradas) solicitar(entrada.target.closest('[data-preview]'));
+    });
+    wrappers.forEach(w => resizeObserver.observe(w));
+  }
+  window.addEventListener('resize', onResize);
+
+  const onTema = () => pintarVisibles();
+  const observadorTema = new MutationObserver(onTema);
+  observadorTema.observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
+  const mediaTema = window.matchMedia('(prefers-color-scheme: dark)');
+  mediaTema.addEventListener?.('change', onTema);
+
+  return {
+    solicitar,
+    pintarVisibles,
+    destruir() {
+      activo = false;
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', onResize);
+      observadorTema.disconnect();
+      mediaTema.removeEventListener?.('change', onTema);
+    },
+  };
+}
+
+export function vistaEstacionamiento(params = new URLSearchParams()) {
+  destruirPreviews();
+  document.body.classList.add('teo-activa');
+  const v = el(`<section class="teo-pagina">
+    <h1>Estacionamiento paso a paso</h1>
+    <p class="subtitulo">Elegí una maniobra; cada imagen muestra cómo debe terminar el paso en el mismo simulador que vas a practicar.</p>
     <div id="teo-contenido">
       <div class="estado-carga" role="status"><div class="spinner" aria-hidden="true"></div><p>Cargando contenido…</p></div>
     </div>
   </section>`);
 
   cargarTeoria().then(datos => {
+    if (!v.isConnected) return;
     const cont = v.querySelector('#teo-contenido');
+    const guardado = cargarParking();
+    const tipoPedido = datos.tipos.some(t => t.id === params.get('tipo')) ? params.get('tipo') : null;
+    const tipoInicial = tipoPedido || 'paralelo';
     cont.innerHTML = `
-      <div class="acciones teo-cta">
-        <a class="btn" href="#/simulador">Ir directo al simulador</a>
-      </div>
       <div class="teo-tabs" role="tablist" aria-label="Tipo de estacionamiento">
-        ${datos.tipos.map((t, i) => `
+        ${datos.tipos.map(t => `
           <button type="button" role="tab" id="teo-tab-${t.id}" aria-controls="teo-panel-${t.id}"
-                  aria-selected="${i === 0}" ${i === 0 ? '' : 'tabindex="-1"'}>${escapar(t.titulo)}</button>`).join('')}
+                  aria-selected="${t.id === tipoInicial}" ${t.id === tipoInicial ? '' : 'tabindex="-1"'}>${escapar(t.titulo)}</button>`).join('')}
       </div>
-      ${datos.tipos.map((t, i) => `
+      <div class="teo-preview-leyenda teo-leyenda-global" aria-label="Leyenda de las imágenes">
+        <span><i class="propio" aria-hidden="true"></i>Tu auto</span>
+        <span><i class="ajeno" aria-hidden="true"></i>Otros autos</span>
+        <span><i class="objetivo" aria-hidden="true"></i>Espacio</span>
+        <span><i class="marca" aria-hidden="true"></i>Referencia, cuando aparezca</span>
+      </div>
+      ${datos.tipos.map(t => `
         <div class="panel teo-cuerpo" id="teo-panel-${t.id}" role="tabpanel"
-             aria-labelledby="teo-tab-${t.id}" ${i === 0 ? '' : 'hidden'}>
+             aria-labelledby="teo-tab-${t.id}" ${t.id === tipoInicial ? '' : 'hidden'}>
           ${seccionTipo(t)}
         </div>`).join('')}
       <p class="teo-aviso">${escapar(datos.aviso)}</p>`;
 
-    // pestañas accesibles (click + flechas)
+    let gestor = null;
     const tabs = [...cont.querySelectorAll('[role="tab"]')];
-    function activar(tab) {
+    function pasoActivo(panel) {
+      return Number(panel.querySelector('.teo-paso:not([hidden])')?.dataset.paso || 0);
+    }
+    function actualizarUrl(tipo, paso) {
+      history.replaceState(null, '', `#/estacionamiento?tipo=${tipo}&paso=${paso + 1}`);
+    }
+    function activarTab(tab, enfocar = false) {
       for (const t of tabs) {
         const activa = t === tab;
         t.setAttribute('aria-selected', String(activa));
         t.tabIndex = activa ? 0 : -1;
         cont.querySelector('#' + t.getAttribute('aria-controls')).hidden = !activa;
       }
-      tab.focus();
+      const panel = cont.querySelector('#' + tab.getAttribute('aria-controls'));
+      actualizarUrl(tab.id.replace('teo-tab-', ''), pasoActivo(panel));
+      gestor?.solicitar(panel.querySelector('.teo-paso:not([hidden]) [data-preview]'));
+      if (enfocar) tab.focus();
     }
     tabs.forEach((tab, i) => {
-      tab.addEventListener('click', () => activar(tab));
+      tab.addEventListener('click', () => activarTab(tab));
       tab.addEventListener('keydown', e => {
-        if (e.key === 'ArrowRight') activar(tabs[(i + 1) % tabs.length]);
-        if (e.key === 'ArrowLeft') activar(tabs[(i - 1 + tabs.length) % tabs.length]);
+        let destino = null;
+        if (e.key === 'ArrowRight') destino = tabs[(i + 1) % tabs.length];
+        if (e.key === 'ArrowLeft') destino = tabs[(i - 1 + tabs.length) % tabs.length];
+        if (e.key === 'Home') destino = tabs[0];
+        if (e.key === 'End') destino = tabs[tabs.length - 1];
+        if (destino) { e.preventDefault(); activarTab(destino, true); }
       });
     });
 
-    // “Practicar en el simulador” preselecciona el ejercicio
-    cont.addEventListener('click', e => {
-      const btn = e.target.closest('[data-practicar]');
-      if (!btn) return;
-      try { sessionStorage.setItem('sim-ejercicio', btn.dataset.practicar); } catch { /* sin storage */ }
-      location.hash = '#/simulador';
-    });
+    for (const stepper of cont.querySelectorAll('[data-stepper]')) {
+      const tipo = stepper.dataset.stepper;
+      const pasos = [...stepper.querySelectorAll('[data-paso]')];
+      const indicadores = [...stepper.querySelectorAll('[data-ir-paso]')];
+      const anterior = stepper.querySelector('[data-paso-anterior]');
+      const siguiente = stepper.querySelector('[data-paso-siguiente]');
+      const contador = stepper.querySelector('[data-paso-actual]');
+
+      function activarPaso(indice, enfocar = false) {
+        indice = Math.max(0, Math.min(pasos.length - 1, indice));
+        pasos.forEach((p, i) => { p.hidden = i !== indice; });
+        indicadores.forEach((b, i) => i === indice ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
+        contador.textContent = String(indice + 1);
+        anterior.disabled = indice === 0;
+        siguiente.disabled = indice === pasos.length - 1;
+        guardarPasoParking(tipo, indice);
+        const tab = cont.querySelector(`#teo-tab-${tipo}`);
+        if (tab?.getAttribute('aria-selected') === 'true') actualizarUrl(tipo, indice);
+        gestor?.solicitar(pasos[indice].querySelector('[data-preview]'));
+        if (enfocar) pasos[indice].querySelector('h2')?.focus({ preventScroll: true });
+      }
+      indicadores.forEach((b, i) => b.addEventListener('click', () => activarPaso(i)));
+      anterior.addEventListener('click', () => activarPaso(pasoActivo(stepper) - 1, true));
+      siguiente.addEventListener('click', () => activarPaso(pasoActivo(stepper) + 1, true));
+
+      const pedido = tipo === tipoInicial && Number(params.get('paso')) > 0 ? Number(params.get('paso')) - 1 : null;
+      const inicial = pedido ?? Number(guardado.pasos?.[tipo] || 0);
+      activarPaso(inicial);
+    }
+
+    gestor = crearGestorPreviews(cont);
+    instanciaPreviews = gestor;
+    gestor.pintarVisibles();
   }).catch(err => {
+    if (!v.isConnected) return;
     v.querySelector('#teo-contenido').replaceChildren(el(`<div class="estado-error" role="alert">
       <p><strong>No se pudo cargar el contenido.</strong></p>
       <p>${escapar(err.message)}</p>

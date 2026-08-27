@@ -1,69 +1,73 @@
-// Vista del simulador: selector de ejercicio, lazo de simulación, controles
-// de teclado y táctiles, HUD, guía y pantalla de evaluación.
+// Práctica de estacionamiento: selector, simulación, coach contextual y
+// evaluación. La física y los escenarios se mantienen separados de la UI.
 
 import { el, escapar } from '../dom.js';
+import { cargarParking, guardarResultadoParking } from '../progreso.js';
 import { CONFIG } from './config.js';
 import {
-  crearEstado, integrar, esquinasAuto, esquinasRect, chocanOBB,
-  distanciaOBB,
+  crearEstado, integrar, esquinasAuto, esquinasRect, chocanOBB, distanciaOBB,
 } from './fisica.js';
 import { ESCENARIOS, ORDEN_ESCENARIOS, obstaculosColision } from './escenarios.js';
-import { estadoEnObjetivo, maniobraCompleta, evaluar } from './evaluacion.js';
+import { criteriosManiobra, estadoEnObjetivo, maniobraCompleta, evaluar } from './evaluacion.js';
 import { crearGuia } from './guia.js';
 import { crearPintor, pintarEscena } from './dibujo.js';
 
-let instancia = null; // simulación activa (para limpiar al salir)
+let instancia = null;
 
 function destruirInstancia() {
   if (instancia) { instancia.destruir(); instancia = null; }
 }
 
+export function limpiarSimulador() {
+  destruirInstancia();
+}
+
+function parametroValido(params, nombre, permitidos, fallback) {
+  const valor = params?.get?.(nombre);
+  return permitidos.includes(valor) ? valor : fallback;
+}
+
 /* ========================= selector de ejercicio ========================= */
 
-export function vistaSimulador() {
+export function vistaSimulador(params = new URLSearchParams()) {
   destruirInstancia();
-  let pre = null;
-  try { pre = sessionStorage.getItem('sim-ejercicio'); sessionStorage.removeItem('sim-ejercicio'); } catch { /* sin storage */ }
-  if (!ESCENARIOS[pre]) pre = 'paralelo';
+  const ejercicio = parametroValido(params, 'ejercicio', ORDEN_ESCENARIOS, 'paralelo');
+  const modo = parametroValido(params, 'modo', ['guiado', 'libre'], 'guiado');
 
-  const v = el(`<section>
+  if (params.get('iniciar') === '1') {
+    const juego = vistaJuego(ejercicio, modo);
+    setTimeout(() => juego.querySelector('.sim-lienzo-wrap')?.focus(), 0);
+    return juego;
+  }
+
+  const progreso = cargarParking();
+  const v = el(`<section class="sim-selector">
     <h1>Simulador de estacionamiento</h1>
-    <p class="subtitulo">Practicá la maniobra en 2D, con vista aérea y un auto que se maneja como un auto de verdad.</p>
     <form class="panel" id="cfg-sim">
-      <div class="opciones-config">
-        <fieldset>
-          <legend>Ejercicio</legend>
-          ${ORDEN_ESCENARIOS.map(id => `
-            <label><input type="radio" name="ejercicio" value="${id}" ${id === pre ? 'checked' : ''}>
-              <span><strong>${escapar(ESCENARIOS[id].nombre)}</strong><br>
-              <small>${escapar(ESCENARIOS[id].descripcion)}</small></span>
-            </label>`).join('')}
-        </fieldset>
-        <fieldset>
-          <legend>Modo</legend>
-          <label><input type="radio" name="modo" value="guiado" checked>
-            <span><strong>Guiado</strong><br><small>Te va indicando cada paso y las referencias.</small></span>
-          </label>
-          <label><input type="radio" name="modo" value="libre">
-            <span><strong>Libre</strong><br><small>Solo vos, el auto y el espacio. Evaluación al final.</small></span>
-          </label>
-        </fieldset>
-      </div>
-      <div class="sim-controles-guia">
-        <h2>Cómo se maneja</h2>
-        <ul>
-          <li><kbd>↑</kbd> o <kbd>W</kbd> — acelerar hacia adelante</li>
-          <li><kbd>↓</kbd> o <kbd>S</kbd> — marcha atrás</li>
-          <li><kbd>Espacio</kbd> — freno</li>
-          <li><kbd>←</kbd> <kbd>→</kbd> o <kbd>A</kbd> <kbd>D</kbd> — girar el volante</li>
-          <li><kbd>E</kbd> — enderezar la dirección</li>
-          <li><kbd>R</kbd> — reiniciar el ejercicio</li>
-        </ul>
-        <p>En el teléfono vas a tener botones táctiles en pantalla. El volante vuelve solo al centro de a poco, como en un auto real.</p>
-      </div>
+      <fieldset class="sim-selector-opciones">
+        <legend>¿Qué querés practicar?</legend>
+        ${ORDEN_ESCENARIOS.map(id => {
+          const esc = ESCENARIOS[id];
+          const mejor = progreso.mejores?.[id];
+          return `<label class="sim-selector-card">
+            <input type="radio" name="ejercicio" value="${id}" ${id === ejercicio ? 'checked' : ''}>
+            <span><strong>${escapar(esc.nombre)}</strong><small>${escapar(esc.descripcion)}</small>
+            ${mejor ? `<em>Mejor intento: ${mejor}/100</em>` : ''}</span>
+          </label>`;
+        }).join('')}
+      </fieldset>
+      <fieldset class="sim-modos">
+        <legend>¿Cuánta ayuda querés?</legend>
+        <label><input type="radio" name="modo" value="guiado" ${modo === 'guiado' ? 'checked' : ''}> <span><strong>Guiado</strong><small>Una indicación por vez y referencias.</small></span></label>
+        <label><input type="radio" name="modo" value="libre" ${modo === 'libre' ? 'checked' : ''}> <span><strong>Libre</strong><small>Sin pasos automáticos; evaluá cuando quieras.</small></span></label>
+      </fieldset>
+      <details class="sim-teclas">
+        <summary>Ver controles de teclado</summary>
+        <p><kbd>↑</kbd>/<kbd>W</kbd> avanzar · <kbd>↓</kbd>/<kbd>S</kbd> reversa · <kbd>←</kbd>/<kbd>→</kbd> volante · <kbd>Espacio</kbd> freno · <kbd>E</kbd> enderezar · <kbd>R</kbd> reiniciar.</p>
+      </details>
       <div class="acciones">
-        <button class="btn" type="submit">Empezar</button>
-        <a class="btn secundario" href="#/estacionamiento">Volver a la teoría</a>
+        <button class="btn" type="submit">Empezar práctica</button>
+        <a class="btn secundario" href="#/estacionamiento?tipo=${ejercicio}">Volver a la guía</a>
       </div>
     </form>
   </section>`);
@@ -71,9 +75,7 @@ export function vistaSimulador() {
   v.querySelector('#cfg-sim').addEventListener('submit', e => {
     e.preventDefault();
     const fd = new FormData(e.target);
-    const juego = vistaJuego(fd.get('ejercicio'), fd.get('modo'));
-    v.replaceWith(juego);
-    juego.querySelector('.sim-lienzo-wrap').focus();
+    location.hash = `#/simulador?ejercicio=${fd.get('ejercicio')}&modo=${fd.get('modo')}&iniciar=1`;
   });
   return v;
 }
@@ -91,122 +93,199 @@ const TECLAS = {
 
 function vistaJuego(escenarioId, modo) {
   destruirInstancia();
-  const esc = ESCENARIOS[escenarioId];
-  const guiado = modo === 'guiado';
+  const esc = ESCENARIOS[escenarioId] || ESCENARIOS.paralelo;
+  const guiado = modo !== 'libre';
   const cfg = CONFIG;
+  document.body.classList.add('sim-practica');
 
-  const v = el(`<section class="sim">
-    <div class="sim-hud">
-      <div class="sim-hud-titulo">
-        <strong>${escapar(esc.nombre)}</strong>
-        <span class="cat">${guiado ? 'Modo guiado' : 'Modo libre'}</span>
-      </div>
-      <div class="sim-hud-datos" aria-hidden="false">
+  const v = el(`<section class="sim sim-practica-pantalla">
+    <div class="sim-topbar">
+      <a class="btn secundario btn-chico" href="#/estacionamiento?tipo=${esc.id}">← Guía</a>
+      <div><h1>${escapar(esc.nombre)} · ${guiado ? 'Guiado' : 'Libre'}</h1></div>
+      <button type="button" class="btn secundario btn-chico" id="sim-fs" aria-pressed="false">⛶ Ampliar</button>
+    </div>
+
+    <div class="sim-layout">
+      <div class="sim-hud-datos">
         <span class="sim-dato"><span id="sim-vel">0</span> km/h</span>
         <span class="sim-dato">Marcha <strong id="sim-marcha">N</strong></span>
-        <span class="sim-dato sim-volante" title="Posición del volante">
-          <img src="img/volante.png?v=2" alt="" id="sim-volante-icono"> <span class="visualmente-oculto" id="sim-volante-texto">volante centrado</span>
-        </span>
+        <span class="sim-dato sim-volante" title="Posición del volante"><img src="img/volante.png?v=2" alt="" id="sim-volante-icono"><span id="sim-volante-estado"> recto</span></span>
       </div>
-      <div class="sim-hud-acciones">
-        <button type="button" class="btn secundario btn-chico" id="sim-ayudas" aria-pressed="true">Ayudas</button>
-        ${guiado ? '' : '<button type="button" class="btn secundario btn-chico" id="sim-como-voy">¿Cómo voy?</button>'}
-        <button type="button" class="btn secundario btn-chico" id="sim-reiniciar">Reiniciar</button>
-        <button type="button" class="btn secundario btn-chico" id="sim-cambiar">Cambiar ejercicio</button>
-        <button type="button" class="btn secundario btn-chico" id="sim-fs" aria-pressed="false">⛶ Pantalla completa</button>
-      </div>
-    </div>
-
-    <div class="sim-lienzo-wrap" tabindex="0" role="application"
-         aria-label="Simulador de estacionamiento. Flechas o WASD para manejar, espacio para frenar, E para enderezar, R para reiniciar.">
-      <canvas class="sim-canvas" aria-hidden="true"></canvas>
-      <div class="sim-toast" id="sim-toast" role="status" hidden></div>
-      <div class="sim-tactil" aria-hidden="false">
-        <div class="sim-tactil-grupo">
-          <button type="button" class="sim-boton" data-entrada="izq" aria-label="Girar a la izquierda">⟲</button>
-          <button type="button" class="sim-boton" data-entrada="enderezar" aria-label="Enderezar la dirección">↥</button>
-          <button type="button" class="sim-boton" data-entrada="der" aria-label="Girar a la derecha">⟳</button>
+      <div class="sim-stage">
+        <div class="sim-lienzo-wrap" tabindex="0" role="application" aria-describedby="sim-ayuda-teclado sim-estado-texto"
+             aria-label="Área de práctica de estacionamiento. Enfocá esta zona para manejar con el teclado.">
+          <canvas class="sim-canvas" aria-hidden="true"></canvas>
+          <div class="sim-toast" id="sim-toast" role="status" hidden></div>
         </div>
-        <div class="sim-tactil-grupo">
-          <button type="button" class="sim-boton" data-entrada="atras" aria-label="Marcha atrás">▼</button>
-          <button type="button" class="sim-boton sim-boton-freno" data-entrada="freno" aria-label="Freno">FRENO</button>
-          <button type="button" class="sim-boton" data-entrada="avanzar" aria-label="Acelerar">▲</button>
+        <p class="visualmente-oculto" id="sim-ayuda-teclado">Flechas o WASD para manejar, espacio para frenar, E para enderezar y R para reiniciar.</p>
+        <p class="visualmente-oculto" id="sim-estado-texto"></p>
+        <div class="sim-tactil" aria-label="Controles del auto">
+          <button type="button" class="sim-boton" data-entrada="izq" aria-label="Girar el volante a la izquierda" aria-pressed="false"><span aria-hidden="true">↶</span><small aria-hidden="true">Izq.</small></button>
+          <button type="button" class="sim-boton" data-entrada="enderezar" aria-label="Enderezar el volante" aria-pressed="false"><span aria-hidden="true">↥</span><small aria-hidden="true">Recto</small></button>
+          <button type="button" class="sim-boton" data-entrada="der" aria-label="Girar el volante a la derecha" aria-pressed="false"><span aria-hidden="true">↷</span><small aria-hidden="true">Der.</small></button>
+          <button type="button" class="sim-boton" data-entrada="atras" aria-label="Retroceder" aria-pressed="false"><span aria-hidden="true">▼</span><small aria-hidden="true">Atrás</small></button>
+          <button type="button" class="sim-boton sim-boton-freno" data-entrada="freno" aria-label="Frenar" aria-pressed="false"><span aria-hidden="true">■</span><small aria-hidden="true">Freno</small></button>
+          <button type="button" class="sim-boton" data-entrada="avanzar" aria-label="Avanzar" aria-pressed="false"><span aria-hidden="true">▲</span><small aria-hidden="true">Avanzar</small></button>
         </div>
       </div>
-    </div>
 
-    <p class="sim-mensaje" id="sim-mensaje" aria-live="polite"></p>
-    <p class="sim-girar" aria-hidden="true">📱 Girá el teléfono: en horizontal se juega más cómodo.</p>
+      <aside class="sim-coach" aria-labelledby="sim-coach-titulo">
+        <div class="sim-coach-paso">
+          <p class="sim-paso-num" id="sim-paso-num">${guiado ? `Paso 1 de ${esc.guia.length}` : 'Objetivo'}</p>
+          <h2 id="sim-coach-titulo" aria-live="polite">${guiado ? escapar(esc.guia[0].texto) : 'Entrá al espacio marcado, alineá el auto y frená.'}</h2>
+        </div>
+        <div class="sim-checklist-wrap">
+          <h3>Para completar</h3>
+          <ul class="sim-checklist">
+            ${['dentro', 'alineado', 'distancia', 'detenido'].map(id => `<li data-criterio="${id}"><span aria-hidden="true">○</span><span data-criterio-texto></span><small></small></li>`).join('')}
+          </ul>
+        </div>
+        <div class="sim-coach-acciones sim-coach-primarias ${guiado ? 'una-accion' : ''}">
+          ${guiado
+            ? '<button type="button" class="btn secundario" id="sim-reintentar">Repetir paso</button>'
+            : '<button type="button" class="btn" id="sim-ayuda">Pedir una pista</button><button type="button" class="btn secundario" id="sim-evaluar">Evaluar</button>'}
+        </div>
+        <details class="sim-coach-mas">
+          <summary>Más opciones</summary>
+          <div class="sim-coach-acciones sim-coach-secundarias">
+            ${guiado
+              ? '<button type="button" class="btn secundario" id="sim-evaluar">Evaluar</button>'
+              : '<button type="button" class="btn secundario" id="sim-reintentar">Reiniciar intento</button>'}
+            <button type="button" class="btn secundario" id="sim-referencias" aria-pressed="${guiado}">${guiado ? 'Ocultar referencias' : 'Mostrar referencias'}</button>
+            <a class="btn texto" href="#/simulador?ejercicio=${esc.id}&modo=${guiado ? 'guiado' : 'libre'}">Cambiar práctica</a>
+          </div>
+        </details>
+      </aside>
+    </div>
 
     <div class="sim-overlay" id="sim-overlay" hidden>
-      <div class="panel sim-resultado" role="dialog" aria-modal="false" aria-labelledby="sim-res-titulo"></div>
+      <div class="panel sim-resultado" role="dialog" aria-modal="true" aria-labelledby="sim-res-titulo"></div>
     </div>
   </section>`);
 
   const canvas = v.querySelector('.sim-canvas');
   const wrap = v.querySelector('.sim-lienzo-wrap');
-  const elMensaje = v.querySelector('#sim-mensaje');
+  const layout = v.querySelector('.sim-layout');
+  const topbar = v.querySelector('.sim-topbar');
+  const elPasoNum = v.querySelector('#sim-paso-num');
+  const elCoachTitulo = v.querySelector('#sim-coach-titulo');
   const elToast = v.querySelector('#sim-toast');
   const elVel = v.querySelector('#sim-vel');
   const elMarcha = v.querySelector('#sim-marcha');
   const elVolante = v.querySelector('#sim-volante-icono');
-  const elVolanteTxt = v.querySelector('#sim-volante-texto');
+  const elVolanteEstado = v.querySelector('#sim-volante-estado');
+  const elEstadoTexto = v.querySelector('#sim-estado-texto');
   const overlay = v.querySelector('#sim-overlay');
   const panelResultado = overlay.querySelector('.sim-resultado');
-
   const obst = obstaculosColision(esc);
   const obstPts = obst.map(esquinasRect);
 
-  // ------- estado de la partida -------
-  let est, stats, guia, quieto, terminada, tiempo;
+  let est, stats, guia, quieto, terminada, pausada, tiempo;
   let ayudas = guiado;
   let signoVolante = 0, signoMarcha = 0, ultimoChoqueT = -10, toastTimer = null;
-  let sentidoPrediccion = 1;
-  let guiaDibujo = {}, textoGuia = '';
+  let sentidoPrediccion = 1, guiaDibujo = {}, faseAnterior = 0, resultadoGuardado = false;
+  let focoAnterior = null;
+  const snapshots = new Map();
   const entradas = { avanzar: false, atras: false, freno: false, izq: false, der: false, enderezar: false };
+
+  function liberarEntradas() {
+    for (const k of Object.keys(entradas)) entradas[k] = false;
+    for (const b of v.querySelectorAll('.sim-boton')) {
+      b.classList.remove('activo');
+      b.setAttribute('aria-pressed', 'false');
+    }
+  }
+
+  function snapshot() {
+    return { est: { ...est }, stats: { ...stats }, tiempo, signoVolante, signoMarcha, sentidoPrediccion };
+  }
+
+  function restaurar(snap, fase) {
+    Object.assign(est, snap.est);
+    stats = { ...snap.stats };
+    tiempo = snap.tiempo;
+    signoVolante = snap.signoVolante;
+    signoMarcha = snap.signoMarcha;
+    sentidoPrediccion = snap.sentidoPrediccion;
+    quieto = 0; terminada = false; pausada = false;
+    guia.irAFase(fase);
+    faseAnterior = fase;
+    liberarEntradas();
+    cerrarEvaluacion(false);
+    actualizarCoach(true);
+  }
 
   function reiniciar() {
     est = crearEstado(esc.inicio);
     stats = { colisiones: 0, cambiosSentido: 0, cambiosVolante: 0, segundos: 0 };
     guia = crearGuia(esc);
-    quieto = 0; terminada = false; tiempo = 0;
-    signoVolante = 0; signoMarcha = 0; sentidoPrediccion = 1;
-    overlay.hidden = true;
-    for (const k of Object.keys(entradas)) entradas[k] = false;
-    mostrarMensajeBase();
+    quieto = 0; terminada = false; pausada = false; tiempo = 0;
+    signoVolante = 0; signoMarcha = 0; sentidoPrediccion = 1; faseAnterior = 0;
+    resultadoGuardado = false;
+    snapshots.clear();
+    snapshots.set(0, snapshot());
+    liberarEntradas();
+    cerrarEvaluacion(false);
+    actualizarCoach(true);
   }
 
-  function mostrarMensajeBase() {
-    if (guiado) {
-      const paso = guia.actualizar(est);
-      textoGuia = paso.texto;
-      guiaDibujo = paso.dibujo;
-      elMensaje.textContent = `Paso ${paso.indice + 1} de ${paso.total}: ${paso.texto}`;
-    } else {
-      elMensaje.textContent = 'Modo libre: estacioná dentro del espacio marcado y quedate detenido.';
-    }
-  }
-
-  function toast(texto, ms = 2600) {
+  function toast(texto, ms = 3400) {
     elToast.textContent = texto;
     elToast.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { elToast.hidden = true; }, ms);
   }
 
-  // ------- simulación -------
+  function diagnostico() {
+    const c = criteriosManiobra(est, esc, stats, cfg);
+    const g = estadoEnObjetivo(est, esc, cfg);
+    if (!c.dentro.ok) return guiado ? `Seguí el paso ${guia.fase + 1}: ${esc.guia[guia.fase].texto}` : 'Todavía falta meter el auto completo dentro del espacio marcado.';
+    if (!c.alineado.ok) return `Ya estás dentro, pero el auto quedó torcido ${Math.abs(g.difAngulo * 180 / Math.PI).toFixed(0)}°. Enderezá y corregí despacio.`;
+    if (!c.distancia.ok) return 'La posición es válida, pero estás demasiado cerca de un obstáculo. Alejate unos centímetros con las ruedas rectas.';
+    if (!c.detenido.ok) return 'La posición está lista. Frená por completo y sostené la parada.';
+    return 'Todo listo: mantené el freno un instante para cerrar la maniobra.';
+  }
+
+  function actualizarCoach(forzar = false) {
+    const paso = guia.actualizar(est);
+    if (guiado) {
+      guiaDibujo = paso.dibujo;
+      const etiquetaPaso = `Paso ${paso.indice + 1} de ${paso.total}`;
+      if (elPasoNum.textContent !== etiquetaPaso) elPasoNum.textContent = etiquetaPaso;
+      if (elCoachTitulo.textContent !== paso.texto) elCoachTitulo.textContent = paso.texto;
+      if (paso.indice !== faseAnterior) {
+        faseAnterior = paso.indice;
+        if (!snapshots.has(paso.indice)) snapshots.set(paso.indice, snapshot());
+      }
+      if (paso.aviso) toast(paso.aviso);
+    } else if (forzar && elCoachTitulo.textContent !== 'Entrá al espacio marcado, alineá el auto y frená.') {
+      elCoachTitulo.textContent = 'Entrá al espacio marcado, alineá el auto y frená.';
+    }
+
+    const criterios = criteriosManiobra(est, esc, stats, cfg);
+    for (const [id, criterio] of Object.entries(criterios)) {
+      const li = v.querySelector(`[data-criterio="${id}"]`);
+      if (!li) continue;
+      li.classList.toggle('listo', criterio.ok);
+      li.querySelector('[aria-hidden]').textContent = criterio.ok ? '✓' : '○';
+      li.querySelector('[data-criterio-texto]').textContent = criterio.texto;
+      li.querySelector('small').textContent = criterio.ok ? '' : (criterio.detalle || '');
+      li.setAttribute('aria-label', `${criterio.texto}: ${criterio.ok ? 'listo' : 'pendiente'}${!criterio.ok && criterio.detalle ? `, ${criterio.detalle}` : ''}`);
+    }
+    const requeridos = Object.values(criterios).filter(c => c.requerido);
+    const listos = requeridos.filter(c => c.ok).length;
+    elEstadoTexto.textContent = `${listos} de ${requeridos.length} objetivos listos. ${diagnostico()}`;
+  }
+
   function pasoSim(dt) {
-    if (terminada) return;
+    if (terminada || pausada) return;
     tiempo += dt;
     stats.segundos = tiempo;
-
     if (entradas.atras) sentidoPrediccion = -1;
     else if (entradas.avanzar) sentidoPrediccion = 1;
 
     const previo = { x: est.x, y: est.y, rumbo: est.rumbo, v: est.v, delta: est.delta };
     integrar(est, entradas, dt, cfg);
-
-    // colisiones: el auto no atraviesa nada; queda detenido en el contacto
     const pts = esquinasAuto(est, cfg);
     const fuera = pts.some(p => p.x < 0.05 || p.y < 0.05 || p.x > esc.mundo.ancho - 0.05 || p.y > esc.mundo.alto - 0.05);
     const idx = fuera ? -2 : obstPts.findIndex(o => chocanOBB(pts, o));
@@ -216,187 +295,179 @@ function vistaJuego(escenarioId, modo) {
       if (tiempo - ultimoChoqueT > 1.2) {
         stats.colisiones++;
         ultimoChoqueT = tiempo;
-        const contra = fuera ? 'el límite de la calle' : (obst[idx].tipo === 'auto' ? 'otro auto' : 'el cordón');
-        toast(`Tocaste ${contra}. El auto quedó detenido: corregí y seguí.`);
+        const tipo = fuera ? 'el límite de la calle' : (obst[idx].tipo === 'auto' ? 'otro auto' : 'el cordón');
+        const accion = fuera ? 'Volvé con las ruedas rectas y retomá la referencia.' : obst[idx].tipo === 'auto' ? 'Frená, alejate recto unos centímetros y retomá muy despacio.' : 'Frená y avanzá unos centímetros con las ruedas rectas.';
+        toast(`Tocaste ${tipo}. ${accion}`);
       }
     }
 
-    // correcciones (para la prolijidad de la evaluación)
     const sv = est.delta > 0.08 ? 1 : est.delta < -0.08 ? -1 : 0;
-    if (sv !== 0 && signoVolante !== 0 && sv !== signoVolante) stats.cambiosVolante++;
-    if (sv !== 0) signoVolante = sv;
+    if (sv && signoVolante && sv !== signoVolante) stats.cambiosVolante++;
+    if (sv) signoVolante = sv;
     const sm = est.v > 0.15 ? 1 : est.v < -0.15 ? -1 : 0;
-    if (sm !== 0 && signoMarcha !== 0 && sm !== signoMarcha) stats.cambiosSentido++;
-    if (sm !== 0) signoMarcha = sm;
+    if (sm && signoMarcha && sm !== signoMarcha) stats.cambiosSentido++;
+    if (sm) signoMarcha = sm;
 
-    // guía y cierre de la maniobra
-    if (guiado) {
-      const paso = guia.actualizar(est);
-      guiaDibujo = paso.dibujo;
-      if (paso.texto !== textoGuia) {
-        textoGuia = paso.texto;
-        elMensaje.textContent = `Paso ${paso.indice + 1} de ${paso.total}: ${paso.texto}`;
-      }
-      if (paso.aviso) toast(paso.aviso);
-    }
-
+    if (guiado) actualizarCoach();
     quieto = maniobraCompleta(est, esc, cfg) ? quieto + dt : 0;
-    if (quieto >= cfg.evaluacion.msDetenidoParaCerrar / 1000) terminar();
-
-    // sonda para pruebas automatizadas (inactiva salvo que se pida)
-    if (window.__simDebug) {
-      window.__simEstado = { ...est, geo: estadoEnObjetivo(est, esc, cfg) };
-    }
+    if (quieto >= cfg.evaluacion.msDetenidoParaCerrar / 1000) abrirEvaluacion(true);
+    if (window.__simDebug) window.__simEstado = { ...est, geo: estadoEnObjetivo(est, esc, cfg) };
   }
 
-  function terminar() {
-    terminada = true;
+  function contenidoEvaluacion(final) {
     const res = evaluar(est, esc, stats, cfg);
-    panelResultado.innerHTML = `
-      <h2 id="sim-res-titulo">¡Maniobra completada!</h2>
+    if (!final) {
+      return { res, html: `<h2 id="sim-res-titulo">Qué corregir ahora</h2>
+        <p class="sim-diagnostico">${escapar(diagnostico())}</p>
+        <div class="acciones"><button type="button" class="btn" id="sim-seguir">Seguir practicando</button></div>` };
+    }
+    return { res, html: `<h2 id="sim-res-titulo">Maniobra completada</h2>
       <p class="sim-nota">${res.nota}<span>/100</span></p>
-      <ul class="sim-aspectos">
-        ${res.aspectos.map(a => `
-          <li>
-            <span class="sim-aspecto-nombre">${escapar(a.nombre)}</span>
-            <span class="sim-barra"><span style="width:${Math.round(a.puntos / a.max * 100)}%"></span></span>
-            <span class="sim-aspecto-puntos">${a.puntos}/${a.max}</span>
-            <small>${escapar(a.detalle)}</small>
-          </li>`).join('')}
-      </ul>
-      <p class="cat">Tiempo: ${Math.round(res.segundos)} s (dato informativo, no baja puntos)</p>
-      <h3>Recomendaciones</h3>
-      <ul class="sim-recomendaciones">${res.recomendaciones.map(r => `<li>${escapar(r)}</li>`).join('')}</ul>
+      <h3>Para el próximo intento</h3>
+      <p class="sim-recomendacion-principal">${escapar(res.recomendaciones[0])}</p>
+      <details><summary>Ver puntaje por aspecto</summary><ul class="sim-aspectos">${res.aspectos.map(a => `<li><span class="sim-aspecto-nombre">${escapar(a.nombre)}</span><span class="sim-barra"><span style="width:${Math.round(a.puntos / a.max * 100)}%"></span></span><span class="sim-aspecto-puntos">${a.puntos}/${a.max}</span><small>${escapar(a.detalle)}</small></li>`).join('')}</ul></details>
       <div class="acciones">
-        <button type="button" class="btn" id="sim-repetir">Repetir</button>
-        <button type="button" class="btn secundario" id="sim-otro">Elegir otro ejercicio</button>
-        <a class="btn secundario" href="#/estacionamiento">Ver la teoría</a>
-      </div>`;
+        <button type="button" class="btn" id="sim-repetir">Repetir maniobra</button>
+        <a class="btn secundario" href="#/simulador">Elegir otra práctica</a>
+      </div>` };
+  }
+
+  function abrirEvaluacion(final = false) {
+    if (!overlay.hidden || (terminada && final)) return;
+    if (final) terminada = true;
+    pausada = true;
+    liberarEntradas();
+    focoAnterior = document.activeElement;
+    const { res, html } = contenidoEvaluacion(final);
+    panelResultado.innerHTML = html;
     overlay.hidden = false;
-    elMensaje.textContent = 'Maniobra completada. Mirá tu evaluación.';
-    panelResultado.querySelector('#sim-repetir').addEventListener('click', () => {
-      reiniciar();
-      wrap.focus();
-    });
-    panelResultado.querySelector('#sim-otro').addEventListener('click', cambiarEjercicio);
-    panelResultado.querySelector('#sim-repetir').focus();
+    layout.inert = true;
+    topbar.inert = true;
+    if (final && !resultadoGuardado) { guardarResultadoParking(esc.id, res.nota); resultadoGuardado = true; }
+    panelResultado.querySelector('#sim-seguir')?.addEventListener('click', () => cerrarEvaluacion());
+    panelResultado.querySelector('#sim-repetir')?.addEventListener('click', () => { reiniciar(); wrap.focus(); });
+    panelResultado.querySelector('button')?.focus();
   }
 
-  function cambiarEjercicio() {
-    salirFs();
-    const selector = vistaSimulador();
-    v.replaceWith(selector);
-    const h1 = selector.querySelector('h1');
-    if (h1) { h1.setAttribute('tabindex', '-1'); h1.focus(); }
+  function cerrarEvaluacion(restaurarFoco = true) {
+    if (overlay.hidden) return;
+    overlay.hidden = true;
+    layout.inert = false;
+    topbar.inert = false;
+    if (!terminada) pausada = false;
+    if (restaurarFoco && focoAnterior?.isConnected) focoAnterior.focus();
   }
 
-  // ------- pantalla completa (con reserva CSS para iPhone, sin API) -------
+  function reintentarPaso() {
+    if (!guiado) { reiniciar(); wrap.focus(); return; }
+    const fase = guia.fase;
+    restaurar(snapshots.get(fase) || snapshots.get(0), fase);
+    toast(`Paso ${fase + 1} reiniciado desde su referencia inicial.`);
+    wrap.focus();
+  }
+
+  // -------- pantalla completa --------
   let fsActiva = false;
-  // en pantalla completa, con las ayudas apagadas, la guía de abajo se oculta
-  function actualizarMensajeVisible() { elMensaje.hidden = fsActiva && !ayudas; }
+  const btnFs = v.querySelector('#sim-fs');
   async function entrarFs() {
     fsActiva = true;
-    actualizarMensajeVisible();
     document.body.classList.add('sim-fs');
     v.classList.add('sim-fs-activa');
-    btnFs.textContent = '✕ Salir';
+    btnFs.textContent = '✕ Reducir';
     btnFs.setAttribute('aria-pressed', 'true');
-    try { await v.requestFullscreen({ navigationUI: 'hide' }); } catch { /* iPhone: alcanza el modo CSS */ }
-    try { await screen.orientation.lock('landscape'); } catch { /* no soportado: queda el aviso de girar */ }
+    try { await v.requestFullscreen({ navigationUI: 'hide' }); } catch { /* fallback CSS */ }
     pintor.ajustarAlto = true;
     pintor.redimensionar();
-    requestAnimationFrame(() => pintor.redimensionar());
     wrap.focus();
   }
   function salirFs() {
     if (!fsActiva) return;
     fsActiva = false;
-    actualizarMensajeVisible();
     document.body.classList.remove('sim-fs');
     v.classList.remove('sim-fs-activa');
-    btnFs.textContent = '⛶ Pantalla completa';
+    btnFs.textContent = '⛶ Ampliar';
     btnFs.setAttribute('aria-pressed', 'false');
-    try { screen.orientation.unlock(); } catch { /* no soportado */ }
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => { /* ya salió */ });
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     pintor.ajustarAlto = false;
     pintor.redimensionar();
-    requestAnimationFrame(() => pintor.redimensionar());
   }
-  function onFsChange() {
-    // El sistema puede sacar del modo nativo (gesto o Esc): se sincroniza.
-    if (!document.fullscreenElement && fsActiva) salirFs();
-    else pintor.redimensionar();
-    requestAnimationFrame(() => pintor.redimensionar());
-  }
+  function onFsChange() { if (!document.fullscreenElement && fsActiva) salirFs(); }
   document.addEventListener('fullscreenchange', onFsChange);
+  btnFs.addEventListener('click', () => fsActiva ? salirFs() : entrarFs());
 
-  // ------- entradas: teclado -------
+  // -------- teclado: solo cuando la escena tiene foco --------
   function onKeyDown(e) {
-    if (e.key === 'Escape' && fsActiva) { salirFs(); return; }
-    if (e.key === 'r' || e.key === 'R') { e.preventDefault(); reiniciar(); wrap.focus(); return; }
+    if (document.activeElement !== wrap) return;
+    if (e.key === 'r' || e.key === 'R') { e.preventDefault(); reiniciar(); return; }
     const accion = TECLAS[e.key];
     if (!accion) return;
     e.preventDefault();
     entradas[accion] = true;
   }
-  function onKeyUp(e) {
-    const accion = TECLAS[e.key];
-    if (!accion) return;
-    entradas[accion] = false;
-  }
-  window.addEventListener('keydown', onKeyDown);
-  window.addEventListener('keyup', onKeyUp);
+  function onKeyUp(e) { const accion = TECLAS[e.key]; if (accion) entradas[accion] = false; }
+  wrap.addEventListener('keydown', onKeyDown);
+  wrap.addEventListener('keyup', onKeyUp);
+  wrap.addEventListener('blur', liberarEntradas);
 
-  // ------- entradas: botones táctiles (mantener apretado) -------
   for (const b of v.querySelectorAll('.sim-boton')) {
     const accion = b.dataset.entrada;
-    b.addEventListener('pointerdown', e => {
-      e.preventDefault();
-      entradas[accion] = true;
-      b.classList.add('activo');
-      try { b.setPointerCapture(e.pointerId); } catch { /* pointer ya liberado */ }
-    });
-    const soltar = () => { entradas[accion] = false; b.classList.remove('activo'); };
+    const pulsar = () => { entradas[accion] = true; b.classList.add('activo'); b.setAttribute('aria-pressed', 'true'); };
+    const soltar = () => { entradas[accion] = false; b.classList.remove('activo'); b.setAttribute('aria-pressed', 'false'); };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); pulsar(); try { b.setPointerCapture(e.pointerId); } catch {} });
     b.addEventListener('pointerup', soltar);
     b.addEventListener('pointercancel', soltar);
     b.addEventListener('lostpointercapture', soltar);
+    b.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); pulsar(); } });
+    b.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); soltar(); } });
+    b.addEventListener('blur', soltar);
     b.addEventListener('contextmenu', e => e.preventDefault());
   }
 
-  // ------- botones del HUD -------
-  const btnAyudas = v.querySelector('#sim-ayudas');
-  btnAyudas.setAttribute('aria-pressed', String(ayudas));
-  btnAyudas.addEventListener('click', () => {
-    ayudas = !ayudas;
-    btnAyudas.setAttribute('aria-pressed', String(ayudas));
-    actualizarMensajeVisible();
+  function onVentanaBlur() { liberarEntradas(); }
+  function onVisibilidad() { if (document.hidden) liberarEntradas(); }
+  window.addEventListener('blur', onVentanaBlur);
+  document.addEventListener('visibilitychange', onVisibilidad);
+
+  // -------- coach --------
+  const btnReferencias = v.querySelector('#sim-referencias');
+  v.querySelector('#sim-ayuda')?.addEventListener('click', () => {
+    ayudas = true;
+    btnReferencias.setAttribute('aria-pressed', 'true');
+    btnReferencias.textContent = 'Ocultar referencias';
+    toast(diagnostico(), 5200);
+    wrap.focus();
   });
-  v.querySelector('#sim-reiniciar').addEventListener('click', () => { reiniciar(); wrap.focus(); });
-  v.querySelector('#sim-cambiar').addEventListener('click', cambiarEjercicio);
-  const btnFs = v.querySelector('#sim-fs');
-  btnFs.addEventListener('click', () => { if (fsActiva) salirFs(); else entrarFs(); });
-  v.querySelector('#sim-como-voy')?.addEventListener('click', () => {
-    const g = estadoEnObjetivo(est, esc, cfg);
-    if (maniobraCompleta(est, esc, cfg)) toast('¡Ya casi! Mantenete detenido para cerrar la maniobra.');
-    else if (!g.dentro) toast('Todavía no estás del todo dentro del espacio.');
-    else if (!g.anguloOk) toast(`Estás dentro, pero torcido ${Math.abs(g.difAngulo * 180 / Math.PI).toFixed(0)}°. Enderezá el auto.`);
-    else toast('Dentro y alineado: frená del todo para terminar.');
+  v.querySelector('#sim-evaluar').addEventListener('click', () => abrirEvaluacion(false));
+  v.querySelector('#sim-reintentar').addEventListener('click', reintentarPaso);
+  btnReferencias.addEventListener('click', () => {
+    ayudas = !ayudas;
+    btnReferencias.setAttribute('aria-pressed', String(ayudas));
+    btnReferencias.textContent = ayudas ? 'Ocultar referencias' : 'Mostrar referencias';
     wrap.focus();
   });
 
-  // ------- lazo principal -------
+  function onModalKeydown(e) {
+    if (overlay.hidden) return;
+    if (e.key === 'Escape' && !terminada) { e.preventDefault(); cerrarEvaluacion(); return; }
+    if (e.key !== 'Tab') return;
+    const focos = [...panelResultado.querySelectorAll('a[href], button:not(:disabled), summary, [tabindex]:not([tabindex="-1"])')];
+    if (!focos.length) return;
+    const primero = focos[0], ultimo = focos[focos.length - 1];
+    if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus(); }
+    else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
+  }
+  document.addEventListener('keydown', onModalKeydown);
+
+  // -------- dibujo y lazo principal --------
   const pintor = crearPintor(canvas, esc.mundo);
   const paso = cfg.fisica.pasoDt;
-  let acumulado = 0, tAnterior = performance.now(), raf = 0;
+  let acumulado = 0, tAnterior = performance.now(), raf = 0, ultimoCoach = 0;
 
   function distanciasCercanas() {
     if (!ayudas) return [];
     const pts = esquinasAuto(est, cfg);
-    return obst
-      .map((o, i) => ({ ...distanciaOBB(pts, obstPts[i]), tipo: o.tipo }))
-      .filter(d => d.d > 0.01 && d.d < 1.6)
-      .sort((a, b) => a.d - b.d)
-      .slice(0, 2);
+    return obst.map((o, i) => ({ ...distanciaOBB(pts, obstPts[i]), tipo: o.tipo }))
+      .filter(d => d.d > 0.01 && d.d < 1.6).sort((a, b) => a.d - b.d).slice(0, 2);
   }
 
   function frame(t) {
@@ -406,23 +477,16 @@ function vistaJuego(escenarioId, modo) {
     tAnterior = t;
     while (acumulado >= paso) { pasoSim(paso); acumulado -= paso; }
 
-    // HUD
     elVel.textContent = Math.round(Math.abs(est.v) * 3.6);
     elMarcha.textContent = est.v > 0.05 ? 'D' : est.v < -0.05 ? 'R' : 'N';
     const giro = est.delta / cfg.fisica.deltaMax;
     elVolante.style.transform = `rotate(${Math.round(giro * 120)}deg)`;
-    elVolanteTxt.textContent = Math.abs(giro) < 0.08 ? 'volante centrado'
-      : `volante ${Math.round(Math.abs(giro) * 100)}% a la ${giro > 0 ? 'derecha' : 'izquierda'}`;
+    elVolanteEstado.textContent = Math.abs(giro) < 0.08 ? ' recto' : ` ${Math.round(Math.abs(giro) * 100)}% ${giro > 0 ? 'derecha' : 'izquierda'}`;
+    if (t - ultimoCoach > 140) { actualizarCoach(); ultimoCoach = t; }
 
     pintarEscena(pintor, esc, {
-      est,
-      ayudas,
-      guiaDibujo: guiado ? guiaDibujo : {},
-      marcaVisible: !guiado,
-      prediccion: true, // la trayectoria es información útil, no un adorno
-      sentidoPrediccion,
-      distancias: distanciasCercanas(),
-      completada: terminada,
+      est, ayudas, guiaDibujo: guiado ? guiaDibujo : {}, marcaVisible: !guiado,
+      prediccion: ayudas, sentidoPrediccion, distancias: distanciasCercanas(), completada: terminada,
     });
     raf = requestAnimationFrame(frame);
   }
@@ -434,18 +498,18 @@ function vistaJuego(escenarioId, modo) {
     destruir() {
       salirFs();
       cancelAnimationFrame(raf);
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('blur', onVentanaBlur);
+      document.removeEventListener('visibilitychange', onVisibilidad);
       document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('keydown', onModalKeydown);
+      document.body.classList.remove('sim-practica', 'sim-fs');
       clearTimeout(toastTimer);
+      liberarEntradas();
     },
   };
 
   reiniciar();
-  // El canvas recién puede medirse cuando está en el DOM. Se usa un timeout
-  // (corre aunque la pestaña esté oculta) y además frame() se auto-corrige
-  // si el primer cálculo dio 0.
   setTimeout(() => pintor.redimensionar(), 0);
   requestAnimationFrame(() => { tAnterior = performance.now(); raf = requestAnimationFrame(frame); });
   return v;

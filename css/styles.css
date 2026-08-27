@@ -234,6 +234,7 @@ body {
   font-weight: 600;
   font-size: .95rem;
 }
+.nav-icon { display: none; }
 .site-header nav a:hover,
 .site-header nav a:focus-visible { background: var(--fondo); color: var(--tinta); }
 .site-header nav a[aria-current="page"] { background: var(--btn-fondo); color: var(--btn-texto); }
@@ -776,23 +777,6 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 /* ===== Estacionamiento: simulador ===== */
 .btn-chico { padding: .4rem .7rem; font-size: .86rem; }
 
-.sim-controles-guia {
-  border: 1px solid var(--borde);
-  border-radius: 10px;
-  padding: .6rem .9rem .8rem;
-  margin-top: .6rem;
-  font-size: .93rem;
-}
-.sim-controles-guia h2 { font-size: 1rem; margin: .2rem 0 .4rem; }
-.sim-controles-guia ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: .2rem .9rem;
-}
-.sim-controles-guia p { margin: .5rem 0 0; color: var(--tinta-suave); }
 kbd {
   background: var(--btn-sec-fondo);
   border: 1px solid var(--borde);
@@ -804,15 +788,6 @@ kbd {
   font-weight: 700;
 }
 
-.sim-hud {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem 1rem;
-  align-items: center;
-  justify-content: space-between;
-  margin: .4rem 0 .6rem;
-}
-.sim-hud-titulo .cat { display: block; color: var(--tinta-suave); font-size: .8rem; }
 .sim-hud-datos {
   display: flex;
   gap: .5rem;
@@ -833,9 +808,6 @@ kbd {
   filter: var(--invertir-logo);
   transition: transform .1s linear;
 }
-.sim-hud-acciones { display: flex; gap: .4rem; flex-wrap: wrap; }
-.sim-hud-acciones .btn[aria-pressed="true"] { outline: 2px solid var(--azul); }
-
 .sim-lienzo-wrap {
   position: relative;
   border-radius: var(--radio);
@@ -845,12 +817,6 @@ kbd {
 }
 .sim-lienzo-wrap:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 .sim-canvas { display: block; width: 100%; }
-
-.sim-mensaje {
-  min-height: 2.6em;
-  margin: .6rem 0 0;
-  font-weight: 600;
-}
 
 .sim-toast {
   position: absolute;
@@ -879,7 +845,6 @@ kbd {
   padding: .6rem;
   pointer-events: none;
 }
-.sim-tactil-grupo { display: flex; gap: .5rem; pointer-events: auto; }
 .sim-boton {
   min-width: 52px;
   min-height: 52px;
@@ -944,9 +909,6 @@ kbd {
 }
 .sim-barra span { display: block; height: 100%; background: var(--azul); border-radius: 99px; }
 .sim-aspecto-puntos { font-variant-numeric: tabular-nums; font-weight: 700; }
-.sim-recomendaciones { margin: .2rem 0; padding-left: 1.2rem; }
-.sim-recomendaciones li { margin: .25rem 0; }
-
 @media (max-width: 700px) {
   /* en pantallas chicas el lienzo es bajo: los controles van debajo,
      no encima de la escena */
@@ -956,13 +918,11 @@ kbd {
     background: var(--superficie);
     border-top: 1px solid var(--borde);
   }
-  .sim-tactil-grupo { flex: 1; justify-content: space-around; }
   .sim-boton { flex: 1; max-width: 76px; background: var(--btn-sec-fondo); color: var(--tinta); }
 }
 
 @media (max-width: 560px) {
-  .sim-hud-datos { order: 3; width: 100%; justify-content: flex-start; }
-  .sim-mensaje { font-size: .92rem; }
+  .sim-hud-datos { width: 100%; justify-content: flex-start; }
 }
 
 /* ---- simulador en pantalla completa ---- */
@@ -984,10 +944,7 @@ body.sim-fs .site-footer { display: none; }
 /* dentro del modo nativo el navegador pinta detrás del elemento */
 .sim-fs-activa:fullscreen { background: var(--fondo); }
 
-.sim-fs-activa .sim-hud { margin: 0 0 .35rem; gap: .3rem .6rem; }
-.sim-fs-activa .sim-hud-titulo,
-.sim-fs-activa #sim-cambiar { display: none; }
-.sim-fs-activa .sim-hud-datos { order: 0; width: auto; }
+.sim-fs-activa .sim-hud-datos { width: auto; }
 
 .sim-fs-activa .sim-lienzo-wrap {
   flex: 1;
@@ -995,13 +952,6 @@ body.sim-fs .site-footer { display: none; }
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.sim-fs-activa .sim-mensaje {
-  margin: .3rem 0 0;
-  min-height: 0;
-  font-size: .9rem;
-  text-align: center;
 }
 
 /* controles a los costados, al alcance de los pulgares */
@@ -1028,20 +978,528 @@ body.sim-fs .site-footer { display: none; }
 @media (max-height: 440px) {
   .sim-fs-activa .sim-boton { width: 50px; height: 50px; font-size: 1.1rem; opacity: .85; }
   .sim-fs-activa .sim-tactil { padding: .5rem; }
-  .sim-fs-activa .sim-hud { margin-bottom: .25rem; }
-}
-
-.sim-girar { display: none; }
-@media (orientation: portrait) {
-  .sim-fs-activa .sim-girar {
-    display: block;
-    margin: .25rem 0 0;
-    text-align: center;
-    font-size: .85rem;
-    color: var(--tinta-suave);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sim-volante img { transition: none; }
+}
+
+/* ======================================================================
+   REDISEÑO UX — dirección visual
+   ====================================================================== */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: .25rem .65rem;
+  border: 1px solid color-mix(in srgb, var(--azul) 42%, var(--borde));
+  border-radius: 999px;
+  color: var(--azul);
+  background: color-mix(in srgb, var(--azul) 10%, transparent);
+  font-size: .78rem;
+  font-weight: 800;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+.home-intro { max-width: 720px; margin-bottom: 1.2rem; }
+.home-intro h1 { margin-top: .65rem; font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.04; }
+.home-featured {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(260px, .6fr);
+  gap: clamp(1.25rem, 4vw, 3rem);
+  align-items: center;
+  padding: clamp(1.25rem, 4vw, 2.4rem);
+  margin: 1.25rem 0 2rem;
+  border: 1px solid color-mix(in srgb, var(--azul) 40%, var(--borde));
+  border-radius: calc(var(--radio) + 8px);
+  background:
+    radial-gradient(circle at 92% 12%, color-mix(in srgb, var(--azul) 20%, transparent), transparent 44%),
+    var(--superficie);
+  box-shadow: var(--sombra);
+}
+.home-featured h2 { margin: 0 0 .45rem; font-size: clamp(1.45rem, 3vw, 2rem); }
+.home-featured p { max-width: 60ch; color: var(--tinta-suave); }
+.home-featured-roadmap { display: grid; gap: .65rem; }
+.home-featured-roadmap span {
+  display: block;
+  padding: .9rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--fondo) 70%, transparent);
+  font-weight: 750;
+}
+.home-featured-roadmap span:nth-child(2),
+.home-featured-roadmap span:nth-child(3) { transform: none; }
+.home-section-title { display: flex; justify-content: space-between; align-items: end; margin-bottom: .8rem; }
+.home-section-title h2, .home-section-title p { margin: 0; }
+.home-section-title p { color: var(--tinta-suave); margin-top: .2rem; }
+@media (max-width: 700px) {
+  .home-featured { grid-template-columns: 1fr; }
+  .home-featured-roadmap { grid-template-columns: repeat(3, 1fr); gap: .35rem; }
+  .home-featured-roadmap span { padding: .65rem .45rem; font-size: .78rem; text-align: center; }
+  .home-featured-roadmap span:nth-child(2), .home-featured-roadmap span:nth-child(3) { transform: none; }
+}
+
+/* ======================================================================
+   REDISEÑO UX — componentes funcionales
+   ====================================================================== */
+
+:root { --foco: #0b63ce; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) { --foco: #8ec5ff; }
+}
+:root[data-tema="oscuro"] { --foco: #8ec5ff; }
+
+button, select, input, summary, .btn { min-height: 44px; }
+.btn.texto { background: transparent; color: var(--azul); padding-inline: .55rem; }
+.btn.texto:hover { background: var(--opcion-hover); filter: none; }
+.site-footer details { max-width: 760px; margin: .35rem auto 0; }
+.site-footer summary { display: inline-flex; align-items: center; cursor: pointer; font-weight: 700; }
+.site-footer details p { margin-top: .35rem; }
+
+/* continuación y progreso */
+.continuar-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: 1rem 1.15rem;
+  margin: 0 0 1rem;
+  border: 1px solid color-mix(in srgb, var(--ok) 45%, var(--borde));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ok-fondo) 65%, var(--superficie));
+}
+.continuar-card h2, .continuar-card p, .continuar-card .acciones { margin: .25rem 0 0; }
+.continuar-card h2 { font-size: 1.08rem; }
+.home-meta { font-size: .86rem; font-weight: 650; }
+
+/* teoría: stepper */
+body.teo-activa main,
+main:has(.teo-pagina) { max-width: 1180px; }
+.teo-tabs {
+  position: sticky;
+  top: 70px;
+  z-index: 7;
+  padding: .55rem 0;
+  background: var(--fondo);
+}
+.teo-cuerpo { padding: clamp(1rem, 3vw, 1.5rem); }
+.teo-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.teo-resumen .teo-cuando { flex: 1 1 600px; min-width: 0; }
+.teo-resumen details { flex: 0 0 auto; max-width: 100%; }
+.teo-resumen details[open] { flex: 1 0 100%; width: 100%; }
+.teo-resumen details,
+.teo-apoyos details {
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--superficie);
+}
+.teo-resumen summary,
+.teo-apoyos summary {
+  display: flex;
+  align-items: center;
+  padding: .65rem .8rem;
+  cursor: pointer;
+  font-weight: 750;
+}
+.teo-resumen details > :not(summary),
+.teo-apoyos details > :not(summary) { margin: 0 .85rem .85rem; }
+.teo-stepper {
+  margin: 1rem 0;
+  border: 1px solid color-mix(in srgb, var(--azul) 35%, var(--borde));
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--superficie);
+}
+.teo-stepper-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem;
+  padding: .85rem 1.15rem;
+  border-bottom: 1px solid var(--borde);
+  background: color-mix(in srgb, var(--fondo) 70%, transparent);
+}
+.teo-paso-contador { margin: 0; color: var(--tinta-suave); white-space: nowrap; }
+.teo-indicadores { display: flex; gap: .45rem; flex-wrap: wrap; justify-content: flex-end; }
+.teo-indicadores button {
+  width: 42px;
+  min-height: 42px;
+  border: 1px solid var(--borde);
+  border-radius: 50%;
+  background: var(--superficie);
+  color: var(--tinta-suave);
+  font-weight: 800;
+  cursor: pointer;
+}
+.teo-indicadores button[aria-current="step"] { background: var(--btn-fondo); color: var(--btn-texto); border-color: var(--btn-fondo); }
+.teo-indicadores button:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.teo-paso {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(360px, .75fr);
+  gap: clamp(2rem, 4vw, 3.25rem);
+  align-items: start;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+}
+.teo-paso-visual { min-width: 0; }
+.teo-sim-preview { margin: 0; }
+.teo-sim-preview-lienzo {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--sim-cordon) 70%, var(--borde));
+  border-radius: 14px;
+  background: var(--sim-calzada);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fondo) 22%, transparent);
+}
+.teo-sim-preview canvas { display: block; width: 100%; }
+.teo-preview-error { margin: 0; padding: 2rem 1rem; color: var(--mal); text-align: center; }
+.teo-preview-leyenda { display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+.teo-preview-leyenda > span { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
+.teo-preview-leyenda i { display: inline-block; width: .75rem; height: .75rem; border-radius: 3px; flex: 0 0 auto; }
+.teo-preview-leyenda i.propio { background: var(--sim-auto); }
+.teo-preview-leyenda i.ajeno { background: var(--sim-ajeno); }
+.teo-preview-leyenda i.objetivo { background: var(--sim-objetivo-fondo); border: 1.5px dashed var(--sim-objetivo); }
+.teo-preview-leyenda i.marca { width: .22rem; border-radius: 1px; background: var(--sim-amarillo); }
+.teo-leyenda-global {
+  margin: .15rem 0 .75rem;
+  color: var(--tinta-suave);
+  font-size: .78rem;
+  line-height: 1.35;
+}
+.teo-paso-texto { display: grid; gap: 1rem; align-content: start; min-width: 0; }
+.teo-paso-texto h2 {
+  max-width: 20ch;
+  margin: 0;
+  font-size: clamp(1.5rem, 2.2vw, 2.15rem);
+  line-height: 1.15;
+}
+.teo-paso-texto > p { margin: 0; }
+.teo-instruccion { max-width: 58ch; font-size: 1.02rem; line-height: 1.65; }
+.teo-chips { display: flex; gap: .5rem; flex-wrap: wrap; }
+.teo-chip { margin: 0; min-height: 28px; padding: .28rem .62rem; }
+.teo-referencia {
+  margin-top: .5rem !important;
+  padding: 1rem 1.1rem;
+  border-left: 4px solid var(--sim-guia);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--sim-guia) 10%, var(--superficie));
+  line-height: 1.55;
+}
+.teo-stepper-acciones {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: .6rem;
+  padding: .75rem;
+  border-top: 1px solid var(--borde);
+}
+.teo-stepper-acciones [data-paso-siguiente] { justify-self: end; }
+.teo-stepper-acciones [data-paso-anterior],
+.teo-stepper-acciones [data-paso-siguiente] { width: 170px; max-width: 100%; min-width: 0; }
+.teo-stepper-acciones [data-paso-anterior] { justify-self: start; }
+.teo-practicar { justify-self: center; }
+.teo-apoyos { display: grid; gap: .55rem; }
+.teo-error-titulo { color: var(--tinta); }
+
+/* selector del simulador */
+.sim-selector-opciones, .sim-modos { border: 0; padding: 0; margin: 0 0 1rem; }
+.sim-selector-opciones legend, .sim-modos legend { font-weight: 800; margin-bottom: .55rem; }
+.sim-selector-opciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: .65rem; }
+.sim-selector-opciones legend { grid-column: 1 / -1; }
+.sim-selector-card,
+.sim-modos label {
+  display: flex;
+  gap: .55rem;
+  align-items: flex-start;
+  padding: .8rem;
+  min-height: 44px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  cursor: pointer;
+  background: var(--superficie);
+}
+.sim-selector-card:has(input:checked), .sim-modos label:has(input:checked) { border-color: var(--azul); background: var(--elegida-fondo); }
+.sim-selector-card span, .sim-selector-card small, .sim-selector-card em,
+.sim-modos span, .sim-modos small { display: block; }
+.sim-selector-card small, .sim-modos small { margin-top: .2rem; color: var(--tinta-suave); }
+.sim-selector-card em { margin-top: .5rem; color: var(--azul); font-size: .78rem; }
+.sim-modos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.sim-modos legend { grid-column: 1 / -1; }
+.sim-teclas { border-top: 1px solid var(--borde); padding-top: .4rem; }
+.sim-teclas summary { display: inline-flex; align-items: center; font-weight: 700; cursor: pointer; }
+
+/* nueva pantalla de práctica */
+body.sim-practica { min-width: 0; overflow-x: hidden; }
+body.sim-practica .site-header,
+body.sim-practica .site-footer { display: none; }
+body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.2rem) 1rem; }
+.sim-practica-pantalla { min-width: 0; }
+.sim-topbar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: .7rem;
+  margin-bottom: .55rem;
+}
+.sim-topbar > div { text-align: center; min-width: 0; }
+.sim-topbar h1 { margin: 0; font-size: 1.12rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sim-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
+  grid-template-areas:
+    "hud ."
+    "stage coach";
+  gap: .5rem .75rem;
+  align-items: start;
+}
+.sim-layout > .sim-hud-datos { grid-area: hud; justify-content: flex-start; }
+.sim-stage { grid-area: stage; min-width: 0; display: grid; gap: .5rem; }
+.sim-stage .sim-lienzo-wrap { min-width: 0; background: var(--sim-calzada); }
+.sim-stage .sim-canvas { width: 100%; max-height: min(58vh, 610px); object-fit: contain; }
+.sim-coach {
+  grid-area: coach;
+  position: sticky;
+  top: .55rem;
+  display: grid;
+  gap: .75rem;
+  padding: 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--tarjeta);
+  box-shadow: var(--sombra);
+}
+.sim-coach h2, .sim-coach h3, .sim-coach p { margin: 0; }
+.sim-coach h2 { font-size: 1.2rem; line-height: 1.15; }
+.sim-paso-num { color: var(--azul); font-size: .8rem; font-weight: 850; text-transform: uppercase; }
+.sim-coach-paso { display: grid; gap: .35rem; }
+.sim-checklist-wrap h3 { font-size: .92rem; margin-bottom: .4rem; }
+.sim-checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: .28rem; }
+.sim-checklist li {
+  display: grid;
+  grid-template-columns: 1.2rem 1fr auto;
+  gap: .35rem;
+  align-items: center;
+  color: var(--tinta-suave);
+  font-size: .9rem;
+}
+.sim-checklist li > span:first-child { font-weight: 900; }
+.sim-checklist li small { font-variant-numeric: tabular-nums; }
+.sim-checklist li.listo { color: var(--ok); font-weight: 750; }
+.sim-coach-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
+.sim-coach-acciones .btn { padding: .55rem .65rem; font-size: .85rem; }
+.sim-coach-acciones .btn.texto { grid-column: 1 / -1; }
+.sim-coach-primarias.una-accion { grid-template-columns: 1fr; }
+.sim-coach-mas { border-top: 1px solid var(--borde); padding-top: .25rem; }
+.sim-coach-mas summary { display: flex; align-items: center; cursor: pointer; color: var(--tinta-suave); font-size: .82rem; font-weight: 750; }
+.sim-coach-mas[open] summary { margin-bottom: .45rem; }
+.sim-recomendacion-principal { line-height: 1.5; }
+
+.sim-practica .sim-tactil {
+  position: static;
+  inset: auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .4rem;
+  padding: .45rem;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--superficie);
+  pointer-events: auto;
+}
+.sim-practica .sim-boton {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: .05rem;
+  background: var(--btn-sec-fondo);
+  color: var(--tinta);
+}
+.sim-practica .sim-boton small { font-size: .66rem; font-weight: 750; }
+.sim-practica .sim-boton.activo { background: var(--btn-fondo); color: var(--btn-texto); }
+.sim-practica .sim-toast { z-index: 4; }
+.sim-diagnostico { padding: .7rem; border-left: 4px solid var(--azul); background: var(--elegida-fondo); border-radius: 6px; }
+.sim-overlay { z-index: 80; }
+.sim-resultado details summary { cursor: pointer; font-weight: 750; }
+
+/* pantalla completa compatible con el nuevo layout */
+.sim-practica-pantalla.sim-fs-activa { display: block; overflow: auto; }
+.sim-practica-pantalla.sim-fs-activa .sim-layout { min-height: calc(100dvh - 62px); }
+
+/* examen navegable */
+.examen-herramientas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .75rem; color: var(--tinta-suave); font-size: .88rem; }
+.mapa-examen { margin-top: .75rem; padding: .45rem .65rem .7rem; border: 1px solid var(--borde); border-radius: 12px; background: var(--tarjeta); }
+.mapa-examen summary { display: flex; align-items: center; cursor: pointer; font-weight: 750; }
+.mapa-examen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: .3rem; margin-top: .55rem; }
+.mapa-examen-grid button { position: relative; min-width: 44px; border: 1px solid var(--borde); border-radius: 8px; background: var(--superficie); color: var(--tinta-suave); cursor: pointer; }
+.mapa-examen-grid button.respondido { border-color: var(--ok); color: var(--ok); background: var(--ok-fondo); }
+.mapa-examen-grid button.marcado::after { content: '⚑'; position: absolute; top: -6px; right: -3px; font-size: .68rem; color: var(--regular); }
+.mapa-examen-grid button[aria-current="step"] { outline: 3px solid var(--foco); outline-offset: 1px; font-weight: 900; }
+.mapa-examen-grid button > span + span { margin-left: .12rem; }
+.explicacion-respuesta { color: var(--tinta); font-weight: 500; }
+.revision-resumen { display: grid; grid-template-columns: repeat(3, 1fr); gap: .65rem; text-align: center; }
+.revision-resumen div { padding: 1rem .6rem; border: 1px solid var(--borde); border-radius: 12px; }
+.revision-resumen strong, .revision-resumen span { display: block; }
+.revision-resumen strong { font-size: 2rem; }
+.revision-resumen span { color: var(--tinta-suave); }
+
+/* catálogo compacto */
+.controles-catalogo { position: sticky; top: 67px; z-index: 6; padding: .6rem; border: 1px solid var(--borde); border-radius: 12px; background: var(--superficie); box-shadow: var(--sombra); }
+.catalogo-resumen { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-bottom: .6rem; }
+.catalogo-resumen p { margin: 0; }
+.grid-senales { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); }
+.tarjeta-senal { padding: .65rem .5rem; }
+.tarjeta-senal img { height: 78px; }
+.senal-detalle { margin-top: .3rem; font-weight: 400; }
+.senal-detalle summary { min-height: 36px; display: inline-flex; align-items: center; color: var(--azul); cursor: pointer; font-size: .76rem; font-weight: 700; }
+.paginacion { display: flex; align-items: center; justify-content: center; gap: .7rem; margin-top: 1rem; }
+.paginacion span { color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1000px) {
+  .teo-paso { grid-template-columns: 1fr; }
+  .teo-paso-texto h2 { max-width: none; }
+}
+
+@media (min-width: 701px) and (max-width: 950px) {
+  .teo-tabs { position: static; }
+}
+
+@media (max-width: 800px) {
+  .sim-selector-opciones { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 700px) {
+  body:not(.sim-practica) { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  .site-header { flex-wrap: nowrap; min-height: 58px; padding: .45rem .65rem; }
+  .brand { order: 1; }
+  .brand span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .btn-tema { order: 2; width: 44px; height: 44px; }
+  .site-header nav {
+    position: fixed;
+    z-index: 25;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    order: 3;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+    overflow: visible;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--borde);
+    background: var(--superficie);
+    box-shadow: 0 -4px 16px rgba(16, 24, 40, .09);
+  }
+  .site-header nav a {
+    min-width: 0;
+    min-height: 62px;
+    padding: .35rem .15rem;
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .1rem;
+    font-size: .68rem;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.05;
+  }
+  .site-header nav .nav-icon { display: block; font-size: 1.05rem; line-height: 1; }
+  .site-header nav a[aria-current="page"] { border-top: 3px solid var(--azul); background: var(--elegida-fondo); color: var(--azul); }
+
+  .continuar-card { align-items: stretch; flex-direction: column; }
+  .continuar-card .acciones { display: grid; grid-template-columns: 1fr; }
+  .teo-tabs { top: 58px; flex-wrap: nowrap; overflow-x: auto; padding: .45rem 0; }
+  .teo-tabs [role="tab"] { min-height: 44px; white-space: nowrap; }
+  .teo-stepper-encabezado { align-items: flex-start; flex-direction: column; padding: .75rem 1rem; }
+  .teo-indicadores { width: 100%; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; padding: 2px 2px .3rem; }
+  .teo-indicadores button { flex: 0 0 44px; width: 44px; min-width: 44px; min-height: 44px; }
+  .teo-paso { padding: 1rem; gap: 1.35rem; }
+  .teo-paso-texto { gap: .85rem; }
+  .teo-instruccion { font-size: .96rem; line-height: 1.6; }
+  .teo-referencia { margin-top: .2rem !important; padding: .85rem .9rem; }
+  .teo-preview-leyenda { gap: .35rem .75rem; }
+  .teo-stepper-acciones { grid-template-columns: 1fr 1fr; }
+  .teo-stepper-acciones .teo-practicar { grid-column: 1 / -1; grid-row: 1; width: 100%; }
+  .teo-stepper-acciones [data-paso-anterior], .teo-stepper-acciones [data-paso-siguiente] { width: 100%; justify-self: stretch; }
+
+  body.sim-practica { padding-bottom: 0; }
+  body.sim-practica main { padding: .35rem; }
+  .sim-topbar { margin-bottom: .35rem; }
+  .sim-topbar .btn { padding: .45rem .55rem; font-size: .78rem; }
+  .sim-topbar h1 { font-size: .95rem; }
+  .sim-layout {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "coach"
+      "hud"
+      "stage";
+    gap: .45rem;
+  }
+  .sim-coach { position: static; padding: .7rem; gap: .5rem; }
+  .sim-coach-paso { grid-template-columns: 1fr; gap: .2rem; }
+  .sim-coach h2 { font-size: 1rem; }
+  .sim-checklist { grid-template-columns: 1fr 1fr; }
+  .sim-checklist li { grid-template-columns: 1rem 1fr; font-size: .77rem; }
+  .sim-checklist li small { grid-column: 2; }
+  .sim-coach-acciones { grid-template-columns: 1fr 1fr; }
+  .sim-layout > .sim-hud-datos { margin: 0; gap: .25rem; }
+  .sim-dato { padding: .22rem .4rem; font-size: .76rem; }
+  .sim-stage .sim-canvas { max-height: 31vh; }
+  .sim-practica .sim-boton { min-height: 48px; }
+  .quiz-acciones { display: grid; grid-template-columns: 1fr 1fr; }
+  .quiz-acciones #salir { grid-column: 1 / -1; }
+  .catalogo-resumen { align-items: stretch; flex-direction: column; }
+  .controles-catalogo { top: 58px; }
+  .paginacion { display: grid; grid-template-columns: 1fr auto 1fr; }
+}
+
+@media (max-width: 380px) {
+  .teo-cuerpo { padding: .55rem; }
+  .teo-paso { padding: .75rem; }
+  .teo-stepper-acciones { grid-template-columns: minmax(0, 1fr); }
+  .teo-stepper-acciones .btn { min-width: 0; width: 100%; padding-inline: .65rem; }
+  .teo-stepper-acciones .teo-practicar { grid-column: 1; }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  body.sim-practica main { padding: .2rem .35rem; }
+  .sim-topbar { min-height: 42px; margin: 0; }
+  .sim-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 300px);
+    grid-template-areas:
+      "hud ."
+      "stage coach";
+    gap: .45rem;
+  }
+  .sim-coach { max-height: calc(100dvh - 48px); overflow: auto; }
+  .sim-stage .sim-canvas { max-height: calc(100dvh - 160px); }
+  .sim-practica .sim-boton { min-height: 44px; flex-direction: row; gap: .2rem; }
+  .sim-checklist { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 390px) {
+  .home-featured-roadmap { grid-template-columns: 1fr; }
+  .teo-indicadores { gap: .2rem; }
+  .sim-coach-acciones { grid-template-columns: 1fr; }
+  .sim-coach-acciones .btn.texto { grid-column: auto; }
+  .revision-resumen { gap: .35rem; }
+  .revision-resumen div { padding: .7rem .25rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
 }

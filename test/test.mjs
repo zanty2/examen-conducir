@@ -2,11 +2,14 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto } from '../js/quiz.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion } from '../js/quiz.js';
+import { armarRuta, leerRuta } from '../js/ruta.js';
+import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const preguntas = JSON.parse(readFileSync(join(raiz, 'data/preguntas.json'), 'utf8'));
 const senales = JSON.parse(readFileSync(join(raiz, 'data/senales.json'), 'utf8'));
+const estacionamiento = JSON.parse(readFileSync(join(raiz, 'data/estacionamiento.json'), 'utf8'));
 
 let fallos = 0;
 function check(cond, msg) {
@@ -93,7 +96,46 @@ console.log('— Sesión y resultado —');
   responder(s2, 0);
   responder(s2, ex[0].correcta); // en examen se puede cambiar antes de avanzar
   check(s2.respuestas[0] === ex[0].correcta, 'la respuesta puede cambiarse antes de avanzar');
+  alternarMarcada(s2);
+  check(s2.marcadas[0] === true, 'un ítem se puede marcar para revisar');
+  irA(s2, 999);
+  check(s2.actual === s2.items.length - 1, 'navegación acotada al último ítem');
+  const resumen = resumenSesion(s2);
+  check(resumen.respondidas === 1 && resumen.pendientes === 9 && resumen.marcadas === 1, 'resumen de sesión coherente');
 }
+
+console.log('— Rutas con parámetros —');
+{
+  const r = leerRuta('#/simulador?ejercicio=paralelo&modo=guiado&iniciar=1');
+  check(r.ruta === '/simulador', 'separa la ruta de sus parámetros');
+  check(r.params.get('ejercicio') === 'paralelo' && r.params.get('iniciar') === '1', 'conserva los parámetros');
+  check(armarRuta('/estacionamiento', { tipo: 'oblicuo', paso: '3' }) === '#/estacionamiento?tipo=oblicuo&paso=3', 'arma deep-link reproducible');
+  check(leerRuta('#contenido').ruta === '/contenido', 'el parser tolera hashes no enrutables');
+}
+
+console.log('— Contrato de pasos de estacionamiento —');
+for (const tipo of estacionamiento.tipos) {
+  check(ESCENARIOS[tipo.id], `${tipo.id}: existe escenario interactivo`);
+  check(tipo.pasos.length === ESCENARIOS[tipo.id]?.guia.length,
+    `${tipo.id}: teoría y práctica tienen la misma cantidad de pasos`);
+  check(tipo.pasos.every(p => p.referencia && p.referencia.length > 20),
+    `${tipo.id}: cada paso tiene su propia referencia visual`);
+}
+check(estacionamiento.tipos.reduce((n, tipo) => n + tipo.pasos.length, 0) === 14,
+  'hay 14 pasos de estacionamiento revisados');
+check(estacionamiento.tipos.every(tipo => tipo.preparacion.length === 3),
+  'cada maniobra concentra preparación y seguridad en 3 puntos');
+
+const fuenteSimulador = readFileSync(join(raiz, 'js/estacionamiento/simulador.js'), 'utf8');
+const fuenteTeoria = readFileSync(join(raiz, 'js/estacionamiento/teoria.js'), 'utf8');
+check(!fuenteSimulador.includes('id="sim-mensaje"'),
+  'el coach muestra una sola instrucción por paso');
+check(!fuenteSimulador.includes('Sin intentos todavía'),
+  'el selector no repite estados vacíos');
+check(!fuenteTeoria.includes('<summary>Referencias visuales</summary>'),
+  'la guía no repite las referencias de cada paso');
+check(!fuenteTeoria.includes('Resultado real del paso en el mismo simulador'),
+  'los fotogramas no repiten metatexto técnico');
 
 const fallosEstacionamiento = (await import('./test-estacionamiento.mjs')).probar();
 fallos += fallosEstacionamiento;

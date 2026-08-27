@@ -709,7 +709,7 @@
    },
    "verificacion": "manual-caba-2023",
    "nombreApp": "Ceda el paso",
-   "descripcion": "Señal indicadora de la posibilidad de darle el paso a aquellos vehículos que circular a mayor velocidad que otros."
+   "descripcion": "Indica que debés reducir la velocidad y ceder el paso a quienes circulan por la vía con prioridad; si hace falta, detenete antes de ingresar o cruzarla."
   },
   {
    "id": "ceda-el-paso-a-ciclistas-y-peatones",
