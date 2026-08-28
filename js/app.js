@@ -57,7 +57,6 @@ function vistaInicio() {
   const datosActiva = activa ? resumenSesion(activa.sesion) : null;
   const v = el(`<section>
     <div class="home-intro">
-      <span class="eyebrow">Práctica para el examen · CABA</span>
       <h1>Practicá con un recorrido más claro</h1>
       <p class="subtitulo">Elegí una actividad o empezá por la guía de estacionamiento.</p>
     </div>
