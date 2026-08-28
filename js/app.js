@@ -48,8 +48,6 @@ function vistaError(err) {
 // ---------- vistas ----------
 
 function vistaInicio() {
-  const nP = preguntasParaPractica(datos).length;
-  const nS = senalesTodas(datos).length;
   const activa = cargarSesion();
   const resumen = cargarResumen();
   const parking = cargarParking();
@@ -82,7 +80,7 @@ function vistaInicio() {
       </div>
     </article>
     <div class="home-section-title">
-      <div><h2>Más formas de practicar</h2><p>${nP} preguntas y ${nS} señales disponibles${resumen.intentos ? ` · ${resumen.intentos} sesiones completadas` : ''}.</p></div>
+      <div><h2>Más formas de practicar</h2>${resumen.intentos ? `<p>${resumen.intentos} sesiones completadas.</p>` : ''}</div>
     </div>
     <div class="grid-modos">
       <a class="tarjeta-modo" href="#/preguntas">
