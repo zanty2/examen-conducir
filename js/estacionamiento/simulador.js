@@ -376,6 +376,7 @@ function vistaJuego(escenarioId, modo) {
     btnFs.textContent = '✕ Reducir';
     btnFs.setAttribute('aria-pressed', 'true');
     try { await v.requestFullscreen({ navigationUI: 'hide' }); } catch { /* fallback CSS */ }
+    try { await screen.orientation.lock('landscape'); } catch { /* no soportado */ }
     pintor.ajustarAlto = true;
     pintor.redimensionar();
     wrap.focus();
@@ -387,6 +388,7 @@ function vistaJuego(escenarioId, modo) {
     v.classList.remove('sim-fs-activa');
     btnFs.textContent = '⛶ Ampliar';
     btnFs.setAttribute('aria-pressed', 'false');
+    try { screen.orientation.unlock(); } catch { /* no soportado */ }
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     pintor.ajustarAlto = false;
     pintor.redimensionar();
