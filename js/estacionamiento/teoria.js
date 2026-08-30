@@ -82,9 +82,9 @@ function seccionTipo(tipo) {
       </article>`).join('')}
 
       <div class="teo-stepper-acciones">
-        <button type="button" class="btn secundario" data-paso-anterior disabled>← Anterior</button>
+        <button type="button" class="btn secundario btn-flecha" data-paso-anterior disabled aria-label="Paso anterior" title="Paso anterior"><span aria-hidden="true">←</span></button>
         <a class="btn teo-practicar" href="#/simulador?ejercicio=${tipo.id}&modo=guiado&iniciar=1">Practicar ahora</a>
-        <button type="button" class="btn" data-paso-siguiente>Siguiente →</button>
+        <button type="button" class="btn btn-flecha" data-paso-siguiente aria-label="Paso siguiente" title="Paso siguiente"><span aria-hidden="true">→</span></button>
       </div>
     </div>
 

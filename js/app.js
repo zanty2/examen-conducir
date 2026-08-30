@@ -75,9 +75,6 @@ function vistaInicio() {
           <a class="btn secundario" href="#/simulador?ejercicio=paralelo&modo=guiado">Ir al simulador</a>
         </div>
       </div>
-      <div class="home-featured-roadmap" aria-label="Recorrido de aprendizaje">
-        <span>1 · Aprender</span><span>2 · Practicar</span><span>3 · Corregir</span>
-      </div>
     </article>
     <div class="home-section-title">
       <div><h2>Más formas de practicar</h2>${resumen.intentos ? `<p>${resumen.intentos} sesiones completadas.</p>` : ''}</div>
@@ -469,9 +466,9 @@ function vistaCatalogo() {
     <div class="catalogo-resumen"><p class="contador-resultados" id="contador" role="status" tabindex="-1"></p><button class="btn secundario btn-chico" type="button" id="practicar-filtro">Practicar estos resultados</button></div>
     <div class="grid-senales" id="grilla"></div>
     <nav class="paginacion" aria-label="Páginas del catálogo">
-      <button class="btn secundario" id="pag-ant">← Anterior</button>
+      <button class="btn secundario btn-flecha" id="pag-ant" aria-label="Página anterior" title="Página anterior"><span aria-hidden="true">←</span></button>
       <span id="pag-estado"></span>
-      <button class="btn secundario" id="pag-sig">Siguiente →</button>
+      <button class="btn secundario btn-flecha" id="pag-sig" aria-label="Página siguiente" title="Página siguiente"><span aria-hidden="true">→</span></button>
     </nav>
   </section>`);
 
