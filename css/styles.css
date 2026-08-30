@@ -1345,6 +1345,27 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 }
 .sim-practica-pantalla.sim-fs-activa .sim-canvas { max-height: none; }
 
+/* cartel del paso actual: aparece al entrar y en cada cambio, y se esconde solo */
+.sim-aviso-paso {
+  position: absolute;
+  top: .55rem;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(72%, 540px);
+  z-index: 5;
+  background: var(--sim-texto-fondo);
+  color: var(--sim-texto);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  padding: .4rem .8rem;
+  font-size: .92rem;
+  font-weight: 650;
+  text-align: center;
+  box-shadow: var(--sombra);
+}
+/* si además hay un toast (choques), que no se pisen */
+.sim-practica-pantalla.sim-fs-activa .sim-toast { top: 3.4rem; }
+
 /* volante a la izquierda, marcha y freno a la derecha */
 .sim-practica-pantalla.sim-fs-activa .sim-tactil {
   position: absolute;

@@ -116,6 +116,7 @@ function vistaJuego(escenarioId, modo) {
              aria-label="Área de práctica de estacionamiento. Enfocá esta zona para manejar con el teclado.">
           <canvas class="sim-canvas" aria-hidden="true"></canvas>
           <div class="sim-toast" id="sim-toast" role="status" hidden></div>
+          <div class="sim-aviso-paso" id="sim-aviso-paso" role="status" hidden></div>
         </div>
         <p class="visualmente-oculto" id="sim-ayuda-teclado">Flechas o WASD para manejar, espacio para frenar, E para enderezar y R para reiniciar.</p>
         <p class="visualmente-oculto" id="sim-estado-texto"></p>
@@ -169,6 +170,17 @@ function vistaJuego(escenarioId, modo) {
   const topbar = v.querySelector('.sim-topbar');
   const elPasoNum = v.querySelector('#sim-paso-num');
   const elCoachTitulo = v.querySelector('#sim-coach-titulo');
+  // En pantalla completa el coach queda oculto: cada cambio de paso se avisa
+  // con un cartel breve arriba del lienzo.
+  const elAvisoPaso = v.querySelector('#sim-aviso-paso');
+  let avisoPasoTimer = null;
+  function avisarPaso(texto) {
+    if (!fsActiva) return;
+    elAvisoPaso.textContent = texto;
+    elAvisoPaso.hidden = false;
+    clearTimeout(avisoPasoTimer);
+    avisoPasoTimer = setTimeout(() => { elAvisoPaso.hidden = true; }, 4000);
+  }
   const elToast = v.querySelector('#sim-toast');
   const elVel = v.querySelector('#sim-vel');
   const elMarcha = v.querySelector('#sim-marcha');
@@ -256,6 +268,7 @@ function vistaJuego(escenarioId, modo) {
       if (paso.indice !== faseAnterior) {
         faseAnterior = paso.indice;
         if (!snapshots.has(paso.indice)) snapshots.set(paso.indice, snapshot());
+        avisarPaso(`${etiquetaPaso} · ${paso.texto}`);
       }
       if (paso.aviso) toast(paso.aviso);
     } else if (forzar && elCoachTitulo.textContent !== 'Entrá al espacio marcado, alineá el auto y frená.') {
@@ -377,6 +390,7 @@ function vistaJuego(escenarioId, modo) {
     btnFs.setAttribute('aria-pressed', 'true');
     try { await v.requestFullscreen({ navigationUI: 'hide' }); } catch { /* fallback CSS */ }
     try { await screen.orientation.lock('landscape'); } catch { /* no soportado */ }
+    avisarPaso(guiado ? `${elPasoNum.textContent} · ${elCoachTitulo.textContent}` : elCoachTitulo.textContent);
     pintor.ajustarAlto = true;
     pintor.redimensionar();
     wrap.focus();
@@ -389,6 +403,8 @@ function vistaJuego(escenarioId, modo) {
     btnFs.textContent = '⛶ Ampliar';
     btnFs.setAttribute('aria-pressed', 'false');
     try { screen.orientation.unlock(); } catch { /* no soportado */ }
+    clearTimeout(avisoPasoTimer);
+    elAvisoPaso.hidden = true;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     pintor.ajustarAlto = false;
     pintor.redimensionar();
@@ -499,6 +515,7 @@ function vistaJuego(escenarioId, modo) {
   instancia = {
     destruir() {
       salirFs();
+      clearTimeout(avisoPasoTimer);
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('blur', onVentanaBlur);
