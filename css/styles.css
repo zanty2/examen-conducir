@@ -1275,6 +1275,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 .sim-resultado details summary { cursor: pointer; font-weight: 750; }
 
 .sim-topbar-acciones { display: inline-flex; gap: .4rem; }
+.sim-solo-fs { display: none; } /* aparece únicamente en pantalla completa */
 
 /* pantalla completa = modo juego: solo la escena, los controles y salir.
    El lienzo llena la pantalla (la calle se extiende hasta los bordes) y los
@@ -1305,7 +1306,14 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   border: 0;
   box-shadow: none;
 }
-.sim-practica-pantalla.sim-fs-activa .sim-topbar > :not(#sim-fs) { display: none; }
+.sim-practica-pantalla.sim-fs-activa .sim-topbar > :not(.sim-topbar-acciones) { display: none; }
+.sim-practica-pantalla.sim-fs-activa .sim-topbar-acciones > :not(#sim-fs):not(#sim-reset) { display: none; }
+.sim-practica-pantalla.sim-fs-activa #sim-reset {
+  display: inline-flex;
+  background: var(--sim-texto-fondo);
+  color: var(--sim-texto);
+  opacity: .92;
+}
 .sim-practica-pantalla.sim-fs-activa #sim-fs {
   background: var(--sim-texto-fondo);
   color: var(--sim-texto);

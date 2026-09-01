@@ -114,6 +114,8 @@ function vistaJuego(escenarioId, modo, espejo = false) {
       <a class="btn secundario btn-chico" href="#/estacionamiento?tipo=${esc.id}">← Guía</a>
       <div><h1>${escapar(esc.nombre)} · ${guiado ? 'Guiado' : 'Libre'} <span id="sim-titulo-sentido">${espejo ? '· ←' : ''}</span></h1></div>
       <div class="sim-topbar-acciones">
+        <button type="button" class="btn secundario btn-chico sim-solo-fs" id="sim-reset"
+                title="Reiniciar el intento">↺ Reiniciar</button>
         <button type="button" class="btn secundario btn-chico" id="sim-sentido" aria-pressed="${espejo}"
                 title="Cambiar el lado de la maniobra">⇄ <span id="sim-sentido-flecha" aria-hidden="true">${espejo ? '←' : '→'}</span><span class="visualmente-oculto">Cambiar el lado de la maniobra</span></button>
         <button type="button" class="btn secundario btn-chico" id="sim-fs" aria-pressed="false">⛶ Ampliar</button>
@@ -393,6 +395,9 @@ function vistaJuego(escenarioId, modo, espejo = false) {
     toast(`Paso ${fase + 1} reiniciado desde su referencia inicial.`);
     wrap.focus();
   }
+
+  // -------- reinicio a mano (visible en pantalla completa) --------
+  v.querySelector('#sim-reset').addEventListener('click', () => { reiniciar(); wrap.focus(); });
 
   // -------- cambio de sentido en vivo --------
   const btnSentido = v.querySelector('#sim-sentido');
