@@ -37,6 +37,7 @@ export function crearPintor(canvas, mundo) {
 
   pintor.offX = 0; // desplazamiento (px) de la escena dentro del lienzo
   pintor.offY = 0;
+  pintor.espejo = false; // sentido derecha→izquierda: se dibuja la escena invertida
 
   pintor.redimensionar = () => {
     const dpr = window.devicePixelRatio || 1;
@@ -180,6 +181,11 @@ export function pintarEscena(p, esc, opts) {
   // los bordes del lienzo: lo que toca un borde del mundo se extiende.
   ctx.save();
   ctx.translate(p.offX, p.offY);
+  if (p.espejo) {
+    // la misma escena, mirada desde el otro lado: espejo horizontal
+    ctx.translate(esc.mundo.ancho * e, 0);
+    ctx.scale(-1, 1);
+  }
   const mx = p.offX / e + 0.5, my = p.offY / e + 0.5;
   const { ancho: MA, alto: MH } = esc.mundo;
   const extenderX = (x1, x2) => [x1 <= 0.01 ? x1 - mx : x1, x2 >= MA - 0.01 ? x2 + mx : x2];
@@ -283,6 +289,8 @@ export function pintarEscena(p, esc, opts) {
     // distancias a los obstáculos cercanos
     for (const d of opts.distancias || []) {
       ctx.save();
+      ctx.translate(d.p.x * e, d.p.y * e);
+      if (p.espejo) ctx.scale(-1, 1); // el rótulo se lee derecho aunque la escena esté espejada
       ctx.font = `600 ${0.62 * e}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -291,10 +299,10 @@ export function pintarEscena(p, esc, opts) {
       ctx.globalAlpha = 0.92;
       ctx.fillStyle = pal['sim-texto-fondo'];
       ctx.beginPath();
-      ctx.roundRect(d.p.x * e - ancho / 2, d.p.y * e - 0.45 * e, ancho, 0.9 * e, 0.2 * e);
+      ctx.roundRect(-ancho / 2, -0.45 * e, ancho, 0.9 * e, 0.2 * e);
       ctx.fill();
       ctx.fillStyle = d.d < 0.35 ? pal['sim-peligro'] : pal['sim-texto'];
-      ctx.fillText(texto, d.p.x * e, d.p.y * e);
+      ctx.fillText(texto, 0, 0);
       ctx.restore();
     }
   }
