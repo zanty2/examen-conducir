@@ -1274,6 +1274,8 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 .sim-overlay { z-index: 80; }
 .sim-resultado details summary { cursor: pointer; font-weight: 750; }
 
+.sim-topbar-acciones { display: inline-flex; gap: .4rem; }
+
 /* pantalla completa = modo juego: solo la escena, los controles y salir.
    El lienzo llena la pantalla (la calle se extiende hasta los bordes) y los
    controles quedan partidos en las esquinas, al alcance de los pulgares. */

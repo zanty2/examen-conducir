@@ -102,16 +102,22 @@ function vistaJuego(escenarioId, modo, espejo = false) {
   const esc = ESCENARIOS[escenarioId] || ESCENARIOS.paralelo;
   const guiado = modo !== 'libre';
   // Con el sentido invertido, izquierda y derecha del mundo interno se
-  // intercambian respecto de lo que la persona ve en pantalla.
-  const accionReal = a => (espejo && a === 'izq') ? 'der' : (espejo && a === 'der') ? 'izq' : a;
+  // intercambian respecto de lo que la persona ve en pantalla. Es solo
+  // presentación, así que se puede cambiar de lado en plena práctica.
+  let espejoActivo = espejo;
+  const accionReal = a => (espejoActivo && a === 'izq') ? 'der' : (espejoActivo && a === 'der') ? 'izq' : a;
   const cfg = CONFIG;
   document.body.classList.add('sim-practica');
 
   const v = el(`<section class="sim sim-practica-pantalla">
     <div class="sim-topbar">
       <a class="btn secundario btn-chico" href="#/estacionamiento?tipo=${esc.id}">← Guía</a>
-      <div><h1>${escapar(esc.nombre)} · ${guiado ? 'Guiado' : 'Libre'}${espejo ? ' · ←' : ''}</h1></div>
-      <button type="button" class="btn secundario btn-chico" id="sim-fs" aria-pressed="false">⛶ Ampliar</button>
+      <div><h1>${escapar(esc.nombre)} · ${guiado ? 'Guiado' : 'Libre'} <span id="sim-titulo-sentido">${espejo ? '· ←' : ''}</span></h1></div>
+      <div class="sim-topbar-acciones">
+        <button type="button" class="btn secundario btn-chico" id="sim-sentido" aria-pressed="${espejo}"
+                title="Cambiar el lado de la maniobra">⇄ <span id="sim-sentido-flecha" aria-hidden="true">${espejo ? '←' : '→'}</span><span class="visualmente-oculto">Cambiar el lado de la maniobra</span></button>
+        <button type="button" class="btn secundario btn-chico" id="sim-fs" aria-pressed="false">⛶ Ampliar</button>
+      </div>
     </div>
 
     <div class="sim-layout">
@@ -388,6 +394,20 @@ function vistaJuego(escenarioId, modo, espejo = false) {
     wrap.focus();
   }
 
+  // -------- cambio de sentido en vivo --------
+  const btnSentido = v.querySelector('#sim-sentido');
+  btnSentido.addEventListener('click', () => {
+    espejoActivo = !espejoActivo;
+    pintor.espejo = espejoActivo;
+    liberarEntradas();
+    btnSentido.setAttribute('aria-pressed', String(espejoActivo));
+    v.querySelector('#sim-sentido-flecha').textContent = espejoActivo ? '←' : '→';
+    v.querySelector('#sim-titulo-sentido').textContent = espejoActivo ? '· ←' : '';
+    // el deep link sigue al estado sin recargar la vista
+    history.replaceState(null, '', `#/simulador?ejercicio=${esc.id}&modo=${guiado ? 'guiado' : 'libre'}&sentido=${espejoActivo ? 'izq' : 'der'}&iniciar=1`);
+    wrap.focus();
+  });
+
   // -------- pantalla completa --------
   let fsActiva = false;
   const btnFs = v.querySelector('#sim-fs');
@@ -487,7 +507,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
 
   // -------- dibujo y lazo principal --------
   const pintor = crearPintor(canvas, esc.mundo);
-  pintor.espejo = espejo;
+  pintor.espejo = espejoActivo;
   const paso = cfg.fisica.pasoDt;
   let acumulado = 0, tAnterior = performance.now(), raf = 0, ultimoCoach = 0;
 
@@ -507,7 +527,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
 
     elVel.textContent = Math.round(Math.abs(est.v) * 3.6);
     elMarcha.textContent = est.v > 0.05 ? 'D' : est.v < -0.05 ? 'R' : 'N';
-    const giro = (espejo ? -1 : 1) * est.delta / cfg.fisica.deltaMax;
+    const giro = (espejoActivo ? -1 : 1) * est.delta / cfg.fisica.deltaMax;
     elVolante.style.transform = `rotate(${Math.round(giro * 120)}deg)`;
     elVolanteEstado.textContent = Math.abs(giro) < 0.08 ? ' recto' : ` ${Math.round(Math.abs(giro) * 100)}% ${giro > 0 ? 'derecha' : 'izquierda'}`;
     if (t - ultimoCoach > 140) { actualizarCoach(); ultimoCoach = t; }
