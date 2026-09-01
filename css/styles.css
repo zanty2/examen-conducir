@@ -1402,6 +1402,12 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   .sim-practica-pantalla.sim-fs-activa .sim-tactil { gap: .4rem; }
 }
 
+/* pantallas angostas (vertical): los seis botones entran igual */
+@media (max-width: 480px) {
+  .sim-practica-pantalla.sim-fs-activa .sim-tactil { gap: .3rem; padding-inline: .4rem; }
+  .sim-practica-pantalla.sim-fs-activa .sim-boton { width: 48px; height: 52px; font-size: 1rem; }
+}
+
 
 /* examen navegable */
 .examen-herramientas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .75rem; color: var(--tinta-suave); font-size: .88rem; }
