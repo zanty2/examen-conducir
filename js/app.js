@@ -119,8 +119,9 @@ function tarjetaContinuar() {
   const activa = sesionParaContinuar(sesionEnMemoria, guardadoOk);
   if (!activa) return '';
   const estado = resumenSesion(activa.sesion);
-  return `<aside class="continuar-card" aria-label="Sesión guardada">
-      <div><span class="badge pregunta">Guardado automáticamente</span>
+  const soloEnMemoria = activa === sesionEnMemoria && !guardadoOk; // no se pudo guardar: dura lo que la visita
+  return `<aside class="continuar-card" aria-label="${soloEnMemoria ? 'Sesión sin guardar' : 'Sesión guardada'}">
+      <div><span class="badge pregunta">${soloEnMemoria ? 'Sin guardar: solo durante esta visita' : 'Guardado automáticamente'}</span>
         <h2>Continuá ${escapar(activa.opts?.titulo || 'tu práctica').toLowerCase()}</h2>
         <p>${estado.respondidas} de ${estado.total} respondidas · ítem ${activa.sesion.actual + 1}</p>
       </div>
