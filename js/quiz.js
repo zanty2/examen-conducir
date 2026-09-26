@@ -261,9 +261,11 @@ export function nombreDeSenal(item) {
 }
 
 // Atajos opcionales del quiz, sin modificadores: 1-4 o A-D eligen, Enter y →
-// siguen, y en el examen ← vuelve y M marca para revisar.
-export function accionDeTecla({ key, ctrlKey, metaKey, altKey }, { opciones, examen }) {
-  if (ctrlKey || metaKey || altKey || typeof key !== 'string') return null;
+// siguen, y en el examen ← vuelve y M marca para revisar. La repetición de
+// una tecla mantenida no cuenta: cada ítem nuevo toma el foco y → apretada
+// pasaría decenas de ítems sin responder.
+export function accionDeTecla({ key, ctrlKey, metaKey, altKey, repeat }, { opciones, examen }) {
+  if (repeat || ctrlKey || metaKey || altKey || typeof key !== 'string') return null;
   if (key.length === 1) {
     const k = key.toUpperCase();
     const i = '1234'.includes(k) ? '1234'.indexOf(k) : 'ABCD'.indexOf(k);

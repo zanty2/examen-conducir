@@ -439,6 +439,9 @@ console.log('— Accesibilidad del quiz —');
   check(t('ArrowLeft') === null && t('m') === null, 'en la práctica no hay ← ni marcar');
   check(t('ArrowLeft', { examen: true })?.tipo === 'anterior' && t('m', { examen: true })?.tipo === 'marcar', 'en el examen ← vuelve y M marca');
   check(t('1', { ctrlKey: true }) === null && t('a', { metaKey: true }) === null && t('Enter', { altKey: true }) === null, 'con modificadores no hay atajos');
+  check(t('ArrowRight', { repeat: true, examen: true }) === null && t('Enter', { repeat: true }) === null && t('1', { repeat: true }) === null,
+    'una tecla mantenida no repite el atajo');
+  check(/accionDeTecla\(e, /.test(readFileSync(join(raiz, 'js/app.js'), 'utf8')), 'el quiz pasa el evento entero (con repeat) a accionDeTecla');
   const fuenteApp = readFileSync(join(raiz, 'js/app.js'), 'utf8');
   const quiz = fuenteApp.slice(fuenteApp.indexOf('function renderPregunta('), fuenteApp.indexOf('function renderRevisionEntrega('));
   check(/<div id="feedback" role="status"><\/div>/.test(quiz) && (quiz.match(/role="status"/g) || []).length === 1,
