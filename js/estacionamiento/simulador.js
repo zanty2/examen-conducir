@@ -75,12 +75,18 @@ export function vistaSimulador(params = new URLSearchParams()) {
       </details>
       <div class="acciones">
         <button class="btn" type="submit">Empezar práctica</button>
-        <a class="btn secundario" href="${enlaceGuia(ejercicio, sentido === 'izq')}">Volver a la guía</a>
+        <a class="btn secundario" id="sim-selector-guia" href="${enlaceGuia(ejercicio, sentido === 'izq')}">Volver a la guía</a>
       </div>
     </form>
   </section>`);
 
-  v.querySelector('#cfg-sim').addEventListener('submit', e => {
+  // "Volver a la guía" sigue lo que se elige en pantalla, no solo la URL.
+  const formSim = v.querySelector('#cfg-sim');
+  formSim.addEventListener('change', () => {
+    const fd = new FormData(formSim);
+    v.querySelector('#sim-selector-guia').href = enlaceGuia(fd.get('ejercicio'), fd.get('sentido') === 'izq');
+  });
+  formSim.addEventListener('submit', e => {
     e.preventDefault();
     const fd = new FormData(e.target);
     location.hash = `#/simulador?ejercicio=${fd.get('ejercicio')}&modo=${fd.get('modo')}&sentido=${fd.get('sentido')}&iniciar=1`;
