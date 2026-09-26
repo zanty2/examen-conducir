@@ -5,7 +5,7 @@ Este repositorio (`web/`) es la **fuente oficial** de la web publicada en
 (no tocar esa carpeta ni recrear el proyecto). Desde el **27 de agosto de 2026**
 contiene el rediseño UX promovido desde `../boceto-ux/`, que queda fuera del
 repositorio solo como referencia histórica: no editar allí. La etapa 1 del plan de
-mejoras del 26-09-2026 se trabajó en la rama `etapa-1`.
+mejoras del 26-09-2026 se trabajó en la rama `etapa-1` y la etapa 2 (práctica y simulador) en la rama `etapa-2`.
 
 ## Orden de lectura
 
@@ -46,17 +46,37 @@ mejoras del 26-09-2026 se trabajó en la rama `etapa-1`.
 Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni dependencias.
 
 - `index.html` — armazón, navegación, pie con las fuentes y carga de recursos. Cache-busting
-  `?v=N` (hoy `v=35`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
-  un JS de entrada**, porque si no el navegador sigue sirviendo la versión vieja. Incluye una
+  `?v=N` (hoy `v=36`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
+  un JS de entrada**, porque si no el navegador sigue sirviendo la versión vieja. El `?v` renueva solo
+  esos dos archivos: los módulos que importa `app.js` se piden sin versión y dependen de que se
+  revaliden en cada carga (`vercel.json` declara `Cache-Control: public, max-age=0, must-revalidate`
+  para `/js/*`). `python3 -m http.server` no manda ese encabezado: al probar en local después de cambiar
+  de rama, recargar sin caché, o un submódulo viejo rompe los imports. Incluye una
   vigilancia de 12 s: si la app no arrancó (`window.__appLista`), el spinner se reemplaza por un
   aviso con Reintentar.
 - `css/styles.css` — sistema visual, tokens de tema (`--foco`, `--sim-*`), responsive, teoría y simulador.
 - `js/app.js` — vistas principales, router, resultado (errores primero, desglose, "Nuevo examen" /
-  "Otra tanda" / "Repetir estas"), catálogo y aviso antes de pisar una sesión a medias.
+  "Otra tanda" / "Repetir estas", "Recuperaste X de Y"), catálogo y aviso antes de pisar una sesión a medias.
+  El quiz vive en `#/continuar` (recargar lo retoma; abre la sesión guardada aunque venga de otra pestaña)
+  y el resultado en `#/resultado`, que reemplaza al quiz en el historial (`history.replaceState`). Sin
+  almacenamiento, la sesión y el resultado quedan en memoria durante la visita. La portada suma, solo con
+  datos propios, una línea de progreso (mejor examen, cuánto queda para repasar, "Ver tu último resultado").
 - `js/ruta.js` — rutas hash con parámetros: `tipo`, `paso`, `sentido` (teoría); `ejercicio`, `modo`,
-  `sentido`, `iniciar` (simulador); `cat`, `q`, `bn`, `pag` (catálogo).
-- `js/progreso.js` — persistencia local versionada. Claves `examen-conducir:*` (migra automáticamente
-  desde las viejas `boceto-ux:*`); `sesionSinTerminar()` detecta una sesión a medias. El tema usa la clave histórica `tema`.
+  `sentido`, `iniciar` (simulador); `cat`, `q`, `bn`, `pag` (catálogo). `seccionDeQuiz()` marca en la
+  navegación la sección de la que salió el quiz.
+- `js/progreso.js` — persistencia local versionada. Claves `examen-conducir:sesion-activa`, `:resumen`,
+  `:estacionamiento` (migran automáticamente desde las viejas `boceto-ux:*`) y `:ultimo-resultado`
+  (`guardarUltimoResultado` / `cargarUltimoResultado`). `sesionSinTerminar()` detecta una sesión a medias y
+  `sesionParaContinuar()` elige la guardada (la copia en memoria solo si el último guardado falló); la usan
+  `#/continuar`, la tarjeta "Continuá…" y el aviso de sesión pendiente. `resultadoParaMostrar()` aplica el
+  mismo criterio al último resultado (portada y `#/resultado`). El resumen
+  guarda los últimos 10 simulacros (`tendenciaExamenes`). En estacionamiento, `mejoresPorModo[tipo] =
+  { guiado, libre, libreConAyudas }` convive con `mejores` (la mejor nota general, que lee la portada);
+  `mejoresParkingPorModo()` lee lo guardado antes como guiado. El tema usa la clave histórica `tema`.
+- `js/repaso.js` — historial por ítem (lógica pura), clave `examen-conducir:historial`: vistas, fallos,
+  último fallo y última vista por `q001`, `senal:<id>` o `forma:<id>`. Las equivalentes de `GRUPOS_PREGUNTAS`
+  comparten estado. Alimenta el fieldset "Qué practicar" (`ENFOQUES`: recomendado, fallos, nuevas, azar) y
+  "Repasar mis errores (N)". El reintento del final de la tanda no recupera el fallo. Sin almacenamiento, al azar.
 - `js/data.js` — carga de JSON y filtros: `preguntasParaExamen`, `preguntasParaPractica`, `esDeLaApp`,
   `senalesTodas`, `buscarSenales` (busca también por `nombreApp`, sin mostrarlo), `categoriasSenales`.
 - `js/quiz.js` — estado puro de práctica y examen:
@@ -69,17 +89,33 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   - `GRUPOS_PREGUNTAS`: preguntas repetidas no marcadas como `duplicadaDe`; un examen toma como máximo
     una por grupo (`armarExamenCompleto`, 50 preguntas + 20 señales).
   - `nuevaTanda`, `armadoDe`, `rearmarItems`, `opcionesRepaso`, `desgloseResultado`.
+  - `relanzarFallado()`: en la práctica, lo fallado vuelve una vez al final de la tanda con las opciones en
+    otro orden; el porcentaje y la revisión miden el primer intento. El examen nunca relanza.
+  - `versionDatos()` / `actualizarSesion()`: la sesión guarda el `version` de `preguntas.json` y
+    `senales.json`; al continuar con otra versión, los ítems corregidos se rearman y los que ya no están se quitan.
+  - `marcarTiempo()` / `textoDuracion()`: el simulacro mide tiempo activo ("Tardaste X min"), sin límite ni
+    cuenta regresiva; el porcentaje va en color neutro (no hay umbral oficial confirmado).
+  - `accionDeTecla()`: atajos opcionales del quiz (1-4/A-D, Enter, ←/→, M), sin repetición de tecla.
 - `data/` — preguntas (135 crudas / 133 utilizables), señales (321 almacenadas / 137 visibles) y
   contenido de estacionamiento. **No se modifica como efecto secundario de otra tarea.**
 - `js/estacionamiento/` — física, escenarios, guía, evaluación, dibujo, teoría, simulador y `fotogramas-guia.js`:
   - `config.js`: `CONFIG.fisica.autocentrado = 0` (el volante queda donde se lo deja; se endereza con E / "Recto").
   - `evaluacion.js`: `detectarContacto()` distingue el borde de la zona de práctica (detiene el auto, no
     cuenta como choque) de los obstáculos; `crearRegistroContactos()` cuenta un contacto sostenido una sola
-    vez y se reinicia con el intento.
+    vez y se reinicia con el intento. El aspecto "Distancia a los otros autos" usa `holguraAutos` (solo autos,
+    no el cordón); el criterio "Distancia segura" de la checklist sigue exigiendo 0,10 m contra todo.
+    `contarSentido()` cuenta los movimientos (tramos en un mismo sentido, sin el avance de aproximación) y la
+    usan el simulador y el autopiloto de pruebas.
+  - `escenarios.js`: el paralelo es una calle de una mano (sin línea central). Cada escenario define
+    `deVueltaAlCarril`; desde el paso del giro, la guía vuelve atrás (`irAFase`) si el alumno sale a realinearse.
   - `simulador.js`: `crearMandos(espejo)` traduce izquierda/derecha según el sentido; `duracionCartel(texto)`
     da a los carteles de pantalla completa entre 5 y 12 s según el largo. El cartel del paso reaparece si el
-    auto queda quieto fuera del espacio y se puede fijar tocándolo.
-  - `dibujo.js`: `pintor.espejo` dibuja la escena invertida con `sentido=izq`; la paleta sale de los tokens `--sim-*`.
+    auto queda quieto fuera del espacio y se puede fijar tocándolo. `presentarChecklist()` muestra 0 de 4 mientras
+    el auto no está dentro del espacio (solo presentación). HUD, coach y checklist se refrescan cada 125 ms y
+    solo escriben lo que cambió. El resultado muestra "N movimientos · T s · K contactos"; el selector,
+    "Mejor intento: Guiado · Libre", y con 80 o más en guiado se ofrece "Probalo sin ayuda".
+  - `dibujo.js`: `pintor.espejo` dibuja la escena invertida con `sentido=izq`; la paleta sale de los tokens `--sim-*`;
+    `devicePixelRatio` con tope 2.
 - `vercel.json` — el build de Vercel corre `node test/test.mjs`: **si la suite falla, el deploy no se publica.**
 - `test/` — suite completa (`node test/test.mjs`, resultado esperado `Todo OK ✔`).
 
@@ -94,8 +130,9 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   de fase cumplido; el último completa la maniobra.
 - El coach muestra una sola instrucción visible por paso.
 - Checklist de cierre con cuatro criterios: dentro del espacio, alineado, distancia segura y detenido.
-  Los contactos cuentan para la evaluación pero no son un quinto requisito.
-- En guiado, "Repetir paso" restaura el snapshot de la fase actual, no toda la maniobra.
+  Los contactos cuentan para la evaluación pero no son un quinto requisito. Fuera del espacio se muestra 0 de 4.
+- En guiado, "Repetir paso" restaura el snapshot de la fase actual, no toda la maniobra. Si la guía vuelve
+  atrás, los snapshots de los pasos posteriores se descartan y se toman de nuevo al llegar.
 - El autopiloto de pruebas completa las tres maniobras a dos velocidades sin colisiones.
 - El sentido invertido (`sentido=izq`) es **solo presentación**: física, escenarios, guía y evaluación no cambian.
   Los enlaces entre guía y práctica conservan el sentido.

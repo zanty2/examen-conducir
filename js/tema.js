@@ -18,14 +18,11 @@ function vigente() {
   return guardado() ?? (consulta.matches ? 'oscuro' : 'claro');
 }
 
+// El botón se llama siempre "Modo oscuro" y aria-pressed dice si está
+// activo: un nombre que cambiara junto con el estado se leería al revés.
 function aplicar(tema) {
   document.documentElement.dataset.tema = tema;
-  const btn = document.getElementById('btn-tema');
-  if (btn) {
-    const oscuro = tema === 'oscuro';
-    btn.setAttribute('aria-pressed', String(oscuro));
-    btn.title = oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
-  }
+  document.getElementById('btn-tema')?.setAttribute('aria-pressed', String(tema === 'oscuro'));
 }
 
 export function iniciarTema() {

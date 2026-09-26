@@ -40,7 +40,9 @@ export function crearPintor(canvas, mundo) {
   pintor.espejo = false; // sentido derecha→izquierda: se dibuja la escena invertida
 
   pintor.redimensionar = () => {
-    const dpr = window.devicePixelRatio || 1;
+    // Con DPR 3, en pantalla completa eran ~3,4 MP por cuadro: 2 alcanza
+    // para líneas nítidas y alivia a los teléfonos de gama baja.
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const aspecto = mundo.alto / mundo.ancho;
     if (pintor.ajustarAlto) {
       // Pantalla completa: el lienzo ocupa todo el contenedor; la escena se
@@ -215,14 +217,9 @@ export function pintarEscena(p, esc, opts) {
     ctx.fillRect(x1 * e, y1 * e, (x2 - x1) * e, (y2 - y1) * e);
   }
 
-  // líneas de la calzada y de las bahías
+  // líneas de las bahías
   for (const l of esc.decorado.lineas) {
-    if (l.tipo === 'centro') {
-      const [x1, x2] = extenderX(l.x1, l.x2);
-      lineaDiscontinua(ctx, e, { ...l, x1, x2 }, [0.9 * e, 0.7 * e], pal['sim-amarillo'], 0.10 * e, pal['sim-ribete']);
-    } else {
-      lineaDiscontinua(ctx, e, l, [], pal['sim-linea'], 0.09 * e, pal['sim-ribete']);
-    }
+    lineaDiscontinua(ctx, e, l, [], pal['sim-linea'], 0.09 * e, pal['sim-ribete']);
   }
 
   // cordones

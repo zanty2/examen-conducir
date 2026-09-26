@@ -13,3 +13,9 @@ export function armarRuta(ruta, params = {}) {
   const sufijo = query.toString();
   return `#${ruta}${sufijo ? `?${sufijo}` : ''}`;
 }
+
+// Sección del nav que corresponde a un quiz en curso o a su resultado: la
+// de la pantalla a la que vuelve "Salir" (el catálogo, las señales, etc.).
+export function seccionDeQuiz(opts) {
+  return leerRuta(opts?.volver || '#/').ruta;
+}

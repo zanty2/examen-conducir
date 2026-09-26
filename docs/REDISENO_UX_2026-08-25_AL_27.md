@@ -789,3 +789,72 @@ decisiones que el dueño pidió no revertir están en [`CLAUDE.md`](../CLAUDE.md
 - `vercel.json` corre la suite antes de publicar.
 - Caché `?v=35`.
 
+### 13.6 Etapa 2 del plan de mejoras — 26 de septiembre (rama `etapa-2`)
+
+Se trabajó en dos ramas paralelas, `etapa2-practica` y `etapa2-simulador`, integradas en `etapa-2`
+con merges `--no-ff`. Ningún cambio toca `data/*.json` ni la huella del contenido.
+
+**Historial y qué practicar**
+
+- Nuevo `js/repaso.js` (lógica pura) con la clave `examen-conducir:historial`: por ítem (`q001`,
+  `senal:<id>`, `forma:<id>`) guarda vistas, fallos, último fallo y última vista. Las preguntas
+  equivalentes de `GRUPOS_PREGUNTAS` comparten estado y cuentan una vez.
+- En Preguntas y Señales, con algo ya practicado, el fieldset “Qué practicar”: Recomendado, Solo las
+  que fallé (N), Nunca vistas (N) y Al azar. Botón “Repasar mis errores (N)”. Sin almacenamiento se
+  practica al azar, como antes.
+- En la práctica, lo fallado vuelve una vez al final de la tanda con las opciones en otro orden
+  (`relanzarFallado`); el resultado agrega “Recuperaste X de Y”. El porcentaje mide el primer intento
+  y ese reintento no borra el fallo del historial. El examen nunca relanza.
+
+**Rutas y sesión**
+
+- El quiz tiene ruta propia, `#/continuar`, que abre la sesión guardada aunque venga de otra pestaña:
+  recargar la retoma y Atrás vuelve a la configuración.
+- El resultado vive en `#/resultado` (clave `examen-conducir:ultimo-resultado`) y reemplaza al quiz
+  en el historial del navegador. Sin almacenamiento, sesión y resultado quedan en memoria durante la visita.
+- La sesión guarda la versión del contenido (`version` de los JSON); al continuar con otra versión se
+  pone al día (`actualizarSesion`): los ítems corregidos se rearman sin respuesta y los que ya no están se quitan.
+
+**Portada y examen**
+
+- Una sola línea de progreso propio, solo con datos: mejor examen, cuánto queda para repasar y “Ver tu
+  último resultado”. Nunca totales del banco; el h1 no cambia.
+- La configuración del Examen muestra la tendencia de los últimos simulacros (“62 → 70 → 78 %”).
+- El simulacro dice “Tardaste X min” (tiempo activo, sin límite ni cuenta regresiva) y el porcentaje va
+  en color neutro: no hay umbral oficial confirmado.
+
+**Accesibilidad del quiz y del encabezado**
+
+- `#feedback` es una región viva desde que se dibuja el ítem; opción elegida con `aria-pressed`; barra
+  de progreso con “Ítem n de N”; “Marcar para revisar” con nombre estable; atajos opcionales (1-4/A-D,
+  Enter, ←/→, M) que ignoran la repetición de tecla.
+- `lang="es-AR"`, logo nombrado por su texto visible, botón “Modo oscuro” con `aria-pressed`, etiquetas
+  de la barra inferior a .75rem y 🅿 con U+FE0F. Los emoji de la barra siguen siendo emoji.
+
+**Simulador de estacionamiento**
+
+- Checklist: mientras el auto no está dentro del espacio muestra 0 de 4 (“se evalúa dentro del
+  espacio”). Es solo presentación (`presentarChecklist`): siguen siendo cuatro criterios.
+- Resultado: “N movimientos · T s · K contactos” debajo de la nota; con contactos, “Completada, con K
+  contacto(s)”. Los movimientos se cuentan con `contarSentido`, la misma función que usa el autopiloto.
+- Guía que retrocede: si el alumno sale a realinearse (`deVueltaAlCarril` en cada escenario), el coach
+  vuelve al paso que corresponde. Los snapshots de “Repetir paso” posteriores se descartan y se toman
+  de nuevo al llegar.
+- Paralelo en calle de una mano: sin línea central, así el auto no invade un carril contrario y las dos
+  variantes de sentido son correctas. Los fotogramas de la teoría se regeneran solos.
+- Evaluación: el aspecto “Distancia a los otros autos” usa `holguraAutos` (no el cordón); el criterio
+  “Distancia segura” sigue exigiendo 0,10 m contra todo.
+- Mejores por modo: `mejoresPorModo[tipo] = { guiado, libre, libreConAyudas }` junto a `mejores`; lo
+  guardado antes se lee como guiado. El selector dice “Mejor intento: Guiado · Libre” y con 80 o más en
+  guiado el resultado ofrece “Probalo sin ayuda”.
+- Rendimiento: HUD, coach y checklist se refrescan cada 125 ms y solo escriben lo que cambió;
+  `devicePixelRatio` con tope 2.
+- Accesibilidad: nombres accesibles iguales a lo visible en los controles táctiles, Ampliar/Reducir y
+  ↺ Reiniciar; un solo anuncio por cambio de paso en el stepper; etiquetas de al menos .75rem.
+
+**Mantenimiento**
+
+- Caché `?v=36`.
+- Pruebas nuevas en `test/test.mjs` (historial, enfoques, rutas, versión de sesión) y
+  `test/test-estacionamiento.mjs` (checklist, resultado, guía que retrocede, mejores por modo, tamaño
+  de etiquetas). Falta la revisión manual en navegador y en un teléfono real.

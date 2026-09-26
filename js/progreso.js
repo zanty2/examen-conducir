@@ -2,6 +2,7 @@ const VERSION = 1;
 const CLAVE_SESION = 'examen-conducir:sesion-activa';
 const CLAVE_RESUMEN = 'examen-conducir:resumen';
 const CLAVE_PARKING = 'examen-conducir:estacionamiento';
+const CLAVE_ULTIMO = 'examen-conducir:ultimo-resultado';
 
 // Migración desde el prototipo: si la clave nueva no existe y hay datos bajo
 // la clave vieja `boceto-ux:*`, se copian tal cual (la validación de formato
@@ -40,8 +41,8 @@ export function guardarSesion(sesion, opts) {
   return escribir(CLAVE_SESION, { sesion, opts, actualizado: Date.now() });
 }
 
-export function cargarSesion() {
-  const valor = leer(CLAVE_SESION, null);
+// Sesión o resultado guardados: { sesion, opts } con ítems y respuestas coherentes.
+function validarQuiz(valor) {
   if (!valor?.sesion || !valor.opts || typeof valor.opts.feedback !== 'boolean' || !valor.opts.titulo
       || !Array.isArray(valor.sesion.items) || !Array.isArray(valor.sesion.respuestas)) return null;
   const total = valor.sesion.items.length;
@@ -55,9 +56,21 @@ export function cargarSesion() {
   return valor;
 }
 
-// Sesión guardada que ya tiene al menos una respuesta: empezar otra la perdería.
-export function sesionSinTerminar() {
-  const guardada = cargarSesion();
+export function cargarSesion() {
+  return validarQuiz(leer(CLAVE_SESION, null));
+}
+
+// La sesión que abre #/continuar. La guardada puede venir de otra pestaña y
+// es la que anuncian la tarjeta "Continuá…" y el aviso de sesión pendiente;
+// la copia en memoria de esta pestaña gana solo si su último guardado falló
+// (almacenamiento bloqueado o lleno: la guardada quedó atrasada o no existe).
+export function sesionParaContinuar(enMemoria, guardadoOk) {
+  return enMemoria && !guardadoOk ? enMemoria : cargarSesion();
+}
+
+// Sesión que ya tiene al menos una respuesta: empezar otra la perdería.
+// Por defecto, la guardada; app.js pasa la de sesionParaContinuar().
+export function sesionSinTerminar(guardada = cargarSesion()) {
   return guardada && guardada.sesion.respuestas.some(r => r !== null) ? guardada : null;
 }
 
@@ -65,12 +78,53 @@ export function borrarSesion() {
   try { localStorage.removeItem(CLAVE_SESION); } catch { /* sin storage */ }
 }
 
+// El último resultado entregado, para volver a dibujarlo en #/resultado
+// (recargar o volver atrás ya no pierden la revisión).
+export function guardarUltimoResultado(sesion, opts) {
+  return escribir(CLAVE_ULTIMO, { sesion, opts, fecha: Date.now() });
+}
+
+export function cargarUltimoResultado() {
+  return validarQuiz(leer(CLAVE_ULTIMO, null));
+}
+
+// El resultado que abre #/resultado, con el mismo criterio que la sesión: el
+// guardado (quizá entregado en otra pestaña) salvo que esta no haya podido guardar.
+export function resultadoParaMostrar(enMemoria, guardadoOk) {
+  return enMemoria && !guardadoOk ? enMemoria : cargarUltimoResultado();
+}
+
+const MAX_EXAMENES = 10;
+
+// `examenes`: los porcentajes de los últimos simulacros, del más viejo al más nuevo.
 export function guardarResultadoQuiz(tipo, porcentaje) {
   const previo = leer(CLAVE_RESUMEN, { version: VERSION, intentos: 0, mejores: {} });
+  const examenes = Array.isArray(previo.examenes) ? previo.examenes.filter(Number.isFinite) : [];
+  if (tipo === 'examen') examenes.push(porcentaje);
   escribir(CLAVE_RESUMEN, {
     intentos: (previo.intentos || 0) + 1,
     mejores: { ...(previo.mejores || {}), [tipo]: Math.max(previo.mejores?.[tipo] || 0, porcentaje) },
+    examenes: examenes.slice(-MAX_EXAMENES),
   });
+}
+
+// Portada: una sola línea con el progreso propio, nunca con totales del banco.
+export function partesProgreso(resumen, paraRepasar = 0) {
+  const partes = [];
+  const mejor = resumen?.mejores?.examen;
+  if (Number.isFinite(mejor)) partes.push(`Mejor examen ${mejor}\u00a0%`);
+  if (paraRepasar > 0) partes.push(`${paraRepasar} para repasar`);
+  return partes;
+}
+
+// Configuración del examen: "62 → 70 → 78 %".
+export function tendenciaExamenes(resumen) {
+  const examenes = Array.isArray(resumen?.examenes) ? resumen.examenes.filter(Number.isFinite) : [];
+  return examenes.length ? `${examenes.join(' → ')}\u00a0%` : '';
+}
+
+export function textoSesiones(n) {
+  return n === 1 ? '1 sesión completada.' : `${n} sesiones completadas.`;
 }
 
 export function cargarResumen() {
@@ -86,11 +140,40 @@ export function cargarParking() {
   return leer(CLAVE_PARKING, { version: VERSION, pasos: {}, intentos: {}, mejores: {} });
 }
 
-export function guardarResultadoParking(tipo, nota) {
+// Mejor nota de cada modo. `mejores` sigue guardando la mejor de todas (la
+// lee la portada). Lo guardado antes de separar los modos no dice con cuánta
+// ayuda se hizo: se lee como guiado, el modo por defecto, así nunca se le
+// atribuye al alumno un intento sin ayuda que no se puede comprobar.
+export function mejoresParkingPorModo(tipo, progreso = cargarParking()) {
+  const guardado = progreso.mejoresPorModo?.[tipo];
+  if (guardado) {
+    return {
+      guiado: Number.isFinite(guardado.guiado) ? guardado.guiado : null,
+      libre: Number.isFinite(guardado.libre) ? guardado.libre : null,
+      libreConAyudas: guardado.libreConAyudas === true,
+    };
+  }
+  const viejo = progreso.mejores?.[tipo];
+  return { guiado: Number.isFinite(viejo) ? viejo : null, libre: null, libreConAyudas: false };
+}
+
+// `usoAyudas`: en libre, si se pidió una pista o se mostraron las referencias.
+// A igual nota, un intento libre sin ayudas reemplaza a uno con ayudas.
+export function guardarResultadoParking(tipo, nota, modo = 'guiado', usoAyudas = false) {
   const previo = cargarParking();
+  const porModo = mejoresParkingPorModo(tipo, previo);
+  if (modo === 'libre') {
+    if (porModo.libre === null || nota > porModo.libre || (nota === porModo.libre && porModo.libreConAyudas && !usoAyudas)) {
+      porModo.libre = nota;
+      porModo.libreConAyudas = Boolean(usoAyudas);
+    }
+  } else {
+    porModo.guiado = Math.max(porModo.guiado ?? 0, nota);
+  }
   escribir(CLAVE_PARKING, {
     ...previo,
     intentos: { ...(previo.intentos || {}), [tipo]: (previo.intentos?.[tipo] || 0) + 1 },
     mejores: { ...(previo.mejores || {}), [tipo]: Math.max(previo.mejores?.[tipo] || 0, nota) },
+    mejoresPorModo: { ...(previo.mejoresPorModo || {}), [tipo]: porModo },
   });
 }

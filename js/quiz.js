@@ -158,20 +158,63 @@ export function resumenSesion(sesion) {
   return { respondidas, pendientes: sesion.items.length - respondidas, marcadas, total: sesion.items.length };
 }
 
+// El porcentaje y la revisión miden el primer intento; lo que volvió al
+// final de la tanda solo suma a `recuperadas`.
 export function resultado(sesion) {
   let ok = 0;
-  const detalle = sesion.items.map((item, i) => {
+  const detalle = [];
+  const recuperadas = { ok: 0, total: 0 };
+  sesion.items.forEach((item, i) => {
     const r = sesion.respuestas[i];
     const acierto = r === item.correcta;
+    if (item.reintento) {
+      recuperadas.total++;
+      if (acierto) recuperadas.ok++;
+      return;
+    }
     if (acierto) ok++;
-    return { item, respuesta: r, acierto };
+    detalle.push({ item, respuesta: r, acierto });
   });
   return {
-    total: sesion.items.length,
+    total: detalle.length,
     correctas: ok,
-    porcentaje: sesion.items.length ? Math.round((ok / sesion.items.length) * 100) : 0,
+    porcentaje: detalle.length ? Math.round((ok / detalle.length) * 100) : 0,
     detalle,
+    recuperadas,
   };
+}
+
+// ---- Volver a preguntar lo fallado ----
+// Con las opciones en el mismo orden, el reintento sería una copia exacta de
+// lo que se acaba de corregir (con 3 opciones pasa 1 de cada 6 veces; con una
+// referencial fija, la mitad): se arma de nuevo hasta que cambie, con tope.
+function armadoDistinto(item, rearmar) {
+  const orden = x => x.opciones.join('\u0000');
+  let nuevo = rearmar(item);
+  for (let intento = 0; intento < 30 && orden(nuevo) === orden(item); intento++) nuevo = rearmar(item);
+  return nuevo;
+}
+
+// Solo en la práctica con corrección inmediata (nunca en el examen): lo
+// fallado vuelve una vez al final de la tanda, armado de nuevo por `rearmar`
+// (opciones rebarajadas o distractores nuevos). Un reintento no se relanza.
+export function relanzarFallado(sesion, opts, rearmar) {
+  const i = sesion.actual;
+  const item = sesion.items[i];
+  const r = sesion.respuestas[i];
+  if (!opts.feedback || !item || item.reintento || r === null || r === item.correcta) return false;
+  if (sesion.items.some(x => x.reintento && x.de === i)) return false;
+  sesion.items.push({ ...armadoDistinto(item, rearmar), reintento: true, de: i });
+  sesion.respuestas.push(null);
+  if (Array.isArray(sesion.marcadas)) sesion.marcadas.push(false);
+  return true;
+}
+
+// Sin banco (sesión retomada sin conexión): mismas opciones en otro orden;
+// las referenciales ("Ambas…") quedan en su lugar.
+export function rebarajarItem(item) {
+  const orden = item.tipo === 'pregunta' ? ordenDeOpciones(item.id, item.opciones.length) : barajar([...item.opciones.keys()]);
+  return { ...item, opciones: orden.map(i => item.opciones[i]), correcta: orden.indexOf(item.correcta) };
 }
 
 // Aciertos por tipo de ítem y, en las señales, por categoría (de la que más
@@ -191,6 +234,57 @@ export function desgloseResultado(r) {
   const categorias = [...porCategoria.values()]
     .sort((a, b) => a.ok / a.total - b.ok / b.total || a.categoria.localeCompare(b.categoria, 'es'));
   return { preguntas, senales, categorias };
+}
+
+// ---- Tiempo del simulacro ----
+// Se mide el tiempo activo: cada interacción suma lo que pasó desde la
+// anterior, con un tope por tramo, y al retomar no se cuenta la pausa. Sin
+// límite ni cuenta regresiva: el tiempo real del examen no está confirmado.
+const TOPE_TRAMO_MS = 10 * 60 * 1000;
+
+export function marcarTiempo(sesion, ahora = Date.now(), { reanudar = false } = {}) {
+  const previo = sesion.tiempo && Number.isFinite(sesion.tiempo.ms) && Number.isFinite(sesion.tiempo.marca) ? sesion.tiempo : null;
+  const tramo = previo && !reanudar ? Math.min(Math.max(0, ahora - previo.marca), TOPE_TRAMO_MS) : 0;
+  sesion.tiempo = { ms: (previo ? previo.ms : 0) + tramo, marca: ahora };
+  return sesion.tiempo.ms;
+}
+
+export function textoDuracion(ms) {
+  if (!Number.isFinite(ms) || ms <= 0) return '';
+  const min = Math.round(ms / 60000);
+  return min < 1 ? 'Tardaste menos de 1 min' : `Tardaste ${min} min`;
+}
+
+// Enunciados del banco escritos en MAYÚSCULAS (más del 80 % de las letras):
+// se muestran con otro peso y espaciado, sin tocar el texto.
+export function esMayusculas(texto) {
+  const letras = String(texto).match(/\p{L}/gu) || [];
+  return letras.length >= 4 && letras.filter(l => /\p{Lu}/u.test(l)).length / letras.length > 0.8;
+}
+
+// Nombre de la señal de un ítem, para el texto alternativo de la revisión
+// (durante la pregunta el alt no la nombra: sería darle la respuesta).
+export function nombreDeSenal(item) {
+  if (item.tipo !== 'senal') return '';
+  if (modoDeItem(item) === 'categoria') return String(item.respuestaLarga || '').split(' — ').slice(1).join(' — ');
+  return item.opciones[item.correcta] ?? '';
+}
+
+// Atajos opcionales del quiz, sin modificadores: 1-4 o A-D eligen, Enter y →
+// siguen, y en el examen ← vuelve y M marca para revisar. La repetición de
+// una tecla mantenida no cuenta: cada ítem nuevo toma el foco y → apretada
+// pasaría decenas de ítems sin responder.
+export function accionDeTecla({ key, ctrlKey, metaKey, altKey, repeat }, { opciones, examen }) {
+  if (repeat || ctrlKey || metaKey || altKey || typeof key !== 'string') return null;
+  if (key.length === 1) {
+    const k = key.toUpperCase();
+    const i = '1234'.includes(k) ? '1234'.indexOf(k) : 'ABCD'.indexOf(k);
+    if (i >= 0) return i < opciones ? { tipo: 'opcion', i } : null;
+    return k === 'M' && examen ? { tipo: 'marcar' } : null;
+  }
+  if (key === 'Enter' || key === 'ArrowRight') return { tipo: 'siguiente' };
+  if (key === 'ArrowLeft' && examen) return { tipo: 'anterior' };
+  return null;
 }
 
 export function letra(i) {
@@ -241,23 +335,33 @@ export function armarExamenCompleto(preguntas, senales, todasSenales, opts = {})
 
 // ---- Tandas nuevas y repeticiones ----
 // `armado` guarda cómo se eligió una tanda para poder pedir otra igual con
-// ítems nuevos: { tipo: 'examen', mezclado } | { tipo: 'preguntas', n }
-// | { tipo: 'senales', n, modo, bn, categorias?, ids? }.
-export function nuevaTanda(datos, armado) {
+// ítems nuevos: { tipo: 'examen', mezclado } | { tipo: 'preguntas', n, enfoque? }
+// | { tipo: 'senales', n, modo, bn, categorias?, ids?, enfoque? }.
+// `elegir(pool, n, { tipo, modo })` decide qué registros entran según el
+// historial (repaso.js); sin él, o en el examen, se elige al azar.
+export function nuevaTanda(datos, armado, elegir = null) {
   const todas = senalesTodas(datos);
   if (armado.tipo === 'examen') {
     return armarExamenCompleto(preguntasParaExamen(datos), todas, todas, { mezclado: !!armado.mezclado });
   }
+  const tomar = (pool, n, meta) => (elegir ? elegir(pool, n, meta) : muestra(pool, n));
   if (armado.tipo === 'preguntas') {
-    return muestra(preguntasParaPractica(datos), armado.n).map(itemDePregunta);
+    return tomar(preguntasParaPractica(datos), armado.n, { tipo: 'pregunta' }).map(itemDePregunta);
   }
-  const base = armado.ids ? todas.filter(s => armado.ids.includes(s.id)) : todas;
-  const categorias = armado.categorias ?? [...new Set(base.map(s => s.categoria))];
-  const pool = senalesParaPractica(base, { categorias, modo: armado.modo, bn: armado.bn });
-  return muestra(pool, Math.min(armado.n, pool.length)).map(s => itemDeSenal(s, todas, armado.modo));
+  const pool = poolDeSenales(datos, armado);
+  return tomar(pool, Math.min(armado.n, pool.length), { tipo: 'senal', modo: armado.modo })
+    .map(s => itemDeSenal(s, todas, armado.modo));
 }
 
-function modoDeItem(item) {
+// Señales entre las que se elige una tanda (también para contar las falladas).
+export function poolDeSenales(datos, armado) {
+  const todas = senalesTodas(datos);
+  const base = armado.ids ? todas.filter(s => armado.ids.includes(s.id)) : todas;
+  const categorias = armado.categorias ?? [...new Set(base.map(s => s.categoria))];
+  return senalesParaPractica(base, { categorias, modo: armado.modo, bn: armado.bn });
+}
+
+export function modoDeItem(item) {
   return item.modo ?? (item.respuestaLarga ? 'categoria' : 'nombre');
 }
 
@@ -289,6 +393,82 @@ export function rearmarItems(datos, items) {
     const s = senales.get(item.id);
     return s ? itemDeSenal(s, todas, modoDeItem(item)) : item;
   });
+}
+
+// ---- Sesiones guardadas con otra versión del contenido ----
+
+// El campo `version` de la raíz de preguntas.json y de senales.json.
+export function versionDatos(datos) {
+  return `${datos?.preguntas?.version ?? ''}|${datos?.senales?.version ?? ''}`;
+}
+
+// El ítem guardado vs. el banco actual: null si ya no está; si no, si se
+// corrige igual (mismo enunciado, opciones, respuesta e imagen) y cómo
+// quedaría armado de nuevo.
+function vigenteDe(item, preguntas, senales, todas) {
+  if (item.tipo === 'pregunta') {
+    const q = preguntas.get(item.id);
+    if (!q) return null;
+    const correcta = q.opciones[q.correcta !== null ? q.correcta : q.correctaSugerida];
+    const igual = item.enunciado === q.texto && item.opciones[item.correcta] === correcta
+      && [...item.opciones].sort().join('\u0000') === [...q.opciones].sort().join('\u0000');
+    return { igual, nuevo: () => itemDePregunta(q), actual: item };
+  }
+  const s = senales.get(item.id);
+  if (!s) return null;
+  const modo = modoDeItem(item);
+  const igual = item.img === s.img && item.opciones[item.correcta] === (modo === 'categoria' ? s.categoria : s.nombre);
+  // Una explicación corregida no cambia la respuesta: se actualiza sin borrarla.
+  const actual = item.explicacion === undefined ? item : { ...item, explicacion: s.descripcion || null };
+  return { igual, nuevo: () => itemDeSenal(s, todas, modo), actual };
+}
+
+// Pone al día una sesión guardada con otra versión (o sin versión): los
+// ítems que no cambiaron conservan orden y respuesta; los que cambiaron se
+// arman de nuevo y pierden la respuesta; los que ya no están se quitan
+// (con su reintento, si lo tenían). Devuelve la sesión original si la
+// versión coincide.
+export function actualizarSesion(sesion, datos) {
+  const version = versionDatos(datos);
+  if (sesion.version === version) return { sesion, cambiados: 0, quitados: 0 };
+  const preguntas = new Map(preguntasParaPractica(datos).map(q => [q.id, q]));
+  const todas = senalesTodas(datos);
+  const senales = new Map(todas.map(s => [s.id, s]));
+  const nueva = { ...sesion, items: [], respuestas: [], marcadas: [], version };
+  const indice = new Map();
+  let cambiados = 0;
+  let quitados = 0;
+  let actual = 0;
+  sesion.items.forEach((item, i) => {
+    const vigente = vigenteDe(item, preguntas, senales, todas);
+    if (!vigente || (item.reintento && !indice.has(item.de))) {
+      quitados++;
+      return;
+    }
+    if (i <= sesion.actual) actual = nueva.items.length;
+    indice.set(i, nueva.items.length);
+    let queda = vigente.actual;
+    if (vigente.igual) {
+      nueva.respuestas.push(sesion.respuestas[i]);
+    } else {
+      cambiados++;
+      queda = vigente.nuevo();
+      nueva.respuestas.push(null);
+    }
+    // el original siempre va antes que su reintento: su índice nuevo ya se conoce
+    nueva.items.push(item.reintento ? { ...queda, reintento: true, de: indice.get(item.de) } : queda);
+    nueva.marcadas.push(!!sesion.marcadas?.[i]);
+  });
+  nueva.actual = actual;
+  return { sesion: nueva, cambiados, quitados };
+}
+
+// Sin ítems cambiados ni quitados (a lo sumo, otra explicación), la sesión
+// abierta se pone al día en su lugar: la vista en pantalla sigue usando los
+// mismos objetos.
+export function actualizarEnSuLugar(sesion, actualizada) {
+  sesion.items.forEach((item, i) => Object.assign(item, actualizada.items[i]));
+  sesion.version = actualizada.version;
 }
 
 // Repaso de errores: guarda la sesión de origen con su armado ya resuelto;

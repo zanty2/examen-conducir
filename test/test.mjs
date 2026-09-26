@@ -2,8 +2,8 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS } from '../js/quiz.js';
-import { armarRuta, leerRuta } from '../js/ruta.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from '../js/quiz.js';
+import { armarRuta, leerRuta, seccionDeQuiz } from '../js/ruta.js';
 import { preguntasParaPractica, buscarSenales } from '../js/data.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
 
@@ -34,6 +34,7 @@ for (const q of preguntas.preguntas) {
   }
 }
 const usables = preguntas.preguntas.filter(q => !q.duplicadaDe && q.correcta !== null);
+const porIdPregunta = id => preguntas.preguntas.find(q => q.id === id);
 check(usables.length >= 50, `banco usable >= 50 (hay ${usables.length})`);
 
 console.log('— Integridad de señales —');
@@ -291,6 +292,217 @@ console.log('— Sesión y resultado —');
   check(resumen.respondidas === 1 && resumen.pendientes === 9 && resumen.marcadas === 1, 'resumen de sesión coherente');
 }
 
+console.log('— Volver a preguntar lo fallado —');
+{
+  const datos = { preguntas, senales };
+  const items = nuevaTanda(datos, { tipo: 'preguntas', n: 4 });
+  const s = crearSesion(items);
+  const practica = { feedback: true };
+  const rearmar = it => rearmarItems(datos, [it])[0];
+  responder(s, items[0].correcta);
+  check(!relanzarFallado(s, practica, rearmar) && s.items.length === 4, 'lo acertado no vuelve');
+  s.actual = 1;
+  responder(s, (items[1].correcta + 1) % items[1].opciones.length);
+  check(relanzarFallado(s, practica, rearmar) && s.items.length === 5 && s.respuestas.length === 5 && s.marcadas.length === 5,
+    'lo fallado vuelve al final de la tanda');
+  const copia = s.items[4];
+  check(copia.reintento && copia.de === 1 && copia.id === items[1].id && copia.opciones[copia.correcta] === items[1].opciones[items[1].correcta],
+    'la copia es el mismo ítem con la misma respuesta correcta');
+  check(!relanzarFallado(s, practica, rearmar) && s.items.length === 5, 'un ítem vuelve una sola vez');
+  s.actual = 2; responder(s, items[2].correcta);
+  s.actual = 3; responder(s, (items[3].correcta + 1) % items[3].opciones.length);
+  relanzarFallado(s, practica, rearmar);
+  s.actual = 4; responder(s, s.items[4].correcta);
+  check(!relanzarFallado(s, practica, rearmar), 'un reintento no se relanza');
+  s.actual = 5; responder(s, (s.items[5].correcta + 1) % s.items[5].opciones.length);
+  check(!relanzarFallado(s, practica, rearmar) && s.items.length === 6, 'un reintento fallado tampoco vuelve');
+  const r = resultado(s);
+  check(r.total === 4 && r.correctas === 2 && r.porcentaje === 50, `el % mide el primer intento (${r.correctas}/${r.total})`);
+  check(r.recuperadas.ok === 1 && r.recuperadas.total === 2, 'recuperaste 1 de 2');
+  check(r.detalle.every(d => !d.item.reintento), 'la revisión muestra los primeros intentos');
+
+  for (const id of ['q127', 'q132', 'q010']) {
+    const original = itemDePregunta(preguntas.preguntas.find(q => q.id === id));
+    let iguales = 0;
+    for (let rep = 0; rep < 200; rep++) {
+      for (const volverAArmar of [rearmar, rebarajarItem]) {
+        const sr = crearSesion([original]);
+        responder(sr, (original.correcta + 1) % original.opciones.length);
+        relanzarFallado(sr, practica, volverAArmar);
+        const otra = sr.items[1];
+        if (otra.opciones.join('|') === original.opciones.join('|')) iguales++;
+        if (otra.opciones[otra.correcta] !== original.opciones[original.correcta]) iguales = Infinity;
+      }
+    }
+    check(iguales === 0, `${id}: el reintento vuelve con las opciones en otro orden y la misma respuesta (${iguales} iguales)`);
+  }
+
+  const ex = crearSesion(nuevaTanda(datos, { tipo: 'examen' }));
+  responder(ex, (ex.items[0].correcta + 1) % ex.items[0].opciones.length);
+  check(!relanzarFallado(ex, { feedback: false }, rearmar) && ex.items.length === 70, 'nunca en el examen');
+
+  const conRef = itemDePregunta(preguntas.preguntas.find(q => q.id === 'q020'));
+  for (let rep = 0; rep < 20; rep++) {
+    const otra = rebarajarItem(conRef);
+    check(otra.opciones[otra.correcta] === conRef.opciones[conRef.correcta] && otra.opciones[2] === conRef.opciones[2],
+      `sin banco se rebarajan las opciones y la referencial queda fija (rep ${rep})`);
+  }
+  const senal = itemDeSenal(senales.senales[0], soloApp);
+  const otraSenal = rebarajarItem(senal);
+  check(otraSenal.opciones[otraSenal.correcta] === senal.opciones[senal.correcta], 'sin banco, la señal conserva su respuesta');
+}
+
+console.log('— Sesión guardada con otra versión del contenido —');
+{
+  const datos = { preguntas, senales };
+  check(versionDatos(datos) === `${preguntas.version}|${senales.version}` && preguntas.version && senales.version,
+    'la versión sale del campo version de preguntas.json y senales.json');
+  const porId = new Map(preguntas.preguntas.map(q => [q.id, q]));
+  const pare = senales.senales.find(s => s.id === 'pare');
+  const items = [itemDePregunta(porId.get('q001')), itemDePregunta(porId.get('q002')), itemDePregunta(porId.get('q003')),
+    itemDeSenal(pare, soloApp), itemDeSenal(pare, soloApp, 'categoria')];
+  const s = crearSesion(items);
+  s.version = versionDatos(datos);
+  items.forEach((it, i) => { s.respuestas[i] = it.correcta; });
+  s.actual = 3;
+  check(actualizarSesion(s, datos).sesion === s, 'misma versión: la sesión queda igual');
+  const sinVersion = { ...s, version: undefined };
+  const igual = actualizarSesion(sinVersion, datos);
+  check(igual.cambiados === 0 && igual.quitados === 0 && igual.sesion.version === versionDatos(datos)
+    && igual.sesion.respuestas.join() === s.respuestas.join() && igual.sesion.items.every((it, i) => it.opciones.join() === items[i].opciones.join()),
+    'una sesión sin versión con el contenido igual conserva orden y respuestas');
+
+  {
+    // Solo cambió la explicación de "pare": nada que volver a preguntar, pero la explicación nueva queda.
+    const soloExplicacion = JSON.parse(JSON.stringify(datos));
+    soloExplicacion.senales.version = 'otra';
+    soloExplicacion.senales.senales.find(x => x.id === 'pare').descripcion = 'Explicación nueva';
+    const abierta = { ...s, items: items.map(it => ({ ...it })), respuestas: s.respuestas.slice() };
+    const itemEnPantalla = abierta.items[3];
+    const act = actualizarSesion(abierta, soloExplicacion);
+    check(act.cambiados === 0 && act.quitados === 0, 'otra explicación no cambia ni quita ítems');
+    actualizarEnSuLugar(abierta, act.sesion);
+    check(abierta.items[3] === itemEnPantalla && itemEnPantalla.explicacion === 'Explicación nueva' && abierta.items[4].explicacion === 'Explicación nueva'
+      && abierta.version === versionDatos(soloExplicacion) && abierta.respuestas.join() === s.respuestas.join(),
+      'la explicación corregida se pone al día en su lugar, sin perder respuestas');
+    check(/if \(!cambiados && !quitados\) \{\s*actualizarEnSuLugar\(guardado\.sesion, sesion\);/.test(readFileSync(join(raiz, 'js/app.js'), 'utf8')),
+      'al continuar, una explicación corregida se guarda en la sesión abierta');
+  }
+
+  // Contenido corregido: otra respuesta en q002, q003 fuera del banco, otro nombre y otra explicación en "pare".
+  const copia = JSON.parse(JSON.stringify(datos));
+  copia.preguntas.version = 'otra';
+  const q2 = copia.preguntas.preguntas.find(q => q.id === 'q002');
+  q2.correcta = (q2.correcta + 1) % q2.opciones.length;
+  copia.preguntas.preguntas = copia.preguntas.preguntas.filter(q => q.id !== 'q003');
+  const pareCopia = copia.senales.senales.find(x => x.id === 'pare');
+  pareCopia.descripcion = 'Explicación corregida';
+  // relanzado de q003 (se va) y de q002 (cambia)
+  s.items.push({ ...items[2], reintento: true, de: 2 }, { ...items[1], reintento: true, de: 1 });
+  s.respuestas.push(null, null);
+  s.marcadas.push(false, false);
+  let r = actualizarSesion(s, copia);
+  check(r.cambiados === 2 && r.quitados === 2, `ítems cambiados y quitados (${r.cambiados}/${r.quitados})`);
+  check(r.sesion.items.map(i => i.id).join() === 'q001,q002,pare,pare,q002', 'se quita la que ya no está (y su reintento)');
+  check(r.sesion.respuestas[0] === items[0].correcta && r.sesion.respuestas[1] === null, 'la que no cambió conserva la respuesta; la corregida se vuelve a preguntar');
+  check(r.sesion.items[1].opciones[r.sesion.items[1].correcta] === q2.opciones[q2.correcta], 'la corregida se corrige con la respuesta nueva');
+  check(r.sesion.respuestas[2] === items[3].correcta && r.sesion.items[2].explicacion === 'Explicación corregida', 'una explicación corregida no borra la respuesta');
+  check(r.sesion.items[4].reintento && r.sesion.items[4].de === 1, 'el reintento de un ítem corregido apunta a su nuevo índice');
+  check(r.sesion.actual === 2 && s.items.length === 7 && s.items[1] === items[1], 'el ítem actual sigue siendo el mismo y la sesión original no se toca');
+  pareCopia.nombre = 'Otro nombre';
+  r = actualizarSesion(s, copia);
+  check(r.sesion.respuestas[2] === null && r.sesion.respuestas[3] === items[4].correcta, 'otro nombre cambia la señal por nombre, no por forma');
+  const vacia = JSON.parse(JSON.stringify(copia));
+  vacia.preguntas.preguntas = [];
+  vacia.senales.senales = [];
+  check(actualizarSesion(s, vacia).sesion.items.length === 0, 'si no queda nada, la sesión queda vacía (la interfaz avisa y la descarta)');
+}
+
+console.log('— Tiempo del simulacro —');
+{
+  const s = crearSesion([]);
+  const min = 60000;
+  marcarTiempo(s, 1000);
+  marcarTiempo(s, 1000 + 3 * min);
+  check(s.tiempo.ms === 3 * min, 'suma el tiempo entre interacciones');
+  marcarTiempo(s, 1000 + 3 * min + 60 * min);
+  check(s.tiempo.ms === 13 * min, 'una pausa larga cuenta como mucho 10 min');
+  marcarTiempo(s, 1000 + 24 * 60 * min, { reanudar: true });
+  marcarTiempo(s, 1000 + 24 * 60 * min + 2 * min);
+  check(s.tiempo.ms === 15 * min, 'al retomar otro día no se cuenta la pausa');
+  const rota = { tiempo: { ms: 'x', marca: null } };
+  check(marcarTiempo(rota, 5) === 0, 'un tiempo guardado ilegible vuelve a empezar');
+  check(textoDuracion(23 * min + 10000) === 'Tardaste 23 min' && textoDuracion(20000) === 'Tardaste menos de 1 min' && textoDuracion(undefined) === '',
+    'texto del tiempo: "Tardaste X min"');
+  const fuenteApp = readFileSync(join(raiz, 'js/app.js'), 'utf8');
+  const css = readFileSync(join(raiz, 'css/styles.css'), 'utf8');
+  check(!/porcentaje\s*>=\s*(80|60)/.test(fuenteApp) && !/\.resultado-nota\.(ok|regular|mal)/.test(css),
+    'el % del resultado se muestra en color neutro (no hay umbral oficial confirmado)');
+  check(!/cuenta regresiva|tiempoLimite|setInterval/.test(fuenteApp), 'sin límite ni cuenta regresiva');
+}
+
+console.log('— Accesibilidad del quiz —');
+{
+  const pare = senales.senales.find(s => s.id === 'pare');
+  check(nombreDeSenal(itemDeSenal(pare, soloApp)) === pare.nombre && nombreDeSenal(itemDeSenal(pare, soloApp, 'categoria')) === pare.nombre,
+    'la revisión nombra la señal (por nombre y por forma)');
+  check(nombreDeSenal(itemDePregunta(usables[0])) === '', 'las preguntas no tienen nombre de señal');
+  check(!itemDeSenal(pare, soloApp).alt.includes(pare.nombre), 'durante la pregunta el alt no da la respuesta');
+  const t = (key, extra = {}) => accionDeTecla({ key, ...extra }, { opciones: 3, examen: extra.examen ?? false });
+  check(t('1')?.i === 0 && t('c')?.i === 2 && t('B')?.i === 1, 'atajos 1-4 y A-D eligen la opción');
+  check(t('4') === null && t('d') === null, 'un atajo sin opción no hace nada');
+  check(t('Enter')?.tipo === 'siguiente' && t('ArrowRight')?.tipo === 'siguiente', 'Enter y → siguen');
+  check(t('ArrowLeft') === null && t('m') === null, 'en la práctica no hay ← ni marcar');
+  check(t('ArrowLeft', { examen: true })?.tipo === 'anterior' && t('m', { examen: true })?.tipo === 'marcar', 'en el examen ← vuelve y M marca');
+  check(t('1', { ctrlKey: true }) === null && t('a', { metaKey: true }) === null && t('Enter', { altKey: true }) === null, 'con modificadores no hay atajos');
+  check(t('ArrowRight', { repeat: true, examen: true }) === null && t('Enter', { repeat: true }) === null && t('1', { repeat: true }) === null,
+    'una tecla mantenida no repite el atajo');
+  check(/accionDeTecla\(e, /.test(readFileSync(join(raiz, 'js/app.js'), 'utf8')), 'el quiz pasa el evento entero (con repeat) a accionDeTecla');
+  const fuenteApp = readFileSync(join(raiz, 'js/app.js'), 'utf8');
+  const quiz = fuenteApp.slice(fuenteApp.indexOf('function renderPregunta('), fuenteApp.indexOf('function renderRevisionEntrega('));
+  check(/<div id="feedback" role="status"><\/div>/.test(quiz) && (quiz.match(/role="status"/g) || []).length === 1,
+    'la región viva del resultado existe vacía desde el principio y no se reinserta');
+  check(/aria-valuetext="Ítem \$\{n\} de \$\{total\}"/.test(quiz), 'la barra de progreso se lee "Ítem n de N"');
+  check(/render\(v, tituloPestana\(total\)\)/.test(quiz) && /`Ítem \$\{n\} de \$\{t\} — \$\{opts\.titulo\}`/.test(quiz), 'título de pestaña corto durante el quiz');
+  check(/aria-keyshortcuts=/.test(quiz) && /addEventListener\('keydown'/.test(quiz), 'atajos de teclado anunciados con aria-keyshortcuts');
+  check(!/Marcado para revisar/.test(quiz) && /id="marcar" aria-pressed/.test(quiz), 'marcar para revisar: nombre estable con aria-pressed');
+  const inicio = fuenteApp.slice(fuenteApp.indexOf('function iniciarQuiz('), fuenteApp.indexOf('const pendiente = avisarDespuesDe'));
+  check(/class="estado-vacio"><h1>/.test(inicio), 'sin ítems para practicar, la pantalla tiene h1: recibe el foco y cambia el título');
+  check(!/alt="\$\{escapar\(nombreDeSenal/.test(quiz) && /alt="\$\{escapar\(nombreDeSenal\(d\.item\)/.test(fuenteApp), 'el nombre de la señal va en el alt de la revisión, no de la pregunta');
+}
+
+console.log('— Caché de los módulos —');
+{
+  // El ?v de index.html renueva solo app.js y styles.css: los módulos que importa app.js
+  // se piden sin versión y tienen que revalidarse en cada carga.
+  const vercel = JSON.parse(readFileSync(join(raiz, 'vercel.json'), 'utf8'));
+  const js = (vercel.headers || []).find(h => h.source === '/js/(.*)');
+  const valor = js?.headers.find(h => h.key.toLowerCase() === 'cache-control')?.value || '';
+  check(/max-age=0/.test(valor) && /must-revalidate|no-cache/.test(valor), 'vercel.json revalida /js/* en cada carga');
+}
+
+console.log('— Nombres accesibles y legibilidad —');
+{
+  const html = readFileSync(join(raiz, 'index.html'), 'utf8');
+  const tema = readFileSync(join(raiz, 'js/tema.js'), 'utf8');
+  const css = readFileSync(join(raiz, 'css/styles.css'), 'utf8');
+  check(/<html lang="es-AR">/.test(html), 'el documento declara lang="es-AR"');
+  check(/<a href="#\/" class="brand">/.test(html), 'el logo se llama por su texto visible (sin aria-label "Inicio")');
+  check(html.includes('\u{1F17F}\uFE0F</span>'), '🅿 lleva U+FE0F para mostrarse como emoji, como los otros íconos');
+  check(/id="btn-tema"[^>]*title="Modo oscuro"[^]*?<span class="visualmente-oculto">Modo oscuro<\/span>/.test(html) && !/btn\.title\s*=/.test(tema)
+    && /setAttribute\('aria-pressed'/.test(tema), 'el botón de tema se llama siempre "Modo oscuro" y usa aria-pressed');
+  const tamanos = [...css.matchAll(/\.site-header nav a\s*\{[^}]*?font-size:\s*([\d.]+)rem/g)].map(m => Number(m[1]));
+  check(tamanos.length >= 2 && tamanos.every(t => t >= 0.75), `las etiquetas de la barra miden al menos .75rem (${tamanos.join(', ')})`);
+  check(/\.enunciado\.mayus\s*\{[^}]*font-weight:\s*600[^}]*letter-spacing:\s*\.01em/.test(css), 'estilo de los enunciados en mayúsculas');
+  const mayus = usables.filter(q => esMayusculas(q.texto));
+  check(mayus.length > 60 && mayus.length < usables.length, `enunciados en mayúsculas detectados (${mayus.length})`);
+  check(esMayusculas('¿ESTÁ PERMITIDO?') && !esMayusculas(porIdPregunta('q001').texto) && !esMayusculas('SI') && !esMayusculas('Uso de la VTV'),
+    'más del 80 % de las letras en mayúscula, con un mínimo de letras');
+  const fuenteApp = readFileSync(join(raiz, 'js/app.js'), 'utf8');
+  check(!/aria-label="Ítem \$\{i \+ 1\}/.test(fuenteApp) && /aria-label="\$\{i \+ 1\}, \$\{estadoTxt\}"/.test(fuenteApp),
+    'los botones del mapa se llaman empezando por el número visible');
+}
+
 console.log('— Resultado por tipo y categoría —');
 {
   const ex = armarExamenCompleto(usables, soloApp, soloApp);
@@ -334,10 +546,185 @@ console.log('— Sesión guardada —');
   progreso.borrarSesion();
   check(progreso.sesionSinTerminar() === null, 'descartar borra la sesión');
   check(progreso.guardarSesion(sesion, opts) === true, 'guardarSesion avisa que guardó');
+
+  // Último resultado: sobrevive a que se borre la sesión y se valida al leerlo.
+  check(progreso.guardarUltimoResultado(sesion, opts) === true, 'se guarda el último resultado');
+  progreso.borrarSesion();
+  const ultimo = progreso.cargarUltimoResultado();
+  check(ultimo && ultimo.sesion.items.length === items.length && ultimo.sesion.respuestas[0] === 0 && ultimo.opts.titulo === 'Examen completo',
+    'el último resultado se vuelve a leer después de borrar la sesión');
+  almacen.set('examen-conducir:ultimo-resultado', JSON.stringify({ version: 1, sesion: { items: [{ opciones: [], correcta: 3 }], respuestas: [null] }, opts }));
+  check(progreso.cargarUltimoResultado() === null, 'un último resultado corrupto no se dibuja');
+  almacen.set('examen-conducir:ultimo-resultado', '{roto');
+  check(progreso.cargarUltimoResultado() === null, 'un último resultado ilegible tampoco');
+
+  // Portada y configuración del examen: solo progreso propio.
+  check(progreso.partesProgreso(progreso.cargarResumen(), 0).length === 0, 'sin datos, la portada no muestra progreso');
+  for (const p of [70, 62, 78]) progreso.guardarResultadoQuiz('examen', p);
+  progreso.guardarResultadoQuiz('preguntas', 90);
+  const resumen = progreso.cargarResumen();
+  check(resumen.intentos === 4 && resumen.mejores.examen === 78 && resumen.examenes.join() === '70,62,78', 'se guardan los últimos simulacros en orden');
+  check(progreso.tendenciaExamenes(resumen) === '70 → 62 → 78\u00a0%', 'tendencia de simulacros: "70 → 62 → 78 %"');
+  for (let i = 0; i < 12; i++) progreso.guardarResultadoQuiz('examen', i);
+  check(progreso.cargarResumen().examenes.length === 10 && progreso.cargarResumen().examenes[9] === 11, 'se conservan los 10 más recientes');
+  const partes = progreso.partesProgreso({ mejores: { examen: 84 } }, 12);
+  check(partes.join(' · ') === 'Mejor examen 84\u00a0% · 12 para repasar', 'línea de progreso: mejor examen y para repasar');
+  check(!partes.some(t => /\/|133|137|disponibles|Viste/.test(t)), 'la línea de progreso no muestra totales del banco');
+  check(progreso.partesProgreso({ mejores: { preguntas: 90 } }, 0).length === 0, 'sin examen ni errores, no hay línea');
+  check(progreso.textoSesiones(1) === '1 sesión completada.' && progreso.textoSesiones(3) === '3 sesiones completadas.', 'el contador de sesiones se pluraliza');
+  check(progreso.tendenciaExamenes({ examenes: [] }) === '' && progreso.tendenciaExamenes({}) === '', 'sin simulacros no hay tendencia');
+  // #/continuar con dos pestañas: la guardada (de la otra) gana, salvo que esta no haya podido guardar.
+  const deEstaPestana = { sesion: crearSesion(items.slice(0, 2)), opts: { feedback: true, titulo: 'Práctica de preguntas', tipo: 'preguntas' } };
+  progreso.guardarSesion(sesion, opts);
+  check(progreso.sesionParaContinuar(deEstaPestana, true)?.opts.titulo === 'Examen completo', '#/continuar abre la sesión guardada, que puede ser de otra pestaña');
+  check(progreso.sesionParaContinuar(deEstaPestana, false) === deEstaPestana, 'si el último guardado falló, #/continuar abre la copia en memoria');
+  check(progreso.sesionParaContinuar(null, false)?.opts.titulo === 'Examen completo', 'sin copia en memoria, la guardada');
+  progreso.borrarSesion();
+  check(progreso.sesionParaContinuar(deEstaPestana, true) === null, 'si otra pestaña terminó o descartó la sesión, no se revive la vieja');
+  check(/ruta === '\/continuar' \? sesionParaContinuar\(sesionEnMemoria, guardadoOk\)/.test(readFileSync(join(raiz, 'js/app.js'), 'utf8')),
+    'el router de #/continuar usa sesionParaContinuar');
+  // La tarjeta "Continuá…" y el aviso de sesión pendiente anuncian la misma sesión que abre #/continuar.
+  const respondida = { sesion: crearSesion(items.slice(0, 2)), opts: deEstaPestana.opts };
+  responder(respondida.sesion, 0);
+  check(progreso.sesionSinTerminar(respondida) === respondida && progreso.sesionSinTerminar(deEstaPestana) === null,
+    'sesionSinTerminar revisa la sesión que se le pasa (la copia en memoria si no se pudo guardar)');
+  {
+    const fuente = readFileSync(join(raiz, 'js/app.js'), 'utf8');
+    check(/function tarjetaContinuar\(\) \{\s*const activa = sesionParaContinuar\(sesionEnMemoria, guardadoOk\)/.test(fuente),
+      'la tarjeta "Continuá…" usa sesionParaContinuar');
+    check(/sesionSinTerminar\(sesionParaContinuar\(sesionEnMemoria, guardadoOk\)\)/.test(fuente),
+      'el aviso antes de pisar una sesión usa sesionParaContinuar');
+    check(!/cargarSesion\(\)|sesionSinTerminar\(\)|cargarUltimoResultado\(\)/.test(fuente),
+      'app.js no lee la sesión ni el resultado sin pasar por la copia en memoria');
+    check(/resultadoGuardadoOk = guardarUltimoResultado\(/.test(fuente)
+      && (fuente.match(/resultadoParaMostrar\(resultadoEnMemoria, resultadoGuardadoOk\)/g) || []).length === 2,
+      'portada y #/resultado eligen el resultado con resultadoParaMostrar');
+  }
+  // #/resultado: el último entregado (quizá en otra pestaña) gana a la copia en memoria, salvo que no se haya podido guardar.
+  const resultadoA = { sesion: crearSesion(items.slice(0, 2)), opts: deEstaPestana.opts };
+  progreso.guardarUltimoResultado(sesion, opts);
+  check(progreso.resultadoParaMostrar(resultadoA, true)?.opts.titulo === 'Examen completo', '#/resultado abre el último guardado, aunque venga de otra pestaña');
+  check(progreso.resultadoParaMostrar(resultadoA, false) === resultadoA, 'si no se pudo guardar el resultado, #/resultado abre la copia en memoria');
+  check(progreso.resultadoParaMostrar(null, true)?.opts.titulo === 'Examen completo', 'sin copia en memoria, el guardado');
+  progreso.guardarSesion(sesion, opts);
   globalThis.localStorage.setItem = () => { throw new Error('QuotaExceededError'); };
   check(progreso.guardarSesion(sesion, opts) === false, 'guardarSesion avisa si no pudo guardar');
   delete globalThis.localStorage;
   check(progreso.guardarSesion(sesion, opts) === false, 'sin almacenamiento no promete que quedó guardado');
+}
+
+console.log('— Historial y qué practicar —');
+{
+  const repaso = await import('../js/repaso.js');
+  const { claveDe, claveDeItem, anotar, estadoDe, leerHistorial, guardarHistorial, registrarRespuestas, elegirPorEnfoque, contarPorEstado, eleccion, normalizarHistorial, CLAVE_HISTORIAL } = repaso;
+  const datos = { preguntas, senales };
+  const almacenDe = (inicial = {}) => {
+    const m = new Map(Object.entries(inicial));
+    return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, m };
+  };
+  const porId = new Map(preguntas.preguntas.map(q => [q.id, q]));
+  const item = id => itemDePregunta(porId.get(id));
+
+  check(claveDe('pregunta', 'q087') === 'q008' && claveDe('pregunta', 'q106') === 'q104', 'las preguntas equivalentes comparten clave');
+  check(claveDe('pregunta', 'q095') === 'q095' && claveDe('pregunta', 'q121') === 'q121', 'las de mismo enunciado con otra respuesta no comparten clave');
+  const pare = senales.senales.find(s => s.id === 'pare');
+  check(claveDeItem(itemDeSenal(pare, soloApp)) === 'senal:pare' && claveDeItem(itemDeSenal(pare, soloApp, 'categoria')) === 'forma:pare',
+    'la señal por nombre y por forma se registran aparte');
+
+  const h = normalizarHistorial(null);
+  anotar(h, item('q087'), false, 1000);
+  check(estadoDe(h, 'q008') === 'pendiente', 'fallar q087 deja pendiente a su equivalente q008');
+  anotar(h, item('q008'), true, 1000);
+  check(estadoDe(h, claveDe('pregunta', 'q087')) === 'vista', 'acertar en el mismo milisegundo recupera el fallo');
+  anotar(h, item('q088'), false, 2000);
+  check(estadoDe(h, 'q088') === 'pendiente' && estadoDe(h, 'q095') === 'nueva', 'fallar q088 no toca a q095 (mismo enunciado, otra respuesta)');
+  check(h.items.q008.vistas === 2 && h.items.q008.fallos === 1, 'se cuentan vistas y fallos');
+  {
+    const hr = normalizarHistorial(null);
+    const s = crearSesion([item('q010')]);
+    responder(s, (s.items[0].correcta + 1) % s.items[0].opciones.length);
+    anotar(hr, s.items[0], false, 100);
+    relanzarFallado(s, { feedback: true }, it => rearmarItems(datos, [it])[0]);
+    anotar(hr, s.items[1], true, 200);
+    check(estadoDe(hr, 'q010') === 'pendiente' && hr.items.q010.vistas === 1,
+      'acertar el reintento de la misma tanda no recupera el fallo');
+    anotar(hr, item('q010'), true, 300);
+    check(estadoDe(hr, 'q010') === 'vista', 'acertarla en otra tanda sí lo recupera');
+  }
+
+  const pool = preguntasParaPractica(datos);
+  const cuenta = contarPorEstado(pool, { historial: h, tipo: 'pregunta' });
+  check(cuenta.pendiente === 1 && cuenta.vista === 2 && cuenta.nueva === pool.length - 3, `cuentas por estado (${JSON.stringify(cuenta)})`);
+  const fallos = elegirPorEnfoque(pool, 10, { enfoque: 'fallos', historial: h, tipo: 'pregunta' });
+  check(fallos.length === 1 && fallos[0].id === 'q088', 'solo las que fallé: únicamente las pendientes');
+  const nuevas = elegirPorEnfoque(pool, 500, { enfoque: 'nuevas', historial: h, tipo: 'pregunta' });
+  check(nuevas.length === pool.length - 3 && !nuevas.some(q => ['q008', 'q087', 'q088'].includes(q.id)), 'nunca vistas: sin las vistas ni sus equivalentes');
+  const recomendado = elegirPorEnfoque(pool, pool.length, { enfoque: 'recomendado', historial: h, tipo: 'pregunta' });
+  check(recomendado.length === pool.length, 'recomendado con todas: no pierde ninguna');
+  for (let rep = 0; rep < 20; rep++) {
+    const dos = elegirPorEnfoque(pool, 2, { enfoque: 'recomendado', historial: h, tipo: 'pregunta' }).map(q => q.id);
+    check(dos.includes('q088') && !dos.some(id => id === 'q008' || id === 'q087'), `recomendado: primero lo fallado, después lo nuevo (rep ${rep})`);
+  }
+  const soloVistas = normalizarHistorial(null);
+  pool.forEach((q, i) => anotar(soloVistas, item(q.id), true, 10 + i));
+  check(elegirPorEnfoque(pool, 3, { enfoque: 'recomendado', historial: soloVistas, tipo: 'pregunta' }).every(q => pool.indexOf(q) < 5 || ['q087', 'q106', 'q081', 'q115'].includes(q.id)),
+    'recomendado sin fallos ni nuevas: primero lo visto hace más tiempo');
+
+  {
+    const he = normalizarHistorial(null);
+    anotar(he, item('q087'), false, 50);
+    check(contarPorEstado(pool, { historial: he, tipo: 'pregunta' }).pendiente === 1 && repaso.contarParaRepasar(he, datos) === 1,
+      'un fallo en una pregunta equivalente cuenta una sola vez');
+    const elegidas = new Set();
+    for (let rep = 0; rep < 30; rep++) {
+      const tanda = elegirPorEnfoque(pool, 10, { enfoque: 'fallos', historial: he, tipo: 'pregunta' });
+      check(tanda.length === 1 && ['q008', 'q087'].includes(tanda[0].id), `la tanda de fallos trae una sola redacción (rep ${rep})`);
+      elegidas.add(tanda[0].id);
+    }
+    check(elegidas.size === 2, 'la redacción que se repasa sale al azar entre las equivalentes');
+    const todas = elegirPorEnfoque(pool, pool.length, { enfoque: 'recomendado', historial: he, tipo: 'pregunta' });
+    check(todas.length === pool.length && todas.some(q => q.id === 'q008') && todas.some(q => q.id === 'q087'),
+      'recomendado con todas sigue mostrando las dos redacciones');
+  }
+
+  // Filtros vacíos: sin pendientes la tanda sale vacía (la interfaz lo explica), sin historial es al azar.
+  const vacio = normalizarHistorial(null);
+  check(nuevaTanda(datos, { tipo: 'preguntas', n: 10, enfoque: 'fallos' }, eleccion(vacio, 'fallos')).length === 0, 'sin errores guardados, "solo las que fallé" queda vacía');
+  check(nuevaTanda(datos, { tipo: 'senales', n: 10, modo: 'nombre', categorias: [], enfoque: 'nuevas' }, eleccion(vacio, 'nuevas')).length === 0, 'sin categorías no hay señales');
+  check(eleccion(null, 'fallos') === null && eleccion(h, 'azar') === null, 'sin historial o al azar no se filtra');
+  check(nuevaTanda(datos, { tipo: 'preguntas', n: 10, enfoque: 'fallos' }, eleccion(null, 'fallos')).length === 10, 'sin almacenamiento se cae al azar');
+  const hs = normalizarHistorial(null);
+  anotar(hs, itemDeSenal(pare, soloApp, 'categoria'), false, 5);
+  const tandaForma = nuevaTanda(datos, { tipo: 'senales', n: 10, modo: 'categoria', bn: false, enfoque: 'fallos' }, eleccion(hs, 'fallos'));
+  check(tandaForma.length === 1 && tandaForma[0].id === 'pare' && tandaForma[0].modo === 'categoria', 'las señales falladas por forma se repasan por forma');
+  check(nuevaTanda(datos, { tipo: 'senales', n: 10, modo: 'nombre', bn: false, enfoque: 'fallos' }, eleccion(hs, 'fallos')).length === 0, 'fallar la forma no marca el nombre');
+  check(nuevaTanda(datos, { tipo: 'examen' }, () => { throw new Error('el examen no usa el historial'); }).length === 70, 'el examen sigue al azar');
+  check(repaso.contarParaRepasar(hs, datos) === 1 && repaso.contarParaRepasar(h, datos) === 1 && repaso.contarParaRepasar(null, datos) === 0,
+    'para repasar cuenta lo fallado sin recuperar (preguntas y señales)');
+
+  // Almacenamiento: corrupto, bloqueado y lleno.
+  const correcto = almacenDe();
+  check(registrarRespuestas([{ item: item('q001'), acierto: false }], 1, correcto) === true && estadoDe(leerHistorial(correcto), 'q001') === 'pendiente', 'registra y vuelve a leer');
+  check(JSON.parse(correcto.m.get(CLAVE_HISTORIAL)).items.q001.fallos === 1, `se guarda en ${CLAVE_HISTORIAL}`);
+  for (const crudo of ['{roto', '"texto"', '[]', JSON.stringify({ version: 99, items: { q001: { vistas: 1 } } }), JSON.stringify({ version: 1, items: [] })]) {
+    const hc = leerHistorial(almacenDe({ [CLAVE_HISTORIAL]: crudo }));
+    check(hc && Object.keys(hc.items).length === 0, `historial corrupto (${crudo.slice(0, 20)}): se empieza de cero`);
+  }
+  const mezcla = leerHistorial(almacenDe({ [CLAVE_HISTORIAL]: JSON.stringify({ version: 1, items: { q001: { vistas: 2, fallos: 9, ultimoFallo: 'x', ultimaVista: -3 }, q002: null, q003: { vistas: 'a' } } }) }));
+  check(Object.keys(mezcla.items).join() === 'q001' && mezcla.items.q001.fallos === 2 && mezcla.items.q001.ultimoFallo === 0,
+    'entradas corruptas: se descartan o se acotan una por una');
+  const bloqueado = { getItem() { throw new Error('SecurityError'); }, setItem() { throw new Error('SecurityError'); } };
+  check(leerHistorial(bloqueado) === null, 'almacenamiento bloqueado: no hay historial');
+  check(registrarRespuestas([{ item: item('q001'), acierto: true }], 1, bloqueado) === false, 'almacenamiento bloqueado: registrar no falla');
+  check(leerHistorial(null) === null && guardarHistorial(h, null) === false, 'sin almacenamiento: nada que leer ni guardar');
+  const lleno = almacenDe();
+  lleno.setItem = () => { throw Object.assign(new Error('cuota'), { name: 'QuotaExceededError' }); };
+  check(registrarRespuestas([{ item: item('q001'), acierto: true }], 1, lleno) === false, 'cuota llena: registrar avisa y no falla');
+  check(leerHistorial(lleno) !== null, 'cuota llena: se sigue pudiendo leer');
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
+  check(leerHistorial() === null && registrarRespuestas([{ item: item('q001'), acierto: true }]) === false, 'si hasta leer localStorage falla, se practica al azar');
+  if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor); else delete globalThis.localStorage;
 }
 
 console.log('— Carga de datos —');
@@ -390,6 +777,13 @@ console.log('— Rutas con parámetros —');
   check(r.params.get('ejercicio') === 'paralelo' && r.params.get('iniciar') === '1', 'conserva los parámetros');
   check(armarRuta('/estacionamiento', { tipo: 'oblicuo', paso: '3' }) === '#/estacionamiento?tipo=oblicuo&paso=3', 'arma deep-link reproducible');
   check(leerRuta('#contenido').ruta === '/contenido', 'el parser tolera hashes no enrutables');
+  check(seccionDeQuiz({ volver: '#/catalogo?q=pare&pag=2' }) === '/catalogo' && seccionDeQuiz({ volver: '#/examen' }) === '/examen'
+    && seccionDeQuiz(null) === '/', 'el quiz y su resultado marcan la sección de la que salieron');
+  const fuenteApp = readFileSync(join(raiz, 'js/app.js'), 'utf8');
+  check(/function entregar\([^]*?guardarUltimoResultado\([^]*?abrirRuta\('#\/resultado', true\)/.test(fuenteApp),
+    'al entregar se guarda el resultado y #/resultado reemplaza al quiz en el historial');
+  check(/abrirRuta\('#\/continuar'/.test(fuenteApp) && /ruta === '\/continuar' \|\| ruta === '\/resultado'/.test(fuenteApp),
+    'el quiz y el resultado tienen ruta propia');
 }
 
 console.log('— Contrato de pasos de estacionamiento —');
