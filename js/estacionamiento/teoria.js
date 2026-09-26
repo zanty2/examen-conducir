@@ -9,14 +9,21 @@ import { fotogramasGuia } from './fotogramas-guia.js';
 import { crearPintor, pintarEscena } from './dibujo.js';
 
 let datosCache = null;
+let cargaPendiente = null;
 let instanciaPreviews = null;
 
-async function cargarTeoria() {
-  if (datosCache) return datosCache;
-  const res = await fetch('data/estacionamiento.json', { cache: 'no-cache' });
-  if (!res.ok) throw new Error(`No se pudo cargar estacionamiento.json (HTTP ${res.status})`);
-  datosCache = await res.json();
-  return datosCache;
+// Una sola descarga en curso; si falla no queda guardada, así Reintentar
+// vuelve a pedir el archivo sin recargar la página.
+function cargarTeoria() {
+  if (datosCache) return Promise.resolve(datosCache);
+  if (!cargaPendiente) cargaPendiente = (async () => {
+    const limite = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(15000) : undefined;
+    const res = await fetch('data/estacionamiento.json', { cache: 'no-cache', signal: limite });
+    if (!res.ok) throw new Error(`No se pudo cargar estacionamiento.json (HTTP ${res.status})`);
+    datosCache = await res.json();
+    return datosCache;
+  })().finally(() => { cargaPendiente = null; });
+  return cargaPendiente;
 }
 
 function destruirPreviews() {
@@ -54,7 +61,7 @@ function figuraSimulador(tipo, paso, indice) {
   </figure>`;
 }
 
-function seccionTipo(tipo) {
+function seccionTipo(tipo, sufijoSentido) {
   return `
     <div class="teo-resumen">
       <p class="teo-cuando">${escapar(tipo.cuando)}</p>
@@ -83,7 +90,7 @@ function seccionTipo(tipo) {
 
       <div class="teo-stepper-acciones">
         <button type="button" class="btn secundario btn-flecha" data-paso-anterior disabled aria-label="Paso anterior" title="Paso anterior"><span aria-hidden="true">←</span></button>
-        <a class="btn teo-practicar" href="#/simulador?ejercicio=${tipo.id}&modo=guiado&iniciar=1">Practicar ahora</a>
+        <a class="btn teo-practicar" href="#/simulador?ejercicio=${tipo.id}&modo=guiado${sufijoSentido}&iniciar=1">Practicar ahora</a>
         <button type="button" class="btn btn-flecha" data-paso-siguiente aria-label="Paso siguiente" title="Paso siguiente"><span aria-hidden="true">→</span></button>
       </div>
     </div>
@@ -99,6 +106,25 @@ function seccionTipo(tipo) {
         <ol class="teo-lista">${tipo.variante.pasos.map(p => `<li>${escapar(p)}</li>`).join('')}</ol>
       </details>` : ''}
     </div>`;
+}
+
+// Al cambiar de paso, el fotograma nuevo puede quedar arriba de la vista o
+// tapado por el encabezado y las pestañas pegajosas: se lo trae debajo de ellos.
+function mostrarFotograma(figura) {
+  if (!figura) return;
+  const header = document.querySelector('.site-header');
+  const tabs = figura.closest('#teo-contenido')?.querySelector('.teo-tabs');
+  let tapa = header ? header.getBoundingClientRect().bottom : 0;
+  if (tabs && getComputedStyle(tabs).position === 'sticky') {
+    tapa = Math.max(tapa, tabs.getBoundingClientRect().bottom);
+  }
+  const nav = header?.querySelector('nav');
+  const pie = nav && getComputedStyle(nav).position === 'fixed' ? nav.offsetHeight : 0;
+  const r = figura.getBoundingClientRect();
+  if (r.top >= tapa && r.bottom <= window.innerHeight - pie) return;
+  const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  figura.style.scrollMarginTop = `${Math.round(tapa) + 8}px`;
+  figura.scrollIntoView({ block: 'start', behavior: reducido ? 'auto' : 'smooth' });
 }
 
 function crearGestorPreviews(raiz) {
@@ -189,6 +215,8 @@ function crearGestorPreviews(raiz) {
 export function vistaEstacionamiento(params = new URLSearchParams()) {
   destruirPreviews();
   document.body.classList.add('teo-activa');
+  // quien viene practicando hacia la izquierda vuelve a la práctica igual
+  const sufijoSentido = params.get('sentido') === 'izq' ? '&sentido=izq' : '';
   const v = el(`<section class="teo-pagina">
     <h1>Estacionamiento paso a paso</h1>
     <p class="subtitulo">Elegí una maniobra; cada imagen muestra cómo debe terminar el paso en el mismo simulador que vas a practicar.</p>
@@ -197,7 +225,9 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
     </div>
   </section>`);
 
-  cargarTeoria().then(datos => {
+  const carga = v.querySelector('#teo-contenido .estado-carga');
+
+  function mostrarContenido(datos) {
     if (!v.isConnected) return;
     const cont = v.querySelector('#teo-contenido');
     const guardado = cargarParking();
@@ -218,7 +248,7 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
       ${datos.tipos.map(t => `
         <div class="panel teo-cuerpo" id="teo-panel-${t.id}" role="tabpanel"
              aria-labelledby="teo-tab-${t.id}" ${t.id === tipoInicial ? '' : 'hidden'}>
-          ${seccionTipo(t)}
+          ${seccionTipo(t, sufijoSentido)}
         </div>`).join('')}
       <p class="teo-aviso">${escapar(datos.aviso)}</p>`;
 
@@ -228,7 +258,7 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
       return Number(panel.querySelector('.teo-paso:not([hidden])')?.dataset.paso || 0);
     }
     function actualizarUrl(tipo, paso) {
-      history.replaceState(null, '', `#/estacionamiento?tipo=${tipo}&paso=${paso + 1}`);
+      history.replaceState(null, '', `#/estacionamiento?tipo=${tipo}&paso=${paso + 1}${sufijoSentido}`);
     }
     function activarTab(tab, enfocar = false) {
       for (const t of tabs) {
@@ -262,7 +292,7 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
       const siguiente = stepper.querySelector('[data-paso-siguiente]');
       const contador = stepper.querySelector('[data-paso-actual]');
 
-      function activarPaso(indice, enfocar = false) {
+      function activarPaso(indice, enfocar = false, mostrar = false) {
         indice = Math.max(0, Math.min(pasos.length - 1, indice));
         pasos.forEach((p, i) => { p.hidden = i !== indice; });
         indicadores.forEach((b, i) => i === indice ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
@@ -273,11 +303,12 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
         const tab = cont.querySelector(`#teo-tab-${tipo}`);
         if (tab?.getAttribute('aria-selected') === 'true') actualizarUrl(tipo, indice);
         gestor?.solicitar(pasos[indice].querySelector('[data-preview]'));
+        if (mostrar) mostrarFotograma(pasos[indice].querySelector('[data-preview]'));
         if (enfocar) pasos[indice].querySelector('h2')?.focus({ preventScroll: true });
       }
-      indicadores.forEach((b, i) => b.addEventListener('click', () => activarPaso(i)));
-      anterior.addEventListener('click', () => activarPaso(pasoActivo(stepper) - 1, true));
-      siguiente.addEventListener('click', () => activarPaso(pasoActivo(stepper) + 1, true));
+      indicadores.forEach((b, i) => b.addEventListener('click', () => activarPaso(i, false, true)));
+      anterior.addEventListener('click', () => activarPaso(pasoActivo(stepper) - 1, true, true));
+      siguiente.addEventListener('click', () => activarPaso(pasoActivo(stepper) + 1, true, true));
 
       const pedido = tipo === tipoInicial && Number(params.get('paso')) > 0 ? Number(params.get('paso')) - 1 : null;
       const inicial = pedido ?? Number(guardado.pasos?.[tipo] || 0);
@@ -287,13 +318,33 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
     gestor = crearGestorPreviews(cont);
     instanciaPreviews = gestor;
     gestor.pintarVisibles();
-  }).catch(err => {
+  }
+
+  function mostrarError(err, reintento) {
     if (!v.isConnected) return;
-    v.querySelector('#teo-contenido').replaceChildren(el(`<div class="estado-error" role="alert">
-      <p><strong>No se pudo cargar el contenido.</strong></p>
-      <p>${escapar(err.message)}</p>
-    </div>`));
-  });
+    const aviso = el(`<div class="estado-error" role="alert">
+      <p><strong>No pudimos cargar la guía.</strong> Revisá tu conexión y tocá Reintentar.</p>
+      <p><button type="button" class="btn">Reintentar</button></p>
+      <details><summary>Detalle técnico</summary><p>${escapar(err?.message || String(err))}</p></details>
+    </div>`);
+    const boton = aviso.querySelector('button');
+    boton.addEventListener('click', () => cargar(true));
+    v.querySelector('#teo-contenido').replaceChildren(aviso);
+    // quien tocó Reintentar sigue sobre el botón si vuelve a fallar
+    if (reintento) boton.focus();
+  }
+
+  function cargar(reintento = false) {
+    if (reintento) v.querySelector('#teo-contenido').replaceChildren(carga);
+    cargarTeoria().then(datos => {
+      mostrarContenido(datos);
+      // el botón Reintentar desapareció: el foco pasa a la pestaña activa
+      // salvo que la persona ya lo haya llevado a otro lado
+      const sinFoco = !document.activeElement || document.activeElement === document.body;
+      if (reintento && sinFoco) v.querySelector('#teo-contenido [role="tab"][aria-selected="true"]')?.focus();
+    }).catch(err => mostrarError(err, reintento));
+  }
+  cargar();
 
   return v;
 }

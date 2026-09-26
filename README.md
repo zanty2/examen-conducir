@@ -20,21 +20,31 @@ estacionamiento con teoría por pasos y simulador 2D.
 ## Rutas
 
 - `#/` — portada (con continuación de sesión guardada).
+- `#/continuar` — retoma la sesión de preguntas o examen guardada.
 - `#/preguntas` — práctica de preguntas.
-- `#/senales` — práctica de señales.
-- `#/examen` — examen con revisión.
-- `#/catalogo` — catálogo paginado con búsqueda.
-- `#/estacionamiento?tipo=paralelo&paso=1` — teoría por pasos (`tipo`, `paso`).
-- `#/simulador?ejercicio=paralelo&modo=guiado&iniciar=1` — práctica (`ejercicio`, `modo`, `iniciar`).
+- `#/senales` — práctica de señales (por nombre o por tipo, a color o en blanco y negro).
+- `#/examen` — examen de 50 preguntas + 20 señales, con revisión antes de entregar.
+- `#/catalogo?cat=…&q=…&bn=1&pag=2` — catálogo paginado. Los filtros (`cat` categoría, `q` búsqueda,
+  `bn` blanco y negro, `pag` página) viven en el hash, así que se pueden compartir y sobreviven al volver.
+- `#/estacionamiento?tipo=paralelo&paso=1&sentido=izq` — teoría por pasos (`tipo`, `paso`; `sentido`
+  solo se conserva para volver a la práctica del mismo lado).
+- `#/simulador?ejercicio=paralelo&modo=guiado&sentido=der&iniciar=1` — práctica. `ejercicio`:
+  `paralelo` | `oblicuo` | `perpendicular`; `modo`: `guiado` | `libre`; `sentido`: `der` | `izq`
+  (escena espejada); `iniciar=1` salta el selector.
 
 ## Módulos
 
-- `js/app.js` — vistas y router; `js/ruta.js` — rutas hash con parámetros.
+- `js/app.js` — vistas, router, resultado y catálogo; `js/ruta.js` — rutas hash con parámetros.
 - `js/progreso.js` — progreso local versionado (claves `examen-conducir:*`, con migración
-  automática desde el prototipo).
-- `js/quiz.js` — lógica pura de práctica y examen; `js/data.js` — carga y filtros.
-- `js/estacionamiento/` — `config`, `fisica`, `escenarios`, `guia`, `evaluacion`, `dibujo`,
-  `fotogramas-guia` (14 fotogramas deterministas), `teoria`, `simulador`.
+  automática desde el prototipo) y detección de sesiones a medias.
+- `js/data.js` — carga y filtros (`preguntasParaExamen`, `senalesTodas`, `buscarSenales`, …).
+- `js/quiz.js` — lógica pura de práctica y examen: opciones barajadas con referenciales fijas
+  (`OPCION_REFERENCIAL`, `presentarOpcion`), distractores de la misma familia, `GRUPOS_PREGUNTAS`
+  (una por grupo en el examen), `armarExamenCompleto`, `nuevaTanda`, `rearmarItems`, `desgloseResultado`.
+- `js/estacionamiento/` — `config`, `fisica`, `escenarios`, `guia`, `evaluacion`
+  (`detectarContacto`, `crearRegistroContactos`), `dibujo`, `fotogramas-guia` (14 fotogramas
+  deterministas), `teoria`, `simulador` (`crearMandos`, `duracionCartel`).
+- `js/dom.js`, `js/tema.js` — utilidades de DOM y tema claro/oscuro.
 
 ## Ejecutar en local
 
@@ -42,7 +52,8 @@ estacionamiento con teoría por pasos y simulador 2D.
 python3 -m http.server 8742 --directory .
 ```
 
-Abrir <http://localhost:8742>. No usar `file://`: la aplicación carga JSON.
+Abrir <http://localhost:8742>. No usar `file://`: la aplicación carga JSON. Al cambiar el CSS o
+un JS de entrada, subir el `?v=N` de `index.html` (hoy `v=35`).
 
 ## Pruebas
 
@@ -50,15 +61,25 @@ Abrir <http://localhost:8742>. No usar `file://`: la aplicación carga JSON.
 node test/test.mjs
 ```
 
-Resultado esperado: `Todo OK`. Cubre integridad de datos, sesiones, examen, rutas, física,
-colisiones, escenarios, autopiloto a dos velocidades, los 14 fotogramas de teoría, navegación
-de fases y coherencia del checklist. Responsive, tacto, foco y lectores de pantalla se
-revisan además manualmente.
+Resultado esperado: `Todo OK ✔`. Cubre integridad de datos, ítems y distractores, opciones
+barajadas, ausencia de notas y fuentes en la interfaz, examen (50 + 20, una pregunta por grupo
+repetido), nueva tanda y repetición, sesiones y resultado, búsqueda del catálogo, rutas, física,
+escenarios, autopiloto a dos velocidades, los 14 fotogramas de teoría, mandos y variante
+espejada, contraste de la escena en los dos temas y evaluación. Además:
+
+- rechaza `??=`, `||=` y `&&=` en `js/` (el techo de sintaxis es ES2020);
+- compara el contenido visible (respuestas correctas y nombres de señales) contra la huella de
+  `test/huella-contenido.json` y comprueba las decisiones del dueño verificables sin navegador;
+  la huella se regenera solo a propósito, con aprobación del dueño.
+
+Responsive, tacto, foco y lectores de pantalla se revisan además a mano. Chequeo manual del
+simulador: después de ⇄, "Izq." gira a la izquierda en pantalla y el HUD dice izquierda.
 
 ## Despliegue
 
 Push a `main` publica en producción (integración Git de Vercel); pushear una rama genera un
-deployment de preview. Alternativa por CLI desde esta carpeta: `vercel deploy` (preview) y
+deployment de preview. `vercel.json` hace que el build corra `node test/test.mjs`: si la suite
+falla, el deploy no se publica. Alternativa por CLI desde esta carpeta: `vercel deploy` (preview) y
 `vercel deploy --prod`. El paquete `../web-examen-conducir.zip` es solo una copia alternativa
 del sitio (no se usa para publicar).
 

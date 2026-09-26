@@ -29,7 +29,7 @@
   --btn-sec-fondo: #e8edf4;
   --opcion-hover: #f6f9fd;
   --elegida-fondo: #eaf1fb;
-  --foco: #90b8e8;
+  --foco: #1657a0;            /* anillo de foco: ≥3:1 sobre fondo, tarjeta y calzada */
   --senal-fondo: transparent;  /* recuadro detrás de cada señal */
   --senal-brillo: 1;           /* atenuación de las señales */
   --invertir-logo: none;
@@ -39,16 +39,18 @@
   /* --- simulador y teoría de estacionamiento --- */
   --sim-calzada: #b9bfc7;
   --sim-vereda: #dde2e8;
-  --sim-cordon: #8d97a3;
+  --sim-cordon: #5b6673;
   --sim-linea: #ffffff;
   --sim-amarillo: #e2a900;
+  --sim-ribete: #4a3b00;       /* borde de la marca amarilla y de las líneas claras */
   --sim-auto: #1657a0;
   --sim-auto-detalle: #0e3a6d;
   --sim-ajeno: #6c7683;
   --sim-ajeno-detalle: #49525d;
-  --sim-objetivo: #2e7d32;
+  --sim-ajeno-borde: #3d4550;
+  --sim-objetivo: #1b5e20;
   --sim-objetivo-fondo: rgba(46, 125, 50, .14);
-  --sim-ok: #2e7d32;
+  --sim-ok: #1b5e20;
   --sim-peligro: #c62828;
   --sim-texto: #1c2430;
   --sim-texto-fondo: rgba(255, 255, 255, .9);
@@ -82,7 +84,7 @@
     --btn-sec-fondo: #26313f;
     --opcion-hover: #1e2937;
     --elegida-fondo: #17304d;
-    --foco: #7fb3f2;
+    --foco: #8ec5ff;
     --senal-fondo: #e9edf2;
     --senal-brillo: .93;
     --invertir-logo: invert(1);
@@ -91,13 +93,15 @@
     /* --- simulador y teoría de estacionamiento --- */
     --sim-calzada: #262d36;
     --sim-vereda: #39424e;
-    --sim-cordon: #5b6673;
+    --sim-cordon: #9aa5b1;
     --sim-linea: #cfd6de;
     --sim-amarillo: #e9bb3f;
+    --sim-ribete: #11151a;
     --sim-auto: #4f92e6;
     --sim-auto-detalle: #14335c;
     --sim-ajeno: #77828f;
     --sim-ajeno-detalle: #515b66;
+    --sim-ajeno-borde: #a3adb8;
     --sim-objetivo: #5fd68b;
     --sim-objetivo-fondo: rgba(95, 214, 139, .13);
     --sim-ok: #5fd68b;
@@ -134,7 +138,7 @@
   --btn-sec-fondo: #26313f;
   --opcion-hover: #1e2937;
   --elegida-fondo: #17304d;
-  --foco: #7fb3f2;
+  --foco: #8ec5ff;
   --senal-fondo: #e9edf2;
   --senal-brillo: .93;
   --invertir-logo: invert(1);
@@ -143,13 +147,15 @@
   /* --- simulador y teoría de estacionamiento --- */
   --sim-calzada: #262d36;
   --sim-vereda: #39424e;
-  --sim-cordon: #5b6673;
+  --sim-cordon: #9aa5b1;
   --sim-linea: #cfd6de;
   --sim-amarillo: #e9bb3f;
+  --sim-ribete: #11151a;
   --sim-auto: #4f92e6;
   --sim-auto-detalle: #14335c;
   --sim-ajeno: #77828f;
   --sim-ajeno-detalle: #515b66;
+  --sim-ajeno-borde: #a3adb8;
   --sim-objetivo: #5fd68b;
   --sim-objetivo-fondo: rgba(95, 214, 139, .13);
   --sim-ok: #5fd68b;
@@ -289,6 +295,8 @@ main:focus { outline: none; }
   color: var(--tinta-suave);
 }
 .estado-error strong { color: var(--mal); }
+.detalle-tecnico { max-width: 60ch; margin: .8rem auto 0; font-size: .85rem; text-align: left; }
+.detalle-tecnico summary { display: inline-flex; align-items: center; cursor: pointer; }
 .spinner {
   width: 38px;
   height: 38px;
@@ -435,14 +443,18 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .badge.pregunta { background: var(--badge-pregunta-fondo); color: var(--azul); }
 .badge.aviso { background: var(--aviso-fondo); color: var(--aviso-texto); border: 1px solid var(--aviso-borde); }
 
+/* caja de tamaño fijo: la imagen no empuja las opciones al cargar */
 .img-senal-quiz {
   background: var(--senal-fondo);
   border-radius: 8px;
   filter: brightness(var(--senal-brillo));
   display: block;
   margin: 0 auto 1rem;
+  /* el alto fijo reserva el lugar; el ancho sale de la proporción de la imagen,
+     así el fondo del tema oscuro no deja franjas a los costados */
+  width: auto;
   max-width: min(240px, 70%);
-  max-height: 220px;
+  height: 200px;
   object-fit: contain;
 }
 .bn .img-senal-quiz, .bn .img-senal-cat {
@@ -472,9 +484,34 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
   min-width: 1.3rem;
 }
 .opcion.correcta { border-color: var(--ok); background: var(--ok-fondo); }
-.opcion.incorrecta { border-color: var(--mal); background: var(--mal-fondo); }
+.opcion.incorrecta { border-color: var(--mal); border-style: dashed; background: var(--mal-fondo); }
 .opcion.elegida { border-color: var(--azul); background: var(--elegida-fondo); }
 .opcion:disabled { cursor: default; }
+.opcion-texto { min-width: 0; }
+.pastilla-resultado {
+  display: block;
+  width: fit-content;
+  margin-top: .35rem;
+  padding: .05rem .55rem;
+  border: 1px solid currentColor;
+  border-radius: 99px;
+  font-size: .8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.pastilla-resultado.ok { color: var(--ok); }
+.pastilla-resultado.mal { color: var(--mal); }
+.quiz-veredicto { display: none; margin: 0; font-weight: 800; }
+.quiz-veredicto.ok { color: var(--ok); }
+.quiz-veredicto.mal { color: var(--mal); }
+.quiz-salida { margin-top: .6rem; }
+@media (forced-colors: active) {
+  .opcion.correcta { border: 3px solid Highlight; }
+  .opcion.incorrecta { border: 3px dashed CanvasText; }
+  .opcion.elegida { border: 3px solid Highlight; }
+  .pastilla-resultado { border-color: CanvasText; }
+  .quiz-acciones { border: 1px solid CanvasText; }
+}
 
 .feedback { margin-top: .9rem; font-weight: 700; }
 .feedback.ok { color: var(--ok); }
@@ -489,6 +526,8 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
   padding: .6rem .8rem;
   font-size: .9rem;
 }
+.aviso-pendiente p { margin: 0; font-weight: 700; }
+.aviso-pendiente .acciones { margin-top: .6rem; }
 
 /* ===== Resultado ===== */
 .resultado-encabezado { text-align: center; padding: 1rem 0; }
@@ -520,6 +559,19 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .item-revision p { margin: .25rem 0; }
 .item-revision .resp-ok { color: var(--ok); font-weight: 700; }
 .item-revision .resp-mal { color: var(--mal); text-decoration: line-through; }
+.resultado-desglose { font-weight: 700; margin: .2rem 0; }
+.resultado-categorias { color: var(--tinta-suave); font-size: .9rem; margin: .2rem 0; }
+.revision-filtro { display: flex; flex-wrap: wrap; gap: .5rem; margin: .4rem 0 .2rem; }
+.revision-filtro .btn[aria-pressed="true"] { background: var(--btn-fondo); color: var(--btn-texto); }
+.revision-aciertos { margin-top: 1rem; }
+.revision-aciertos summary { display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+/* con display flex el <summary> pierde el triángulo nativo */
+.revision-aciertos summary::-webkit-details-marker,
+.detalle-tecnico summary::-webkit-details-marker { display: none; }
+.revision-aciertos summary::before,
+.detalle-tecnico summary::before { content: "▸"; content: "▸" / ""; margin-right: .4rem; }
+.revision-aciertos[open] summary::before,
+.detalle-tecnico[open] summary::before { content: "▾"; content: "▾" / ""; }
 
 /* ===== Catálogo ===== */
 .controles-catalogo {
@@ -583,9 +635,9 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .tarjeta-senal .desc {
   display: block;
   margin-top: .35rem;
-  color: var(--tinta-suave);
+  color: var(--tinta);
   font-weight: 400;
-  font-size: .78rem;
+  font-size: .9rem;
   line-height: 1.35;
   text-align: center;
 }
@@ -818,11 +870,24 @@ kbd {
 .sim-lienzo-wrap:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 .sim-canvas { display: block; width: 100%; }
 
-.sim-toast {
+/* carteles sobre el lienzo, apilados para que nunca se pisen: el del paso
+   (solo en pantalla completa) arriba y el aviso de choques debajo. Sin
+   left: 50% porque el ancho de un absoluto se calcula desde ese borde y
+   quedaba en la mitad del lienzo. */
+.sim-carteles {
   position: absolute;
   top: .6rem;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .4rem;
+  padding-inline: .6rem;
+  pointer-events: none;
+}
+.sim-toast {
   max-width: 92%;
   background: var(--sim-texto-fondo);
   color: var(--sim-texto);
@@ -980,12 +1045,6 @@ body.sim-fs .site-footer { display: none; }
    REDISEÑO UX — componentes funcionales
    ====================================================================== */
 
-:root { --foco: #0b63ce; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-tema="claro"]) { --foco: #8ec5ff; }
-}
-:root[data-tema="oscuro"] { --foco: #8ec5ff; }
-
 button, select, input, summary, .btn { min-height: 44px; }
 .btn.texto { background: transparent; color: var(--azul); padding-inline: .55rem; }
 .btn.texto:hover { background: var(--opcion-hover); filter: none; }
@@ -1098,9 +1157,9 @@ main:has(.teo-pagina) { max-width: 1180px; }
 .teo-preview-leyenda > span { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
 .teo-preview-leyenda i { display: inline-block; width: .75rem; height: .75rem; border-radius: 3px; flex: 0 0 auto; }
 .teo-preview-leyenda i.propio { background: var(--sim-auto); }
-.teo-preview-leyenda i.ajeno { background: var(--sim-ajeno); }
+.teo-preview-leyenda i.ajeno { background: var(--sim-ajeno); box-shadow: inset 0 0 0 1.5px var(--sim-ajeno-borde); }
 .teo-preview-leyenda i.objetivo { background: var(--sim-objetivo-fondo); border: 1.5px dashed var(--sim-objetivo); }
-.teo-preview-leyenda i.marca { width: .22rem; border-radius: 1px; background: var(--sim-amarillo); }
+.teo-preview-leyenda i.marca { width: .22rem; border-radius: 1px; background: var(--sim-amarillo); box-shadow: 0 0 0 1.5px var(--sim-ribete); }
 .teo-leyenda-global {
   margin: .15rem 0 .75rem;
   color: var(--tinta-suave);
@@ -1269,7 +1328,6 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 }
 .sim-practica .sim-boton small { font-size: .66rem; font-weight: 750; }
 .sim-practica .sim-boton.activo { background: var(--btn-fondo); color: var(--btn-texto); }
-.sim-practica .sim-toast { z-index: 4; }
 .sim-diagnostico { padding: .7rem; border-left: 4px solid var(--azul); background: var(--elegida-fondo); border-radius: 6px; }
 .sim-overlay { z-index: 80; }
 .sim-resultado details summary { cursor: pointer; font-weight: 750; }
@@ -1351,26 +1409,56 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 }
 .sim-practica-pantalla.sim-fs-activa .sim-canvas { max-height: none; }
 
-/* cartel del paso actual: aparece al entrar y en cada cambio, y se esconde solo */
+/* cartel del paso actual: aparece al entrar, en cada cambio y cuando el auto
+   queda quieto fuera del espacio; se esconde solo salvo que se lo fije */
 .sim-aviso-paso {
-  position: absolute;
-  top: .55rem;
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: min(72%, 540px);
-  z-index: 5;
+  max-width: min(100%, 540px);
+  pointer-events: auto;
   background: var(--sim-texto-fondo);
   color: var(--sim-texto);
   border: 1px solid var(--borde);
   border-radius: 10px;
-  padding: .4rem .8rem;
   font-size: .92rem;
   font-weight: 650;
   text-align: center;
   box-shadow: var(--sombra);
 }
-/* si además hay un toast (choques), que no se pisen */
-.sim-practica-pantalla.sim-fs-activa .sim-toast { top: 3.4rem; }
+.sim-aviso-paso > button {
+  display: block;
+  width: 100%;
+  padding: .4rem .8rem;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.sim-aviso-paso > button:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.sim-aviso-paso.fijo { border-color: var(--azul); box-shadow: 0 0 0 2px var(--azul), var(--sombra); }
+/* ↺ y ✕ flotan arriba a la derecha (unos 14rem): los carteles usan el
+   resto del ancho, centrados si sobra lugar y debajo de los botones si no */
+.sim-practica-pantalla.sim-fs-activa .sim-carteles {
+  top: calc(.55rem + env(safe-area-inset-top));
+  left: env(safe-area-inset-left);
+  right: calc(15rem + env(safe-area-inset-right));
+  align-items: flex-start;
+}
+.sim-practica-pantalla.sim-fs-activa .sim-toast { max-width: 100%; }
+@media (min-width: 1000px) {
+  .sim-practica-pantalla.sim-fs-activa .sim-carteles {
+    left: calc(15rem + env(safe-area-inset-left));
+    align-items: center;
+  }
+}
+@media (max-width: 600px) {
+  .sim-practica-pantalla.sim-fs-activa .sim-carteles {
+    top: calc(3.6rem + env(safe-area-inset-top));
+    right: env(safe-area-inset-right);
+    align-items: center;
+  }
+}
 
 /* volante a la izquierda, marcha y freno a la derecha */
 .sim-practica-pantalla.sim-fs-activa .sim-tactil {
@@ -1434,7 +1522,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 .tarjeta-senal { padding: .65rem .5rem; }
 .tarjeta-senal img { height: 78px; }
 .senal-detalle { margin-top: .3rem; font-weight: 400; }
-.senal-detalle summary { min-height: 36px; display: inline-flex; align-items: center; color: var(--azul); cursor: pointer; font-size: .76rem; font-weight: 700; }
+.senal-detalle summary { min-height: 44px; display: inline-flex; align-items: center; color: var(--azul); cursor: pointer; font-size: .76rem; font-weight: 700; }
 .paginacion { display: flex; align-items: center; justify-content: center; gap: .7rem; margin-top: 1rem; }
 .paginacion span { color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
 
@@ -1443,7 +1531,8 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   .teo-paso-texto h2 { max-width: none; }
 }
 
-@media (min-width: 701px) and (max-width: 950px) {
+/* en tablet y celular las pestañas no se pegan: le dejan lugar al fotograma */
+@media (max-width: 950px) {
   .teo-tabs { position: static; }
 }
 
@@ -1494,7 +1583,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 
   .continuar-card { align-items: stretch; flex-direction: column; }
   .continuar-card .acciones { display: grid; grid-template-columns: 1fr; }
-  .teo-tabs { top: 58px; flex-wrap: nowrap; overflow-x: auto; padding: .45rem 0; }
+  .teo-tabs { flex-wrap: nowrap; overflow-x: auto; padding: .45rem 0; }
   .teo-tabs [role="tab"] { min-height: 44px; white-space: nowrap; }
   .teo-stepper-encabezado { align-items: flex-start; flex-direction: column; padding: .75rem 1rem; }
   .teo-indicadores { width: 100%; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; padding: 2px 2px .3rem; }
@@ -1529,8 +1618,24 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   .sim-dato { padding: .22rem .4rem; font-size: .76rem; }
   .sim-stage .sim-canvas { max-height: 31vh; }
   .sim-practica .sim-boton { min-height: 48px; }
-  .quiz-acciones { display: grid; grid-template-columns: 1fr 1fr; }
-  .quiz-acciones #salir { grid-column: 1 / -1; }
+  /* barra de acción del quiz al alcance del pulgar, encima de la nav inferior */
+  .quiz-acciones {
+    position: sticky;
+    bottom: calc(63px + .5rem + env(safe-area-inset-bottom));
+    z-index: 20;
+    gap: .45rem;
+    margin-top: .9rem;
+    padding: .55rem;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    background: var(--superficie);
+    box-shadow: var(--sombra-alta);
+  }
+  .quiz-acciones .btn { flex: 1 1 0; min-width: 0; padding-inline: .6rem; }
+  /* que el foco del teclado no quede debajo de la barra fija */
+  .opcion { scroll-margin-bottom: calc(63px + 5rem + env(safe-area-inset-bottom)); }
+  .quiz-veredicto:not(:empty) { display: block; flex: 1 0 100%; font-size: .95rem; }
+  .img-senal-quiz { height: 160px; }
   .catalogo-resumen { align-items: stretch; flex-direction: column; }
 }
 

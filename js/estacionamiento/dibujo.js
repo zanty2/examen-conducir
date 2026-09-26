@@ -5,8 +5,8 @@ import { CONFIG } from './config.js';
 import { esquinasRect, trayectoriaPrevista } from './fisica.js';
 
 const VARS = [
-  'sim-calzada', 'sim-vereda', 'sim-cordon', 'sim-linea', 'sim-amarillo',
-  'sim-auto', 'sim-auto-detalle', 'sim-ajeno', 'sim-ajeno-detalle',
+  'sim-calzada', 'sim-vereda', 'sim-cordon', 'sim-linea', 'sim-amarillo', 'sim-ribete',
+  'sim-auto', 'sim-auto-detalle', 'sim-ajeno', 'sim-ajeno-detalle', 'sim-ajeno-borde',
   'sim-objetivo', 'sim-objetivo-fondo', 'sim-ok', 'sim-peligro',
   'sim-texto', 'sim-texto-fondo', 'sim-guia',
 ];
@@ -112,6 +112,15 @@ function dibujarAuto(ctx, e, pose, colores, delta = null) {
   ctx.roundRect(-L / 2, -W / 2, L, W, radio);
   ctx.fillStyle = colores.cuerpo;
   ctx.fill();
+  if (colores.borde) {
+    // contorno opaco aunque el cuerpo sea translúcido (silueta guía)
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = colores.borde;
+    ctx.lineWidth = Math.max(1, 0.07 * e);
+    ctx.stroke();
+    ctx.restore();
+  }
 
   // parabrisas y luneta (indican hacia dónde apunta)
   ctx.fillStyle = colores.detalle;
@@ -153,14 +162,21 @@ function dibujarAuto(ctx, e, pose, colores, delta = null) {
   ctx.restore();
 }
 
-function lineaDiscontinua(ctx, e, l, patron, color, grosor) {
+// `ribete`: color de un borde lateral que separa la línea de la calzada
+// (el amarillo y el blanco casi no contrastan con el gris claro).
+function lineaDiscontinua(ctx, e, l, patron, color, grosor, ribete = null) {
   ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = grosor;
   ctx.setLineDash(patron);
   ctx.beginPath();
   ctx.moveTo(l.x1 * e, l.y1 * e);
   ctx.lineTo(l.x2 * e, l.y2 * e);
+  if (ribete) {
+    ctx.strokeStyle = ribete;
+    ctx.lineWidth = grosor + 0.07 * e;
+    ctx.stroke();
+  }
+  ctx.strokeStyle = color;
+  ctx.lineWidth = grosor;
   ctx.stroke();
   ctx.restore();
 }
@@ -203,9 +219,9 @@ export function pintarEscena(p, esc, opts) {
   for (const l of esc.decorado.lineas) {
     if (l.tipo === 'centro') {
       const [x1, x2] = extenderX(l.x1, l.x2);
-      lineaDiscontinua(ctx, e, { ...l, x1, x2 }, [0.9 * e, 0.7 * e], pal['sim-amarillo'], 0.10 * e);
+      lineaDiscontinua(ctx, e, { ...l, x1, x2 }, [0.9 * e, 0.7 * e], pal['sim-amarillo'], 0.10 * e, pal['sim-ribete']);
     } else {
-      lineaDiscontinua(ctx, e, l, [], pal['sim-linea'], 0.09 * e);
+      lineaDiscontinua(ctx, e, l, [], pal['sim-linea'], 0.09 * e, pal['sim-ribete']);
     }
   }
 
@@ -243,7 +259,7 @@ export function pintarEscena(p, esc, opts) {
   for (const o of esc.obstaculos) {
     if (o.tipo !== 'auto') continue;
     dibujarAuto(ctx, e, { x: o.cx, y: o.cy, rumbo: o.ang }, {
-      cuerpo: pal['sim-ajeno'], detalle: pal['sim-ajeno-detalle'],
+      cuerpo: pal['sim-ajeno'], detalle: pal['sim-ajeno-detalle'], borde: pal['sim-ajeno-borde'],
     });
   }
 
@@ -254,7 +270,7 @@ export function pintarEscena(p, esc, opts) {
     if ((g.marca || opts.marcaVisible) && esc.marca) {
       lineaDiscontinua(ctx, e,
         { x1: esc.marca.x, y1: esc.marca.y1, x2: esc.marca.x, y2: esc.marca.y2 },
-        [0.35 * e, 0.25 * e], pal['sim-amarillo'], 0.09 * e);
+        [0.35 * e, 0.25 * e], pal['sim-amarillo'], 0.09 * e, pal['sim-ribete']);
     }
     if (g.lineaX !== undefined) {
       lineaDiscontinua(ctx, e,
@@ -265,7 +281,7 @@ export function pintarEscena(p, esc, opts) {
       ctx.save();
       ctx.globalAlpha = 0.35;
       dibujarAuto(ctx, e, { ...g.fantasma, esEjeTrasero: true }, {
-        cuerpo: pal['sim-guia'], detalle: pal['sim-guia'],
+        cuerpo: pal['sim-guia'], detalle: pal['sim-guia'], borde: pal['sim-guia'],
       });
       ctx.restore();
     }

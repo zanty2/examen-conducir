@@ -4,7 +4,7 @@
 import { CONFIG } from './config.js';
 import {
   esquinasAuto, esquinasRect, centroAuto, dentroDeRect,
-  distanciaOBB, difAngulo,
+  distanciaOBB, difAngulo, chocanOBB,
 } from './fisica.js';
 import { obstaculosColision } from './escenarios.js';
 
@@ -64,6 +64,38 @@ export function criteriosManiobra(est, esc, stats = {}, cfg = CONFIG) {
 export function maniobraCompleta(est, esc, cfg = CONFIG) {
   const criterios = criteriosManiobra(est, esc, {}, cfg);
   return Object.values(criterios).filter(c => c.requerido).every(c => c.ok);
+}
+
+// Qué toca el auto en esta pose: nada (null), el borde de la zona de
+// práctica o un obstáculo. El borde detiene el auto pero no es un contacto
+// de examen: no es un objeto de la calle y en pantalla completa ni se ve.
+export function detectarContacto(est, esc, cfg = CONFIG, obstaculos = obstaculosColision(esc),
+  obstaculosPts = obstaculos.map(esquinasRect)) {
+  const pts = esquinasAuto(est, cfg);
+  const m = 0.05;
+  if (pts.some(p => p.x < m || p.y < m || p.x > esc.mundo.ancho - m || p.y > esc.mundo.alto - m)) {
+    return { tipo: 'borde', examen: false };
+  }
+  const indice = obstaculosPts.findIndex(o => chocanOBB(pts, o));
+  return indice < 0 ? null : { tipo: obstaculos[indice].tipo, indice, examen: true };
+}
+
+// Un contacto sostenido cuenta una sola vez: después de registrar uno, los
+// siguientes `pausa` segundos no suman. El último instante registrado viaja
+// en los snapshots y vuelve a cero al reiniciar, porque el reloj del intento
+// también vuelve a cero.
+export function crearRegistroContactos(pausa = 1.2) {
+  let ultimo = -Infinity;
+  return {
+    registrar(tiempo) {
+      if (tiempo - ultimo <= pausa) return false;
+      ultimo = tiempo;
+      return true;
+    },
+    reiniciar() { ultimo = -Infinity; },
+    guardar() { return ultimo; },
+    restaurar(valor) { ultimo = valor; },
+  };
 }
 
 const puntos = (valor, lleno, vacio, max) => {

@@ -3,16 +3,21 @@
 // instrucciones del modo guiado: si logra estacionar en los tres escenarios,
 // la física, la geometría de los escenarios y la guía son coherentes.
 
+import { readFileSync } from 'node:fs';
 import { CONFIG } from '../js/estacionamiento/config.js';
 import {
   crearEstado, integrar, esquinasAuto, esquinasRect, chocanOBB,
   distanciaOBB, dentroDeRect, difAngulo,
 } from '../js/estacionamiento/fisica.js';
 import { ESCENARIOS, obstaculosColision, R_GIRO } from '../js/estacionamiento/escenarios.js';
-import { criteriosManiobra, evaluar, maniobraCompleta, estadoEnObjetivo } from '../js/estacionamiento/evaluacion.js';
+import {
+  criteriosManiobra, evaluar, maniobraCompleta, estadoEnObjetivo, crearRegistroContactos,
+  detectarContacto,
+} from '../js/estacionamiento/evaluacion.js';
 import { crearGuia } from '../js/estacionamiento/guia.js';
 import { cantidadPasosIlustrados } from '../js/estacionamiento/teoria.js';
 import { generarFotogramasGuia } from '../js/estacionamiento/fotogramas-guia.js';
+import { crearMandos, duracionCartel } from '../js/estacionamiento/simulador.js';
 
 let fallos = 0;
 function check(cond, msg) {
@@ -52,6 +57,16 @@ function probarFisica() {
   for (let t = 0; t < 1.5; t += dt) integrar(est, { atras: true, der: true }, dt);
   check(est.rumbo < 0, 'marcha atrás invierte el sentido de giro');
 
+  // sin autocentrado: el volante queda donde se lo deja aunque el auto ruede
+  est = crearEstado({ x: 0, y: 0, rumbo: 0 });
+  for (let t = 0; t < 0.3; t += dt) integrar(est, { der: true }, dt);
+  const deltaSuelto = est.delta;
+  for (let t = 0; t < 3; t += dt) integrar(est, { atras: true }, dt);
+  check(deltaSuelto > 0.3 && est.delta === deltaSuelto && est.v < -1,
+    `marcha atrás sin tocar el volante conserva el giro (${deltaSuelto.toFixed(2)} → ${est.delta.toFixed(2)} rad)`);
+  for (let t = 0; t < 1; t += dt) integrar(est, { atras: true, enderezar: true }, dt);
+  check(est.delta === 0, 'el volante se endereza a pedido');
+
   // colisiones OBB
   const A = esquinasRect({ cx: 0, cy: 0, largo: 4, ancho: 2, ang: 0 });
   const B = esquinasRect({ cx: 3, cy: 0, largo: 4, ancho: 2, ang: 0 });
@@ -85,6 +100,18 @@ function probarEscenarios() {
     check(cantidadPasosIlustrados(esc.id) === esc.guia.length,
       `${esc.id}: una ilustración por cada fase de guía`);
     check(esc.marca && esc.marca.x > 0 && esc.marca.x < esc.mundo.ancho, `${esc.id}: marca de giro dentro del mundo`);
+  }
+
+  // la fase de giro en batería solo avanza cerca del rumbo final, no con
+  // el auto apuntando 100° hacia el otro lado
+  const grados = g => g * Math.PI / 180;
+  for (const [id, rumboFinal] of [['perpendicular', -Math.PI / 2], ['oblicuo', -Math.PI / 4]]) {
+    const giro = ESCENARIOS[id].guia[1];
+    const pose = rumbo => ({ ...crearEstado(ESCENARIOS[id].inicio), rumbo: difAngulo(rumbo, 0) });
+    check(!giro.hecho(pose(rumboFinal - grados(100))), `${id}: un rumbo equivocado no completa el giro`);
+    check(!giro.hecho(pose(rumboFinal + grados(100))), `${id}: tampoco pasado hacia el otro lado`);
+    check(giro.hecho(pose(rumboFinal + grados(5))) && giro.hecho(pose(rumboFinal - grados(5))),
+      `${id}: a ±5° del rumbo final el giro está completo`);
   }
 }
 
@@ -234,6 +261,108 @@ function probarFotogramasGuia() {
     `perpendicular paso 1: carril de maniobra coherente con la explicación (${libreHastaBoca.toFixed(2)} m)`);
 }
 
+/* ------------------ mandos con el sentido espejado ------------------ */
+
+function probarMandos() {
+  console.log('— Mandos y variante espejada —');
+  const m = crearMandos(false);
+  m.pulsar('boton-izq', 'izq');
+  check(m.entradas.izq && !m.entradas.der, 'sin espejo, Izq. gira a la izquierda');
+  m.espejo = true; // se cambia de lado con el botón todavía apretado
+  m.soltar('boton-izq');
+  check(!m.entradas.izq && !m.entradas.der, 'al soltar se libera la misma acción que se activó');
+  m.pulsar('boton-izq', 'izq');
+  check(m.entradas.der && !m.entradas.izq, 'después de ⇄, Izq. se resuelve al pulsar (no al montar la vista)');
+  m.soltar('boton-izq');
+  check(!m.entradas.der, 'después de ⇄, soltar Izq. endereza la entrada activada');
+
+  // teclado y táctil coherentes: la misma acción desde dos orígenes
+  m.pulsar('tecla:arrowleft', 'izq');
+  m.pulsar('boton-izq', 'izq');
+  m.soltar('tecla:arrowleft');
+  check(m.entradas.der, 'soltar la tecla no corta el botón que sigue apretado');
+  m.soltar('boton-izq');
+  check(!m.entradas.der, 'soltar el último origen libera la acción');
+  m.pulsar('tecla:arrowup', 'avanzar');
+  check(m.entradas.avanzar, 'avanzar no se espeja');
+  m.liberar();
+  check(Object.values(m.entradas).every(v => !v), 'liberar suelta todo');
+
+  // carteles de pantalla completa: 2500 + 90 ms por carácter, entre 5 y 12 s
+  check(duracionCartel('Frená.') === 5000, 'un cartel corto dura al menos 5 s');
+  const pasoLargo = `Paso 2 de 6 · ${ESCENARIOS.paralelo.guia[1].texto}`;
+  check(duracionCartel(pasoLargo) === 2500 + 90 * pasoLargo.length,
+    `el cartel de un paso dura según su largo (${duracionCartel(pasoLargo)} ms)`);
+  check(duracionCartel('x'.repeat(400)) === 12000, 'ningún cartel dura más de 12 s');
+}
+
+/* ---------------- contraste de la escena en los dos temas ---------------- */
+
+// Tokens tal como los resuelve la cascada: bloques :root en orden y, para el
+// oscuro, los del botón y los del sistema por separado.
+function leerTemas() {
+  const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
+  const bloques = { claro: {}, oscuroBoton: {}, oscuroSistema: {} };
+  const selectores = {
+    ':root': 'claro',
+    ':root[data-tema="oscuro"]': 'oscuroBoton',
+    ':root:not([data-tema="claro"])': 'oscuroSistema',
+  };
+  for (const [, selector, cuerpo] of css.matchAll(/(:root(?:\[data-tema="oscuro"\]|:not\(\[data-tema="claro"\]\))?)\s*\{([^}]*)\}/g)) {
+    for (const [, nombre, valor] of cuerpo.matchAll(/--([\w-]+):\s*([^;]+);/g)) {
+      bloques[selectores[selector]][nombre] = valor.trim();
+    }
+  }
+  return {
+    claro: bloques.claro,
+    oscuro: { ...bloques.claro, ...bloques.oscuroBoton },
+    oscuroSistema: { ...bloques.claro, ...bloques.oscuroSistema },
+  };
+}
+
+// 0 si falta el token o no es un #rrggbb, así el chequeo falla sin romper la suite
+function contraste(a, b) {
+  if (![a, b].every(c => /^#[0-9a-f]{6}$/i.test(c ?? ''))) return 0;
+  const lum = hex => {
+    const [r, g, bl] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [claro, oscuro] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (claro + 0.05) / (oscuro + 0.05);
+}
+
+function probarContrastes() {
+  console.log('— Contraste de la escena —');
+  const temas = leerTemas();
+  const nombresSim = Object.keys(temas.oscuro).filter(n => n.startsWith('sim-') || n === 'foco');
+  check(nombresSim.every(n => temas.oscuro[n] === temas.oscuroSistema[n]),
+    'el oscuro del sistema y el del botón usan los mismos colores de escena');
+  for (const tema of ['claro', 'oscuro']) {
+    const t = temas[tema];
+    const sobreCalzada = nombre => contraste(t[nombre], t['sim-calzada']);
+    const minimo = (texto, valor) => check(valor >= 3, `${tema}: ${texto} (${valor.toFixed(2)}:1, mínimo 3:1)`);
+    // la marca y las líneas se distinguen por su color o por el ribete
+    minimo('la línea amarilla se distingue de la calzada', Math.max(sobreCalzada('sim-amarillo'), sobreCalzada('sim-ribete')));
+    minimo('las líneas de bahía se distinguen de la calzada', Math.max(sobreCalzada('sim-linea'), sobreCalzada('sim-ribete')));
+    minimo('borde del espacio objetivo', sobreCalzada('sim-objetivo'));
+    // al completar, el borde pasa a sólido y más grueso: no puede perder contraste
+    minimo('borde del espacio completado', sobreCalzada('sim-ok'));
+    check(sobreCalzada('sim-ok') >= sobreCalzada('sim-objetivo'),
+      `${tema}: el borde completado contrasta al menos como el del espacio`);
+    minimo('cordón sobre la calzada', sobreCalzada('sim-cordon'));
+    minimo('cordón sobre la vereda', contraste(t['sim-cordon'], t['sim-vereda']));
+    minimo('contorno de los otros autos', sobreCalzada('sim-ajeno-borde'));
+    minimo('contorno de la silueta guía', sobreCalzada('sim-guia'));
+    minimo('auto propio', sobreCalzada('sim-auto'));
+    // el anillo de foco se dibuja sobre la página y, en pantalla completa,
+    // sobre la calzada (botones flotantes)
+    for (const fondo of ['fondo', 'tarjeta', 'superficie', 'sim-calzada']) {
+      minimo(`anillo de foco sobre ${fondo}`, contraste(t.foco, t[fondo]));
+    }
+  }
+}
+
 /* --------------------------- evaluación --------------------------- */
 
 function probarEvaluacion() {
@@ -274,6 +403,41 @@ function probarEvaluacion() {
   check(guia.fase === 2, 'la guía puede volver a una fase guardada');
   guia.irAFase(999);
   check(guia.fase === esc.guia.length - 1, 'la fase restaurada se limita al rango válido');
+
+  // contactos: uno sostenido cuenta una vez, y reiniciar vuelve a contar
+  const contactos = crearRegistroContactos();
+  check(contactos.registrar(30), 'el primer contacto cuenta');
+  check(!contactos.registrar(30.5), 'un contacto sostenido no suma dos veces');
+  const guardado = contactos.guardar();
+  contactos.reiniciar();
+  check(contactos.registrar(0.2), 'después de reiniciar (reloj en cero) el contacto vuelve a contar');
+  contactos.restaurar(guardado);
+  check(!contactos.registrar(31) && contactos.registrar(32), 'repetir paso restaura el último contacto registrado');
+
+  // el borde de la zona de práctica frena pero no es un contacto de examen
+  const par = ESCENARIOS.paralelo;
+  check(detectarContacto(crearEstado(par.inicio), par) === null, 'la pose inicial no toca nada');
+  const contraB = detectarContacto({ ...crearEstado(par.inicio), y: par.refs.autoB.cy, x: par.refs.autoB.cx }, par);
+  check(contraB?.tipo === 'auto' && contraB.examen, 'pisar otro auto es un contacto de examen');
+  const contraCordon = detectarContacto({ ...crearEstado(par.inicio), y: 11.5 }, par);
+  check(contraCordon?.tipo === 'vereda' && contraCordon.examen, 'pisar el cordón es un contacto de examen');
+
+  // retroceder recto desde el inicio del paralelo: llega al borde y se detiene
+  const est = crearEstado(par.inicio);
+  const statsBorde = { colisiones: 0, cambiosSentido: 0, cambiosVolante: 0, segundos: 0 };
+  const registro = crearRegistroContactos();
+  let tocoBorde = false;
+  for (let t = 0; t < 4; t += CONFIG.fisica.pasoDt) {
+    const previo = { ...est };
+    integrar(est, { atras: true }, CONFIG.fisica.pasoDt);
+    const c = detectarContacto(est, par);
+    if (!c) continue;
+    Object.assign(est, previo, { v: 0 });
+    if (c.tipo === 'borde') tocoBorde = true;
+    if (c.examen && registro.registrar(t)) statsBorde.colisiones++;
+  }
+  check(tocoBorde && est.x < par.inicio.x - 1 && est.x > 0, 'el borde de la zona detiene el auto');
+  check(statsBorde.colisiones === 0, 'llegar al borde no suma contactos ni baja la nota');
 }
 
 export function probar() {
@@ -281,6 +445,8 @@ export function probar() {
   probarEscenarios();
   probarAutopiloto();
   probarFotogramasGuia();
+  probarMandos();
+  probarContrastes();
   probarEvaluacion();
   return fallos;
 }

@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Práctica de examen de conducir</title>
 <meta name="description" content="Web para practicar el examen teórico de conducir: preguntas multiple choice y señales de tránsito (a color y en blanco y negro).">
-<link rel="stylesheet" href="css/styles.css?v=34">
+<link rel="stylesheet" href="css/styles.css?v=35">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%23d32f2f'/><rect x='20' y='42' width='60' height='16' rx='4' fill='white'/></svg>">
 <script>
   // Se aplica el tema guardado antes de pintar, para que no aparezca un
@@ -47,6 +47,7 @@
 
 <main id="contenido" tabindex="-1">
   <div id="app">
+    <noscript><div class="estado-error"><p><strong>Esta práctica necesita JavaScript.</strong></p><p>Activalo en la configuración del navegador y recargá la página.</p></div><style>.estado-carga { display: none; }</style></noscript>
     <div class="estado-carga" role="status">
       <div class="spinner" aria-hidden="true"></div>
       <p>Cargando contenido…</p>
@@ -69,7 +70,23 @@
   </details>
 </footer>
 
-<script type="module" src="js/app.js?v=34"></script>
+<script type="module" src="js/app.js?v=35"></script>
+<script>
+  // Si a los 12 s la aplicación no arrancó (un módulo que no cargó o un
+  // navegador sin soporte), el spinner se reemplaza por un aviso.
+  setTimeout(function () {
+    var carga = document.querySelector('#app .estado-carga');
+    if (window.__appLista || !carga) return;
+    var aviso = document.createElement('div');
+    aviso.className = 'estado-error';
+    aviso.setAttribute('role', 'alert');
+    aviso.innerHTML = '<p><strong>La página no terminó de cargar.</strong></p>'
+      + '<p>Revisá tu conexión y tocá Reintentar.</p>'
+      + '<p><button class="btn" type="button">Reintentar</button></p>';
+    aviso.querySelector('button').addEventListener('click', function () { location.reload(); });
+    carga.parentNode.replaceChild(aviso, carga);
+  }, 12000);
+</script>
 </body>
 </html>
 <!-- deploy: git -->

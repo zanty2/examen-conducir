@@ -5,10 +5,12 @@ import { el, escapar } from '../dom.js';
 import { cargarParking, guardarResultadoParking } from '../progreso.js';
 import { CONFIG } from './config.js';
 import {
-  crearEstado, integrar, esquinasAuto, esquinasRect, chocanOBB, distanciaOBB,
+  crearEstado, integrar, esquinasAuto, esquinasRect, distanciaOBB,
 } from './fisica.js';
 import { ESCENARIOS, ORDEN_ESCENARIOS, obstaculosColision } from './escenarios.js';
-import { criteriosManiobra, estadoEnObjetivo, maniobraCompleta, evaluar } from './evaluacion.js';
+import {
+  criteriosManiobra, estadoEnObjetivo, maniobraCompleta, evaluar, crearRegistroContactos, detectarContacto,
+} from './evaluacion.js';
 import { crearGuia } from './guia.js';
 import { crearPintor, pintarEscena } from './dibujo.js';
 
@@ -73,12 +75,18 @@ export function vistaSimulador(params = new URLSearchParams()) {
       </details>
       <div class="acciones">
         <button class="btn" type="submit">Empezar práctica</button>
-        <a class="btn secundario" href="#/estacionamiento?tipo=${ejercicio}">Volver a la guía</a>
+        <a class="btn secundario" id="sim-selector-guia" href="${enlaceGuia(ejercicio, sentido === 'izq')}">Volver a la guía</a>
       </div>
     </form>
   </section>`);
 
-  v.querySelector('#cfg-sim').addEventListener('submit', e => {
+  // "Volver a la guía" sigue lo que se elige en pantalla, no solo la URL.
+  const formSim = v.querySelector('#cfg-sim');
+  formSim.addEventListener('change', () => {
+    const fd = new FormData(formSim);
+    v.querySelector('#sim-selector-guia').href = enlaceGuia(fd.get('ejercicio'), fd.get('sentido') === 'izq');
+  });
+  formSim.addEventListener('submit', e => {
     e.preventDefault();
     const fd = new FormData(e.target);
     location.hash = `#/simulador?ejercicio=${fd.get('ejercicio')}&modo=${fd.get('modo')}&sentido=${fd.get('sentido')}&iniciar=1`;
@@ -97,21 +105,70 @@ const TECLAS = {
   e: 'enderezar', E: 'enderezar',
 };
 
+// Entradas del auto a partir de lo que la persona ve en pantalla. Con el
+// sentido invertido, izquierda y derecha se intercambian. La acción se
+// resuelve al pulsar y cada origen (botón o tecla) suelta exactamente la que
+// activó, aunque en el medio se haya cambiado de lado.
+export function crearMandos(espejo = false) {
+  const entradas = { avanzar: false, atras: false, freno: false, izq: false, der: false, enderezar: false };
+  const activas = new Map();
+  const mandos = {
+    entradas,
+    espejo,
+    accionReal(accion) {
+      if (!mandos.espejo) return accion;
+      return accion === 'izq' ? 'der' : accion === 'der' ? 'izq' : accion;
+    },
+    pulsar(origen, accion) {
+      const real = mandos.accionReal(accion);
+      const previa = activas.get(origen);
+      if (previa !== undefined && previa !== real) mandos.soltar(origen);
+      activas.set(origen, real);
+      entradas[real] = true;
+      return real;
+    },
+    soltar(origen) {
+      const real = activas.get(origen);
+      if (real === undefined) return;
+      activas.delete(origen);
+      if (![...activas.values()].includes(real)) entradas[real] = false;
+    },
+    liberar() {
+      activas.clear();
+      for (const k of Object.keys(entradas)) entradas[k] = false;
+    },
+  };
+  return mandos;
+}
+
+// En pantalla completa los carteles se leen mientras se maneja: duran según
+// el largo del texto, entre 5 y 12 segundos.
+export function duracionCartel(texto) {
+  return Math.min(12000, Math.max(5000, 2500 + 90 * String(texto).length));
+}
+
+function enlaceGuia(id, espejo) {
+  return `#/estacionamiento?tipo=${id}${espejo ? '&sentido=izq' : ''}`;
+}
+
+function enlaceSelector(id, guiado, espejo) {
+  return `#/simulador?ejercicio=${id}&modo=${guiado ? 'guiado' : 'libre'}&sentido=${espejo ? 'izq' : 'der'}`;
+}
+
 function vistaJuego(escenarioId, modo, espejo = false) {
   destruirInstancia();
   const esc = ESCENARIOS[escenarioId] || ESCENARIOS.paralelo;
   const guiado = modo !== 'libre';
-  // Con el sentido invertido, izquierda y derecha del mundo interno se
-  // intercambian respecto de lo que la persona ve en pantalla. Es solo
-  // presentación, así que se puede cambiar de lado en plena práctica.
+  // El sentido invertido es solo presentación, así que se puede cambiar de
+  // lado en plena práctica.
   let espejoActivo = espejo;
-  const accionReal = a => (espejoActivo && a === 'izq') ? 'der' : (espejoActivo && a === 'der') ? 'izq' : a;
+  const mandos = crearMandos(espejo);
   const cfg = CONFIG;
   document.body.classList.add('sim-practica');
 
   const v = el(`<section class="sim sim-practica-pantalla">
     <div class="sim-topbar">
-      <a class="btn secundario btn-chico" href="#/estacionamiento?tipo=${esc.id}">← Guía</a>
+      <a class="btn secundario btn-chico" id="sim-a-guia" href="${enlaceGuia(esc.id, espejo)}">← Guía</a>
       <div><h1>${escapar(esc.nombre)} · ${guiado ? 'Guiado' : 'Libre'} <span id="sim-titulo-sentido">${espejo ? '· ←' : ''}</span></h1></div>
       <div class="sim-topbar-acciones">
         <button type="button" class="btn secundario btn-chico sim-solo-fs" id="sim-reset"
@@ -132,11 +189,15 @@ function vistaJuego(escenarioId, modo, espejo = false) {
         <div class="sim-lienzo-wrap" tabindex="0" role="application" aria-describedby="sim-ayuda-teclado sim-estado-texto"
              aria-label="Área de práctica de estacionamiento. Enfocá esta zona para manejar con el teclado.">
           <canvas class="sim-canvas" aria-hidden="true"></canvas>
-          <div class="sim-toast" id="sim-toast" role="status" hidden></div>
-          <div class="sim-aviso-paso" id="sim-aviso-paso" role="status" hidden></div>
+          <div class="sim-carteles">
+            <div class="sim-aviso-paso" id="sim-aviso-paso" role="status" hidden><button type="button" id="sim-aviso-fijar"
+                 aria-pressed="false" aria-describedby="sim-aviso-ayuda" title="Tocá para dejarlo fijo hasta el próximo paso"></button></div>
+            <div class="sim-toast" id="sim-toast" role="status" hidden></div>
+          </div>
         </div>
         <p class="visualmente-oculto" id="sim-ayuda-teclado">Flechas o WASD para manejar, espacio para frenar, E para enderezar y R para reiniciar.</p>
         <p class="visualmente-oculto" id="sim-estado-texto"></p>
+        <p class="visualmente-oculto" id="sim-aviso-ayuda">Pulsalo para dejar el cartel fijo hasta el próximo paso; si ya está fijo, lo cierra.</p>
         <div class="sim-tactil" aria-label="Controles del auto">
           <button type="button" class="sim-boton" data-entrada="izq" aria-label="Girar el volante a la izquierda" aria-pressed="false"><span aria-hidden="true">↶</span><small aria-hidden="true">Izq.</small></button>
           <button type="button" class="sim-boton" data-entrada="enderezar" aria-label="Enderezar el volante" aria-pressed="false"><span aria-hidden="true">↥</span><small aria-hidden="true">Recto</small></button>
@@ -170,7 +231,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
               ? '<button type="button" class="btn secundario" id="sim-evaluar">Evaluar</button>'
               : '<button type="button" class="btn secundario" id="sim-reintentar">Reiniciar intento</button>'}
             <button type="button" class="btn secundario" id="sim-referencias" aria-pressed="${guiado}">${guiado ? 'Ocultar referencias' : 'Mostrar referencias'}</button>
-            <a class="btn texto" href="#/simulador?ejercicio=${esc.id}&modo=${guiado ? 'guiado' : 'libre'}">Cambiar práctica</a>
+            <a class="btn texto" id="sim-cambiar" href="${enlaceSelector(esc.id, guiado, espejo)}">Cambiar práctica</a>
           </div>
         </details>
       </aside>
@@ -188,16 +249,41 @@ function vistaJuego(escenarioId, modo, espejo = false) {
   const elPasoNum = v.querySelector('#sim-paso-num');
   const elCoachTitulo = v.querySelector('#sim-coach-titulo');
   // En pantalla completa el coach queda oculto: cada cambio de paso se avisa
-  // con un cartel breve arriba del lienzo.
+  // con un cartel arriba del lienzo. Tocarlo lo deja fijo hasta el paso
+  // siguiente; si el auto queda quieto fuera del espacio, vuelve a aparecer.
   const elAvisoPaso = v.querySelector('#sim-aviso-paso');
-  let avisoPasoTimer = null;
-  function avisarPaso(texto) {
+  const btnAvisoFijar = v.querySelector('#sim-aviso-fijar');
+  let avisoPasoTimer = null, avisoFijo = false, quietoFuera = 0;
+  function fijarAviso(fijo) {
+    avisoFijo = fijo;
+    btnAvisoFijar.setAttribute('aria-pressed', String(fijo));
+    elAvisoPaso.classList.toggle('fijo', fijo);
+  }
+  function ocultarAviso() {
+    clearTimeout(avisoPasoTimer);
+    // un botón escondido deja el foco en body y el teclado deja de manejar
+    if (elAvisoPaso.contains(document.activeElement)) wrap.focus();
+    fijarAviso(false);
+    elAvisoPaso.hidden = true;
+  }
+  function textoPasoActual() {
+    return guiado ? `${elPasoNum.textContent} · ${elCoachTitulo.textContent}` : elCoachTitulo.textContent;
+  }
+  function avisarPaso(texto, pasoNuevo = false) {
     if (!fsActiva) return;
-    elAvisoPaso.textContent = texto;
+    if (pasoNuevo) fijarAviso(false);
+    btnAvisoFijar.textContent = texto;
     elAvisoPaso.hidden = false;
     clearTimeout(avisoPasoTimer);
-    avisoPasoTimer = setTimeout(() => { elAvisoPaso.hidden = true; }, 4000);
+    if (!avisoFijo) avisoPasoTimer = setTimeout(ocultarAviso, duracionCartel(texto));
   }
+  // no le saca el foco a la escena: se puede tocar sin soltar los pedales
+  btnAvisoFijar.addEventListener('pointerdown', e => e.preventDefault());
+  btnAvisoFijar.addEventListener('click', () => {
+    if (avisoFijo) { ocultarAviso(); return; }
+    clearTimeout(avisoPasoTimer);
+    fijarAviso(true);
+  });
   const elToast = v.querySelector('#sim-toast');
   const elVel = v.querySelector('#sim-vel');
   const elMarcha = v.querySelector('#sim-marcha');
@@ -211,14 +297,16 @@ function vistaJuego(escenarioId, modo, espejo = false) {
 
   let est, stats, guia, quieto, terminada, pausada, tiempo;
   let ayudas = guiado;
-  let signoVolante = 0, signoMarcha = 0, ultimoChoqueT = -10, toastTimer = null;
+  let signoVolante = 0, signoMarcha = 0, toastTimer = null;
+  const contactos = crearRegistroContactos();
+  const avisosBorde = crearRegistroContactos();
   let sentidoPrediccion = 1, guiaDibujo = {}, faseAnterior = 0, resultadoGuardado = false;
   let focoAnterior = null;
   const snapshots = new Map();
-  const entradas = { avanzar: false, atras: false, freno: false, izq: false, der: false, enderezar: false };
+  const entradas = mandos.entradas;
 
   function liberarEntradas() {
-    for (const k of Object.keys(entradas)) entradas[k] = false;
+    mandos.liberar();
     for (const b of v.querySelectorAll('.sim-boton')) {
       b.classList.remove('activo');
       b.setAttribute('aria-pressed', 'false');
@@ -226,7 +314,10 @@ function vistaJuego(escenarioId, modo, espejo = false) {
   }
 
   function snapshot() {
-    return { est: { ...est }, stats: { ...stats }, tiempo, signoVolante, signoMarcha, sentidoPrediccion };
+    return {
+      est: { ...est }, stats: { ...stats }, tiempo, signoVolante, signoMarcha, sentidoPrediccion,
+      ultimoContacto: contactos.guardar(),
+    };
   }
 
   function restaurar(snap, fase) {
@@ -236,12 +327,15 @@ function vistaJuego(escenarioId, modo, espejo = false) {
     signoVolante = snap.signoVolante;
     signoMarcha = snap.signoMarcha;
     sentidoPrediccion = snap.sentidoPrediccion;
+    contactos.restaurar(snap.ultimoContacto);
+    avisosBorde.reiniciar();
     quieto = 0; terminada = false; pausada = false;
     guia.irAFase(fase);
     faseAnterior = fase;
     liberarEntradas();
     cerrarEvaluacion(false);
     actualizarCoach(true);
+    avisarPaso(textoPasoActual(), true);
   }
 
   function reiniciar() {
@@ -250,19 +344,22 @@ function vistaJuego(escenarioId, modo, espejo = false) {
     guia = crearGuia(esc);
     quieto = 0; terminada = false; pausada = false; tiempo = 0;
     signoVolante = 0; signoMarcha = 0; sentidoPrediccion = 1; faseAnterior = 0;
+    contactos.reiniciar();
+    avisosBorde.reiniciar();
     resultadoGuardado = false;
     snapshots.clear();
     snapshots.set(0, snapshot());
     liberarEntradas();
     cerrarEvaluacion(false);
     actualizarCoach(true);
+    avisarPaso(textoPasoActual(), true);
   }
 
   function toast(texto, ms = 3400) {
     elToast.textContent = texto;
     elToast.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { elToast.hidden = true; }, ms);
+    toastTimer = setTimeout(() => { elToast.hidden = true; }, fsActiva ? duracionCartel(texto) : ms);
   }
 
   function diagnostico() {
@@ -285,7 +382,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
       if (paso.indice !== faseAnterior) {
         faseAnterior = paso.indice;
         if (!snapshots.has(paso.indice)) snapshots.set(paso.indice, snapshot());
-        avisarPaso(`${etiquetaPaso} · ${paso.texto}`);
+        avisarPaso(`${etiquetaPaso} · ${paso.texto}`, true);
       }
       if (paso.aviso) toast(paso.aviso);
     } else if (forzar && elCoachTitulo.textContent !== 'Entrá al espacio marcado, alineá el auto y frená.') {
@@ -316,18 +413,17 @@ function vistaJuego(escenarioId, modo, espejo = false) {
 
     const previo = { x: est.x, y: est.y, rumbo: est.rumbo, v: est.v, delta: est.delta };
     integrar(est, entradas, dt, cfg);
-    const pts = esquinasAuto(est, cfg);
-    const fuera = pts.some(p => p.x < 0.05 || p.y < 0.05 || p.x > esc.mundo.ancho - 0.05 || p.y > esc.mundo.alto - 0.05);
-    const idx = fuera ? -2 : obstPts.findIndex(o => chocanOBB(pts, o));
-    if (fuera || idx >= 0) {
+    const contacto = detectarContacto(est, esc, cfg, obst, obstPts);
+    if (contacto) {
       Object.assign(est, previo);
       est.v = 0;
-      if (tiempo - ultimoChoqueT > 1.2) {
+      if (!contacto.examen) {
+        if (avisosBorde.registrar(tiempo)) toast('Llegaste al borde de la zona de práctica. Volvé con las ruedas rectas y retomá la referencia.');
+      } else if (contactos.registrar(tiempo)) {
         stats.colisiones++;
-        ultimoChoqueT = tiempo;
-        const tipo = fuera ? 'el límite de la calle' : (obst[idx].tipo === 'auto' ? 'otro auto' : 'el cordón');
-        const accion = fuera ? 'Volvé con las ruedas rectas y retomá la referencia.' : obst[idx].tipo === 'auto' ? 'Frená, alejate recto unos centímetros y retomá muy despacio.' : 'Frená y avanzá unos centímetros con las ruedas rectas.';
-        toast(`Tocaste ${tipo}. ${accion}`);
+        toast(contacto.tipo === 'auto'
+          ? 'Tocaste otro auto. Frená, alejate recto unos centímetros y retomá muy despacio.'
+          : 'Tocaste el cordón. Frená y avanzá unos centímetros con las ruedas rectas.');
       }
     }
 
@@ -340,6 +436,12 @@ function vistaJuego(escenarioId, modo, espejo = false) {
 
     if (guiado) actualizarCoach();
     quieto = maniobraCompleta(est, esc, cfg) ? quieto + dt : 0;
+    if (fsActiva) {
+      const quietoAhora = Math.abs(est.v) <= cfg.evaluacion.vDetenido;
+      const antes = quietoFuera;
+      quietoFuera = quietoAhora && !estadoEnObjetivo(est, esc, cfg).dentro ? quietoFuera + dt : 0;
+      if (antes < 1.5 && quietoFuera >= 1.5 && elAvisoPaso.hidden) avisarPaso(textoPasoActual());
+    }
     if (quieto >= cfg.evaluacion.msDetenidoParaCerrar / 1000) abrirEvaluacion(true);
     if (window.__simDebug) window.__simEstado = { ...est, geo: estadoEnObjetivo(est, esc, cfg) };
   }
@@ -358,7 +460,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
       <details><summary>Ver puntaje por aspecto</summary><ul class="sim-aspectos">${res.aspectos.map(a => `<li><span class="sim-aspecto-nombre">${escapar(a.nombre)}</span><span class="sim-barra"><span style="width:${Math.round(a.puntos / a.max * 100)}%"></span></span><span class="sim-aspecto-puntos">${a.puntos}/${a.max}</span><small>${escapar(a.detalle)}</small></li>`).join('')}</ul></details>
       <div class="acciones">
         <button type="button" class="btn" id="sim-repetir">Repetir maniobra</button>
-        <a class="btn secundario" href="#/simulador">Elegir otra práctica</a>
+        <a class="btn secundario" href="#/simulador?sentido=${espejoActivo ? 'izq' : 'der'}">Elegir otra práctica</a>
       </div>` };
   }
 
@@ -403,8 +505,11 @@ function vistaJuego(escenarioId, modo, espejo = false) {
   const btnSentido = v.querySelector('#sim-sentido');
   btnSentido.addEventListener('click', () => {
     espejoActivo = !espejoActivo;
+    mandos.espejo = espejoActivo;
     pintor.espejo = espejoActivo;
     liberarEntradas();
+    v.querySelector('#sim-a-guia').href = enlaceGuia(esc.id, espejoActivo);
+    v.querySelector('#sim-cambiar').href = enlaceSelector(esc.id, guiado, espejoActivo);
     btnSentido.setAttribute('aria-pressed', String(espejoActivo));
     v.querySelector('#sim-sentido-flecha').textContent = espejoActivo ? '←' : '→';
     v.querySelector('#sim-titulo-sentido').textContent = espejoActivo ? '· ←' : '';
@@ -424,7 +529,8 @@ function vistaJuego(escenarioId, modo, espejo = false) {
     btnFs.setAttribute('aria-pressed', 'true');
     try { await v.requestFullscreen({ navigationUI: 'hide' }); } catch { /* fallback CSS */ }
     try { await screen.orientation.lock('landscape'); } catch { /* no soportado */ }
-    avisarPaso(guiado ? `${elPasoNum.textContent} · ${elCoachTitulo.textContent}` : elCoachTitulo.textContent);
+    quietoFuera = 0;
+    avisarPaso(textoPasoActual(), true);
     pintor.ajustarAlto = true;
     pintor.redimensionar();
     wrap.focus();
@@ -437,8 +543,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
     btnFs.textContent = '⛶ Ampliar';
     btnFs.setAttribute('aria-pressed', 'false');
     try { screen.orientation.unlock(); } catch { /* no soportado */ }
-    clearTimeout(avisoPasoTimer);
-    elAvisoPaso.hidden = true;
+    ocultarAviso();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     pintor.ajustarAlto = false;
     pintor.redimensionar();
@@ -454,17 +559,16 @@ function vistaJuego(escenarioId, modo, espejo = false) {
     const accion = TECLAS[e.key];
     if (!accion) return;
     e.preventDefault();
-    entradas[accionReal(accion)] = true;
+    mandos.pulsar(`tecla:${e.key.toLowerCase()}`, accion);
   }
-  function onKeyUp(e) { const accion = TECLAS[e.key]; if (accion) entradas[accionReal(accion)] = false; }
+  function onKeyUp(e) { if (TECLAS[e.key]) mandos.soltar(`tecla:${e.key.toLowerCase()}`); }
   wrap.addEventListener('keydown', onKeyDown);
   wrap.addEventListener('keyup', onKeyUp);
   wrap.addEventListener('blur', liberarEntradas);
 
   for (const b of v.querySelectorAll('.sim-boton')) {
-    const accion = accionReal(b.dataset.entrada);
-    const pulsar = () => { entradas[accion] = true; b.classList.add('activo'); b.setAttribute('aria-pressed', 'true'); };
-    const soltar = () => { entradas[accion] = false; b.classList.remove('activo'); b.setAttribute('aria-pressed', 'false'); };
+    const pulsar = () => { mandos.pulsar(b, b.dataset.entrada); b.classList.add('activo'); b.setAttribute('aria-pressed', 'true'); };
+    const soltar = () => { mandos.soltar(b); b.classList.remove('activo'); b.setAttribute('aria-pressed', 'false'); };
     b.addEventListener('pointerdown', e => { e.preventDefault(); pulsar(); try { b.setPointerCapture(e.pointerId); } catch {} });
     b.addEventListener('pointerup', soltar);
     b.addEventListener('pointercancel', soltar);

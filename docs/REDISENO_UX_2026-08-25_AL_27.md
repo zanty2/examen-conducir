@@ -5,6 +5,9 @@
 > que aparecen abajo son históricas y hoy corresponden a los mismos archivos dentro de `web/`.
 > Las marcas de prototipo, el cache-buster `boceto-9` y las claves `boceto-ux:*` fueron reemplazados
 > durante la promoción (claves nuevas `examen-conducir:*`, con migración automática).
+> Lo que cambió después de la promoción (modo juego, variante de sentido, poda de la portada y la
+> etapa 1 del plan de mejoras del 26-09) está en la [sección 13](#13-cambios-posteriores-al-27-08).
+> Donde el registro de abajo describe algo que después se retiró, se marca con **[retirado]**.
 
 ## Registro del 25 al 27 de agosto de 2026
 
@@ -112,7 +115,7 @@ En esta etapa se realizó el análisis; todavía no se tocaron archivos.
 **Después**
 
 - Estacionamiento pasó a ser la actividad destacada.
-- Se incorporó el recorrido “1 · Aprender / 2 · Practicar / 3 · Corregir”.
+- Se incorporó el recorrido “1 · Aprender / 2 · Practicar / 3 · Corregir”. **[retirado el 30-08: ver §13]**
 - Las otras actividades se agruparon bajo “Más formas de practicar”.
 - La portada puede ofrecer continuar o descartar una sesión guardada.
 - Puede mostrar intentos completados y mejores resultados de estacionamiento.
@@ -134,7 +137,7 @@ En esta etapa se realizó el análisis; todavía no se tocaron archivos.
 - Un solo paso visible por vez.
 - Secuencias de 6, 4 y 4 pasos.
 - Indicadores numerados con estado actual.
-- Botones “Anterior”, “Practicar ahora” y “Siguiente”.
+- Botones “Anterior”, “Practicar ahora” y “Siguiente”. **[desde el 30-08, Anterior y Siguiente son solo flechas con `aria-label`]**
 - Cada paso reúne título, marcha, volante, instrucción y “Qué mirar”.
 - Maniobra y paso se reflejan en la URL.
 - Se recuerda localmente el último paso visto.
@@ -188,7 +191,7 @@ En esta etapa se realizó el análisis; todavía no se tocaron archivos.
 - Contadores de respondidas, pendientes y marcadas.
 - Revisión explícita previa a la entrega.
 - Advertencia si quedan preguntas pendientes.
-- Explicaciones, notas y fuente cuando existen.
+- Explicaciones, notas y fuente cuando existen. **[retirado: por la decisión del commit `bab1066` la interfaz no muestra fuentes ni notas internas; la etapa 1 del 26-09 terminó de sacarlas de la corrección. Queda solo la explicación]**
 - Registro de intentos y mejores porcentajes.
 
 **Motivo:** evitar pérdida de trabajo y dar una experiencia más cercana a un examen revisable.
@@ -203,12 +206,12 @@ En esta etapa se realizó el análisis; todavía no se tocaron archivos.
 
 **Después**
 
-- Paginación de 24 señales.
+- Paginación de 24 señales. **[desde el 30-08, con flechas sin texto y `aria-label`]**
 - Filtros y conteo accesibles.
 - Búsqueda por nombre, categoría, subcategoría y descripción.
 - Explicaciones plegadas bajo “Ver explicación”.
 - Acción “Practicar estos resultados”.
-- Filtros adaptables y fijos durante el desplazamiento.
+- Filtros adaptables y fijos durante el desplazamiento. **[retirado el 30-08: los filtros ya no son pegajosos]**
 
 **Motivo:** reducir longitud y coste visual, encontrar señales por significado y convertir una búsqueda en una práctica.
 
@@ -691,3 +694,98 @@ La documentación se considera completa cuando:
 - los contratos y pruebas están descritos;
 - la promoción futura tiene un procedimiento seguro;
 - no se ha modificado ni desplegado la producción como parte de esta tarea.
+
+## 13. Cambios posteriores al 27-08
+
+Resumen de lo que cambió en `web/` después de la promoción. El detalle está en `git log`; las
+decisiones que el dueño pidió no revertir están en [`CLAUDE.md`](../CLAUDE.md).
+
+### 13.1 Portada — 28 y 30 de agosto
+
+- Se quitó el rótulo “Práctica para el examen · CABA” (`0922d60`) y el conteo “133 preguntas y
+  137 señales disponibles” (`2a6caa2`).
+- Se eliminó el recorrido Aprender / Practicar / Corregir; la tarjeta destacada pasó a ancho completo (`aaac444`).
+
+### 13.2 Interfaz más compacta — 30 de agosto (`aaac444`)
+
+- Catálogo: los filtros dejaron de acompañar el scroll (no pegajosos).
+- Paginación del catálogo y stepper de la teoría: solo la flecha, con nombre accesible, para que
+  los tres botones del stepper entren en una fila con “Practicar ahora”.
+
+### 13.3 Modo juego en pantalla completa — 29 de agosto al 1 de septiembre
+
+- La pantalla completa del simulador pasó a ser un modo juego minimalista (`bee8bca`): la escena
+  llena la pantalla, los controles se parten en las esquinas (volante a la izquierda, marcha y freno
+  a la derecha) y se ocultan topbar, HUD y coach. Se bloquea la orientación horizontal donde el
+  navegador lo permite.
+- Cartel del paso arriba del lienzo al entrar y en cada cambio de paso (`4909cc8`); el aviso de
+  choques baja para no pisarlo.
+- Botón **↺ Reiniciar** flotante junto a ✕, solo en el modo juego, y corrección de un ✕ que había
+  quedado oculto (`8841ded`). Los seis botones entran en pantallas angostas (`b0d2fe6`).
+
+### 13.4 Variante de sentido y botón ⇄ — 1 de septiembre
+
+- Cada maniobra se puede practicar hacia el otro lado: selector “¿Hacia qué lado?” y parámetro
+  `sentido=der|izq` (`1871d16`). La escena se dibuja espejada y se intercambian izquierda y derecha
+  en teclado, botones e indicador del volante. Física, escenarios, guía y evaluación no cambian.
+- Botón **⇄** en la barra del juego para cambiar de lado en vivo, sin reiniciar el intento
+  (`32c3b72`). Por decisión del dueño, ⇄ no aparece en pantalla completa.
+
+### 13.5 Etapa 1 del plan de mejoras — 26 de septiembre (rama `etapa-1`)
+
+**Simulador**
+
+- Variante espejada coherente: botones táctiles, teclado e indicador del volante se resuelven con
+  `crearMandos(espejo)`; los enlaces entre guía, selector y práctica conservan el sentido.
+- Los contactos vuelven a contar después de reiniciar (`crearRegistroContactos`, que además cuenta
+  una sola vez un contacto sostenido).
+- Las fases de 45° y 90° comparan el ángulo en valor absoluto (`Math.abs`).
+- Volante sin autocentrado (`CONFIG.fisica.autocentrado = 0`): queda donde se lo deja.
+- El borde de la zona de práctica detiene el auto pero no cuenta como choque (`detectarContacto`).
+- Carteles de pantalla completa con duración proporcional al texto (`duracionCartel`, 5 a 12 s);
+  el cartel del paso reaparece si el auto queda quieto fuera del espacio y se puede fijar tocándolo.
+  El cartel y el aviso de choques ya no se pisan; al esconderse, el foco vuelve a la escena.
+
+**Escena y accesibilidad**
+
+- Escena visible en tema claro: tokens `--sim-ribete`, `--sim-ajeno-borde`, `--sim-objetivo`,
+  `--sim-cordon` y `--sim-ok`, con un test de contraste (mínimo 3:1) en los dos temas.
+- Anillo de foco `--foco: #1657a0` en claro, definido en un solo lugar; foco visible sobre la barra
+  del quiz y desplegables con marcador.
+
+**Teoría**
+
+- Al cambiar de paso se ve el fotograma nuevo.
+- Si falla la carga, mensaje claro y Reintentar sin recargar; tras un reintento exitoso el foco va a
+  la pestaña activa.
+
+**Preguntas, señales y examen**
+
+- Corrección sin notas internas ni fuentes.
+- Opciones barajadas, con las referenciales (“Ambas…”, “Ninguna…”) fijas en su lugar, y puntuación
+  uniforme al mostrarlas (`presentarOpcion()`), sin tocar el JSON.
+- Distractores de señales de la misma categoría y subcategoría.
+- “Tipo por forma” en blanco y negro sin las transitorias con rombo.
+- Resultado con errores primero y desglose por tipo; botones “Nuevo examen”, “Otra tanda” y
+  “Repetir estas”. Repetir y repasar errores funcionan también sin conexión, y el repaso recuerda su tanda.
+- Aviso antes de empezar otra sesión cuando hay una a medias.
+- Grupos de preguntas repetidas (`GRUPOS_PREGUNTAS`): el examen toma como máximo una de cada grupo.
+
+**Catálogo**
+
+- Búsqueda también por el nombre que usa la app (`nombreApp`), sin mostrarlo.
+- Filtros en el hash (`cat`, `q`, `bn`, `pag`) y estado vacío con “Limpiar filtros”.
+
+**Carga y celular**
+
+- Errores de carga pensados para el estudiante, con Reintentar, y vigilancia de 12 s en
+  `index.html` por si la app no arranca.
+- Quiz en celular: barra de acción fija, pastillas ✓/✗ en las opciones y caja de alto fijo para la
+  imagen de la señal (sin saltos).
+
+**Mantenimiento**
+
+- La suite prohíbe `??=`, `||=` y `&&=` (techo ES2020) y verifica una huella del contenido.
+- `vercel.json` corre la suite antes de publicar.
+- Caché `?v=35`.
+

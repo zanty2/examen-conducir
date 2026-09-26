@@ -18,7 +18,9 @@ export const CONFIG = {
     deltaMax: 0.61,          // ≈35° de giro máximo de las ruedas
     velVolante: 1.5,         // rad/s al girar el volante
     velVolanteCentrar: 2.0,  // rad/s al enderezar a pedido
-    autocentrado: 0.4,       // rad/s de autocentrado en movimiento
+    // Sin autocentrado: el volante queda donde se lo deja y se endereza a
+    // pedido, que es justamente lo que enseñan los pasos "Enderezá".
+    autocentrado: 0,         // rad/s de autocentrado en movimiento
     pasoDt: 1 / 120,         // paso fijo de integración
   },
 
