@@ -489,6 +489,8 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
   padding: .6rem .8rem;
   font-size: .9rem;
 }
+.aviso-pendiente p { margin: 0; font-weight: 700; }
+.aviso-pendiente .acciones { margin-top: .6rem; }
 
 /* ===== Resultado ===== */
 .resultado-encabezado { text-align: center; padding: 1rem 0; }

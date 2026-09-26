@@ -6,7 +6,7 @@ import { iniciarTema } from './tema.js';
 import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar } from './data.js';
 import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, armadoDe, rearmarItems } from './quiz.js';
 import { leerRuta } from './ruta.js';
-import { borrarSesion, cargarParking, cargarResumen, cargarSesion, guardarResultadoQuiz, guardarSesion } from './progreso.js';
+import { borrarSesion, cargarParking, cargarResumen, cargarSesion, guardarResultadoQuiz, guardarSesion, sesionSinTerminar } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
 import { limpiarSimulador, vistaSimulador } from './estacionamiento/simulador.js';
 
@@ -63,26 +63,39 @@ async function asegurarDatos() {
   }
 }
 
+// Tarjeta para retomar la sesión guardada: portada y configuraciones.
+function tarjetaContinuar() {
+  const activa = cargarSesion();
+  if (!activa) return '';
+  const estado = resumenSesion(activa.sesion);
+  return `<aside class="continuar-card" aria-label="Sesión guardada">
+      <div><span class="badge pregunta">Guardado automáticamente</span>
+        <h2>Continuá ${escapar(activa.opts?.titulo || 'tu práctica').toLowerCase()}</h2>
+        <p>${estado.respondidas} de ${estado.total} respondidas · ítem ${activa.sesion.actual + 1}</p>
+      </div>
+      <div class="acciones"><a class="btn" href="#/continuar">Continuar donde estaba</a><button class="btn secundario" type="button" data-descartar-sesion>Descartar</button></div>
+    </aside>`;
+}
+
+function conectarDescartar(v, vista) {
+  v.querySelector('[data-descartar-sesion]')?.addEventListener('click', () => {
+    borrarSesion();
+    render(vista());
+  });
+}
+
 // ---------- vistas ----------
 
 function vistaInicio() {
-  const activa = cargarSesion();
   const resumen = cargarResumen();
   const parking = cargarParking();
   const nombresParking = { paralelo: 'Paralelo', oblicuo: 'Oblicuo', perpendicular: 'Perpendicular' };
-  const datosActiva = activa ? resumenSesion(activa.sesion) : null;
   const v = el(`<section>
     <div class="home-intro">
       <h1>Practicá con un recorrido más claro</h1>
       <p class="subtitulo">Elegí una actividad o empezá por la guía de estacionamiento.</p>
     </div>
-    ${activa ? `<aside class="continuar-card" aria-label="Sesión guardada">
-      <div><span class="badge pregunta">Guardado automáticamente</span>
-        <h2>Continuá ${escapar(activa.opts?.titulo || 'tu práctica').toLowerCase()}</h2>
-        <p>${datosActiva.respondidas} de ${datosActiva.total} respondidas · ítem ${activa.sesion.actual + 1}</p>
-      </div>
-      <div class="acciones"><a class="btn" href="#/continuar">Continuar donde estaba</a><button class="btn secundario" type="button" id="descartar-sesion">Descartar</button></div>
-    </aside>` : ''}
+    ${tarjetaContinuar()}
     <article class="home-featured">
       <div>
         <h2>Aprendé a estacionar paso a paso</h2>
@@ -120,10 +133,7 @@ function vistaInicio() {
       </a>
     </div>
   </section>`);
-  v.querySelector('#descartar-sesion')?.addEventListener('click', () => {
-    borrarSesion();
-    render(vistaInicio());
-  });
+  conectarDescartar(v, vistaInicio);
   return v;
 }
 
@@ -132,6 +142,7 @@ function vistaConfigPreguntas() {
   const v = el(`<section>
     <h1>Práctica de preguntas</h1>
     <p class="subtitulo">Corrección inmediata después de cada respuesta.</p>
+    ${tarjetaContinuar()}
     <form class="panel" id="cfg">
       <div class="opciones-config">
         <fieldset>
@@ -151,8 +162,10 @@ function vistaConfigPreguntas() {
   v.querySelector('#cfg').addEventListener('submit', e => {
     e.preventDefault();
     const armado = { tipo: 'preguntas', n: Number(new FormData(e.target).get('n')) };
-    iniciarQuiz(nuevaTanda(datos, armado), { feedback: true, titulo: 'Práctica de preguntas', tipo: 'preguntas', volver: '#/preguntas', armado });
+    iniciarQuiz(nuevaTanda(datos, armado), { feedback: true, titulo: 'Práctica de preguntas', tipo: 'preguntas', volver: '#/preguntas', armado },
+      e.target.querySelector('.acciones'));
   });
+  conectarDescartar(v, vistaConfigPreguntas);
   return v;
 }
 
@@ -161,6 +174,7 @@ function vistaConfigSenales() {
   const v = el(`<section>
     <h1>Práctica de señales</h1>
     <p class="subtitulo">Elegí cómo practicar. El modo blanco y negro sirve para reconocer el tipo de señal solo por su forma.</p>
+    ${tarjetaContinuar()}
     <form class="panel" id="cfg">
       <div class="opciones-config">
         <fieldset>
@@ -204,8 +218,10 @@ function vistaConfigSenales() {
       aviso.hidden = false;
       return;
     }
-    iniciarQuiz(items, { feedback: true, titulo: 'Práctica de señales', tipo: 'senales', bn, volver: '#/senales', armado });
+    iniciarQuiz(items, { feedback: true, titulo: 'Práctica de señales', tipo: 'senales', bn, volver: '#/senales', armado },
+      e.target.querySelector('.acciones'));
   });
+  conectarDescartar(v, vistaConfigSenales);
   return v;
 }
 
@@ -213,6 +229,7 @@ function vistaConfigExamen() {
   const v = el(`<section>
     <h1>Examen completo</h1>
     <p class="subtitulo">70 ítems sin corrección hasta el final, como el examen real: 50 preguntas y 20 señales.</p>
+    ${tarjetaContinuar()}
     <form class="panel" id="cfg">
       <div class="opciones-config">
         <fieldset>
@@ -237,16 +254,38 @@ function vistaConfigExamen() {
     const fd = new FormData(e.target);
     const bn = fd.get('color') === 'bn';
     const armado = { tipo: 'examen', mezclado: fd.get('orden') === 'mezclado' };
-    iniciarQuiz(nuevaTanda(datos, armado), { feedback: false, titulo: 'Examen completo', tipo: 'examen', bn, volver: '#/examen', armado });
+    iniciarQuiz(nuevaTanda(datos, armado), { feedback: false, titulo: 'Examen completo', tipo: 'examen', bn, volver: '#/examen', armado },
+      e.target.querySelector('.acciones'));
   });
+  conectarDescartar(v, vistaConfigExamen);
   return v;
 }
 
 // ---------- quiz ----------
 
-function iniciarQuiz(items, opts) {
+// Hay una sola ranura de sesión: si la guardada ya tiene respuestas, antes
+// de pisarla se avisa en línea, debajo de `avisarDespuesDe`.
+function iniciarQuiz(items, opts, avisarDespuesDe = null) {
   if (!items.length) {
     render(el(`<div class="estado-vacio"><p>No hay contenido disponible para esta selección.</p><p><a class="btn" href="${opts.volver}">Volver</a></p></div>`));
+    return;
+  }
+  const pendiente = avisarDespuesDe ? sesionSinTerminar() : null;
+  if (pendiente) {
+    const estado = resumenSesion(pendiente.sesion);
+    const aviso = el(`<div class="aviso-sugerida aviso-pendiente" role="alert">
+      <p>Tenés «${escapar(pendiente.opts.titulo)}» sin terminar (${estado.respondidas}/${estado.total}).</p>
+      <div class="acciones">
+        <a class="btn" href="#/continuar">Continuar ese</a>
+        <button class="btn secundario" type="button">Descartarlo y empezar</button>
+      </div>
+    </div>`);
+    aviso.querySelector('button').addEventListener('click', () => {
+      borrarSesion();
+      iniciarQuiz(items, opts);
+    });
+    app.querySelector('.aviso-pendiente')?.remove();
+    avisarDespuesDe.after(aviso);
     return;
   }
   const sesion = crearSesion(items);
@@ -542,7 +581,8 @@ function vistaCatalogo() {
   pagSig.addEventListener('click', () => { pagina++; pintar(); v.querySelector('#contador').focus?.(); });
   v.querySelector('#practicar-filtro').addEventListener('click', () => {
     const armado = { tipo: 'senales', n: 20, modo: 'nombre', ids: filtradas.map(s => s.id) };
-    iniciarQuiz(nuevaTanda(datos, armado), { feedback: true, titulo: 'Señales del catálogo', tipo: 'senales', bn: fBn.checked, volver: '#/catalogo', armado });
+    iniciarQuiz(nuevaTanda(datos, armado), { feedback: true, titulo: 'Señales del catálogo', tipo: 'senales', bn: fBn.checked, volver: '#/catalogo', armado },
+      v.querySelector('.catalogo-resumen'));
   });
   pintar();
   return v;

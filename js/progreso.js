@@ -49,6 +49,12 @@ export function cargarSesion() {
   return valor;
 }
 
+// Sesión guardada que ya tiene al menos una respuesta: empezar otra la perdería.
+export function sesionSinTerminar() {
+  const guardada = cargarSesion();
+  return guardada && guardada.sesion.respuestas.some(r => r !== null) ? guardada : null;
+}
+
 export function borrarSesion() {
   try { localStorage.removeItem(CLAVE_SESION); } catch { /* sin storage */ }
 }

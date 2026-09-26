@@ -234,6 +234,30 @@ console.log('— Sesión y resultado —');
   check(resumen.respondidas === 1 && resumen.pendientes === 9 && resumen.marcadas === 1, 'resumen de sesión coherente');
 }
 
+console.log('— Sesión guardada —');
+{
+  const almacen = new Map();
+  globalThis.localStorage = {
+    getItem: k => (almacen.has(k) ? almacen.get(k) : null),
+    setItem: (k, v) => { almacen.set(k, String(v)); },
+    removeItem: k => { almacen.delete(k); },
+  };
+  const progreso = await import('../js/progreso.js');
+  const items = armarExamenCompleto(usables, soloApp, soloApp, { nPreguntas: 3, nSenales: 1 });
+  const opts = { feedback: false, titulo: 'Examen completo', tipo: 'examen', armado: { tipo: 'examen', mezclado: false } };
+  const sesion = crearSesion(items);
+  progreso.guardarSesion(sesion, opts);
+  check(progreso.cargarSesion()?.opts.armado?.mezclado === false, 'la sesión guardada conserva cómo se armó');
+  check(progreso.sesionSinTerminar() === null, 'una sesión sin respuestas se puede reemplazar sin aviso');
+  responder(sesion, 0);
+  progreso.guardarSesion(sesion, opts);
+  const pendiente = progreso.sesionSinTerminar();
+  check(pendiente && resumenSesion(pendiente.sesion).respondidas === 1, 'una sesión con respuestas pide aviso antes de pisarla');
+  progreso.borrarSesion();
+  check(progreso.sesionSinTerminar() === null, 'descartar borra la sesión');
+  delete globalThis.localStorage;
+}
+
 console.log('— Rutas con parámetros —');
 {
   const r = leerRuta('#/simulador?ejercicio=paralelo&modo=guiado&iniciar=1');
