@@ -293,7 +293,10 @@ export function rearmarItems(datos, items) {
 
 // Repaso de errores: guarda la sesión de origen con su armado ya resuelto;
 // deducido de los ítems errados, "Otra tanda" saldría del tamaño del repaso.
+// Una sesión guardada antes de `origen` puede ser ya un repaso: su título
+// trae el sufijo y no se le vuelve a sumar.
 export function opcionesRepaso(base, armado) {
   const origen = armado ? { ...base, armado } : base;
-  return { ...origen, feedback: true, tipo: 'errores', titulo: base.titulo + ' — repaso de errores', origen };
+  const titulo = base.tipo === 'errores' ? base.titulo : base.titulo + ' — repaso de errores';
+  return { ...origen, feedback: true, tipo: 'errores', titulo, origen };
 }
