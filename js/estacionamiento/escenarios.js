@@ -178,7 +178,7 @@ function crearPerpendicular() {
       },
       {
         texto: 'Volante a fondo hacia el espacio y marcha atrás despacio.',
-        hecho: est => difAngulo(est.rumbo, -A90) < RAD(8),
+        hecho: est => Math.abs(difAngulo(est.rumbo, -A90)) < RAD(8),
         dibujo: { marca: true },
         receta: { atras: true, der: true, vMax: 1.2 },
       },
@@ -283,7 +283,7 @@ function crearOblicuo() {
       },
       {
         texto: 'Volante a fondo hacia la bahía y marcha atrás despacio.',
-        hecho: est => difAngulo(est.rumbo, rumboFinal) < RAD(8),
+        hecho: est => Math.abs(difAngulo(est.rumbo, rumboFinal)) < RAD(8),
         dibujo: { marca: true },
         receta: { atras: true, der: true, vMax: 1.2 },
       },

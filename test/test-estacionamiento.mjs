@@ -89,6 +89,18 @@ function probarEscenarios() {
       `${esc.id}: una ilustración por cada fase de guía`);
     check(esc.marca && esc.marca.x > 0 && esc.marca.x < esc.mundo.ancho, `${esc.id}: marca de giro dentro del mundo`);
   }
+
+  // la fase de giro en batería solo avanza cerca del rumbo final, no con
+  // el auto apuntando 100° hacia el otro lado
+  const grados = g => g * Math.PI / 180;
+  for (const [id, rumboFinal] of [['perpendicular', -Math.PI / 2], ['oblicuo', -Math.PI / 4]]) {
+    const giro = ESCENARIOS[id].guia[1];
+    const pose = rumbo => ({ ...crearEstado(ESCENARIOS[id].inicio), rumbo: difAngulo(rumbo, 0) });
+    check(!giro.hecho(pose(rumboFinal - grados(100))), `${id}: un rumbo equivocado no completa el giro`);
+    check(!giro.hecho(pose(rumboFinal + grados(100))), `${id}: tampoco pasado hacia el otro lado`);
+    check(giro.hecho(pose(rumboFinal + grados(5))) && giro.hecho(pose(rumboFinal - grados(5))),
+      `${id}: a ±5° del rumbo final el giro está completo`);
+  }
 }
 
 /* ------------------- autopiloto que sigue la guía ------------------- */
