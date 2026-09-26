@@ -54,6 +54,7 @@ estacionamiento con teoría por pasos y simulador 2D.
 - `js/repaso.js` — historial por ítem (`examen-conducir:historial`: vistas, fallos, último fallo y
   última vista por `q001`, `senal:<id>` o `forma:<id>`; las preguntas equivalentes comparten estado)
   y "Qué practicar": recomendado, solo las falladas, nunca vistas o al azar. Sin almacenamiento, al azar.
+  El reintento del final de la tanda no recupera el fallo: lo pendiente se resuelve en otra tanda.
 - `js/estacionamiento/` — `config`, `fisica`, `escenarios`, `guia`, `evaluacion`
   (`detectarContacto`, `crearRegistroContactos`), `dibujo`, `fotogramas-guia` (14 fotogramas
   deterministas), `teoria`, `simulador` (`crearMandos`, `duracionCartel`).

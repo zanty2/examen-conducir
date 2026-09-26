@@ -74,6 +74,9 @@ export function guardarHistorial(historial, almacen = almacenamiento()) {
 }
 
 export function anotar(historial, item, acierto, ahora = Date.now()) {
+  // El reintento del final de la tanda llega con la respuesta recién vista:
+  // no recupera el fallo (ni suma otro). Lo pendiente se resuelve en otra tanda.
+  if (item.reintento) return historial;
   const clave = claveDeItem(item);
   const previo = historial.items[clave] || { vistas: 0, fallos: 0, ultimoFallo: 0, ultimaVista: 0 };
   const e = { ...previo, vistas: previo.vistas + 1 };

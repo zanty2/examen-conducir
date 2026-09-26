@@ -558,6 +558,18 @@ console.log('— Historial y qué practicar —');
   anotar(h, item('q088'), false, 2000);
   check(estadoDe(h, 'q088') === 'pendiente' && estadoDe(h, 'q095') === 'nueva', 'fallar q088 no toca a q095 (mismo enunciado, otra respuesta)');
   check(h.items.q008.vistas === 2 && h.items.q008.fallos === 1, 'se cuentan vistas y fallos');
+  {
+    const hr = normalizarHistorial(null);
+    const s = crearSesion([item('q010')]);
+    responder(s, (s.items[0].correcta + 1) % s.items[0].opciones.length);
+    anotar(hr, s.items[0], false, 100);
+    relanzarFallado(s, { feedback: true }, it => rearmarItems(datos, [it])[0]);
+    anotar(hr, s.items[1], true, 200);
+    check(estadoDe(hr, 'q010') === 'pendiente' && hr.items.q010.vistas === 1,
+      'acertar el reintento de la misma tanda no recupera el fallo');
+    anotar(hr, item('q010'), true, 300);
+    check(estadoDe(hr, 'q010') === 'vista', 'acertarla en otra tanda sí lo recupera');
+  }
 
   const pool = preguntasParaPractica(datos);
   const cuenta = contarPorEstado(pool, { historial: h, tipo: 'pregunta' });
