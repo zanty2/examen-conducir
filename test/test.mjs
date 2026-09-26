@@ -447,6 +447,8 @@ console.log('— Accesibilidad del quiz —');
   check(/render\(v, tituloPestana\(total\)\)/.test(quiz) && /`Ítem \$\{n\} de \$\{t\} — \$\{opts\.titulo\}`/.test(quiz), 'título de pestaña corto durante el quiz');
   check(/aria-keyshortcuts=/.test(quiz) && /addEventListener\('keydown'/.test(quiz), 'atajos de teclado anunciados con aria-keyshortcuts');
   check(!/Marcado para revisar/.test(quiz) && /id="marcar" aria-pressed/.test(quiz), 'marcar para revisar: nombre estable con aria-pressed');
+  const inicio = fuenteApp.slice(fuenteApp.indexOf('function iniciarQuiz('), fuenteApp.indexOf('const pendiente = avisarDespuesDe'));
+  check(/class="estado-vacio"><h1>/.test(inicio), 'sin ítems para practicar, la pantalla tiene h1: recibe el foco y cambia el título');
   check(!/alt="\$\{escapar\(nombreDeSenal/.test(quiz) && /alt="\$\{escapar\(nombreDeSenal\(d\.item\)/.test(fuenteApp), 'el nombre de la señal va en el alt de la revisión, no de la pregunta');
 }
 

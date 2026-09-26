@@ -409,7 +409,8 @@ function iniciarQuiz(items, opts, avisarDespuesDe = null) {
     const enfoque = opts.tipo === 'errores' ? 'fallos' : opts.armado?.enfoque;
     const texto = enfoque === 'fallos' ? 'No te quedan errores para repasar en esta selección.'
       : enfoque === 'nuevas' ? 'Ya viste todo lo de esta selección.' : 'No hay contenido disponible para esta selección.';
-    render(el(`<div class="estado-vacio"><p>${texto}</p><p><a class="btn" href="${escapar(opts.volver)}">Volver</a></p></div>`));
+    // Con h1, render() anuncia la pantalla nueva: el botón que tenía el foco ya no está.
+    render(el(`<div class="estado-vacio"><h1>Nada para practicar</h1><p>${texto}</p><p><a class="btn" href="${escapar(opts.volver)}">Volver</a></p></div>`));
     return;
   }
   const pendiente = avisarDespuesDe ? sesionSinTerminar() : null;
