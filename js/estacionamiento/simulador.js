@@ -97,21 +97,64 @@ const TECLAS = {
   e: 'enderezar', E: 'enderezar',
 };
 
+// Entradas del auto a partir de lo que la persona ve en pantalla. Con el
+// sentido invertido, izquierda y derecha se intercambian. La acción se
+// resuelve al pulsar y cada origen (botón o tecla) suelta exactamente la que
+// activó, aunque en el medio se haya cambiado de lado.
+export function crearMandos(espejo = false) {
+  const entradas = { avanzar: false, atras: false, freno: false, izq: false, der: false, enderezar: false };
+  const activas = new Map();
+  const mandos = {
+    entradas,
+    espejo,
+    accionReal(accion) {
+      if (!mandos.espejo) return accion;
+      return accion === 'izq' ? 'der' : accion === 'der' ? 'izq' : accion;
+    },
+    pulsar(origen, accion) {
+      const real = mandos.accionReal(accion);
+      const previa = activas.get(origen);
+      if (previa !== undefined && previa !== real) mandos.soltar(origen);
+      activas.set(origen, real);
+      entradas[real] = true;
+      return real;
+    },
+    soltar(origen) {
+      const real = activas.get(origen);
+      if (real === undefined) return;
+      activas.delete(origen);
+      if (![...activas.values()].includes(real)) entradas[real] = false;
+    },
+    liberar() {
+      activas.clear();
+      for (const k of Object.keys(entradas)) entradas[k] = false;
+    },
+  };
+  return mandos;
+}
+
+function enlaceGuia(id, espejo) {
+  return `#/estacionamiento?tipo=${id}${espejo ? '&sentido=izq' : ''}`;
+}
+
+function enlaceSelector(id, guiado, espejo) {
+  return `#/simulador?ejercicio=${id}&modo=${guiado ? 'guiado' : 'libre'}&sentido=${espejo ? 'izq' : 'der'}`;
+}
+
 function vistaJuego(escenarioId, modo, espejo = false) {
   destruirInstancia();
   const esc = ESCENARIOS[escenarioId] || ESCENARIOS.paralelo;
   const guiado = modo !== 'libre';
-  // Con el sentido invertido, izquierda y derecha del mundo interno se
-  // intercambian respecto de lo que la persona ve en pantalla. Es solo
-  // presentación, así que se puede cambiar de lado en plena práctica.
+  // El sentido invertido es solo presentación, así que se puede cambiar de
+  // lado en plena práctica.
   let espejoActivo = espejo;
-  const accionReal = a => (espejoActivo && a === 'izq') ? 'der' : (espejoActivo && a === 'der') ? 'izq' : a;
+  const mandos = crearMandos(espejo);
   const cfg = CONFIG;
   document.body.classList.add('sim-practica');
 
   const v = el(`<section class="sim sim-practica-pantalla">
     <div class="sim-topbar">
-      <a class="btn secundario btn-chico" href="#/estacionamiento?tipo=${esc.id}">← Guía</a>
+      <a class="btn secundario btn-chico" id="sim-a-guia" href="${enlaceGuia(esc.id, espejo)}">← Guía</a>
       <div><h1>${escapar(esc.nombre)} · ${guiado ? 'Guiado' : 'Libre'} <span id="sim-titulo-sentido">${espejo ? '· ←' : ''}</span></h1></div>
       <div class="sim-topbar-acciones">
         <button type="button" class="btn secundario btn-chico sim-solo-fs" id="sim-reset"
@@ -170,7 +213,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
               ? '<button type="button" class="btn secundario" id="sim-evaluar">Evaluar</button>'
               : '<button type="button" class="btn secundario" id="sim-reintentar">Reiniciar intento</button>'}
             <button type="button" class="btn secundario" id="sim-referencias" aria-pressed="${guiado}">${guiado ? 'Ocultar referencias' : 'Mostrar referencias'}</button>
-            <a class="btn texto" href="#/simulador?ejercicio=${esc.id}&modo=${guiado ? 'guiado' : 'libre'}">Cambiar práctica</a>
+            <a class="btn texto" id="sim-cambiar" href="${enlaceSelector(esc.id, guiado, espejo)}">Cambiar práctica</a>
           </div>
         </details>
       </aside>
@@ -215,10 +258,10 @@ function vistaJuego(escenarioId, modo, espejo = false) {
   let sentidoPrediccion = 1, guiaDibujo = {}, faseAnterior = 0, resultadoGuardado = false;
   let focoAnterior = null;
   const snapshots = new Map();
-  const entradas = { avanzar: false, atras: false, freno: false, izq: false, der: false, enderezar: false };
+  const entradas = mandos.entradas;
 
   function liberarEntradas() {
-    for (const k of Object.keys(entradas)) entradas[k] = false;
+    mandos.liberar();
     for (const b of v.querySelectorAll('.sim-boton')) {
       b.classList.remove('activo');
       b.setAttribute('aria-pressed', 'false');
@@ -358,7 +401,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
       <details><summary>Ver puntaje por aspecto</summary><ul class="sim-aspectos">${res.aspectos.map(a => `<li><span class="sim-aspecto-nombre">${escapar(a.nombre)}</span><span class="sim-barra"><span style="width:${Math.round(a.puntos / a.max * 100)}%"></span></span><span class="sim-aspecto-puntos">${a.puntos}/${a.max}</span><small>${escapar(a.detalle)}</small></li>`).join('')}</ul></details>
       <div class="acciones">
         <button type="button" class="btn" id="sim-repetir">Repetir maniobra</button>
-        <a class="btn secundario" href="#/simulador">Elegir otra práctica</a>
+        <a class="btn secundario" href="#/simulador?sentido=${espejoActivo ? 'izq' : 'der'}">Elegir otra práctica</a>
       </div>` };
   }
 
@@ -403,8 +446,11 @@ function vistaJuego(escenarioId, modo, espejo = false) {
   const btnSentido = v.querySelector('#sim-sentido');
   btnSentido.addEventListener('click', () => {
     espejoActivo = !espejoActivo;
+    mandos.espejo = espejoActivo;
     pintor.espejo = espejoActivo;
     liberarEntradas();
+    v.querySelector('#sim-a-guia').href = enlaceGuia(esc.id, espejoActivo);
+    v.querySelector('#sim-cambiar').href = enlaceSelector(esc.id, guiado, espejoActivo);
     btnSentido.setAttribute('aria-pressed', String(espejoActivo));
     v.querySelector('#sim-sentido-flecha').textContent = espejoActivo ? '←' : '→';
     v.querySelector('#sim-titulo-sentido').textContent = espejoActivo ? '· ←' : '';
@@ -454,17 +500,16 @@ function vistaJuego(escenarioId, modo, espejo = false) {
     const accion = TECLAS[e.key];
     if (!accion) return;
     e.preventDefault();
-    entradas[accionReal(accion)] = true;
+    mandos.pulsar(`tecla:${e.key.toLowerCase()}`, accion);
   }
-  function onKeyUp(e) { const accion = TECLAS[e.key]; if (accion) entradas[accionReal(accion)] = false; }
+  function onKeyUp(e) { if (TECLAS[e.key]) mandos.soltar(`tecla:${e.key.toLowerCase()}`); }
   wrap.addEventListener('keydown', onKeyDown);
   wrap.addEventListener('keyup', onKeyUp);
   wrap.addEventListener('blur', liberarEntradas);
 
   for (const b of v.querySelectorAll('.sim-boton')) {
-    const accion = accionReal(b.dataset.entrada);
-    const pulsar = () => { entradas[accion] = true; b.classList.add('activo'); b.setAttribute('aria-pressed', 'true'); };
-    const soltar = () => { entradas[accion] = false; b.classList.remove('activo'); b.setAttribute('aria-pressed', 'false'); };
+    const pulsar = () => { mandos.pulsar(b, b.dataset.entrada); b.classList.add('activo'); b.setAttribute('aria-pressed', 'true'); };
+    const soltar = () => { mandos.soltar(b); b.classList.remove('activo'); b.setAttribute('aria-pressed', 'false'); };
     b.addEventListener('pointerdown', e => { e.preventDefault(); pulsar(); try { b.setPointerCapture(e.pointerId); } catch {} });
     b.addEventListener('pointerup', soltar);
     b.addEventListener('pointercancel', soltar);

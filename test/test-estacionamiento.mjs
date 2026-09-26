@@ -13,6 +13,7 @@ import { criteriosManiobra, evaluar, maniobraCompleta, estadoEnObjetivo } from '
 import { crearGuia } from '../js/estacionamiento/guia.js';
 import { cantidadPasosIlustrados } from '../js/estacionamiento/teoria.js';
 import { generarFotogramasGuia } from '../js/estacionamiento/fotogramas-guia.js';
+import { crearMandos } from '../js/estacionamiento/simulador.js';
 
 let fallos = 0;
 function check(cond, msg) {
@@ -234,6 +235,34 @@ function probarFotogramasGuia() {
     `perpendicular paso 1: carril de maniobra coherente con la explicación (${libreHastaBoca.toFixed(2)} m)`);
 }
 
+/* ------------------ mandos con el sentido espejado ------------------ */
+
+function probarMandos() {
+  console.log('— Mandos y variante espejada —');
+  const m = crearMandos(false);
+  m.pulsar('boton-izq', 'izq');
+  check(m.entradas.izq && !m.entradas.der, 'sin espejo, Izq. gira a la izquierda');
+  m.espejo = true; // se cambia de lado con el botón todavía apretado
+  m.soltar('boton-izq');
+  check(!m.entradas.izq && !m.entradas.der, 'al soltar se libera la misma acción que se activó');
+  m.pulsar('boton-izq', 'izq');
+  check(m.entradas.der && !m.entradas.izq, 'después de ⇄, Izq. se resuelve al pulsar (no al montar la vista)');
+  m.soltar('boton-izq');
+  check(!m.entradas.der, 'después de ⇄, soltar Izq. endereza la entrada activada');
+
+  // teclado y táctil coherentes: la misma acción desde dos orígenes
+  m.pulsar('tecla:arrowleft', 'izq');
+  m.pulsar('boton-izq', 'izq');
+  m.soltar('tecla:arrowleft');
+  check(m.entradas.der, 'soltar la tecla no corta el botón que sigue apretado');
+  m.soltar('boton-izq');
+  check(!m.entradas.der, 'soltar el último origen libera la acción');
+  m.pulsar('tecla:arrowup', 'avanzar');
+  check(m.entradas.avanzar, 'avanzar no se espeja');
+  m.liberar();
+  check(Object.values(m.entradas).every(v => !v), 'liberar suelta todo');
+}
+
 /* --------------------------- evaluación --------------------------- */
 
 function probarEvaluacion() {
@@ -281,6 +310,7 @@ export function probar() {
   probarEscenarios();
   probarAutopiloto();
   probarFotogramasGuia();
+  probarMandos();
   probarEvaluacion();
   return fallos;
 }

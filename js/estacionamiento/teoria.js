@@ -54,7 +54,7 @@ function figuraSimulador(tipo, paso, indice) {
   </figure>`;
 }
 
-function seccionTipo(tipo) {
+function seccionTipo(tipo, sufijoSentido) {
   return `
     <div class="teo-resumen">
       <p class="teo-cuando">${escapar(tipo.cuando)}</p>
@@ -83,7 +83,7 @@ function seccionTipo(tipo) {
 
       <div class="teo-stepper-acciones">
         <button type="button" class="btn secundario btn-flecha" data-paso-anterior disabled aria-label="Paso anterior" title="Paso anterior"><span aria-hidden="true">←</span></button>
-        <a class="btn teo-practicar" href="#/simulador?ejercicio=${tipo.id}&modo=guiado&iniciar=1">Practicar ahora</a>
+        <a class="btn teo-practicar" href="#/simulador?ejercicio=${tipo.id}&modo=guiado${sufijoSentido}&iniciar=1">Practicar ahora</a>
         <button type="button" class="btn btn-flecha" data-paso-siguiente aria-label="Paso siguiente" title="Paso siguiente"><span aria-hidden="true">→</span></button>
       </div>
     </div>
@@ -189,6 +189,8 @@ function crearGestorPreviews(raiz) {
 export function vistaEstacionamiento(params = new URLSearchParams()) {
   destruirPreviews();
   document.body.classList.add('teo-activa');
+  // quien viene practicando hacia la izquierda vuelve a la práctica igual
+  const sufijoSentido = params.get('sentido') === 'izq' ? '&sentido=izq' : '';
   const v = el(`<section class="teo-pagina">
     <h1>Estacionamiento paso a paso</h1>
     <p class="subtitulo">Elegí una maniobra; cada imagen muestra cómo debe terminar el paso en el mismo simulador que vas a practicar.</p>
@@ -218,7 +220,7 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
       ${datos.tipos.map(t => `
         <div class="panel teo-cuerpo" id="teo-panel-${t.id}" role="tabpanel"
              aria-labelledby="teo-tab-${t.id}" ${t.id === tipoInicial ? '' : 'hidden'}>
-          ${seccionTipo(t)}
+          ${seccionTipo(t, sufijoSentido)}
         </div>`).join('')}
       <p class="teo-aviso">${escapar(datos.aviso)}</p>`;
 
@@ -228,7 +230,7 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
       return Number(panel.querySelector('.teo-paso:not([hidden])')?.dataset.paso || 0);
     }
     function actualizarUrl(tipo, paso) {
-      history.replaceState(null, '', `#/estacionamiento?tipo=${tipo}&paso=${paso + 1}`);
+      history.replaceState(null, '', `#/estacionamiento?tipo=${tipo}&paso=${paso + 1}${sufijoSentido}`);
     }
     function activarTab(tab, enfocar = false) {
       for (const t of tabs) {
