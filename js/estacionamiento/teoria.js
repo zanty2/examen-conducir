@@ -43,8 +43,11 @@ export function cantidadPasosIlustrados(tipo) {
   return esc ? fotogramasGuia(esc).length : 0;
 }
 
-function chip(texto, etiqueta = texto) {
-  return `<span class="teo-chip"${etiqueta !== texto ? ` aria-label="${escapar(etiqueta)}"` : ''}>${escapar(texto)}</span>`;
+// Si el texto visible es una abreviatura ("Marcha R"), el lector de pantalla
+// recibe el texto real oculto: un aria-label sobre un span no se lee.
+export function chip(texto, etiqueta = texto) {
+  if (etiqueta === texto) return `<span class="teo-chip">${escapar(texto)}</span>`;
+  return `<span class="teo-chip"><span aria-hidden="true">${escapar(texto)}</span><span class="visualmente-oculto">${escapar(etiqueta)}</span></span>`;
 }
 
 function marchaAccesible(marcha) {
@@ -72,8 +75,9 @@ function seccionTipo(tipo, sufijoSentido) {
 
     <div class="teo-stepper" data-stepper="${tipo.id}">
       <div class="teo-stepper-encabezado">
-        <p class="teo-paso-contador" aria-live="polite">Paso <strong data-paso-actual>1</strong> de ${tipo.pasos.length}</p>
-        <div class="teo-indicadores" aria-label="Elegir paso">
+        <p class="teo-paso-contador" id="teo-contador-${tipo.id}">Paso <strong data-paso-actual>1</strong> de ${tipo.pasos.length}</p>
+        <p class="visualmente-oculto" aria-live="polite" data-paso-anuncio></p>
+        <div class="teo-indicadores" role="group" aria-label="Elegir paso">
           ${tipo.pasos.map((p, i) => `<button type="button" data-ir-paso="${i}" aria-label="Paso ${i + 1}: ${escapar(p.titulo)}" ${i === 0 ? 'aria-current="step"' : ''}>${i + 1}</button>`).join('')}
         </div>
       </div>
@@ -81,7 +85,7 @@ function seccionTipo(tipo, sufijoSentido) {
       ${tipo.pasos.map((p, i) => `<article class="teo-paso" data-paso="${i}" ${i ? 'hidden' : ''}>
         <div class="teo-paso-visual">${figuraSimulador(tipo, p, i)}</div>
         <div class="teo-paso-texto">
-          <h2 tabindex="-1">${escapar(p.titulo)}</h2>
+          <h2 tabindex="-1" aria-describedby="teo-contador-${tipo.id}">${escapar(p.titulo)}</h2>
           <div class="teo-chips">${chip('Marcha ' + p.marcha, 'Marcha: ' + marchaAccesible(p.marcha))} ${chip('Volante: ' + p.volante)}</div>
           <p class="teo-instruccion">${escapar(p.texto)}</p>
           <p class="teo-referencia"><strong>Qué mirar:</strong> ${escapar(p.referencia)}</p>
@@ -239,7 +243,7 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
           <button type="button" role="tab" id="teo-tab-${t.id}" aria-controls="teo-panel-${t.id}"
                   aria-selected="${t.id === tipoInicial}" ${t.id === tipoInicial ? '' : 'tabindex="-1"'}>${escapar(t.titulo)}</button>`).join('')}
       </div>
-      <div class="teo-preview-leyenda teo-leyenda-global" aria-label="Leyenda de las imágenes">
+      <div class="teo-preview-leyenda teo-leyenda-global" role="group" aria-label="Leyenda de las imágenes">
         <span><i class="propio" aria-hidden="true"></i>Tu auto</span>
         <span><i class="ajeno" aria-hidden="true"></i>Otros autos</span>
         <span><i class="objetivo" aria-hidden="true"></i>Espacio</span>
@@ -291,8 +295,12 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
       const anterior = stepper.querySelector('[data-paso-anterior]');
       const siguiente = stepper.querySelector('[data-paso-siguiente]');
       const contador = stepper.querySelector('[data-paso-actual]');
+      const anuncio = stepper.querySelector('[data-paso-anuncio]');
 
-      function activarPaso(indice, enfocar = false, mostrar = false) {
+      // Un solo anuncio por cambio: con las flechas el foco va al título del
+      // paso (que lleva "Paso N de M" como descripción); con los números el
+      // foco se queda en el botón y lo dice la región viva.
+      function activarPaso(indice, enfocar = false, mostrar = false, anunciar = false) {
         indice = Math.max(0, Math.min(pasos.length - 1, indice));
         pasos.forEach((p, i) => { p.hidden = i !== indice; });
         indicadores.forEach((b, i) => i === indice ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
@@ -304,9 +312,14 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
         if (tab?.getAttribute('aria-selected') === 'true') actualizarUrl(tipo, indice);
         gestor?.solicitar(pasos[indice].querySelector('[data-preview]'));
         if (mostrar) mostrarFotograma(pasos[indice].querySelector('[data-preview]'));
-        if (enfocar) pasos[indice].querySelector('h2')?.focus({ preventScroll: true });
+        if (enfocar) {
+          anuncio.textContent = '';
+          pasos[indice].querySelector('h2')?.focus({ preventScroll: true });
+        } else if (anunciar) {
+          anuncio.textContent = `Paso ${indice + 1} de ${pasos.length}: ${pasos[indice].querySelector('h2')?.textContent || ''}`;
+        }
       }
-      indicadores.forEach((b, i) => b.addEventListener('click', () => activarPaso(i, false, true)));
+      indicadores.forEach((b, i) => b.addEventListener('click', () => activarPaso(i, false, true, true)));
       anterior.addEventListener('click', () => activarPaso(pasoActivo(stepper) - 1, true, true));
       siguiente.addEventListener('click', () => activarPaso(pasoActivo(stepper) + 1, true, true));
 

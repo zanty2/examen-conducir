@@ -793,7 +793,7 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .teo-pasos p { margin: .25rem 0 0; }
 .teo-chip {
   display: inline-block;
-  font-size: .74rem;
+  font-size: .75rem;
   font-weight: 700;
   padding: .1rem .5rem;
   border-radius: 99px;
@@ -1293,7 +1293,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   font-size: .9rem;
 }
 .sim-checklist li > span:first-child { font-weight: 900; }
-.sim-checklist li small { font-variant-numeric: tabular-nums; }
+.sim-checklist li small { font-size: .75rem; font-variant-numeric: tabular-nums; }
 .sim-checklist li.listo { color: var(--ok); font-weight: 750; }
 .sim-coach-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
 .sim-coach-acciones .btn { padding: .55rem .65rem; font-size: .85rem; }
@@ -1327,7 +1327,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   background: var(--btn-sec-fondo);
   color: var(--tinta);
 }
-.sim-practica .sim-boton small { font-size: .66rem; font-weight: 750; }
+.sim-practica .sim-boton small { font-size: .75rem; font-weight: 750; }
 .sim-practica .sim-boton.activo { background: var(--btn-fondo); color: var(--btn-texto); }
 .sim-diagnostico { padding: .7rem; border-left: 4px solid var(--azul); background: var(--elegida-fondo); border-radius: 6px; }
 .sim-overlay { z-index: 80; }

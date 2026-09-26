@@ -181,6 +181,10 @@ function enlaceSelector(id, guiado, espejo) {
 }
 
 const TEXTO_LIBRE = 'Entrá al espacio marcado, alineá el auto y frená.';
+// El nombre accesible es la palabra visible (Voice Access la encuentra); el
+// cambio de texto ya dice el estado, sin aria-pressed encima.
+const TEXTO_AMPLIAR = '<span aria-hidden="true">⛶</span> Ampliar';
+const TEXTO_REDUCIR = '<span aria-hidden="true">✕</span> Reducir';
 
 // Escrituras en el DOM solo si el valor cambió: el refresco corre varias
 // veces por segundo y casi siempre no cambió nada.
@@ -209,10 +213,10 @@ function vistaJuego(escenarioId, modo, espejo = false) {
       <div><h1>${escapar(esc.nombre)} · ${guiado ? 'Guiado' : 'Libre'} <span id="sim-titulo-sentido">${espejo ? '· ←' : ''}</span></h1></div>
       <div class="sim-topbar-acciones">
         <button type="button" class="btn secundario btn-chico sim-solo-fs" id="sim-reset"
-                title="Reiniciar el intento">↺ Reiniciar</button>
+                title="Reiniciar el intento"><span aria-hidden="true">↺</span> Reiniciar</button>
         <button type="button" class="btn secundario btn-chico" id="sim-sentido" aria-pressed="${espejo}"
                 title="Cambiar el lado de la maniobra">⇄ <span id="sim-sentido-flecha" aria-hidden="true">${espejo ? '←' : '→'}</span><span class="visualmente-oculto">Cambiar el lado de la maniobra</span></button>
-        <button type="button" class="btn secundario btn-chico" id="sim-fs" aria-pressed="false">⛶ Ampliar</button>
+        <button type="button" class="btn secundario btn-chico" id="sim-fs">${TEXTO_AMPLIAR}</button>
       </div>
     </div>
 
@@ -235,12 +239,12 @@ function vistaJuego(escenarioId, modo, espejo = false) {
         <p class="visualmente-oculto" id="sim-ayuda-teclado">Flechas o WASD para manejar, espacio para frenar, E para enderezar y R para reiniciar.</p>
         <p class="visualmente-oculto" id="sim-estado-texto"></p>
         <p class="visualmente-oculto" id="sim-aviso-ayuda">Pulsalo para dejar el cartel fijo hasta el próximo paso; si ya está fijo, lo cierra.</p>
-        <div class="sim-tactil" aria-label="Controles del auto">
-          <button type="button" class="sim-boton" data-entrada="izq" aria-label="Girar el volante a la izquierda" aria-pressed="false"><span aria-hidden="true">↶</span><small aria-hidden="true">Izq.</small></button>
-          <button type="button" class="sim-boton" data-entrada="enderezar" aria-label="Enderezar el volante" aria-pressed="false"><span aria-hidden="true">↥</span><small aria-hidden="true">Recto</small></button>
-          <button type="button" class="sim-boton" data-entrada="der" aria-label="Girar el volante a la derecha" aria-pressed="false"><span aria-hidden="true">↷</span><small aria-hidden="true">Der.</small></button>
-          <button type="button" class="sim-boton" data-entrada="atras" aria-label="Retroceder" aria-pressed="false"><span aria-hidden="true">▼</span><small aria-hidden="true">Atrás</small></button>
-          <button type="button" class="sim-boton sim-boton-freno" data-entrada="freno" aria-label="Frenar" aria-pressed="false"><span aria-hidden="true">■</span><small aria-hidden="true">Freno</small></button>
+        <div class="sim-tactil" role="group" aria-label="Controles del auto">
+          <button type="button" class="sim-boton" data-entrada="izq" aria-label="Izq. (girar el volante a la izquierda)" aria-pressed="false"><span aria-hidden="true">↶</span><small aria-hidden="true">Izq.</small></button>
+          <button type="button" class="sim-boton" data-entrada="enderezar" aria-label="Recto (enderezar el volante)" aria-pressed="false"><span aria-hidden="true">↥</span><small aria-hidden="true">Recto</small></button>
+          <button type="button" class="sim-boton" data-entrada="der" aria-label="Der. (girar el volante a la derecha)" aria-pressed="false"><span aria-hidden="true">↷</span><small aria-hidden="true">Der.</small></button>
+          <button type="button" class="sim-boton" data-entrada="atras" aria-label="Atrás (retroceder)" aria-pressed="false"><span aria-hidden="true">▼</span><small aria-hidden="true">Atrás</small></button>
+          <button type="button" class="sim-boton sim-boton-freno" data-entrada="freno" aria-label="Freno" aria-pressed="false"><span aria-hidden="true">■</span><small aria-hidden="true">Freno</small></button>
           <button type="button" class="sim-boton" data-entrada="avanzar" aria-label="Avanzar" aria-pressed="false"><span aria-hidden="true">▲</span><small aria-hidden="true">Avanzar</small></button>
         </div>
       </div>
@@ -603,8 +607,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
     fsActiva = true;
     document.body.classList.add('sim-fs');
     v.classList.add('sim-fs-activa');
-    btnFs.textContent = '✕ Reducir';
-    btnFs.setAttribute('aria-pressed', 'true');
+    btnFs.innerHTML = TEXTO_REDUCIR;
     try { await v.requestFullscreen({ navigationUI: 'hide' }); } catch { /* fallback CSS */ }
     try { await screen.orientation.lock('landscape'); } catch { /* no soportado */ }
     quietoFuera = 0;
@@ -618,8 +621,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
     fsActiva = false;
     document.body.classList.remove('sim-fs');
     v.classList.remove('sim-fs-activa');
-    btnFs.textContent = '⛶ Ampliar';
-    btnFs.setAttribute('aria-pressed', 'false');
+    btnFs.innerHTML = TEXTO_AMPLIAR;
     try { screen.orientation.unlock(); } catch { /* no soportado */ }
     ocultarAviso();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});

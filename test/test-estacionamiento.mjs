@@ -15,7 +15,7 @@ import {
   detectarContacto, resumenIntento,
 } from '../js/estacionamiento/evaluacion.js';
 import { crearGuia } from '../js/estacionamiento/guia.js';
-import { cantidadPasosIlustrados } from '../js/estacionamiento/teoria.js';
+import { cantidadPasosIlustrados, chip } from '../js/estacionamiento/teoria.js';
 import { generarFotogramasGuia } from '../js/estacionamiento/fotogramas-guia.js';
 import { crearPintor } from '../js/estacionamiento/dibujo.js';
 import { crearMandos, duracionCartel, presentarChecklist, textoMejores } from '../js/estacionamiento/simulador.js';
@@ -590,6 +590,55 @@ function probarSimuladorLiviano() {
   }
 }
 
+/* --------------- accesibilidad del simulador y la teoría --------------- */
+
+function probarAccesibilidad() {
+  console.log('— Accesibilidad del simulador y la teoría —');
+  const sim = readFileSync(new URL('../js/estacionamiento/simulador.js', import.meta.url), 'utf8');
+  const teoria = readFileSync(new URL('../js/estacionamiento/teoria.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
+
+  // Voice Access y WCAG 2.5.3: el nombre empieza por el texto visible
+  const botones = [...sim.matchAll(/<button type="button" class="sim-boton[^"]*" data-entrada="(\w+)" aria-label="([^"]*)"[^>]*>.*?<small aria-hidden="true">([^<]*)<\/small><\/button>/g)];
+  check(botones.length === 6, `los seis controles táctiles tienen nombre y rótulo (${botones.length})`);
+  for (const [, entrada, nombre, visible] of botones) {
+    check(nombre.startsWith(visible), `control "${entrada}": el nombre "${nombre}" empieza por lo visible ("${visible}")`);
+  }
+  check(/<div class="sim-tactil" role="group" aria-label=/.test(sim), 'el grupo de controles tiene rol para que su nombre se lea');
+
+  const sinOculto = html => html.replace(/<span aria-hidden="true">[^<]*<\/span>/g, '').replace(/<[^>]*>/g, '').trim();
+  const ampliar = sim.match(/const TEXTO_AMPLIAR = '([^']*)'/)?.[1] || '';
+  const reducir = sim.match(/const TEXTO_REDUCIR = '([^']*)'/)?.[1] || '';
+  check(sinOculto(ampliar) === 'Ampliar' && sinOculto(reducir) === 'Reducir' && /⛶/.test(ampliar) && /✕/.test(reducir),
+    `⛶ Ampliar / ✕ Reducir se llaman como la palabra visible (${sinOculto(ampliar)} / ${sinOculto(reducir)})`);
+  check(!/id="sim-fs"[^>]*aria-pressed/.test(sim) && !/btnFs\.setAttribute\('aria-pressed'/.test(sim),
+    'Ampliar/Reducir cambia de texto, sin aria-pressed encima');
+
+  const marcha = chip('Marcha R', 'Marcha: marcha atrás');
+  check(!/aria-label/.test(marcha) && /<span aria-hidden="true">Marcha R<\/span><span class="visualmente-oculto">Marcha: marcha atrás<\/span>/.test(marcha),
+    'el chip de la marcha lleva texto oculto real, no un aria-label sobre un span');
+  check(chip('Volante: recto') === '<span class="teo-chip">Volante: recto</span>', 'un chip sin abreviatura queda como texto simple');
+
+  check(!/class="teo-paso-contador"[^>]*aria-live/.test(teoria) && (teoria.match(/aria-live=/g) || []).length === 1,
+    'el stepper tiene una sola región viva, separada del contador');
+  check(/if \(enfocar\) \{[^}]*anuncio\.textContent = '';[^}]*focus\([^]*?\} else if \(anunciar\)/.test(teoria),
+    'al cambiar de paso: foco en el título o anuncio, nunca los dos');
+  check(/data-ir-paso[^]*?activarPaso\(i, false, true, true\)/.test(teoria), 'los números del stepper anuncian el paso elegido');
+  check(/<div class="teo-indicadores" role="group" aria-label=/.test(teoria) && /teo-preview-leyenda[^"]*" role="group" aria-label=/.test(teoria),
+    'los grupos de la teoría con nombre tienen rol');
+
+  // etiquetas del HUD, los botones y la checklist: al menos .75rem en todos los anchos
+  const reglas = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, cuerpo]) => ({ sel: sel.trim(), cuerpo }));
+  const etiquetas = /\.sim-boton small|\.sim-checklist li|\.sim-dato\b|\.sim-paso-num|\.teo-chip\b/;
+  for (const { sel, cuerpo } of reglas) {
+    if (!etiquetas.test(sel) || /sim-fs-activa/.test(sel)) continue;
+    const tam = cuerpo.match(/font-size:\s*([\d.]+)rem/);
+    if (tam) check(Number(tam[1]) >= 0.75, `${sel}: etiqueta de al menos .75rem (${tam[1]}rem)`);
+  }
+  check(reglas.some(r => /^\.sim-checklist li small$/.test(r.sel) && /font-size:\s*\.75rem/.test(r.cuerpo)),
+    'el detalle de la checklist no hereda el achique de <small> (en el celular daba .64rem)');
+}
+
 /* ------------------ mejor intento guiado y libre ------------------ */
 
 function probarMejoresPorModo() {
@@ -653,5 +702,6 @@ export function probar() {
   probarEvaluacion();
   probarMejoresPorModo();
   probarSimuladorLiviano();
+  probarAccesibilidad();
   return fallos;
 }
