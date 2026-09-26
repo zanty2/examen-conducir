@@ -106,6 +106,19 @@ export function explicacionDe(item) {
   return item.tipo === 'senal' ? item.notas || null : null;
 }
 
+// Transitorias con forma de rombo (revisadas imagen por imagen): en blanco y
+// negro son iguales a las preventivas, así que en "¿qué tipo de señal es?"
+// no tienen una única respuesta posible por la forma.
+export const TRANSITORIAS_ROMBO = new Set([
+  'estrechamiento-en-una-sola-mano-2', 'personas-trabajando', 'app-estrechamiento-mano-izquierda',
+  'app-equipo-pesado', 'app-trabajo-en-banquina', 'app-camino-delineado', 'app-banderillero',
+]);
+
+export function senalesParaPractica(todas, { categorias, modo = 'nombre', bn = false }) {
+  const sinForma = modo === 'categoria' && bn;
+  return todas.filter(s => categorias.includes(s.categoria) && !(sinForma && TRANSITORIAS_ROMBO.has(s.id)));
+}
+
 // ---- Sesión de quiz ----
 
 export function crearSesion(items) {

@@ -4,7 +4,7 @@
 import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
 import { cargarDatos, preguntasParaExamen, preguntasParaPractica, senalesTodas, categoriasSenales, muestra, barajar } from './data.js';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, letra, armarExamenCompleto, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion } from './quiz.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, letra, armarExamenCompleto, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, senalesParaPractica } from './quiz.js';
 import { leerRuta } from './ruta.js';
 import { borrarSesion, cargarParking, cargarResumen, cargarSesion, guardarResultadoQuiz, guardarSesion } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
@@ -173,12 +173,15 @@ function vistaConfigSenales() {
           ${categoriasSenales(datos).map(c => `<label><input type="checkbox" name="cat" value="${escapar(c)}" checked> ${escapar(c)}</label>`).join('')}
         </fieldset>
       </div>
+      <p class="aviso-sugerida" id="cfg-aviso" role="alert" hidden></p>
       <div class="acciones">
         <button class="btn" type="submit">Empezar</button>
         <a class="btn secundario" href="#/">Volver</a>
       </div>
     </form>
   </section>`);
+  const aviso = v.querySelector('#cfg-aviso');
+  v.querySelector('#cfg').addEventListener('change', () => { aviso.hidden = true; });
   v.querySelector('#cfg').addEventListener('submit', e => {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -187,9 +190,10 @@ function vistaConfigSenales() {
     const bn = fd.get('color') === 'bn';
     const cats = fd.getAll('cat');
     const todas = senalesTodas(datos);
-    const pool = todas.filter(s => cats.includes(s.categoria));
+    const pool = senalesParaPractica(todas, { categorias: cats, modo, bn });
     if (!pool.length) {
-      alert('Elegí al menos una categoría.');
+      aviso.textContent = 'Elegí al menos una categoría.';
+      aviso.hidden = false;
       return;
     }
     const items = muestra(pool, Math.min(n, pool.length)).map(s => itemDeSenal(s, todas, modo));

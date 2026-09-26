@@ -2,7 +2,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL } from '../js/quiz.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO } from '../js/quiz.js';
 import { armarRuta, leerRuta } from '../js/ruta.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
 
@@ -82,6 +82,22 @@ console.log('— Distractores de señales —');
       check(deLaMisma >= 2, `senal ${s.id}: al menos 2 de 3 distractores de ${s.categoria} (${deLaMisma})`);
     }
   }
+}
+
+console.log('— Tipo de señal en blanco y negro —');
+{
+  const visibles = senales.senales.filter(s => s.verificacion === 'app-examen-de-reglas' || s.nombreApp);
+  const porId = new Map(visibles.map(s => [s.id, s]));
+  check(TRANSITORIAS_ROMBO.size === 7, 'hay 7 transitorias con forma de rombo');
+  for (const id of TRANSITORIAS_ROMBO) check(porId.get(id)?.categoria === 'Transitorias', `${id}: es una transitoria visible`);
+  const categorias = [...new Set(visibles.map(s => s.categoria))];
+  const bnForma = senalesParaPractica(visibles, { categorias, modo: 'categoria', bn: true });
+  check(bnForma.length === visibles.length - 7 && !bnForma.some(s => TRANSITORIAS_ROMBO.has(s.id)),
+    'categoría + B/N: no aparece ninguna transitoria con forma de rombo');
+  check(bnForma.some(s => s.categoria === 'Transitorias'), 'categoría + B/N: siguen las transitorias de otra forma');
+  check(senalesParaPractica(visibles, { categorias, modo: 'categoria', bn: false }).length === visibles.length, 'a color no se excluye nada');
+  check(senalesParaPractica(visibles, { categorias, modo: 'nombre', bn: true }).length === visibles.length, 'por nombre no se excluye nada');
+  check(senalesParaPractica(visibles, { categorias: ['Transitorias'], modo: 'nombre' }).every(s => s.categoria === 'Transitorias'), 'filtra por categorías');
 }
 
 console.log('— Opciones barajadas —');
