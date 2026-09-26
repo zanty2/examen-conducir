@@ -17,7 +17,7 @@ import {
 import { crearGuia } from '../js/estacionamiento/guia.js';
 import { cantidadPasosIlustrados } from '../js/estacionamiento/teoria.js';
 import { generarFotogramasGuia } from '../js/estacionamiento/fotogramas-guia.js';
-import { crearMandos, duracionCartel } from '../js/estacionamiento/simulador.js';
+import { crearMandos, duracionCartel, presentarChecklist } from '../js/estacionamiento/simulador.js';
 
 let fallos = 0;
 function check(cond, msg) {
@@ -381,6 +381,25 @@ function probarEvaluacion() {
   check(rPerf.nota >= 85, `estado perfecto con nota alta (${rPerf.nota})`);
   const criterios = criteriosManiobra(perfecto, esc, stats0);
   check(Object.values(criterios).filter(c => c.requerido).every(c => c.ok), 'checklist comparte los criterios de cierre');
+
+  // checklist: fuera del espacio nada figura listo, aunque el auto esté
+  // alineado y quieto; los criterios de cierre siguen siendo los mismos
+  const inicial = crearEstado(esc.inicio);
+  const criteriosInicio = criteriosManiobra(inicial, esc, stats0);
+  check(criteriosInicio.alineado.ok && criteriosInicio.detenido.ok, 'al arrancar el paralelo el auto ya está alineado y quieto');
+  const vistaInicio = presentarChecklist(criteriosInicio);
+  check(vistaInicio.total === 4 && vistaInicio.listos === 0, `la checklist arranca en 0 de 4 (${vistaInicio.listos} de ${vistaInicio.total})`);
+  check(vistaInicio.items.filter(i => i.id !== 'dentro').every(i => !i.ok && i.detalle === 'se evalúa dentro del espacio'
+    && i.etiqueta.endsWith('pendiente, se evalúa dentro del espacio')), 'fuera del espacio los otros tres se evalúan dentro');
+  for (const id of ['perpendicular', 'oblicuo']) {
+    const otro = ESCENARIOS[id];
+    check(presentarChecklist(criteriosManiobra(crearEstado(otro.inicio), otro, stats0)).listos === 0, `${id}: la checklist también arranca en 0 de 4`);
+  }
+  const vistaPerfecta = presentarChecklist(criterios);
+  check(vistaPerfecta.listos === 4 && vistaPerfecta.items.every(i => i.ok && i.detalle === ''), 'dentro del espacio la checklist muestra lo que dice la física');
+  const andando = presentarChecklist(criteriosManiobra({ ...perfecto, v: 0.5 }, esc, stats0));
+  check(andando.items.find(i => i.id === 'dentro').ok && !andando.items.find(i => i.id === 'detenido').ok && andando.listos === 3,
+    'dentro pero sin frenar: 3 de 4 y el que falta, pendiente');
 
   // cruzado a 30°: no completado
   const cruzado = crearEstado({ x: esc.objetivo.cx, y: esc.objetivo.cy, rumbo: 0.5 });

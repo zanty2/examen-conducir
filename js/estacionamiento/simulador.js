@@ -147,6 +147,23 @@ export function duracionCartel(texto) {
   return Math.min(12000, Math.max(5000, 2500 + 90 * String(texto).length));
 }
 
+// Mientras el auto no está dentro del espacio, los otros tres criterios
+// todavía no significan nada: se muestran pendientes y el conteo arranca en 0.
+// Es solo presentación: criteriosManiobra y el cierre automático no cambian.
+export function presentarChecklist(criterios) {
+  const dentro = criterios.dentro.ok;
+  const items = Object.entries(criterios).filter(([, c]) => c.requerido).map(([id, c]) => {
+    const espera = !dentro && id !== 'dentro';
+    const ok = c.ok && !espera;
+    const detalle = ok ? '' : espera ? 'se evalúa dentro del espacio' : (c.detalle || '');
+    return {
+      id, ok, texto: c.texto, detalle,
+      etiqueta: `${c.texto}: ${ok ? 'listo' : 'pendiente'}${detalle ? `, ${detalle}` : ''}`,
+    };
+  });
+  return { items, listos: items.filter(i => i.ok).length, total: items.length };
+}
+
 function enlaceGuia(id, espejo) {
   return `#/estacionamiento?tipo=${id}${espejo ? '&sentido=izq' : ''}`;
 }
@@ -389,19 +406,17 @@ function vistaJuego(escenarioId, modo, espejo = false) {
       elCoachTitulo.textContent = 'Entrá al espacio marcado, alineá el auto y frená.';
     }
 
-    const criterios = criteriosManiobra(est, esc, stats, cfg);
-    for (const [id, criterio] of Object.entries(criterios)) {
-      const li = v.querySelector(`[data-criterio="${id}"]`);
+    const checklist = presentarChecklist(criteriosManiobra(est, esc, stats, cfg));
+    for (const item of checklist.items) {
+      const li = v.querySelector(`[data-criterio="${item.id}"]`);
       if (!li) continue;
-      li.classList.toggle('listo', criterio.ok);
-      li.querySelector('[aria-hidden]').textContent = criterio.ok ? '✓' : '○';
-      li.querySelector('[data-criterio-texto]').textContent = criterio.texto;
-      li.querySelector('small').textContent = criterio.ok ? '' : (criterio.detalle || '');
-      li.setAttribute('aria-label', `${criterio.texto}: ${criterio.ok ? 'listo' : 'pendiente'}${!criterio.ok && criterio.detalle ? `, ${criterio.detalle}` : ''}`);
+      li.classList.toggle('listo', item.ok);
+      li.querySelector('[aria-hidden]').textContent = item.ok ? '✓' : '○';
+      li.querySelector('[data-criterio-texto]').textContent = item.texto;
+      li.querySelector('small').textContent = item.detalle;
+      li.setAttribute('aria-label', item.etiqueta);
     }
-    const requeridos = Object.values(criterios).filter(c => c.requerido);
-    const listos = requeridos.filter(c => c.ok).length;
-    elEstadoTexto.textContent = `${listos} de ${requeridos.length} objetivos listos. ${diagnostico()}`;
+    elEstadoTexto.textContent = `${checklist.listos} de ${checklist.total} objetivos listos. ${diagnostico()}`;
   }
 
   function pasoSim(dt) {
