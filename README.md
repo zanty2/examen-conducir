@@ -56,8 +56,21 @@ estacionamiento con teoría por pasos y simulador 2D.
   y "Qué practicar": recomendado, solo las falladas, nunca vistas o al azar. Sin almacenamiento, al azar.
   El reintento del final de la tanda no recupera el fallo: lo pendiente se resuelve en otra tanda.
 - `js/estacionamiento/` — `config`, `fisica`, `escenarios`, `guia`, `evaluacion`
-  (`detectarContacto`, `crearRegistroContactos`), `dibujo`, `fotogramas-guia` (14 fotogramas
-  deterministas), `teoria`, `simulador` (`crearMandos`, `duracionCartel`).
+  (`detectarContacto`, `crearRegistroContactos`, `holguraAutos`, `contarSentido`), `dibujo`,
+  `fotogramas-guia` (14 fotogramas deterministas), `teoria`, `simulador` (`crearMandos`,
+  `duracionCartel`, `presentarChecklist`). Desde la etapa 2:
+  - el paralelo es una calle de una mano (sin línea central), así las dos variantes de sentido son correctas;
+  - la checklist arranca en 0 de 4 mientras el auto no está dentro del espacio (solo presentación; siguen
+    siendo cuatro criterios);
+  - el resultado muestra "N movimientos · T s · K contactos" (movimientos sin el avance de aproximación;
+    contactos con autos y cordón) y el aspecto "Distancia a los otros autos" mide solo contra los autos;
+  - la guía vuelve atrás cuando el alumno sale a realinearse (`deVueltaAlCarril` en cada escenario);
+  - el progreso guarda el mejor intento por modo (`mejoresPorModo[tipo] = { guiado, libre, libreConAyudas }`,
+    junto a `mejores`); el selector dice "Mejor intento: Guiado · Libre" y con 80 o más en guiado el
+    resultado ofrece "Probalo sin ayuda";
+  - HUD, coach y checklist se refrescan a ~8 Hz y solo escriben lo que cambió; el lienzo usa
+    `devicePixelRatio` con tope 2;
+  - el stepper de la teoría hace un solo anuncio por cambio de paso.
 - `js/dom.js`, `js/tema.js` — utilidades de DOM y tema claro/oscuro.
 
 ## Ejecutar en local
@@ -79,7 +92,9 @@ Resultado esperado: `Todo OK ✔`. Cubre integridad de datos, ítems y distracto
 barajadas, ausencia de notas y fuentes en la interfaz, examen (50 + 20, una pregunta por grupo
 repetido), nueva tanda y repetición, sesiones y resultado, búsqueda del catálogo, rutas, física,
 escenarios, autopiloto a dos velocidades, los 14 fotogramas de teoría, mandos y variante
-espejada, contraste de la escena en los dos temas y evaluación. Además:
+espejada, contraste de la escena en los dos temas y evaluación, historial y "Qué practicar",
+relanzamiento de lo fallado, versión de la sesión, guía que vuelve atrás, mejores por modo y tamaño
+mínimo de las etiquetas del simulador (.75rem). Además:
 
 - rechaza `??=`, `||=` y `&&=` en `js/` (el techo de sintaxis es ES2020);
 - compara el contenido visible (respuestas correctas y nombres de señales) contra la huella de

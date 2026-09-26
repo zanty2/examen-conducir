@@ -266,7 +266,7 @@ complementaria, no afiliación y carácter educativo del simulador) y se public�
 
 ## 20. Estado vigente y pendientes del dueño (2026-09-26)
 
-Estado comprobado contra `data/*.json` y el código de la rama `etapa-1`. Nada de lo que sigue cambió los datos.
+Estado comprobado contra `data/*.json` y el código de la rama `etapa-1`; la etapa 2 (rama `etapa-2`) no tocó los datos. Nada de lo que sigue cambió los datos.
 
 **Preguntas** (`data/preguntas.json`)
 
@@ -305,6 +305,9 @@ El dueño decidió conservarlas tal cual y no marcar ninguna como duplicada (el 
 
 - Volante sin autocentrado (`CONFIG.fisica.autocentrado = 0`); el borde de la zona de práctica no cuenta como choque;
   cada maniobra se puede practicar espejada (`sentido=izq`).
+- Desde la etapa 2, el paralelo es una calle de una mano (sin línea central), el aspecto de distancia de la
+  evaluación mide contra los otros autos y no contra el cordón, y el progreso guarda el mejor intento guiado y
+  libre por separado. Detalle en `docs/REDISENO_UX_2026-08-25_AL_27.md` §13.6.
 
 **Publicación**
 
