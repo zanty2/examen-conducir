@@ -2,7 +2,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion } from '../js/quiz.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, marcarTiempo, textoDuracion } from '../js/quiz.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from '../js/ruta.js';
 import { preguntasParaPractica, buscarSenales } from '../js/data.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
@@ -382,6 +382,29 @@ console.log('— Sesión guardada con otra versión del contenido —');
   vacia.preguntas.preguntas = [];
   vacia.senales.senales = [];
   check(actualizarSesion(s, vacia).sesion.items.length === 0, 'si no queda nada, la sesión queda vacía (la interfaz avisa y la descarta)');
+}
+
+console.log('— Tiempo del simulacro —');
+{
+  const s = crearSesion([]);
+  const min = 60000;
+  marcarTiempo(s, 1000);
+  marcarTiempo(s, 1000 + 3 * min);
+  check(s.tiempo.ms === 3 * min, 'suma el tiempo entre interacciones');
+  marcarTiempo(s, 1000 + 3 * min + 60 * min);
+  check(s.tiempo.ms === 13 * min, 'una pausa larga cuenta como mucho 10 min');
+  marcarTiempo(s, 1000 + 24 * 60 * min, { reanudar: true });
+  marcarTiempo(s, 1000 + 24 * 60 * min + 2 * min);
+  check(s.tiempo.ms === 15 * min, 'al retomar otro día no se cuenta la pausa');
+  const rota = { tiempo: { ms: 'x', marca: null } };
+  check(marcarTiempo(rota, 5) === 0, 'un tiempo guardado ilegible vuelve a empezar');
+  check(textoDuracion(23 * min + 10000) === 'Tardaste 23 min' && textoDuracion(20000) === 'Tardaste menos de 1 min' && textoDuracion(undefined) === '',
+    'texto del tiempo: "Tardaste X min"');
+  const fuenteApp = readFileSync(join(raiz, 'js/app.js'), 'utf8');
+  const css = readFileSync(join(raiz, 'css/styles.css'), 'utf8');
+  check(!/porcentaje\s*>=\s*(80|60)/.test(fuenteApp) && !/\.resultado-nota\.(ok|regular|mal)/.test(css),
+    'el % del resultado se muestra en color neutro (no hay umbral oficial confirmado)');
+  check(!/cuenta regresiva|tiempoLimite|setInterval/.test(fuenteApp), 'sin límite ni cuenta regresiva');
 }
 
 console.log('— Resultado por tipo y categoría —');

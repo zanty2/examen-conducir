@@ -226,6 +226,25 @@ export function desgloseResultado(r) {
   return { preguntas, senales, categorias };
 }
 
+// ---- Tiempo del simulacro ----
+// Se mide el tiempo activo: cada interacción suma lo que pasó desde la
+// anterior, con un tope por tramo, y al retomar no se cuenta la pausa. Sin
+// límite ni cuenta regresiva: el tiempo real del examen no está confirmado.
+const TOPE_TRAMO_MS = 10 * 60 * 1000;
+
+export function marcarTiempo(sesion, ahora = Date.now(), { reanudar = false } = {}) {
+  const previo = sesion.tiempo && Number.isFinite(sesion.tiempo.ms) && Number.isFinite(sesion.tiempo.marca) ? sesion.tiempo : null;
+  const tramo = previo && !reanudar ? Math.min(Math.max(0, ahora - previo.marca), TOPE_TRAMO_MS) : 0;
+  sesion.tiempo = { ms: (previo ? previo.ms : 0) + tramo, marca: ahora };
+  return sesion.tiempo.ms;
+}
+
+export function textoDuracion(ms) {
+  if (!Number.isFinite(ms) || ms <= 0) return '';
+  const min = Math.round(ms / 60000);
+  return min < 1 ? 'Tardaste menos de 1 min' : `Tardaste ${min} min`;
+}
+
 export function letra(i) {
   return LETRAS[i] ?? String(i + 1);
 }

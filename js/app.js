@@ -4,7 +4,7 @@
 import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
 import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar, buscarSenales } from './data.js';
-import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion } from './quiz.js';
+import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, marcarTiempo, textoDuracion } from './quiz.js';
 import { contarParaRepasar, contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from './ruta.js';
 import { borrarSesion, cargarParking, cargarResumen, cargarSesion, cargarUltimoResultado, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, sesionSinTerminar, tendenciaExamenes, textoSesiones } from './progreso.js';
@@ -65,6 +65,7 @@ let sesionEnMemoria = null;
 let resultadoEnMemoria = null;
 
 function guardar(sesion, opts) {
+  if (!opts.feedback) marcarTiempo(sesion); // el simulacro mide cuánto se tardó
   sesionEnMemoria = { sesion, opts };
   guardadoOk = guardarSesion(sesion, opts);
   const salir = document.getElementById('salir');
@@ -650,6 +651,7 @@ function renderRevisionEntrega(sesion, opts) {
 // Cierra la sesión una sola vez: historial, mejores, último resultado y
 // recién entonces #/resultado, que se puede recargar sin volver a contar.
 function entregar(sesion, opts) {
+  if (!opts.feedback) marcarTiempo(sesion);
   const r = resultado(sesion);
   descartarSesion();
   // En la práctica cada respuesta ya quedó en el historial; el examen lo
@@ -670,7 +672,6 @@ function renderResultado(sesion, opts) {
   const base = opts.origen ?? opts;
   const primeros = r.detalle.map(d => d.item); // sin los que volvieron al final
   const armadoNuevo = armadoDe(base, primeros);
-  const clase = r.porcentaje >= 80 ? 'ok' : r.porcentaje >= 60 ? 'regular' : 'mal';
   const conIndice = r.detalle.map((d, i) => ({ ...d, n: i + 1 }));
   const errores = conIndice.filter(d => !d.acierto);
   const aciertos = conIndice.filter(d => d.acierto);
@@ -689,8 +690,9 @@ function renderResultado(sesion, opts) {
     <div class="panel">
       <div class="resultado-encabezado">
         <h1>Resultado — ${escapar(opts.titulo)}</h1>
-        <p class="resultado-nota ${clase}">${r.porcentaje}%</p>
+        <p class="resultado-nota">${r.porcentaje}%</p>
         <p>${r.correctas} de ${r.total} correctas</p>
+        ${!opts.feedback && textoDuracion(sesion.tiempo?.ms) ? `<p class="resultado-tiempo">${textoDuracion(sesion.tiempo.ms)}</p>` : ''}
         ${r.recuperadas.total ? `<p class="resultado-recuperadas">Recuperaste ${r.recuperadas.ok} de ${r.recuperadas.total}</p>` : ''}
         ${dP.total && dS.total ? `<p class="resultado-desglose">Preguntas ${dP.ok}/${dP.total} · Señales ${dS.ok}/${dS.total}</p>` : ''}
         ${categorias.length > 1 ? `<p class="resultado-categorias">Señales por categoría: ${categorias.map(c => `${escapar(c.categoria)} ${c.ok}/${c.total}`).join(' · ')}</p>` : ''}
@@ -905,6 +907,7 @@ async function navegar() {
     }
     marcarNav(seccionDeQuiz(guardado.opts));
     if (ruta === '/continuar') {
+      if (!guardado.opts.feedback) marcarTiempo(guardado.sesion, Date.now(), { reanudar: true }); // la pausa no cuenta
       sesionEnMemoria = guardado;
       renderPregunta(guardado.sesion, guardado.opts);
       revisarVersion(guardado);

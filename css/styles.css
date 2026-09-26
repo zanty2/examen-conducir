@@ -535,10 +535,9 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
   font-size: 3rem;
   font-weight: 800;
   margin: .2rem 0;
+  color: var(--tinta); /* neutro: no hay un umbral de aprobación confirmado */
 }
-.resultado-nota.ok { color: var(--ok); }
-.resultado-nota.regular { color: var(--regular); }
-.resultado-nota.mal { color: var(--mal); }
+.resultado-tiempo { color: var(--tinta-suave); margin: .2rem 0; }
 .resumen-revision { margin-top: 1rem; display: grid; gap: .8rem; }
 .item-revision {
   border: 1px solid var(--borde);
