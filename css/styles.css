@@ -1068,6 +1068,8 @@ button, select, input, summary, .btn { min-height: 44px; }
 .continuar-card h2, .continuar-card p, .continuar-card .acciones { margin: .25rem 0 0; }
 .continuar-card h2 { font-size: 1.08rem; }
 .home-meta { font-size: .86rem; font-weight: 650; }
+.home-progreso { margin: 0 0 .6rem; font-size: .92rem; font-weight: 650; color: var(--tinta-suave); }
+.home-progreso a { color: var(--azul); font-weight: 750; }
 
 /* teoría: stepper */
 body.teo-activa main,

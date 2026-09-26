@@ -80,12 +80,37 @@ export function cargarUltimoResultado() {
   return validarQuiz(leer(CLAVE_ULTIMO, null));
 }
 
+const MAX_EXAMENES = 10;
+
+// `examenes`: los porcentajes de los últimos simulacros, del más viejo al más nuevo.
 export function guardarResultadoQuiz(tipo, porcentaje) {
   const previo = leer(CLAVE_RESUMEN, { version: VERSION, intentos: 0, mejores: {} });
+  const examenes = Array.isArray(previo.examenes) ? previo.examenes.filter(Number.isFinite) : [];
+  if (tipo === 'examen') examenes.push(porcentaje);
   escribir(CLAVE_RESUMEN, {
     intentos: (previo.intentos || 0) + 1,
     mejores: { ...(previo.mejores || {}), [tipo]: Math.max(previo.mejores?.[tipo] || 0, porcentaje) },
+    examenes: examenes.slice(-MAX_EXAMENES),
   });
+}
+
+// Portada: una sola línea con el progreso propio, nunca con totales del banco.
+export function partesProgreso(resumen, paraRepasar = 0) {
+  const partes = [];
+  const mejor = resumen?.mejores?.examen;
+  if (Number.isFinite(mejor)) partes.push(`Mejor examen ${mejor}\u00a0%`);
+  if (paraRepasar > 0) partes.push(`${paraRepasar} para repasar`);
+  return partes;
+}
+
+// Configuración del examen: "62 → 70 → 78 %".
+export function tendenciaExamenes(resumen) {
+  const examenes = Array.isArray(resumen?.examenes) ? resumen.examenes.filter(Number.isFinite) : [];
+  return examenes.length ? `${examenes.join(' → ')}\u00a0%` : '';
+}
+
+export function textoSesiones(n) {
+  return n === 1 ? '1 sesión completada.' : `${n} sesiones completadas.`;
 }
 
 export function cargarResumen() {

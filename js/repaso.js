@@ -3,7 +3,7 @@
 // solo lo fallado, solo lo nunca visto o al azar. La lógica es pura; leer y
 // guardar toleran un almacenamiento bloqueado, lleno o con datos corruptos.
 import { GRUPOS_PREGUNTAS, modoDeItem } from './quiz.js';
-import { barajar } from './data.js';
+import { barajar, preguntasParaPractica, senalesTodas } from './data.js';
 
 export const CLAVE_HISTORIAL = 'examen-conducir:historial';
 const VERSION = 1;
@@ -108,6 +108,15 @@ export function contarPorEstado(pool, { historial, tipo, modo }) {
   const cuenta = { pendiente: 0, nueva: 0, vista: 0 };
   for (const r of pool) cuenta[estadoDe(historial, claveDe(tipo, r.id, modo))]++;
   return cuenta;
+}
+
+// Todo lo fallado sin recuperar: preguntas y señales, por nombre y por forma.
+export function contarParaRepasar(historial, datos) {
+  if (!historial) return 0;
+  const senales = senalesTodas(datos);
+  return contarPorEstado(preguntasParaPractica(datos), { historial, tipo: 'pregunta' }).pendiente
+    + contarPorEstado(senales, { historial, tipo: 'senal', modo: 'nombre' }).pendiente
+    + contarPorEstado(senales, { historial, tipo: 'senal', modo: 'categoria' }).pendiente;
 }
 
 // Registros crudos (preguntas del banco o señales) -> los n que se practican.

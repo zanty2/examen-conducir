@@ -5,9 +5,9 @@ import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
 import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar, buscarSenales } from './data.js';
 import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem } from './quiz.js';
-import { contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
+import { contarParaRepasar, contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from './ruta.js';
-import { borrarSesion, cargarParking, cargarResumen, cargarSesion, cargarUltimoResultado, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, sesionSinTerminar } from './progreso.js';
+import { borrarSesion, cargarParking, cargarResumen, cargarSesion, cargarUltimoResultado, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, sesionSinTerminar, tendenciaExamenes, textoSesiones } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
 import { limpiarSimulador, vistaSimulador } from './estacionamiento/simulador.js';
 
@@ -185,10 +185,17 @@ function vistaInicio() {
   const resumen = cargarResumen();
   const parking = cargarParking();
   const nombresParking = { paralelo: 'Paralelo', oblicuo: 'Oblicuo', perpendicular: 'Perpendicular' };
+  // Una sola línea y solo con datos propios; sin nada practicado, no se muestra.
+  const progreso = partesProgreso(resumen, contarParaRepasar(leerHistorial(), datos));
+  const hayUltimo = !!(resultadoEnMemoria || cargarUltimoResultado());
+  const lineaProgreso = progreso.length || hayUltimo
+    ? `<p class="home-progreso">${progreso.length ? `Tu progreso: ${progreso.join(' · ')}${hayUltimo ? ' · ' : ''}` : ''}${hayUltimo ? '<a href="#/resultado">Ver tu último resultado</a>' : ''}</p>`
+    : '';
   const v = el(`<section>
     <div class="home-intro">
       <h1>Practicá con un recorrido más claro</h1>
       <p class="subtitulo">Elegí una actividad o empezá por la guía de estacionamiento.</p>
+      ${lineaProgreso}
     </div>
     ${tarjetaContinuar()}
     <article class="home-featured">
@@ -203,7 +210,7 @@ function vistaInicio() {
       </div>
     </article>
     <div class="home-section-title">
-      <div><h2>Más formas de practicar</h2>${resumen.intentos ? `<p>${resumen.intentos} sesiones completadas.</p>` : ''}</div>
+      <div><h2>Más formas de practicar</h2>${resumen.intentos ? `<p>${textoSesiones(resumen.intentos)}</p>` : ''}</div>
     </div>
     <div class="grid-modos">
       <a class="tarjeta-modo" href="#/preguntas">
@@ -350,9 +357,13 @@ function vistaConfigSenales() {
 }
 
 function vistaConfigExamen() {
+  const resumen = cargarResumen();
+  const tendencia = tendenciaExamenes(resumen);
+  const nExamenes = resumen.examenes?.length || 0;
   const v = el(`<section>
     <h1>Examen completo</h1>
     <p class="subtitulo">70 ítems sin corrección hasta el final, como el examen real: 50 preguntas y 20 señales.</p>
+    ${tendencia ? `<p class="home-meta">${nExamenes === 1 ? 'Tu último simulacro' : 'Tus últimos simulacros'}: ${tendencia}</p>` : ''}
     ${tarjetaContinuar()}
     <form class="panel" id="cfg">
       <div class="opciones-config">

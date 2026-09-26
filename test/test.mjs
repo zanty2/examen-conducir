@@ -389,6 +389,22 @@ console.log('— Sesión guardada —');
   check(progreso.cargarUltimoResultado() === null, 'un último resultado corrupto no se dibuja');
   almacen.set('examen-conducir:ultimo-resultado', '{roto');
   check(progreso.cargarUltimoResultado() === null, 'un último resultado ilegible tampoco');
+
+  // Portada y configuración del examen: solo progreso propio.
+  check(progreso.partesProgreso(progreso.cargarResumen(), 0).length === 0, 'sin datos, la portada no muestra progreso');
+  for (const p of [70, 62, 78]) progreso.guardarResultadoQuiz('examen', p);
+  progreso.guardarResultadoQuiz('preguntas', 90);
+  const resumen = progreso.cargarResumen();
+  check(resumen.intentos === 4 && resumen.mejores.examen === 78 && resumen.examenes.join() === '70,62,78', 'se guardan los últimos simulacros en orden');
+  check(progreso.tendenciaExamenes(resumen) === '70 → 62 → 78\u00a0%', 'tendencia de simulacros: "70 → 62 → 78 %"');
+  for (let i = 0; i < 12; i++) progreso.guardarResultadoQuiz('examen', i);
+  check(progreso.cargarResumen().examenes.length === 10 && progreso.cargarResumen().examenes[9] === 11, 'se conservan los 10 más recientes');
+  const partes = progreso.partesProgreso({ mejores: { examen: 84 } }, 12);
+  check(partes.join(' · ') === 'Mejor examen 84\u00a0% · 12 para repasar', 'línea de progreso: mejor examen y para repasar');
+  check(!partes.some(t => /\/|133|137|disponibles|Viste/.test(t)), 'la línea de progreso no muestra totales del banco');
+  check(progreso.partesProgreso({ mejores: { preguntas: 90 } }, 0).length === 0, 'sin examen ni errores, no hay línea');
+  check(progreso.textoSesiones(1) === '1 sesión completada.' && progreso.textoSesiones(3) === '3 sesiones completadas.', 'el contador de sesiones se pluraliza');
+  check(progreso.tendenciaExamenes({ examenes: [] }) === '' && progreso.tendenciaExamenes({}) === '', 'sin simulacros no hay tendencia');
   progreso.guardarSesion(sesion, opts);
   globalThis.localStorage.setItem = () => { throw new Error('QuotaExceededError'); };
   check(progreso.guardarSesion(sesion, opts) === false, 'guardarSesion avisa si no pudo guardar');
@@ -453,6 +469,8 @@ console.log('— Historial y qué practicar —');
   check(tandaForma.length === 1 && tandaForma[0].id === 'pare' && tandaForma[0].modo === 'categoria', 'las señales falladas por forma se repasan por forma');
   check(nuevaTanda(datos, { tipo: 'senales', n: 10, modo: 'nombre', bn: false, enfoque: 'fallos' }, eleccion(hs, 'fallos')).length === 0, 'fallar la forma no marca el nombre');
   check(nuevaTanda(datos, { tipo: 'examen' }, () => { throw new Error('el examen no usa el historial'); }).length === 70, 'el examen sigue al azar');
+  check(repaso.contarParaRepasar(hs, datos) === 1 && repaso.contarParaRepasar(h, datos) === 1 && repaso.contarParaRepasar(null, datos) === 0,
+    'para repasar cuenta lo fallado sin recuperar (preguntas y señales)');
 
   // Almacenamiento: corrupto, bloqueado y lleno.
   const correcto = almacenDe();
