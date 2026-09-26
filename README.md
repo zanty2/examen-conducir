@@ -20,7 +20,13 @@ estacionamiento con teoría por pasos y simulador 2D.
 ## Rutas
 
 - `#/` — portada (con continuación de sesión guardada).
-- `#/continuar` — retoma la sesión de preguntas o examen guardada.
+- `#/continuar` — el quiz en curso (preguntas, señales o examen): la sesión guardada (aunque venga de otra pestaña) o, si el
+  último guardado falló (almacenamiento bloqueado o lleno), la copia en memoria de la visita. Empezar una tanda navega acá,
+  así que recargar la retoma y Atrás vuelve a la configuración. Sin sesión, redirige a `#/`.
+- `#/resultado` — el último resultado entregado (`examen-conducir:ultimo-resultado`, con respaldo en
+  memoria). Al entregar reemplaza a `#/continuar` en el historial (`history.replaceState`): Atrás
+  vuelve a la configuración y recargar no pierde la revisión. Una tanda nueva desde el resultado
+  también lo reemplaza. Sin resultado guardado, redirige a `#/`.
 - `#/preguntas` — práctica de preguntas.
 - `#/senales` — práctica de señales (por nombre o por tipo, a color o en blanco y negro).
 - `#/examen` — examen de 50 preguntas + 20 señales, con revisión antes de entregar.
@@ -36,11 +42,19 @@ estacionamiento con teoría por pasos y simulador 2D.
 
 - `js/app.js` — vistas, router, resultado y catálogo; `js/ruta.js` — rutas hash con parámetros.
 - `js/progreso.js` — progreso local versionado (claves `examen-conducir:*`, con migración
-  automática desde el prototipo) y detección de sesiones a medias.
+  automática desde el prototipo), detección de sesiones a medias y último resultado.
 - `js/data.js` — carga y filtros (`preguntasParaExamen`, `senalesTodas`, `buscarSenales`, …).
 - `js/quiz.js` — lógica pura de práctica y examen: opciones barajadas con referenciales fijas
   (`OPCION_REFERENCIAL`, `presentarOpcion`), distractores de la misma familia, `GRUPOS_PREGUNTAS`
-  (una por grupo en el examen), `armarExamenCompleto`, `nuevaTanda`, `rearmarItems`, `desgloseResultado`.
+  (una por grupo en el examen), `armarExamenCompleto`, `nuevaTanda`, `rearmarItems`, `desgloseResultado`,
+  `relanzarFallado` (lo fallado vuelve al final de la práctica) y `actualizarSesion`: una sesión guardada
+  lleva la versión del contenido (el campo `version` de `preguntas.json` y `senales.json`); si al continuar
+  no coincide, los ítems corregidos se arman de nuevo sin respuesta y los que ya no están se quitan.
+  Al corregir una respuesta o una señal, subir ese `version`.
+- `js/repaso.js` — historial por ítem (`examen-conducir:historial`: vistas, fallos, último fallo y
+  última vista por `q001`, `senal:<id>` o `forma:<id>`; las preguntas equivalentes comparten estado)
+  y "Qué practicar": recomendado, solo las falladas, nunca vistas o al azar. Sin almacenamiento, al azar.
+  El reintento del final de la tanda no recupera el fallo: lo pendiente se resuelve en otra tanda.
 - `js/estacionamiento/` — `config`, `fisica`, `escenarios`, `guia`, `evaluacion`
   (`detectarContacto`, `crearRegistroContactos`), `dibujo`, `fotogramas-guia` (14 fotogramas
   deterministas), `teoria`, `simulador` (`crearMandos`, `duracionCartel`).
