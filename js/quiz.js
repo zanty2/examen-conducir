@@ -185,6 +185,16 @@ export function resultado(sesion) {
 }
 
 // ---- Volver a preguntar lo fallado ----
+// Con las opciones en el mismo orden, el reintento sería una copia exacta de
+// lo que se acaba de corregir (con 3 opciones pasa 1 de cada 6 veces; con una
+// referencial fija, la mitad): se arma de nuevo hasta que cambie, con tope.
+function armadoDistinto(item, rearmar) {
+  const orden = x => x.opciones.join('\u0000');
+  let nuevo = rearmar(item);
+  for (let intento = 0; intento < 30 && orden(nuevo) === orden(item); intento++) nuevo = rearmar(item);
+  return nuevo;
+}
+
 // Solo en la práctica con corrección inmediata (nunca en el examen): lo
 // fallado vuelve una vez al final de la tanda, armado de nuevo por `rearmar`
 // (opciones rebarajadas o distractores nuevos). Un reintento no se relanza.
@@ -194,7 +204,7 @@ export function relanzarFallado(sesion, opts, rearmar) {
   const r = sesion.respuestas[i];
   if (!opts.feedback || !item || item.reintento || r === null || r === item.correcta) return false;
   if (sesion.items.some(x => x.reintento && x.de === i)) return false;
-  sesion.items.push({ ...rearmar(item), reintento: true, de: i });
+  sesion.items.push({ ...armadoDistinto(item, rearmar), reintento: true, de: i });
   sesion.respuestas.push(null);
   if (Array.isArray(sesion.marcadas)) sesion.marcadas.push(false);
   return true;

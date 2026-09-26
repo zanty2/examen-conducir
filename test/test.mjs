@@ -321,6 +321,22 @@ console.log('— Volver a preguntar lo fallado —');
   check(r.recuperadas.ok === 1 && r.recuperadas.total === 2, 'recuperaste 1 de 2');
   check(r.detalle.every(d => !d.item.reintento), 'la revisión muestra los primeros intentos');
 
+  for (const id of ['q127', 'q132', 'q010']) {
+    const original = itemDePregunta(preguntas.preguntas.find(q => q.id === id));
+    let iguales = 0;
+    for (let rep = 0; rep < 200; rep++) {
+      for (const volverAArmar of [rearmar, rebarajarItem]) {
+        const sr = crearSesion([original]);
+        responder(sr, (original.correcta + 1) % original.opciones.length);
+        relanzarFallado(sr, practica, volverAArmar);
+        const otra = sr.items[1];
+        if (otra.opciones.join('|') === original.opciones.join('|')) iguales++;
+        if (otra.opciones[otra.correcta] !== original.opciones[original.correcta]) iguales = Infinity;
+      }
+    }
+    check(iguales === 0, `${id}: el reintento vuelve con las opciones en otro orden y la misma respuesta (${iguales} iguales)`);
+  }
+
   const ex = crearSesion(nuevaTanda(datos, { tipo: 'examen' }));
   responder(ex, (ex.items[0].correcta + 1) % ex.items[0].opciones.length);
   check(!relanzarFallado(ex, { feedback: false }, rearmar) && ex.items.length === 70, 'nunca en el examen');
