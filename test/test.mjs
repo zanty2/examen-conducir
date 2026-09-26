@@ -471,6 +471,16 @@ console.log('— Accesibilidad del quiz —');
   check(!/alt="\$\{escapar\(nombreDeSenal/.test(quiz) && /alt="\$\{escapar\(nombreDeSenal\(d\.item\)/.test(fuenteApp), 'el nombre de la señal va en el alt de la revisión, no de la pregunta');
 }
 
+console.log('— Caché de los módulos —');
+{
+  // El ?v de index.html renueva solo app.js y styles.css: los módulos que importa app.js
+  // se piden sin versión y tienen que revalidarse en cada carga.
+  const vercel = JSON.parse(readFileSync(join(raiz, 'vercel.json'), 'utf8'));
+  const js = (vercel.headers || []).find(h => h.source === '/js/(.*)');
+  const valor = js?.headers.find(h => h.key.toLowerCase() === 'cache-control')?.value || '';
+  check(/max-age=0/.test(valor) && /must-revalidate|no-cache/.test(valor), 'vercel.json revalida /js/* en cada carga');
+}
+
 console.log('— Nombres accesibles y legibilidad —');
 {
   const html = readFileSync(join(raiz, 'index.html'), 'utf8');

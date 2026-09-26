@@ -23,8 +23,8 @@ estacionamiento con teoría por pasos y simulador 2D.
 - `#/continuar` — el quiz en curso (preguntas, señales o examen): la sesión guardada (aunque venga de otra pestaña) o, si el
   último guardado falló (almacenamiento bloqueado o lleno), la copia en memoria de la visita. Empezar una tanda navega acá,
   así que recargar la retoma y Atrás vuelve a la configuración. Sin sesión, redirige a `#/`.
-- `#/resultado` — el último resultado entregado (`examen-conducir:ultimo-resultado`, con respaldo en
-  memoria). Al entregar reemplaza a `#/continuar` en el historial (`history.replaceState`): Atrás
+- `#/resultado` — el último resultado entregado (`examen-conducir:ultimo-resultado`, aunque venga de otra
+  pestaña; la copia en memoria solo si no se pudo guardar). Al entregar reemplaza a `#/continuar` en el historial (`history.replaceState`): Atrás
   vuelve a la configuración y recargar no pierde la revisión. Una tanda nueva desde el resultado
   también lo reemplaza. Sin resultado guardado, redirige a `#/`.
 - `#/preguntas` — práctica de preguntas.
@@ -80,7 +80,10 @@ python3 -m http.server 8742 --directory .
 ```
 
 Abrir <http://localhost:8742>. No usar `file://`: la aplicación carga JSON. Al cambiar el CSS o
-un JS de entrada, subir el `?v=N` de `index.html` (hoy `v=36`).
+un JS de entrada, subir el `?v=N` de `index.html` (hoy `v=36`). El `?v` no alcanza a los módulos que
+importa `js/app.js` (se piden sin versión): en producción los revalida el `Cache-Control` de
+`vercel.json`, pero este servidor no lo manda, así que después de cambiar de rama hay que recargar sin
+caché (Cmd+Shift+R) o el navegador puede mezclar módulos viejos y nuevos.
 
 ## Pruebas
 

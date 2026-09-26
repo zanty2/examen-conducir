@@ -3,5 +3,11 @@
   "framework": null,
   "installCommand": "",
   "buildCommand": "node test/test.mjs",
-  "outputDirectory": "."
+  "outputDirectory": ".",
+  "headers": [
+    {
+      "source": "/js/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+    }
+  ]
 }

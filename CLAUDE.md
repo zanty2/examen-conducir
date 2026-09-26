@@ -47,7 +47,11 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
 
 - `index.html` — armazón, navegación, pie con las fuentes y carga de recursos. Cache-busting
   `?v=N` (hoy `v=36`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
-  un JS de entrada**, porque si no el navegador sigue sirviendo la versión vieja. Incluye una
+  un JS de entrada**, porque si no el navegador sigue sirviendo la versión vieja. El `?v` renueva solo
+  esos dos archivos: los módulos que importa `app.js` se piden sin versión y dependen de que se
+  revaliden en cada carga (`vercel.json` declara `Cache-Control: public, max-age=0, must-revalidate`
+  para `/js/*`). `python3 -m http.server` no manda ese encabezado: al probar en local después de cambiar
+  de rama, recargar sin caché, o un submódulo viejo rompe los imports. Incluye una
   vigilancia de 12 s: si la app no arrancó (`window.__appLista`), el spinner se reemplaza por un
   aviso con Reintentar.
 - `css/styles.css` — sistema visual, tokens de tema (`--foco`, `--sim-*`), responsive, teoría y simulador.
@@ -63,7 +67,9 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
 - `js/progreso.js` — persistencia local versionada. Claves `examen-conducir:sesion-activa`, `:resumen`,
   `:estacionamiento` (migran automáticamente desde las viejas `boceto-ux:*`) y `:ultimo-resultado`
   (`guardarUltimoResultado` / `cargarUltimoResultado`). `sesionSinTerminar()` detecta una sesión a medias y
-  `sesionParaContinuar()` elige la guardada (la copia en memoria solo si el último guardado falló). El resumen
+  `sesionParaContinuar()` elige la guardada (la copia en memoria solo si el último guardado falló); la usan
+  `#/continuar`, la tarjeta "Continuá…" y el aviso de sesión pendiente. `resultadoParaMostrar()` aplica el
+  mismo criterio al último resultado (portada y `#/resultado`). El resumen
   guarda los últimos 10 simulacros (`tendenciaExamenes`). En estacionamiento, `mejoresPorModo[tipo] =
   { guiado, libre, libreConAyudas }` convive con `mejores` (la mejor nota general, que lee la portada);
   `mejoresParkingPorModo()` lee lo guardado antes como guiado. El tema usa la clave histórica `tema`.
