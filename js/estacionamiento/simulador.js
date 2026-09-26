@@ -10,7 +10,7 @@ import {
 import { ESCENARIOS, ORDEN_ESCENARIOS, obstaculosColision } from './escenarios.js';
 import {
   criteriosManiobra, estadoEnObjetivo, evaluar, crearRegistroContactos, detectarContacto,
-  resumenIntento,
+  resumenIntento, contarSentido,
 } from './evaluacion.js';
 import { crearGuia } from './guia.js';
 import { crearPintor, pintarEscena } from './dibujo.js';
@@ -502,10 +502,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
     const sv = est.delta > 0.08 ? 1 : est.delta < -0.08 ? -1 : 0;
     if (sv && signoVolante && sv !== signoVolante) stats.cambiosVolante++;
     if (sv) signoVolante = sv;
-    const sm = est.v > 0.15 ? 1 : est.v < -0.15 ? -1 : 0;
-    if (sm && signoMarcha && sm !== signoMarcha) stats.cambiosSentido++;
-    if (sm && !signoMarcha) stats.primerSentido = sm;
-    if (sm) signoMarcha = sm;
+    signoMarcha = contarSentido(stats, signoMarcha, est.v);
 
     if (guiado) seguirGuia();
     const criterios = criteriosManiobra(est, esc, stats, cfg);

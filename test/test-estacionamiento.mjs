@@ -12,7 +12,7 @@ import {
 import { ESCENARIOS, obstaculosColision, R_GIRO } from '../js/estacionamiento/escenarios.js';
 import {
   criteriosManiobra, evaluar, maniobraCompleta, estadoEnObjetivo, crearRegistroContactos,
-  detectarContacto, resumenIntento,
+  detectarContacto, resumenIntento, contarSentido,
 } from '../js/estacionamiento/evaluacion.js';
 import { crearGuia } from '../js/estacionamiento/guia.js';
 import { cantidadPasosIlustrados, chip } from '../js/estacionamiento/teoria.js';
@@ -172,10 +172,7 @@ function conducirSegunGuia(esc, factorVel = 1) {
       est.v = 0;
       stats.colisiones++;
     }
-    const sm = est.v > 0.15 ? 1 : est.v < -0.15 ? -1 : 0;
-    if (sm && signoMarcha && sm !== signoMarcha) stats.cambiosSentido++;
-    if (sm && !signoMarcha) stats.primerSentido = sm;
-    if (sm) signoMarcha = sm;
+    signoMarcha = contarSentido(stats, signoMarcha, est.v);
     stats.segundos = t;
   }
   return { est, stats, fase, guiaCoherente };
@@ -452,6 +449,22 @@ function probarEvaluacion() {
   const rAuto = evaluar(pegadoAuto, esc, stats0);
   check(rAuto.holguraAutos < 0.2 && rAuto.recomendaciones.some(r => /muy pegado a otro auto/.test(r)),
     `a ${rAuto.holguraAutos.toFixed(2)} m del auto de adelante sí recomienda más margen`);
+
+  // conteo de sentidos: el mismo que usan el simulador y el autopiloto
+  const conteo = { colisiones: 0, cambiosSentido: 0, cambiosVolante: 0, segundos: 0, primerSentido: 0 };
+  let signo = 0;
+  for (const v of [0, -0.1, -1, -2, 0, 0.05, -1, 1.2, 0.1, -0.8]) signo = contarSentido(conteo, signo, v);
+  check(conteo.primerSentido === -1 && conteo.cambiosSentido === 2 && signo === -1,
+    `arranca marcha atrás, frenar no cuenta y cada cambio suma uno (primero ${conteo.primerSentido}, cambios ${conteo.cambiosSentido})`);
+  check(resumenIntento(conteo).movimientos === 3, `marcha atrás, adelante, marcha atrás = 3 movimientos (${resumenIntento(conteo).movimientos})`);
+  const conAproximacion = { cambiosSentido: 0, primerSentido: 0 };
+  let s2 = 0;
+  for (const v of [1, 0, -1]) s2 = contarSentido(conAproximacion, s2, v);
+  check(conAproximacion.primerSentido === 1 && conAproximacion.cambiosSentido === 1 && resumenIntento(conAproximacion).movimientos === 1,
+    'el avance de aproximación marca el primer sentido pero no cuenta como movimiento');
+  const simFuente = readFileSync(new URL('../js/estacionamiento/simulador.js', import.meta.url), 'utf8');
+  check(/signoMarcha = contarSentido\(stats, signoMarcha, est\.v\);/.test(simFuente) && !/stats\.primerSentido =/.test(simFuente),
+    'el simulador cuenta los sentidos con contarSentido, no con una copia propia');
 
   // resumen debajo de la nota: movimientos, tiempo y contactos
   const limpio = resumenIntento({ colisiones: 0, cambiosSentido: 2, cambiosVolante: 3, segundos: 41.6, primerSentido: 1 });

@@ -104,6 +104,18 @@ export function crearRegistroContactos(pausa = 1.2) {
   };
 }
 
+// Cuenta los tramos por sentido de marcha para resumenIntento: suma un cambio
+// cuando el auto pasa de avanzar a retroceder (o al revés) y recuerda con qué
+// sentido arrancó. Muta `stats` y devuelve el signo de marcha a conservar.
+// El simulador y el autopiloto de los tests usan esta misma función.
+export function contarSentido(stats, signoMarcha, v) {
+  const sm = v > 0.15 ? 1 : v < -0.15 ? -1 : 0;
+  if (!sm) return signoMarcha;
+  if (signoMarcha && sm !== signoMarcha) stats.cambiosSentido++;
+  if (!signoMarcha) stats.primerSentido = sm;
+  return sm;
+}
+
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
 // Lo que se ve debajo de la nota. Movimientos = tramos en un mismo sentido
