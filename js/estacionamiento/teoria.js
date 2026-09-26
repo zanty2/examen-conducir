@@ -16,7 +16,7 @@ let instanciaPreviews = null;
 // vuelve a pedir el archivo sin recargar la página.
 function cargarTeoria() {
   if (datosCache) return Promise.resolve(datosCache);
-  cargaPendiente ??= (async () => {
+  if (!cargaPendiente) cargaPendiente = (async () => {
     const limite = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(15000) : undefined;
     const res = await fetch('data/estacionamiento.json', { cache: 'no-cache', signal: limite });
     if (!res.ok) throw new Error(`No se pudo cargar estacionamiento.json (HTTP ${res.status})`);
