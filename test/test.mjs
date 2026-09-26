@@ -132,6 +132,8 @@ check(!fuenteSimulador.includes('id="sim-mensaje"'),
   'el coach muestra una sola instrucción por paso');
 check(!fuenteSimulador.includes('Sin intentos todavía'),
   'el selector no repite estados vacíos');
+check(/class="sim-carteles">\s*<div class="sim-aviso-paso"[^]*?id="sim-toast"[^]*?<\/div>\s*<\/div>/.test(fuenteSimulador),
+  'el cartel del paso y el aviso de choques se apilan en un mismo contenedor');
 check(!fuenteSimulador.includes('href="#/estacionamiento?'),
   'los enlaces a la guía conservan el sentido de la práctica');
 check(!fuenteTeoria.includes('<summary>Referencias visuales</summary>'),
