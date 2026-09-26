@@ -450,9 +450,12 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
   filter: brightness(var(--senal-brillo));
   display: block;
   margin: 0 auto 1rem;
-  width: min(240px, 70%);
+  /* el alto fijo reserva el lugar; el ancho sale de la proporción de la imagen,
+     así el fondo del tema oscuro no deja franjas a los costados */
+  width: auto;
+  max-width: min(240px, 70%);
   height: 200px;
-  object-fit: scale-down;
+  object-fit: contain;
 }
 .bn .img-senal-quiz, .bn .img-senal-cat {
   filter: grayscale(1) contrast(1.05) brightness(var(--senal-brillo));
