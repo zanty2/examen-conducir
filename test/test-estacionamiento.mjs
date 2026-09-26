@@ -346,6 +346,10 @@ function probarContrastes() {
     minimo('la línea amarilla se distingue de la calzada', Math.max(sobreCalzada('sim-amarillo'), sobreCalzada('sim-ribete')));
     minimo('las líneas de bahía se distinguen de la calzada', Math.max(sobreCalzada('sim-linea'), sobreCalzada('sim-ribete')));
     minimo('borde del espacio objetivo', sobreCalzada('sim-objetivo'));
+    // al completar, el borde pasa a sólido y más grueso: no puede perder contraste
+    minimo('borde del espacio completado', sobreCalzada('sim-ok'));
+    check(sobreCalzada('sim-ok') >= sobreCalzada('sim-objetivo'),
+      `${tema}: el borde completado contrasta al menos como el del espacio`);
     minimo('cordón sobre la calzada', sobreCalzada('sim-cordon'));
     minimo('cordón sobre la vereda', contraste(t['sim-cordon'], t['sim-vereda']));
     minimo('contorno de los otros autos', sobreCalzada('sim-ajeno-borde'));
