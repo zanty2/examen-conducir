@@ -1,5 +1,5 @@
 // Pruebas de integridad de datos y lógica de quiz (node web/test/test.mjs)
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, desgloseResultado, GRUPOS_PREGUNTAS } from '../js/quiz.js';
@@ -400,6 +400,13 @@ check(!fuenteTeoria.includes('<summary>Referencias visuales</summary>'),
   'la guía no repite las referencias de cada paso');
 check(!fuenteTeoria.includes('Resultado real del paso en el mismo simulador'),
   'los fotogramas no repiten metatexto técnico');
+
+// Un solo módulo con sintaxis más nueva que ES2020 deja sin cargar toda la app.
+const modulos = readdirSync(join(raiz, 'js'), { recursive: true }).filter(f => f.endsWith('.js'));
+for (const f of modulos) {
+  const fuente = readFileSync(join(raiz, 'js', f), 'utf8');
+  check(!/(\?\?|\|\||&&)=/.test(fuente), `js/${f}: sin asignación lógica (ES2021)`);
+}
 
 const fallosEstacionamiento = (await import('./test-estacionamiento.mjs')).probar();
 fallos += fallosEstacionamiento;

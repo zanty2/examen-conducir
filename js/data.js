@@ -37,10 +37,13 @@ async function descargar() {
 // Una sola descarga compartida entre quienes la pidan a la vez; si falla,
 // se olvida para que Reintentar vuelva a pedirla.
 export function cargarDatos() {
-  cache ??= descargar().catch(err => {
-    cache = null;
-    throw err;
-  });
+  // Sin asignación lógica (ES2021): el sitio apunta a navegadores ES2020.
+  if (!cache) {
+    cache = descargar().catch(err => {
+      cache = null;
+      throw err;
+    });
+  }
   return cache;
 }
 
