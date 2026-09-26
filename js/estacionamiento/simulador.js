@@ -165,11 +165,11 @@ export function presentarChecklist(criterios) {
     const ok = c.ok && !espera;
     const detalle = ok ? '' : espera ? 'se evalúa dentro del espacio' : (c.detalle || '');
     return {
-      id, ok, texto: c.texto, detalle,
+      id, ok, espera, texto: c.texto, detalle,
       etiqueta: `${c.texto}: ${ok ? 'listo' : 'pendiente'}${detalle ? `, ${detalle}` : ''}`,
     };
   });
-  return { items, listos: items.filter(i => i.ok).length, total: items.length };
+  return { items, listos: items.filter(i => i.ok).length, total: items.length, enEspera: !dentro };
 }
 
 function enlaceGuia(id, espejo) {
@@ -259,6 +259,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
           <ul class="sim-checklist">
             ${['dentro', 'alineado', 'distancia', 'detenido'].map(id => `<li data-criterio="${id}"><span aria-hidden="true">○</span><span data-criterio-texto></span><small></small></li>`).join('')}
           </ul>
+          <p class="sim-checklist-nota" id="sim-checklist-nota" hidden>Los otros tres se evalúan cuando estés dentro del espacio.</p>
         </div>
         <div class="sim-coach-acciones sim-coach-primarias ${guiado ? 'una-accion' : ''}">
           ${guiado
@@ -333,6 +334,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
   const elVolante = v.querySelector('#sim-volante-icono');
   const elVolanteEstado = v.querySelector('#sim-volante-estado');
   const elEstadoTexto = v.querySelector('#sim-estado-texto');
+  const elChecklistNota = v.querySelector('#sim-checklist-nota');
   const overlay = v.querySelector('#sim-overlay');
   const panelResultado = overlay.querySelector('.sim-resultado');
   const obst = obstaculosColision(esc);
@@ -461,9 +463,10 @@ function vistaJuego(escenarioId, modo, espejo = false) {
       if (fila.li.classList.contains('listo') !== item.ok) fila.li.classList.toggle('listo', item.ok);
       escribirTexto(fila.marca, item.ok ? '✓' : '○');
       escribirTexto(fila.texto, item.texto);
-      escribirTexto(fila.detalle, item.detalle);
+      escribirTexto(fila.detalle, item.espera ? '' : item.detalle);
       escribirAtributo(fila.li, 'aria-label', item.etiqueta);
     }
+    if (elChecklistNota.hidden === checklist.enEspera) elChecklistNota.hidden = !checklist.enEspera;
     escribirTexto(elEstadoTexto, `${checklist.listos} de ${checklist.total} objetivos listos. ${diagnostico()}`);
   }
 

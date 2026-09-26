@@ -411,6 +411,8 @@ function probarEvaluacion() {
   check(vistaInicio.total === 4 && vistaInicio.listos === 0, `la checklist arranca en 0 de 4 (${vistaInicio.listos} de ${vistaInicio.total})`);
   check(vistaInicio.items.filter(i => i.id !== 'dentro').every(i => !i.ok && i.detalle === 'se evalúa dentro del espacio'
     && i.etiqueta.endsWith('pendiente, se evalúa dentro del espacio')), 'fuera del espacio los otros tres se evalúan dentro');
+  check(vistaInicio.enEspera && vistaInicio.items.filter(i => i.id !== 'dentro').every(i => i.espera),
+    'fuera del espacio la aclaración va una sola vez (enEspera), no repetida en cada criterio');
   for (const id of ['perpendicular', 'oblicuo']) {
     const otro = ESCENARIOS[id];
     check(presentarChecklist(criteriosManiobra(crearEstado(otro.inicio), otro, stats0)).listos === 0, `${id}: la checklist también arranca en 0 de 4`);

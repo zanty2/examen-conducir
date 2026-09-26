@@ -1300,6 +1300,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 .sim-checklist li > span:first-child { font-weight: 900; }
 .sim-checklist li small { font-size: .75rem; font-variant-numeric: tabular-nums; }
 .sim-checklist li.listo { color: var(--ok); font-weight: 750; }
+.sim-coach .sim-checklist-nota { margin-top: .35rem; color: var(--tinta-suave); font-size: .78rem; }
 .sim-coach-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
 .sim-coach-acciones .btn { padding: .55rem .65rem; font-size: .85rem; }
 .sim-coach-acciones .btn.texto { grid-column: 1 / -1; }
