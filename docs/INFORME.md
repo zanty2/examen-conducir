@@ -4,16 +4,18 @@ Fecha: 2026-07-25. Cubre el análisis, la investigación de fuentes, la extracci
 
 > **Actualización (misma fecha, tarde):** se integró el contenido de la app "Examen de reglas de tránsito" a partir de los 7 videos grabados por el usuario. Ver sección 12.
 
+> **Revisión del 2026-09-26.** Las secciones 1 a 17 son un registro histórico: describen el estado de cada fecha. Donde algo quedó desactualizado o contradecía el estado real se agregó una nota **[Estado actual]**. El resumen vigente, con los pendientes del dueño, está en la [sección 20](#20-estado-vigente-y-pendientes-del-dueño-2026-09-26).
+
 ---
 
 ## 1. Resumen de lo implementado
 
 Web estática (HTML + CSS + JS vanilla, sin dependencias ni build) en la carpeta `web/`, con el contenido separado de la lógica en `web/data/*.json`:
 
-- **Práctica de preguntas**: multiple choice con corrección inmediata, cantidad configurable (10/25/50/todas), fuente citada en cada corrección.
+- **Práctica de preguntas**: multiple choice con corrección inmediata, cantidad configurable (10/25/50/todas), fuente citada en cada corrección. **[Estado actual: desde el commit `bab1066` la interfaz no cita fuentes; solo el pie de página. La corrección muestra la explicación, sin notas internas.]**
 - **Práctica de señales**: dos tipos de pregunta — *"¿Qué indica esta señal?"* (nombre) y *"¿Qué tipo de señal es?"* (categoría, pensado para el modo por forma) — con filtro por categorías y modo **a color o blanco y negro** (requisito de Notion).
-- **Examen completo**: 50 ítems sin corrección hasta el final, mixto (40 preguntas + 10 señales) o solo preguntas. Solo usa preguntas con respuesta confirmada en el material. Al final: porcentaje, revisión ítem por ítem y "repasar solo mis errores".
-- **Catálogo de señales**: las 263 señales (manual CABA + app), con búsqueda, filtro por categoría y toggle blanco y negro.
+- **Examen completo**: 50 ítems sin corrección hasta el final, mixto (40 preguntas + 10 señales) o solo preguntas. Solo usa preguntas con respuesta confirmada en el material. Al final: porcentaje, revisión ítem por ítem y "repasar solo mis errores". **[Estado actual: desde `bab1066` el examen es de 50 preguntas + 20 señales, como el real.]**
+- **Catálogo de señales**: las 263 señales (manual CABA + app), con búsqueda, filtro por categoría y toggle blanco y negro. **[Estado actual: muestra solo las 137 de la app; ver secciones 15 y 20.]**
 - Responsive (verificado en 375px y desktop), accesibilidad básica (navegación por teclado, foco gestionado, `aria-current`, `role=progressbar`, `alt`, contraste), estados de carga, error (con instrucción de servidor local) y vacío.
 
 ## 2. Archivos principales
@@ -76,9 +78,11 @@ Nota: la "Disposición 382/2022 DNV" que se mencionó como hipótesis inicial **
 
 **En el DOCX (todo señalizado en `preguntas.json`):**
 - 4 preguntas **sin respuesta marcada en rojo**: 69 (responsable civil por menor), 89 (auriculares), 92 (factor de lesiones más graves), 118 (retención de licencia). En la web aparecen solo en práctica, con aviso "Respuesta sugerida — no marcada en el material original" y justificación (Ley 24.449 art. 11 y 48 inc. x; coherencia interna del propio banco). **Excluidas del examen.** Convendría confirmarlas con tu municipio.
+  **[Estado actual: son `q071`, `q091`, `q094` y `q120` en `preguntas.json`. El usuario confirmó sus respuestas el 2026-07-26 (sección 14): hoy tienen `correcta` definida, no queda ninguna pregunta con respuesta sugerida y las cuatro entran al examen. La nota de cada una registra que en el DOCX no estaban marcadas.]**
 - 2 preguntas numeradas "21" (impericia / cordón rojo) — ambas se conservan.
 - 2 preguntas sin número (la de balizas portátiles tras la 68, y la 87 de cinturón) — numeradas 68b y 87 por posición.
 - Duplicados exactos: 62=33 y 85=8 (marcados `duplicadaDe`, excluidos de los quizzes). Casi-duplicados con redacción distinta: 79≈28, 104≈102, 113≈37, más las variantes 118/119/120 — se conservan como en la fuente.
+  **[Estado actual: los dos marcados con `duplicadaDe` son 62=33 (`q063`→`q034`) y 83=41 (`q085`→`q042`), no 85=8. El par 85≈8 (`q087`/`q008`) y los casi-duplicados siguen sin marcar y ahora están agrupados en `GRUPOS_PREGUNTAS` (`js/quiz.js`) para que un examen tome como máximo uno por grupo. Detalle en la sección 20.]**
 - Respuestas del material que conviene revisar con el municipio: la 37/113 marca "Ante el Tribunal de Faltas" aunque existe la opción "Ambas son correctas"; la 96 marca 130 km/h como máxima para adelantar en autopista (coincide con Ley 24.449 art. 51 para autos, pero la redacción es ambigua). Mantengo fidelidad a la fuente.
 - El banco de Campana publicado tiene Last-Modified de 2022: ninguna pregunta del DOCX contradice la Ley de Alcohol Cero (27.714/2023), pero ninguna la menciona; si tu municipio la incluye, faltarían preguntas nuevas.
 
@@ -88,6 +92,8 @@ Nota: la "Disposición 382/2022 DNV" que se mencionó como hipótesis inicial **
 ## 9. App "Examen de reglas de tránsito" y condición especial (sección 9 de tu pedido)
 
 Lo verificable públicamente: existe en Play Store (paquete `com.transito.senales`), desarrollador independiente **"Faddel"**, última actualización 23/4/2026, +100.000 descargas, 4,5★. Su descripción declara 4 clases de señales (informativas, preventivas, reglamentarias, transitorias), cita como fuentes a la ANSV y al Curso Nacional, e incluye el descargo de que **"no está asociada, respaldada ni certificada por ninguna institución gubernamental"**. **No encontré evidencia pública** de que municipios la recomienden (la recomendación que vos tenés es válida como dato local, pero no pude corroborarla en la web). Por eso la mantuve **por debajo** del manual CABA en la jerarquía de fuentes, y **no** incorporé contenido suyo.
+
+**[Estado actual: esto dejó de ser cierto el mismo día. A partir de los videos del usuario (sección 12) se incorporaron **39 señales con imagen recortada de la app** (`verificacion: "app-examen-de-reglas"`, imágenes `img/senales/app-*.png`), y desde la sección 15 la web muestra solo las 137 señales de la app. Los **textos explicativos** (campo `descripcion`) de esas 137 señales se transcribieron de la app; las otras 98 conservan la imagen del manual CABA. El pie de página todavía atribuye las imágenes solo al GCBA: la redacción legal sobre las 39 imágenes y los textos de la app queda pendiente del dueño (sección 20).]**
 
 **No existe una única fuente oficial con láminas completas y verificadamente vigente a 2026**: el cuadernillo ANSV (2022) y el manual CABA (2023) son anteriores al Decreto 196/2025, y el texto vigente del Anexo L es normativo (HTML sin láminas de calidad). Por lo tanto, según tu condición especial:
 
@@ -103,13 +109,13 @@ Lo verificable públicamente: existe en Play Store (paquete `com.transito.senale
 - **Respuestas correctas**: extraídas del formato del DOCX (enunciados en negrita, correctas en rojo `FF0000`), no de interpretación mía. Parser en scratchpad (`parse_docx.py`).
 - **Imágenes de señales**: recortadas automáticamente del PDF oficial a 220 dpi (detección por color/contornos + verificación visual de las 9 láminas; 6 señales de trazo gris claro recuperadas a mano). **Legal**: buenosaires.gob.ar publica sus contenidos bajo **CC BY 2.5 AR** (verificado 25/07/2026) → uso lícito con atribución, ya incluida en el footer, con la aclaración de no-patrocinio que exige la licencia. Alternativa de más calidad a futuro: SVG de Wikimedia Commons (~270 señales argentinas, CC BY 4.0/dominio público), pendientes de cotejo con el Anexo L nuevo.
 - **Blanco y negro**: `filter: grayscale()` por CSS — sin duplicar assets.
-- **Preguntas sin respuesta confirmada**: visibles solo en práctica, con aviso; nunca en examen.
+- **Preguntas sin respuesta confirmada**: visibles solo en práctica, con aviso; nunca en examen. **[Estado actual: no queda ninguna; las 4 fueron confirmadas el 2026-07-26 y entran al examen.]**
 - **Sin umbral de aprobación inventado**: el resultado muestra porcentaje y aclara que el criterio depende del municipio (no encontré el umbral oficial en fuente municipal).
 
 ## 11. Pendientes que necesitan información tuya
 
 1. **¿De qué municipio es tu examen?** Con eso confirmo el banco (si es Campana, puedo contrastar contra su listado oficial de 155 preguntas y completar las que falten) y busco el umbral de aprobación y la cantidad real de preguntas del examen.
-2. **Confirmación de las 4 respuestas sugeridas** (preguntas 69, 89, 92, 118) con tu material o tu municipio.
+2. **Confirmación de las 4 respuestas sugeridas** (preguntas 69, 89, 92, 118) con tu material o tu municipio. **[Resuelto el 2026-07-26 por el usuario.]**
 3. **Video de la app "Examen de reglas de tránsito"** (método en sección 9) si querés que contraste/complete señales con ella.
 4. ¿Querés que agregue las **2 señales ferroviarias nuevas** del Decreto 196/2025 recreándolas como SVG fieles a la lámina oficial del decreto? (Las dejo fuera hasta tener tu OK porque implican recrear el gráfico desde el anexo normativo.)
 5. ¿Publicación? La web está lista para subir a un hosting estático; decime dónde querés publicarla.
@@ -149,7 +155,7 @@ Se compararon las 104 preguntas transcriptas de la app (88 de "Preguntas y respu
 
 - **Son bancos distintos**: el de la app es casi exclusivamente de identificación de señales y demarcación horizontal con imagen; el del DOCX es de normas de circulación. Solo ~8 preguntas se solapan conceptualmente.
 - **En todos los solapamientos las respuestas COINCIDEN**: doble línea amarilla (DOCX 9 = app v6#78), semáforo peatonal intermitente (DOCX 20 = app v6#76), cordón amarillo (DOCX 22 = app v6#82), cordón rojo (DOCX 21b ≈ app v6#80), Pare/Ceda y prioridad (DOCX 58/116 = app v5#10/37/45). Ninguna contradicción de fondo.
-- **Las 4 preguntas sin respuesta marcada del DOCX (69, 89, 92, 118) NO tienen equivalente en la app** — la app no las resuelve; siguen pendientes de confirmación municipal.
+- **Las 4 preguntas sin respuesta marcada del DOCX (69, 89, 92, 118) NO tienen equivalente en la app** — la app no las resuelve; siguen pendientes de confirmación municipal. **[Estado actual: confirmadas por el usuario el 2026-07-26; ver sección 14.]**
 - **Dato de jurisdicción**: tres preguntas de la app citan expresamente la **Ley 2148 (CABA)** (v6 #80-82) → el banco de test de la app apunta a CABA/nacional, no al examen municipal bonaerense. Refuerza usarla como material de señales, no como banco de examen para tu municipio.
 - **Inconsistencia interna de la app**: su catálogo lista "Peatones por izquierda" pero su quiz (v5#46) responde que los peatones deben circular "obligatoriamente por la derecha" — variantes espejo de la misma señal; sin impacto en nuestra web (tenemos la imagen del catálogo con su nombre).
 - **Hueco detectado en nuestra web**: la app evalúa también **demarcación horizontal** (líneas amarillas, cordones pintados, zona de detención de motos). Nuestra web no la cubre porque limitaste el PDF a las págs. 184-192; el manual CABA la trae justo después (págs. 193-195, "Marcas longitudinales/transversales/especiales"). Si querés, la agrego como categoría nueva con el mismo pipeline.
@@ -171,13 +177,13 @@ Con tu OK se incorporaron las págs. impresas **193-195** del manual CABA:
 ## 14. Cierre (2026-07-26)
 
 - Las 4 respuestas sugeridas (69, 89, 92, 118) fueron **confirmadas por el usuario** y promovidas a definitivas: el examen sortea ahora entre 133 preguntas.
-- Práctica de señales ganó filtro por **fuente**: todas (321) / solo las que evalúa la app (137) / solo manual oficial (282).
+- Práctica de señales ganó filtro por **fuente**: todas (321) / solo las que evalúa la app (137) / solo manual oficial (282). **[Estado actual: el filtro se retiró con la sección 15; la web muestra solo las 137 de la app.]**
 - **Publicada en producción: <https://examen-conducir.vercel.app>** (proyecto `examen-conducir`, cuenta del usuario). Verificado en vivo: datos completos y flujos funcionando.
 
 ## 15. Ajuste final: solo el material de estudio oficial (2026-07-26)
 
 - Por pedido del usuario (la municipalidad entrega la app como único material de señales), la web muestra **solo las 137 señales que aparecen en la app**. Las 184 restantes del manual CABA (incl. demarcación horizontal) **siguen en `senales.json` con su procedencia, ocultas** — para reactivarlas basta quitar el filtro `esDeLaApp` en `web/js/data.js`.
-- El catálogo ahora muestra también el nombre que usa la app ("En la app: …") para estudiar con ambas fuentes a la vista.
+- El catálogo ahora muestra también el nombre que usa la app ("En la app: …") para estudiar con ambas fuentes a la vista. **[Estado actual: ese rótulo se quitó con el commit `bab1066` (sin fuentes en la interfaz). Desde la etapa 1 (2026-09-26) el nombre de la app se usa en la búsqueda del catálogo sin mostrarse; mostrarlo como alias es un pendiente del dueño.]**
 - Corregido el layout de las tarjetas del catálogo (el `<figure>` tenía margen de navegador sin resetear + celdas muy angostas).
 - Redeploy verificado en <https://examen-conducir.vercel.app>.
 
@@ -188,7 +194,7 @@ Con tu OK se incorporaron las págs. impresas **193-195** del manual CABA:
 Nueva sección con dos partes, integrada al diseño existente (rutas `#/estacionamiento` y `#/simulador`, ítem "Estacionar" en el nav y tarjeta en el inicio):
 
 - **Teoría ilustrada** de las tres maniobras (paralelo, oblicuo 45°, perpendicular 90°): cuándo se usa, preparación, paso a paso con marcha/volante, referencias visuales, errores frecuentes y seguridad. Contenido en `web/data/estacionamiento.json`; ilustraciones SVG en vista aérea generadas en código (12 paneles), coherentes entre sí y con el modo oscuro. Sin afirmaciones normativas: técnica general con aviso explícito.
-- **Simulador 2D** (Canvas, cámara aérea fija): modelo bicicleta sobre el eje trasero (radio de giro real ≈3,7 m, volante progresivo con autocentrado, reversa que invierte el giro, inercia y frenado graduales), colisiones SAT (no se atraviesa nada), tres escenarios, modo guiado por fases con avisos de giro temprano/tardío y modo libre, ayudas visuales (trayectoria prevista de las ruedas, distancias a obstáculos, marca de giro, pose fantasma), HUD (velocidad, marcha, volante), teclado + botones táctiles (debajo del lienzo en pantallas chicas) y evaluación con nota, desglose por aspecto y recomendaciones.
+- **Simulador 2D** (Canvas, cámara aérea fija): modelo bicicleta sobre el eje trasero (radio de giro real ≈3,7 m, volante progresivo con autocentrado **[Estado actual: sin autocentrado desde el 2026-09-26, `CONFIG.fisica.autocentrado = 0`; el volante queda donde se lo deja y se endereza con E / "Recto"]**, reversa que invierte el giro, inercia y frenado graduales), colisiones SAT (no se atraviesa nada), tres escenarios, modo guiado por fases con avisos de giro temprano/tardío y modo libre, ayudas visuales (trayectoria prevista de las ruedas, distancias a obstáculos, marca de giro, pose fantasma), HUD (velocidad, marcha, volante), teclado + botones táctiles (debajo del lienzo en pantallas chicas) y evaluación con nota, desglose por aspecto y recomendaciones.
 - **Arquitectura**: `web/js/estacionamiento/` con módulos separados (config con todas las dimensiones/tolerancias, física, escenarios, guía, evaluación, dibujo, simulador, teoría). Los módulos de lógica son puros y corren en Node.
 - **Verificación clave**: los tests incluyen un **autopiloto que maneja siguiendo las instrucciones literales del modo guiado** y estaciona en los tres escenarios a dos velocidades sin colisiones — la guía queda validada geométricamente, no solo a ojo. Además: pruebas de física (radio de giro, reversa, SAT), buena formación de escenarios y evaluación. Verificado en navegador: desktop/móvil, tema claro/oscuro, teclado y táctil, overlay de evaluación, sin regresiones en las vistas previas.
 - **Limitación conocida**: las marcas de giro asumen el auto del simulador (4,4 m, ~35° de giro); son referencias didácticas, no medidas reglamentarias.
@@ -255,3 +261,59 @@ atribución completa en el footer (banco de preguntas, Manual CABA, licencia CC 
 complementaria, no afiliación y carácter educativo del simulador) y se publicó en
 <https://examen-conducir.vercel.app>. Ambas suites (`boceto-ux` y `web`) cerraron en `Todo OK`.
 `boceto-ux/` queda como referencia local histórica; la fuente oficial es este repositorio.
+
+---
+
+## 20. Estado vigente y pendientes del dueño (2026-09-26)
+
+Estado comprobado contra `data/*.json` y el código de la rama `etapa-1`. Nada de lo que sigue cambió los datos.
+
+**Preguntas** (`data/preguntas.json`)
+
+- 135 registros; 2 marcados con `duplicadaDe`: 62=33 (`q063`→`q034`) y 83=41 (`q085`→`q042`).
+  Quedan **133** para práctica y examen.
+- Ninguna pregunta tiene respuesta sugerida: las 4 que el DOCX no marcaba (`q071`, `q091`, `q094`, `q120`,
+  números 69, 89, 92 y 118 de la fuente) tienen respuesta confirmada por el usuario el 2026-07-26 y entran al examen.
+- El examen es de 50 preguntas + 20 señales. La interfaz no muestra fuentes ni notas internas (decisión `bab1066`).
+
+**Preguntas repetidas sin marcar** (`GRUPOS_PREGUNTAS` en `js/quiz.js`)
+
+En la práctica aparecen todas; un examen toma como máximo una de cada grupo.
+
+| Grupo | Ids (nº en la fuente) | Tipo |
+|---|---|---|
+| Túneles o puentes: ¿se puede adelantar? | `q008` (8), `q087` (85) | misma pregunta y respuesta |
+| Vehículo sin condiciones de seguridad | `q104` (102), `q106` (104) | misma pregunta y respuesta |
+| Peatón en bocacalle sin semáforo | `q029` (28), `q081` (79) | misma pregunta y respuesta |
+| Control de tránsito en la vía pública | `q038` (37), `q115` (113) | misma pregunta y respuesta |
+| ¿Qué factor provoca más accidentes? | `q088` (86), `q095` (93) | mismo enunciado, **distinta respuesta** |
+| ¿Cuándo puede retenerse la licencia? | `q120` (118), `q121` (119), `q122` (120) | mismo enunciado, **distinta respuesta** |
+
+**Señales** (`data/senales.json`)
+
+- 321 registros; la web muestra las **137** de la app "Examen de reglas de tránsito" (`esDeLaApp`).
+- De esas 137, **98** usan la imagen recortada del manual CABA 2023 y **39** la imagen recortada de los
+  videos de la app (`img/senales/app-*.png`). Los **textos explicativos** (`descripcion`) de las 137
+  se transcribieron de la app. 123 registros guardan además el nombre que usa la app (`nombreApp`), que
+  el catálogo usa para buscar pero no muestra.
+
+**Simulador**
+
+- Volante sin autocentrado (`CONFIG.fisica.autocentrado = 0`); el borde de la zona de práctica no cuenta como choque;
+  cada maniobra se puede practicar espejada (`sentido=izq`).
+
+**Publicación**
+
+- `vercel.json` corre `node test/test.mjs` en el build: si la suite falla, el deploy no sale.
+- La suite incluye una huella del contenido (`test/huella-contenido.json`) para detectar cambios accidentales
+  en preguntas, respuestas, señales o atribuciones.
+
+### Pendientes del dueño
+
+1. Municipio exacto del examen (sección 11).
+2. Las 2 señales ferroviarias del Decreto 196/2025, P.1-1 y P.24-1 (sección 7).
+3. Marcar `q087` y `q106` como duplicadas; el examen pasaría de 133 a 131 preguntas.
+4. Cuál es la respuesta correcta en los pares con distinta respuesta: `q088`/`q095` y `q120`–`q122`.
+5. Redacción legal del pie sobre las 39 imágenes y los textos explicativos que vienen de la app
+   (hoy el pie atribuye las imágenes solo al manual del GCBA bajo CC BY 2.5 AR).
+6. Si el catálogo muestra el nombre de la app como alias visible.
