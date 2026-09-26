@@ -21,9 +21,14 @@ function render(nodo) {
   if (foco) {
     document.title = `${foco.textContent.trim()} — Práctica de examen de conducir`;
     foco.setAttribute('tabindex', '-1');
-    foco.focus({ preventScroll: false });
+    foco.focus({ preventScroll: true });
   }
-  window.scrollTo({ top: 0 });
+  // Salto instantáneo: con el scroll suave del html, la vista nueva quedaba
+  // a mitad de camino, con la señal debajo del encabezado.
+  const raiz = document.documentElement;
+  raiz.style.scrollBehavior = 'auto';
+  window.scrollTo(0, 0);
+  raiz.style.scrollBehavior = '';
 }
 
 function marcarNav(ruta) {
@@ -327,17 +332,20 @@ function renderPregunta(sesion, opts) {
       <h1 class="enunciado">${escapar(item.enunciado)}</h1>
       ${item.img ? `<img class="img-senal-quiz" src="${escapar(item.img)}" alt="${escapar(item.alt || '')}">` : ''}
       <ul class="lista-opciones" role="list">
-        ${item.opciones.map((_, i) => `<li><button type="button" class="opcion ${elegida === i ? 'elegida' : ''}" data-i="${i}" aria-pressed="${elegida === i}"><span class="letra" aria-hidden="true">${letra(i)}</span><span>${escapar(textoOpcion(item, i))}</span></button></li>`).join('')}
+        ${item.opciones.map((_, i) => `<li><button type="button" class="opcion ${elegida === i ? 'elegida' : ''}" data-i="${i}" aria-pressed="${elegida === i}"><span class="letra" aria-hidden="true">${letra(i)}</span><span class="opcion-texto">${escapar(textoOpcion(item, i))}</span></button></li>`).join('')}
       </ul>
       <div id="feedback"></div>
       ${examen ? `<div class="examen-herramientas">
         <button type="button" class="btn texto" id="marcar" aria-pressed="${sesion.marcadas[sesion.actual]}">${sesion.marcadas[sesion.actual] ? '⚑ Marcado para revisar' : '⚐ Marcar para revisar'}</button>
         <span>${estado.respondidas} respondidas · ${estado.pendientes} pendientes</span>
       </div>` : ''}
-      <div class="acciones quiz-acciones">
+      <div class="acciones quiz-acciones" ${!examen && elegida === null ? 'hidden' : ''}>
+        <p class="quiz-veredicto" aria-hidden="true"></p>
         ${examen ? '<button class="btn secundario" id="anterior">← Anterior</button>' : ''}
-        <button class="btn" id="siguiente" ${!examen && elegida === null ? 'hidden' : ''}>${esUltima ? (examen ? 'Revisar y entregar' : 'Ver resultado') : 'Siguiente →'}</button>
-        ${examen ? '<button class="btn secundario" id="entregar">Revisar examen</button>' : ''}
+        <button class="btn" id="siguiente">${esUltima ? (examen ? 'Revisar y entregar' : 'Ver resultado') : 'Siguiente →'}</button>
+      </div>
+      <div class="acciones quiz-salida">
+        ${examen && !esUltima ? '<button class="btn secundario" id="entregar">Revisar examen</button>' : ''}
         <a class="btn texto" href="${escapar(opts.volver)}" id="salir">${textoSalir()}</a>
       </div>
     </div>
@@ -356,15 +364,29 @@ function renderPregunta(sesion, opts) {
   </section>`);
 
   const botones = [...v.querySelectorAll('.opcion')];
+  const barra = v.querySelector('.quiz-acciones');
   const btnSig = v.querySelector('#siguiente');
   const fb = v.querySelector('#feedback');
+  const veredicto = v.querySelector('.quiz-veredicto');
   const montadoEn = performance.now();
 
+  const siguienteItem = sesion.items[sesion.actual + 1];
+  if (siguienteItem?.img) new Image().src = siguienteItem.img; // precarga: sin espera al avanzar
+
+  // Además del color, cada opción corregida lleva su rótulo (sirve también
+  // con colores forzados). La línea corta repite el resultado en la barra
+  // del celular; el anuncio para lectores de pantalla es el de #feedback.
   function mostrarFeedback(indice) {
     const ok = indice === item.correcta;
     botones.forEach(x => { x.disabled = true; x.classList.remove('elegida'); });
     botones[item.correcta].classList.add('correcta');
-    if (!ok) botones[indice]?.classList.add('incorrecta');
+    botones[item.correcta].querySelector('.opcion-texto').append(el('<span class="pastilla-resultado ok">✓ Correcta</span>'));
+    if (!ok && botones[indice]) {
+      botones[indice].classList.add('incorrecta');
+      botones[indice].querySelector('.opcion-texto').append(el('<span class="pastilla-resultado mal">✗ Tu respuesta</span>'));
+    }
+    veredicto.textContent = ok ? '✔ Correcta' : `✘ Incorrecta · era la ${letra(item.correcta)}`;
+    veredicto.classList.add(ok ? 'ok' : 'mal');
     fb.replaceChildren(el(`<div class="feedback ${ok ? 'ok' : 'mal'}" role="status">
       <p>${ok ? '✔ ¡Correcta!' : `✘ Incorrecta. La respuesta es: ${letra(item.correcta)} — ${escapar(item.respuestaLarga || textoOpcion(item, item.correcta))}`}</p>
       ${explicacionDe(item) ? `<p class="explicacion-respuesta">${escapar(explicacionDe(item))}</p>` : ''}
@@ -389,9 +411,11 @@ function renderPregunta(sesion, opts) {
       const mapa = v.querySelector(`[data-ir-item="${sesion.actual}"]`);
       if (mapa) { mapa.classList.add('respondido'); mapa.innerHTML = `<span aria-hidden="true">✓</span><span>${n}</span>`; mapa.setAttribute('aria-label', `Ítem ${n}, respondido${sesion.marcadas[sesion.actual] ? ', marcado' : ''}`); }
     }
-    if (btnSig.hidden) {
-      btnSig.hidden = false;
-      if (opts.feedback) btnSig.focus();
+    if (barra.hidden) {
+      barra.hidden = false;
+      btnSig.focus({ preventScroll: true });
+      // En pantallas anchas no hay barra fija: se acerca "Siguiente" sin saltos.
+      if (window.matchMedia('(min-width: 701px)').matches) barra.scrollIntoView({ block: 'nearest' });
     }
   }));
 
