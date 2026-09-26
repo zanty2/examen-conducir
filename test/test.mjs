@@ -3,7 +3,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS, relanzarFallado, rebarajarItem } from '../js/quiz.js';
-import { armarRuta, leerRuta } from '../js/ruta.js';
+import { armarRuta, leerRuta, seccionDeQuiz } from '../js/ruta.js';
 import { preguntasParaPractica, buscarSenales } from '../js/data.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
 
@@ -378,6 +378,18 @@ console.log('— Sesión guardada —');
   progreso.borrarSesion();
   check(progreso.sesionSinTerminar() === null, 'descartar borra la sesión');
   check(progreso.guardarSesion(sesion, opts) === true, 'guardarSesion avisa que guardó');
+
+  // Último resultado: sobrevive a que se borre la sesión y se valida al leerlo.
+  check(progreso.guardarUltimoResultado(sesion, opts) === true, 'se guarda el último resultado');
+  progreso.borrarSesion();
+  const ultimo = progreso.cargarUltimoResultado();
+  check(ultimo && ultimo.sesion.items.length === items.length && ultimo.sesion.respuestas[0] === 0 && ultimo.opts.titulo === 'Examen completo',
+    'el último resultado se vuelve a leer después de borrar la sesión');
+  almacen.set('examen-conducir:ultimo-resultado', JSON.stringify({ version: 1, sesion: { items: [{ opciones: [], correcta: 3 }], respuestas: [null] }, opts }));
+  check(progreso.cargarUltimoResultado() === null, 'un último resultado corrupto no se dibuja');
+  almacen.set('examen-conducir:ultimo-resultado', '{roto');
+  check(progreso.cargarUltimoResultado() === null, 'un último resultado ilegible tampoco');
+  progreso.guardarSesion(sesion, opts);
   globalThis.localStorage.setItem = () => { throw new Error('QuotaExceededError'); };
   check(progreso.guardarSesion(sesion, opts) === false, 'guardarSesion avisa si no pudo guardar');
   delete globalThis.localStorage;
@@ -517,6 +529,13 @@ console.log('— Rutas con parámetros —');
   check(r.params.get('ejercicio') === 'paralelo' && r.params.get('iniciar') === '1', 'conserva los parámetros');
   check(armarRuta('/estacionamiento', { tipo: 'oblicuo', paso: '3' }) === '#/estacionamiento?tipo=oblicuo&paso=3', 'arma deep-link reproducible');
   check(leerRuta('#contenido').ruta === '/contenido', 'el parser tolera hashes no enrutables');
+  check(seccionDeQuiz({ volver: '#/catalogo?q=pare&pag=2' }) === '/catalogo' && seccionDeQuiz({ volver: '#/examen' }) === '/examen'
+    && seccionDeQuiz(null) === '/', 'el quiz y su resultado marcan la sección de la que salieron');
+  const fuenteApp = readFileSync(join(raiz, 'js/app.js'), 'utf8');
+  check(/function entregar\([^]*?guardarUltimoResultado\([^]*?abrirRuta\('#\/resultado', true\)/.test(fuenteApp),
+    'al entregar se guarda el resultado y #/resultado reemplaza al quiz en el historial');
+  check(/abrirRuta\('#\/continuar'/.test(fuenteApp) && /ruta === '\/continuar' \|\| ruta === '\/resultado'/.test(fuenteApp),
+    'el quiz y el resultado tienen ruta propia');
 }
 
 console.log('— Contrato de pasos de estacionamiento —');

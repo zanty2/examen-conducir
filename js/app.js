@@ -6,8 +6,8 @@ import { iniciarTema } from './tema.js';
 import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar, buscarSenales } from './data.js';
 import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem } from './quiz.js';
 import { contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
-import { armarRuta, leerRuta } from './ruta.js';
-import { borrarSesion, cargarParking, cargarResumen, cargarSesion, guardarResultadoQuiz, guardarSesion, sesionSinTerminar } from './progreso.js';
+import { armarRuta, leerRuta, seccionDeQuiz } from './ruta.js';
+import { borrarSesion, cargarParking, cargarResumen, cargarSesion, cargarUltimoResultado, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, sesionSinTerminar } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
 import { limpiarSimulador, vistaSimulador } from './estacionamiento/simulador.js';
 
@@ -58,10 +58,36 @@ function vistaError(err) {
 let guardadoOk = true;
 const textoSalir = () => (guardadoOk ? 'Salir; queda guardado' : 'Salir (no se pudo guardar)');
 
+// Respaldo en memoria por si el almacenamiento está bloqueado o lleno: el
+// quiz (#/continuar) y el resultado (#/resultado) siguen teniendo su ruta
+// durante la visita.
+let sesionEnMemoria = null;
+let resultadoEnMemoria = null;
+
 function guardar(sesion, opts) {
+  sesionEnMemoria = { sesion, opts };
   guardadoOk = guardarSesion(sesion, opts);
   const salir = document.getElementById('salir');
   if (salir) salir.textContent = textoSalir();
+}
+
+function descartarSesion() {
+  sesionEnMemoria = null;
+  borrarSesion();
+}
+
+// Con reemplazar, la pantalla nueva ocupa la entrada del historial de la
+// actual: Atrás desde el resultado vuelve a la configuración, no a un quiz
+// que ya terminó.
+function abrirRuta(hash, reemplazar = false) {
+  if (reemplazar) {
+    history.replaceState(history.state, '', hash);
+    navegar();
+  } else if (location.hash === hash) {
+    navegar();
+  } else {
+    location.hash = hash;
+  }
 }
 
 // Texto visible de una opción: las de preguntas se muestran con mayúscula
@@ -148,7 +174,7 @@ function rearmarUno(item) {
 
 function conectarDescartar(v, vista) {
   v.querySelector('[data-descartar-sesion]')?.addEventListener('click', () => {
-    borrarSesion();
+    descartarSesion();
     render(vista());
   });
 }
@@ -362,7 +388,9 @@ function vistaConfigExamen() {
 // ---------- quiz ----------
 
 // Hay una sola ranura de sesión: si la guardada ya tiene respuestas, antes
-// de pisarla se avisa en línea, debajo de `avisarDespuesDe`.
+// de pisarla se avisa en línea, debajo de `avisarDespuesDe`. El quiz se
+// dibuja en #/continuar: recargar lo retoma y Atrás vuelve a la
+// configuración (desde un resultado, la tanda nueva lo reemplaza).
 function iniciarQuiz(items, opts, avisarDespuesDe = null) {
   if (!items.length) {
     const enfoque = opts.tipo === 'errores' ? 'fallos' : opts.armado?.enfoque;
@@ -382,7 +410,7 @@ function iniciarQuiz(items, opts, avisarDespuesDe = null) {
       </div>
     </div>`);
     aviso.querySelector('button').addEventListener('click', () => {
-      borrarSesion();
+      descartarSesion();
       iniciarQuiz(items, opts);
     });
     app.querySelector('.aviso-pendiente')?.remove();
@@ -391,7 +419,7 @@ function iniciarQuiz(items, opts, avisarDespuesDe = null) {
   }
   const sesion = crearSesion(items);
   guardar(sesion, opts);
-  renderPregunta(sesion, opts);
+  abrirRuta('#/continuar', ['/continuar', '/resultado'].includes(leerRuta(location.hash).ruta));
 }
 
 function renderPregunta(sesion, opts) {
@@ -518,7 +546,7 @@ function renderPregunta(sesion, opts) {
     } else if (examen) {
       renderRevisionEntrega(sesion, opts);
     } else {
-      renderResultado(sesion, opts);
+      entregar(sesion, opts);
     }
   });
 
@@ -575,8 +603,23 @@ function renderRevisionEntrega(sesion, opts) {
   v.querySelector('#ir-pendiente')?.addEventListener('click', () => volverA(primeraPendiente));
   v.querySelector('#ir-marcada')?.addEventListener('click', () => volverA(primeraMarcada));
   v.querySelector('#volver-item').addEventListener('click', () => volverA(sesion.actual));
-  v.querySelector('#confirmar-entrega').addEventListener('click', () => renderResultado(sesion, opts));
+  v.querySelector('#confirmar-entrega').addEventListener('click', () => entregar(sesion, opts));
   render(v);
+}
+
+// Cierra la sesión una sola vez: historial, mejores, último resultado y
+// recién entonces #/resultado, que se puede recargar sin volver a contar.
+function entregar(sesion, opts) {
+  const r = resultado(sesion);
+  descartarSesion();
+  // En la práctica cada respuesta ya quedó en el historial; el examen lo
+  // alimenta al entregarse (sin los ítems que quedaron sin responder).
+  if (!opts.feedback) registrarRespuestas(r.detalle.filter(d => d.respuesta !== null));
+  // Los repasos de errores no cuentan como sesiones completadas en la portada.
+  if (opts.tipo !== 'errores') guardarResultadoQuiz(opts.tipo || opts.titulo, r.porcentaje);
+  resultadoEnMemoria = { sesion, opts };
+  guardarUltimoResultado(sesion, opts);
+  abrirRuta('#/resultado', true);
 }
 
 function renderResultado(sesion, opts) {
@@ -587,12 +630,6 @@ function renderResultado(sesion, opts) {
   const base = opts.origen ?? opts;
   const primeros = r.detalle.map(d => d.item); // sin los que volvieron al final
   const armadoNuevo = armadoDe(base, primeros);
-  borrarSesion();
-  // En la práctica cada respuesta ya quedó en el historial; el examen lo
-  // alimenta al entregarse (sin los ítems que quedaron sin responder).
-  if (!opts.feedback) registrarRespuestas(r.detalle.filter(d => d.respuesta !== null));
-  // Los repasos de errores no cuentan como sesiones completadas en la portada.
-  if (opts.tipo !== 'errores') guardarResultadoQuiz(opts.tipo || opts.titulo, r.porcentaje);
   const clase = r.porcentaje >= 80 ? 'ok' : r.porcentaje >= 60 ? 'regular' : 'mal';
   const conIndice = r.detalle.map((d, i) => ({ ...d, n: i + 1 }));
   const errores = conIndice.filter(d => !d.acierto);
@@ -646,8 +683,10 @@ function renderResultado(sesion, opts) {
     if (todo) detallesAciertos.open = true;
   }));
   // La sesión ya se borró: si el banco no carga, el resultado queda en
-  // pantalla. Repetir y repasar siguen con los ítems guardados.
+  // pantalla. Repetir y repasar siguen con los ítems guardados. Si mientras
+  // tanto hay otra sesión a medias, se avisa antes de pisarla.
   const avisoCarga = v.querySelector('#aviso-carga');
+  const acciones = v.querySelector('.acciones');
   const conBanco = async () => {
     const hash = location.hash;
     if (await asegurarDatos({ mostrarError: false })) return 'ok';
@@ -655,19 +694,19 @@ function renderResultado(sesion, opts) {
   };
   v.querySelector('#nueva')?.addEventListener('click', async () => {
     const estado = await conBanco();
-    if (estado === 'ok') iniciarQuiz(tandaNueva(armadoNuevo), { ...base, armado: armadoNuevo });
+    if (estado === 'ok') iniciarQuiz(tandaNueva(armadoNuevo), { ...base, armado: armadoNuevo }, acciones);
     else if (estado === 'sin-banco') {
       avisoCarga.textContent = 'No pudimos cargar preguntas nuevas. Revisá tu conexión y volvé a intentarlo.';
       avisoCarga.hidden = false;
     }
   });
   v.querySelector('#repetir')?.addEventListener('click', async () => {
-    if (await conBanco() !== 'fuera') iniciarQuiz(barajar(rearmarItems(datos, primeros)), opts);
+    if (await conBanco() !== 'fuera') iniciarQuiz(barajar(rearmarItems(datos, primeros)), opts, acciones);
   });
   v.querySelector('#errores')?.addEventListener('click', async () => {
     if (await conBanco() === 'fuera') return;
     const errados = r.detalle.filter(d => !d.acierto).map(d => d.item);
-    iniciarQuiz(barajar(rearmarItems(datos, errados)), opcionesRepaso(base, armadoNuevo));
+    iniciarQuiz(barajar(rearmarItems(datos, errados)), opcionesRepaso(base, armadoNuevo), acciones);
   });
   render(v);
 }
@@ -815,10 +854,18 @@ async function navegar() {
   if (ruta !== '/simulador') limpiarSimulador();
   if (ruta !== '/estacionamiento') limpiarTeoria();
 
-  if (ruta === '/continuar') {
-    const activa = cargarSesion();
-    if (activa) renderPregunta(activa.sesion, activa.opts);
-    else location.hash = '#/';
+  // El quiz en curso y el último resultado se dibujan sin esperar el banco.
+  // Primero la copia en memoria: si el almacenamiento se llenó a mitad de la
+  // tanda, la guardada quedó atrasada.
+  if (ruta === '/continuar' || ruta === '/resultado') {
+    const guardado = ruta === '/continuar' ? sesionEnMemoria || cargarSesion() : resultadoEnMemoria || cargarUltimoResultado();
+    if (!guardado) {
+      abrirRuta('#/', true);
+      return;
+    }
+    marcarNav(seccionDeQuiz(guardado.opts));
+    if (ruta === '/continuar') renderPregunta(guardado.sesion, guardado.opts);
+    else renderResultado(guardado.sesion, guardado.opts);
     return;
   }
 
@@ -839,8 +886,8 @@ async function navegar() {
 window.addEventListener('hashchange', navegar);
 
 // Un link al hash actual no dispara hashchange, así que el navegador no
-// re-renderiza: sin esto, "Salir" (o el nav) no sacan al usuario del quiz,
-// porque el quiz se muestra sobre la misma ruta desde la que se inició.
+// re-renderiza: sin esto, el nav no saca de la revisión del examen (que se
+// dibuja sobre #/continuar) ni vuelve a dibujar la pantalla actual.
 document.addEventListener('click', e => {
   if (e.defaultPrevented) return; // p. ej. el confirm de "Salir" canceló
   const enlace = e.target.closest('a[href^="#/"]');

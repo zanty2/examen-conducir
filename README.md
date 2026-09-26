@@ -20,7 +20,13 @@ estacionamiento con teoría por pasos y simulador 2D.
 ## Rutas
 
 - `#/` — portada (con continuación de sesión guardada).
-- `#/continuar` — retoma la sesión de preguntas o examen guardada.
+- `#/continuar` — el quiz en curso (preguntas, señales o examen): la sesión guardada o, si el
+  almacenamiento está bloqueado, la copia en memoria de la visita. Empezar una tanda navega acá,
+  así que recargar la retoma y Atrás vuelve a la configuración. Sin sesión, redirige a `#/`.
+- `#/resultado` — el último resultado entregado (`examen-conducir:ultimo-resultado`, con respaldo en
+  memoria). Al entregar reemplaza a `#/continuar` en el historial (`history.replaceState`): Atrás
+  vuelve a la configuración y recargar no pierde la revisión. Una tanda nueva desde el resultado
+  también lo reemplaza. Sin resultado guardado, redirige a `#/`.
 - `#/preguntas` — práctica de preguntas.
 - `#/senales` — práctica de señales (por nombre o por tipo, a color o en blanco y negro).
 - `#/examen` — examen de 50 preguntas + 20 señales, con revisión antes de entregar.
@@ -36,7 +42,7 @@ estacionamiento con teoría por pasos y simulador 2D.
 
 - `js/app.js` — vistas, router, resultado y catálogo; `js/ruta.js` — rutas hash con parámetros.
 - `js/progreso.js` — progreso local versionado (claves `examen-conducir:*`, con migración
-  automática desde el prototipo) y detección de sesiones a medias.
+  automática desde el prototipo), detección de sesiones a medias y último resultado.
 - `js/data.js` — carga y filtros (`preguntasParaExamen`, `senalesTodas`, `buscarSenales`, …).
 - `js/quiz.js` — lógica pura de práctica y examen: opciones barajadas con referenciales fijas
   (`OPCION_REFERENCIAL`, `presentarOpcion`), distractores de la misma familia, `GRUPOS_PREGUNTAS`

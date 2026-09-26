@@ -2,6 +2,7 @@ const VERSION = 1;
 const CLAVE_SESION = 'examen-conducir:sesion-activa';
 const CLAVE_RESUMEN = 'examen-conducir:resumen';
 const CLAVE_PARKING = 'examen-conducir:estacionamiento';
+const CLAVE_ULTIMO = 'examen-conducir:ultimo-resultado';
 
 // Migración desde el prototipo: si la clave nueva no existe y hay datos bajo
 // la clave vieja `boceto-ux:*`, se copian tal cual (la validación de formato
@@ -40,8 +41,8 @@ export function guardarSesion(sesion, opts) {
   return escribir(CLAVE_SESION, { sesion, opts, actualizado: Date.now() });
 }
 
-export function cargarSesion() {
-  const valor = leer(CLAVE_SESION, null);
+// Sesión o resultado guardados: { sesion, opts } con ítems y respuestas coherentes.
+function validarQuiz(valor) {
   if (!valor?.sesion || !valor.opts || typeof valor.opts.feedback !== 'boolean' || !valor.opts.titulo
       || !Array.isArray(valor.sesion.items) || !Array.isArray(valor.sesion.respuestas)) return null;
   const total = valor.sesion.items.length;
@@ -55,6 +56,10 @@ export function cargarSesion() {
   return valor;
 }
 
+export function cargarSesion() {
+  return validarQuiz(leer(CLAVE_SESION, null));
+}
+
 // Sesión guardada que ya tiene al menos una respuesta: empezar otra la perdería.
 export function sesionSinTerminar() {
   const guardada = cargarSesion();
@@ -63,6 +68,16 @@ export function sesionSinTerminar() {
 
 export function borrarSesion() {
   try { localStorage.removeItem(CLAVE_SESION); } catch { /* sin storage */ }
+}
+
+// El último resultado entregado, para volver a dibujarlo en #/resultado
+// (recargar o volver atrás ya no pierden la revisión).
+export function guardarUltimoResultado(sesion, opts) {
+  return escribir(CLAVE_ULTIMO, { sesion, opts, fecha: Date.now() });
+}
+
+export function cargarUltimoResultado() {
+  return validarQuiz(leer(CLAVE_ULTIMO, null));
 }
 
 export function guardarResultadoQuiz(tipo, porcentaje) {
