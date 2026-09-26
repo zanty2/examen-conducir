@@ -17,6 +17,7 @@ import {
 import { crearGuia } from '../js/estacionamiento/guia.js';
 import { cantidadPasosIlustrados } from '../js/estacionamiento/teoria.js';
 import { generarFotogramasGuia } from '../js/estacionamiento/fotogramas-guia.js';
+import { crearPintor } from '../js/estacionamiento/dibujo.js';
 import { crearMandos, duracionCartel, presentarChecklist, textoMejores } from '../js/estacionamiento/simulador.js';
 import { cargarParking, guardarResultadoParking, mejoresParkingPorModo } from '../js/progreso.js';
 
@@ -544,6 +545,51 @@ function probarEvaluacion() {
   check(statsBorde.colisiones === 0, 'llegar al borde no suma contactos ni baja la nota');
 }
 
+/* ------------------ simulador liviano en teléfonos ------------------ */
+
+// Cuerpo de una función anidada del simulador, hasta la próxima al mismo nivel.
+function cuerpoFuncion(fuente, nombre) {
+  const i = fuente.indexOf(`\n  function ${nombre}(`);
+  if (i < 0) return '';
+  const fin = fuente.indexOf('\n  function ', i + 1);
+  return fuente.slice(i, fin < 0 ? undefined : fin);
+}
+
+function probarSimuladorLiviano() {
+  console.log('— Simulador liviano —');
+  const fuente = readFileSync(new URL('../js/estacionamiento/simulador.js', import.meta.url), 'utf8');
+  const pasoSim = cuerpoFuncion(fuente, 'pasoSim');
+  check(pasoSim && !/textContent|escribirTexto|escribirAtributo|setAttribute|actualizarCoach\(|actualizarHud\(/.test(pasoSim),
+    'el paso de física (120 por segundo) no escribe en el DOM');
+  check((pasoSim.match(/criteriosManiobra\(/g) || []).length === 1 && !/maniobraCompleta\(|estadoEnObjetivo\(est, esc, cfg\)\.dentro/.test(pasoSim),
+    'criteriosManiobra se calcula una sola vez por paso');
+  check(/if \(guiado\) seguirGuia\(\);/.test(pasoSim) && /snapshots\.set\(paso\.indice, snapshot\(\)\)/.test(cuerpoFuncion(fuente, 'seguirGuia')),
+    'el snapshot de "Repetir paso" se sigue tomando dentro del paso de física');
+  check(/t - ultimoRefresco >= 125\) \{ actualizarHud\(\); actualizarCoach\(\);/.test(cuerpoFuncion(fuente, 'frame')),
+    'HUD, coach y checklist se refrescan a ~8 Hz desde frame()');
+  const coach = cuerpoFuncion(fuente, 'actualizarCoach') + cuerpoFuncion(fuente, 'actualizarHud');
+  check(!/\.textContent = |\.setAttribute\(/.test(coach), 'el refresco escribe solo lo que cambió');
+
+  // devicePixelRatio con tope 2
+  const ventana = globalThis.window;
+  globalThis.window = { devicePixelRatio: 3 };
+  try {
+    const canvas = { getContext: () => ({}), clientWidth: 400, style: {}, parentElement: { clientWidth: 800, clientHeight: 400 } };
+    const pintor = crearPintor(canvas, ESCENARIOS.paralelo.mundo);
+    check(canvas.width === 800, `con DPR 3 el lienzo usa 2 píxeles por píxel CSS (${canvas.width} px para 400)`);
+    pintor.ajustarAlto = true;
+    pintor.redimensionar();
+    check(canvas.width === 1600 && canvas.height === 800, `también en pantalla completa (${canvas.width}×${canvas.height})`);
+    globalThis.window = { devicePixelRatio: 1.5 };
+    pintor.ajustarAlto = false;
+    pintor.redimensionar();
+    check(canvas.width === 600, 'por debajo del tope se respeta el DPR del equipo');
+  } finally {
+    globalThis.window = ventana;
+    if (ventana === undefined) delete globalThis.window;
+  }
+}
+
 /* ------------------ mejor intento guiado y libre ------------------ */
 
 function probarMejoresPorModo() {
@@ -606,5 +652,6 @@ export function probar() {
   probarContrastes();
   probarEvaluacion();
   probarMejoresPorModo();
+  probarSimuladorLiviano();
   return fallos;
 }

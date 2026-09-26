@@ -40,7 +40,9 @@ export function crearPintor(canvas, mundo) {
   pintor.espejo = false; // sentido derecha→izquierda: se dibuja la escena invertida
 
   pintor.redimensionar = () => {
-    const dpr = window.devicePixelRatio || 1;
+    // Con DPR 3, en pantalla completa eran ~3,4 MP por cuadro: 2 alcanza
+    // para líneas nítidas y alivia a los teléfonos de gama baja.
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const aspecto = mundo.alto / mundo.ancho;
     if (pintor.ajustarAlto) {
       // Pantalla completa: el lienzo ocupa todo el contenedor; la escena se
