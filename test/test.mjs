@@ -2,7 +2,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from '../js/quiz.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from '../js/quiz.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from '../js/ruta.js';
 import { preguntasParaPractica, buscarSenales } from '../js/data.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
@@ -355,6 +355,23 @@ console.log('— Sesión guardada con otra versión del contenido —');
   check(igual.cambiados === 0 && igual.quitados === 0 && igual.sesion.version === versionDatos(datos)
     && igual.sesion.respuestas.join() === s.respuestas.join() && igual.sesion.items.every((it, i) => it.opciones.join() === items[i].opciones.join()),
     'una sesión sin versión con el contenido igual conserva orden y respuestas');
+
+  {
+    // Solo cambió la explicación de "pare": nada que volver a preguntar, pero la explicación nueva queda.
+    const soloExplicacion = JSON.parse(JSON.stringify(datos));
+    soloExplicacion.senales.version = 'otra';
+    soloExplicacion.senales.senales.find(x => x.id === 'pare').descripcion = 'Explicación nueva';
+    const abierta = { ...s, items: items.map(it => ({ ...it })), respuestas: s.respuestas.slice() };
+    const itemEnPantalla = abierta.items[3];
+    const act = actualizarSesion(abierta, soloExplicacion);
+    check(act.cambiados === 0 && act.quitados === 0, 'otra explicación no cambia ni quita ítems');
+    actualizarEnSuLugar(abierta, act.sesion);
+    check(abierta.items[3] === itemEnPantalla && itemEnPantalla.explicacion === 'Explicación nueva' && abierta.items[4].explicacion === 'Explicación nueva'
+      && abierta.version === versionDatos(soloExplicacion) && abierta.respuestas.join() === s.respuestas.join(),
+      'la explicación corregida se pone al día en su lugar, sin perder respuestas');
+    check(/if \(!cambiados && !quitados\) \{\s*actualizarEnSuLugar\(guardado\.sesion, sesion\);/.test(readFileSync(join(raiz, 'js/app.js'), 'utf8')),
+      'al continuar, una explicación corregida se guarda en la sesión abierta');
+  }
 
   // Contenido corregido: otra respuesta en q002, q003 fuera del banco, otro nombre y otra explicación en "pare".
   const copia = JSON.parse(JSON.stringify(datos));

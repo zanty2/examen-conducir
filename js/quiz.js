@@ -451,6 +451,14 @@ export function actualizarSesion(sesion, datos) {
   return { sesion: nueva, cambiados, quitados };
 }
 
+// Sin ítems cambiados ni quitados (a lo sumo, otra explicación), la sesión
+// abierta se pone al día en su lugar: la vista en pantalla sigue usando los
+// mismos objetos.
+export function actualizarEnSuLugar(sesion, actualizada) {
+  sesion.items.forEach((item, i) => Object.assign(item, actualizada.items[i]));
+  sesion.version = actualizada.version;
+}
+
 // Repaso de errores: guarda la sesión de origen con su armado ya resuelto;
 // deducido de los ítems errados, "Otra tanda" saldría del tamaño del repaso.
 // Una sesión guardada antes de `origen` puede ser ya un repaso: su título
