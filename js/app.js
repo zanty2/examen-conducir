@@ -4,7 +4,8 @@
 import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
 import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar, buscarSenales } from './data.js';
-import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado } from './quiz.js';
+import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado } from './quiz.js';
+import { contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
 import { armarRuta, leerRuta } from './ruta.js';
 import { borrarSesion, cargarParking, cargarResumen, cargarSesion, guardarResultadoQuiz, guardarSesion, sesionSinTerminar } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
@@ -98,6 +99,46 @@ function tarjetaContinuar() {
     </aside>`;
 }
 
+// Tanda nueva según el enfoque elegido ("Qué practicar"); sin historial, al azar.
+function tandaNueva(armado) {
+  return nuevaTanda(datos, armado, eleccion(leerHistorial(), armado.enfoque));
+}
+
+// "Qué practicar" aparece recién cuando hay algo practicado y se puede
+// guardar: sin historial, "Recomendado" sería lo mismo que al azar.
+function fieldsetEnfoque(historial) {
+  if (!historial || !Object.keys(historial.items).length) return '';
+  return `<fieldset>
+          <legend>Qué practicar</legend>
+          <label><input type="radio" name="enfoque" value="recomendado" checked> Recomendado (primero lo que fallaste y lo que no viste)</label>
+          <label><input type="radio" name="enfoque" value="fallos"> <span data-enfoque="fallos">Solo las que fallé</span></label>
+          <label><input type="radio" name="enfoque" value="nuevas"> <span data-enfoque="nuevas">Nunca vistas</span></label>
+          <label><input type="radio" name="enfoque" value="azar"> Al azar</label>
+        </fieldset>`;
+}
+
+// Cuentas del historial en la selección actual: rótulos, opciones sin
+// ítems deshabilitadas y el acceso "Repasar mis errores (N)".
+function actualizarEnfoque(form, cuenta) {
+  for (const [valor, texto, n] of [['fallos', 'Solo las que fallé', cuenta.pendiente], ['nuevas', 'Nunca vistas', cuenta.nueva]]) {
+    const input = form.querySelector(`input[name="enfoque"][value="${valor}"]`);
+    if (!input) continue;
+    form.querySelector(`[data-enfoque="${valor}"]`).textContent = `${texto} (${n})`;
+    input.disabled = !n;
+    if (!n && input.checked) form.querySelector('input[name="enfoque"][value="recomendado"]').checked = true;
+  }
+  const repasar = form.querySelector('#repasar-errores');
+  repasar.textContent = `Repasar mis errores (${cuenta.pendiente})`;
+  repasar.hidden = !cuenta.pendiente;
+}
+
+// "Repasar mis errores": todo lo fallado sin recuperar de la selección, como
+// repaso (no suma sesiones); "Otra tanda" vuelve a la configuración elegida.
+function repasarErrores(base, armado, avisarDespuesDe) {
+  const items = nuevaTanda(datos, { ...armado, enfoque: 'fallos', n: 1000 }, eleccion(leerHistorial(), 'fallos'));
+  iniciarQuiz(items, opcionesRepaso(base, armado), avisarDespuesDe);
+}
+
 function conectarDescartar(v, vista) {
   v.querySelector('[data-descartar-sesion]')?.addEventListener('click', () => {
     borrarSesion();
@@ -159,7 +200,9 @@ function vistaInicio() {
 }
 
 function vistaConfigPreguntas() {
-  const total = preguntasParaPractica(datos).length;
+  const pool = preguntasParaPractica(datos);
+  const total = pool.length;
+  const historial = leerHistorial();
   const v = el(`<section>
     <h1>Práctica de preguntas</h1>
     <p class="subtitulo">Corrección inmediata después de cada respuesta.</p>
@@ -173,18 +216,30 @@ function vistaConfigPreguntas() {
           <label><input type="radio" name="n" value="50"> 50 preguntas</label>
           <label><input type="radio" name="n" value="${total}"> Todas (${total})</label>
         </fieldset>
+        ${fieldsetEnfoque(historial)}
       </div>
       <div class="acciones">
         <button class="btn" type="submit">Empezar</button>
+        <button class="btn secundario" type="button" id="repasar-errores" hidden></button>
         <a class="btn secundario" href="#/">Volver</a>
       </div>
     </form>
   </section>`);
-  v.querySelector('#cfg').addEventListener('submit', e => {
+  const form = v.querySelector('#cfg');
+  const opts = { feedback: true, titulo: 'Práctica de preguntas', tipo: 'preguntas', volver: '#/preguntas' };
+  const armadoDelForm = () => {
+    const fd = new FormData(form);
+    return { tipo: 'preguntas', n: Number(fd.get('n')), enfoque: fd.get('enfoque') || 'azar' };
+  };
+  actualizarEnfoque(form, contarPorEstado(pool, { historial, tipo: 'pregunta' }));
+  form.addEventListener('submit', e => {
     e.preventDefault();
-    const armado = { tipo: 'preguntas', n: Number(new FormData(e.target).get('n')) };
-    iniciarQuiz(nuevaTanda(datos, armado), { feedback: true, titulo: 'Práctica de preguntas', tipo: 'preguntas', volver: '#/preguntas', armado },
-      e.target.querySelector('.acciones'));
+    const armado = armadoDelForm();
+    iniciarQuiz(tandaNueva(armado), { ...opts, armado }, form.querySelector('.acciones'));
+  });
+  form.querySelector('#repasar-errores').addEventListener('click', () => {
+    const armado = armadoDelForm();
+    repasarErrores({ ...opts, armado }, armado, form.querySelector('.acciones'));
   });
   conectarDescartar(v, vistaConfigPreguntas);
   return v;
@@ -192,6 +247,7 @@ function vistaConfigPreguntas() {
 
 function vistaConfigSenales() {
   const total = senalesTodas(datos).length;
+  const historial = leerHistorial();
   const v = el(`<section>
     <h1>Práctica de señales</h1>
     <p class="subtitulo">Elegí cómo practicar. El modo blanco y negro sirve para reconocer el tipo de señal solo por su forma.</p>
@@ -218,29 +274,43 @@ function vistaConfigSenales() {
           <legend>Categorías (${total} señales)</legend>
           ${categoriasSenales(datos).map(c => `<label><input type="checkbox" name="cat" value="${escapar(c)}" checked> ${escapar(c)}</label>`).join('')}
         </fieldset>
+        ${fieldsetEnfoque(historial)}
       </div>
       <p class="aviso-sugerida" id="cfg-aviso" role="alert" hidden></p>
       <div class="acciones">
         <button class="btn" type="submit">Empezar</button>
+        <button class="btn secundario" type="button" id="repasar-errores" hidden></button>
         <a class="btn secundario" href="#/">Volver</a>
       </div>
     </form>
   </section>`);
+  const form = v.querySelector('#cfg');
   const aviso = v.querySelector('#cfg-aviso');
-  v.querySelector('#cfg').addEventListener('change', () => { aviso.hidden = true; });
-  v.querySelector('#cfg').addEventListener('submit', e => {
+  const armadoDelForm = () => {
+    const fd = new FormData(form);
+    return { tipo: 'senales', n: Number(fd.get('n')), modo: fd.get('modo'), bn: fd.get('color') === 'bn', categorias: fd.getAll('cat'), enfoque: fd.get('enfoque') || 'azar' };
+  };
+  const optsDe = armado => ({ feedback: true, titulo: 'Práctica de señales', tipo: 'senales', bn: armado.bn, volver: '#/senales', armado });
+  // Las cuentas dependen del tipo de pregunta, los colores y las categorías.
+  const contar = () => {
+    const armado = armadoDelForm();
+    actualizarEnfoque(form, contarPorEstado(poolDeSenales(datos, armado), { historial, tipo: 'senal', modo: armado.modo }));
+  };
+  contar();
+  form.addEventListener('change', () => { aviso.hidden = true; contar(); });
+  form.addEventListener('submit', e => {
     e.preventDefault();
-    const fd = new FormData(e.target);
-    const bn = fd.get('color') === 'bn';
-    const armado = { tipo: 'senales', n: Number(fd.get('n')), modo: fd.get('modo'), bn, categorias: fd.getAll('cat') };
-    const items = nuevaTanda(datos, armado);
-    if (!items.length) {
+    const armado = armadoDelForm();
+    if (!armado.categorias.length) {
       aviso.textContent = 'Elegí al menos una categoría.';
       aviso.hidden = false;
       return;
     }
-    iniciarQuiz(items, { feedback: true, titulo: 'Práctica de señales', tipo: 'senales', bn, volver: '#/senales', armado },
-      e.target.querySelector('.acciones'));
+    iniciarQuiz(tandaNueva(armado), optsDe(armado), form.querySelector('.acciones'));
+  });
+  form.querySelector('#repasar-errores').addEventListener('click', () => {
+    const armado = armadoDelForm();
+    repasarErrores(optsDe(armado), armado, form.querySelector('.acciones'));
   });
   conectarDescartar(v, vistaConfigSenales);
   return v;
@@ -288,7 +358,10 @@ function vistaConfigExamen() {
 // de pisarla se avisa en línea, debajo de `avisarDespuesDe`.
 function iniciarQuiz(items, opts, avisarDespuesDe = null) {
   if (!items.length) {
-    render(el(`<div class="estado-vacio"><p>No hay contenido disponible para esta selección.</p><p><a class="btn" href="${escapar(opts.volver)}">Volver</a></p></div>`));
+    const enfoque = opts.tipo === 'errores' ? 'fallos' : opts.armado?.enfoque;
+    const texto = enfoque === 'fallos' ? 'No te quedan errores para repasar en esta selección.'
+      : enfoque === 'nuevas' ? 'Ya viste todo lo de esta selección.' : 'No hay contenido disponible para esta selección.';
+    render(el(`<div class="estado-vacio"><p>${texto}</p><p><a class="btn" href="${escapar(opts.volver)}">Volver</a></p></div>`));
     return;
   }
   const pendiente = avisarDespuesDe ? sesionSinTerminar() : null;
@@ -404,6 +477,7 @@ function renderPregunta(sesion, opts) {
     responder(sesion, i);
     guardar(sesion, opts);
     if (opts.feedback) {
+      registrarRespuestas([{ item, acierto: i === item.correcta }]);
       mostrarFeedback(i);
     } else {
       botones.forEach(x => { x.classList.remove('elegida'); x.setAttribute('aria-pressed', 'false'); });
@@ -497,6 +571,9 @@ function renderResultado(sesion, opts) {
   const base = opts.origen ?? opts;
   const armadoNuevo = armadoDe(base, sesion.items);
   borrarSesion();
+  // En la práctica cada respuesta ya quedó en el historial; el examen lo
+  // alimenta al entregarse (sin los ítems que quedaron sin responder).
+  if (!opts.feedback) registrarRespuestas(r.detalle.filter(d => d.respuesta !== null));
   // Los repasos de errores no cuentan como sesiones completadas en la portada.
   if (opts.tipo !== 'errores') guardarResultadoQuiz(opts.tipo || opts.titulo, r.porcentaje);
   const clase = r.porcentaje >= 80 ? 'ok' : r.porcentaje >= 60 ? 'regular' : 'mal';
@@ -560,7 +637,7 @@ function renderResultado(sesion, opts) {
   };
   v.querySelector('#nueva')?.addEventListener('click', async () => {
     const estado = await conBanco();
-    if (estado === 'ok') iniciarQuiz(nuevaTanda(datos, armadoNuevo), { ...base, armado: armadoNuevo });
+    if (estado === 'ok') iniciarQuiz(tandaNueva(armadoNuevo), { ...base, armado: armadoNuevo });
     else if (estado === 'sin-banco') {
       avisoCarga.textContent = 'No pudimos cargar preguntas nuevas. Revisá tu conexión y volvé a intentarlo.';
       avisoCarga.hidden = false;

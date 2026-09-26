@@ -41,6 +41,9 @@ estacionamiento con teoría por pasos y simulador 2D.
 - `js/quiz.js` — lógica pura de práctica y examen: opciones barajadas con referenciales fijas
   (`OPCION_REFERENCIAL`, `presentarOpcion`), distractores de la misma familia, `GRUPOS_PREGUNTAS`
   (una por grupo en el examen), `armarExamenCompleto`, `nuevaTanda`, `rearmarItems`, `desgloseResultado`.
+- `js/repaso.js` — historial por ítem (`examen-conducir:historial`: vistas, fallos, último fallo y
+  última vista por `q001`, `senal:<id>` o `forma:<id>`; las preguntas equivalentes comparten estado)
+  y "Qué practicar": recomendado, solo las falladas, nunca vistas o al azar. Sin almacenamiento, al azar.
 - `js/estacionamiento/` — `config`, `fisica`, `escenarios`, `guia`, `evaluacion`
   (`detectarContacto`, `crearRegistroContactos`), `dibujo`, `fotogramas-guia` (14 fotogramas
   deterministas), `teoria`, `simulador` (`crearMandos`, `duracionCartel`).

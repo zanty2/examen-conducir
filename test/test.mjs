@@ -340,6 +340,89 @@ console.log('— Sesión guardada —');
   check(progreso.guardarSesion(sesion, opts) === false, 'sin almacenamiento no promete que quedó guardado');
 }
 
+console.log('— Historial y qué practicar —');
+{
+  const repaso = await import('../js/repaso.js');
+  const { claveDe, claveDeItem, anotar, estadoDe, leerHistorial, guardarHistorial, registrarRespuestas, elegirPorEnfoque, contarPorEstado, eleccion, normalizarHistorial, CLAVE_HISTORIAL } = repaso;
+  const datos = { preguntas, senales };
+  const almacenDe = (inicial = {}) => {
+    const m = new Map(Object.entries(inicial));
+    return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, m };
+  };
+  const porId = new Map(preguntas.preguntas.map(q => [q.id, q]));
+  const item = id => itemDePregunta(porId.get(id));
+
+  check(claveDe('pregunta', 'q087') === 'q008' && claveDe('pregunta', 'q106') === 'q104', 'las preguntas equivalentes comparten clave');
+  check(claveDe('pregunta', 'q095') === 'q095' && claveDe('pregunta', 'q121') === 'q121', 'las de mismo enunciado con otra respuesta no comparten clave');
+  const pare = senales.senales.find(s => s.id === 'pare');
+  check(claveDeItem(itemDeSenal(pare, soloApp)) === 'senal:pare' && claveDeItem(itemDeSenal(pare, soloApp, 'categoria')) === 'forma:pare',
+    'la señal por nombre y por forma se registran aparte');
+
+  const h = normalizarHistorial(null);
+  anotar(h, item('q087'), false, 1000);
+  check(estadoDe(h, 'q008') === 'pendiente', 'fallar q087 deja pendiente a su equivalente q008');
+  anotar(h, item('q008'), true, 1000);
+  check(estadoDe(h, claveDe('pregunta', 'q087')) === 'vista', 'acertar en el mismo milisegundo recupera el fallo');
+  anotar(h, item('q088'), false, 2000);
+  check(estadoDe(h, 'q088') === 'pendiente' && estadoDe(h, 'q095') === 'nueva', 'fallar q088 no toca a q095 (mismo enunciado, otra respuesta)');
+  check(h.items.q008.vistas === 2 && h.items.q008.fallos === 1, 'se cuentan vistas y fallos');
+
+  const pool = preguntasParaPractica(datos);
+  const cuenta = contarPorEstado(pool, { historial: h, tipo: 'pregunta' });
+  check(cuenta.pendiente === 1 && cuenta.vista === 2 && cuenta.nueva === pool.length - 3, `cuentas por estado (${JSON.stringify(cuenta)})`);
+  const fallos = elegirPorEnfoque(pool, 10, { enfoque: 'fallos', historial: h, tipo: 'pregunta' });
+  check(fallos.length === 1 && fallos[0].id === 'q088', 'solo las que fallé: únicamente las pendientes');
+  const nuevas = elegirPorEnfoque(pool, 500, { enfoque: 'nuevas', historial: h, tipo: 'pregunta' });
+  check(nuevas.length === pool.length - 3 && !nuevas.some(q => ['q008', 'q087', 'q088'].includes(q.id)), 'nunca vistas: sin las vistas ni sus equivalentes');
+  const recomendado = elegirPorEnfoque(pool, pool.length, { enfoque: 'recomendado', historial: h, tipo: 'pregunta' });
+  check(recomendado.length === pool.length, 'recomendado con todas: no pierde ninguna');
+  for (let rep = 0; rep < 20; rep++) {
+    const dos = elegirPorEnfoque(pool, 2, { enfoque: 'recomendado', historial: h, tipo: 'pregunta' }).map(q => q.id);
+    check(dos.includes('q088') && !dos.some(id => id === 'q008' || id === 'q087'), `recomendado: primero lo fallado, después lo nuevo (rep ${rep})`);
+  }
+  const soloVistas = normalizarHistorial(null);
+  pool.forEach((q, i) => anotar(soloVistas, item(q.id), true, 10 + i));
+  check(elegirPorEnfoque(pool, 3, { enfoque: 'recomendado', historial: soloVistas, tipo: 'pregunta' }).every(q => pool.indexOf(q) < 5 || ['q087', 'q106', 'q081', 'q115'].includes(q.id)),
+    'recomendado sin fallos ni nuevas: primero lo visto hace más tiempo');
+
+  // Filtros vacíos: sin pendientes la tanda sale vacía (la interfaz lo explica), sin historial es al azar.
+  const vacio = normalizarHistorial(null);
+  check(nuevaTanda(datos, { tipo: 'preguntas', n: 10, enfoque: 'fallos' }, eleccion(vacio, 'fallos')).length === 0, 'sin errores guardados, "solo las que fallé" queda vacía');
+  check(nuevaTanda(datos, { tipo: 'senales', n: 10, modo: 'nombre', categorias: [], enfoque: 'nuevas' }, eleccion(vacio, 'nuevas')).length === 0, 'sin categorías no hay señales');
+  check(eleccion(null, 'fallos') === null && eleccion(h, 'azar') === null, 'sin historial o al azar no se filtra');
+  check(nuevaTanda(datos, { tipo: 'preguntas', n: 10, enfoque: 'fallos' }, eleccion(null, 'fallos')).length === 10, 'sin almacenamiento se cae al azar');
+  const hs = normalizarHistorial(null);
+  anotar(hs, itemDeSenal(pare, soloApp, 'categoria'), false, 5);
+  const tandaForma = nuevaTanda(datos, { tipo: 'senales', n: 10, modo: 'categoria', bn: false, enfoque: 'fallos' }, eleccion(hs, 'fallos'));
+  check(tandaForma.length === 1 && tandaForma[0].id === 'pare' && tandaForma[0].modo === 'categoria', 'las señales falladas por forma se repasan por forma');
+  check(nuevaTanda(datos, { tipo: 'senales', n: 10, modo: 'nombre', bn: false, enfoque: 'fallos' }, eleccion(hs, 'fallos')).length === 0, 'fallar la forma no marca el nombre');
+  check(nuevaTanda(datos, { tipo: 'examen' }, () => { throw new Error('el examen no usa el historial'); }).length === 70, 'el examen sigue al azar');
+
+  // Almacenamiento: corrupto, bloqueado y lleno.
+  const correcto = almacenDe();
+  check(registrarRespuestas([{ item: item('q001'), acierto: false }], 1, correcto) === true && estadoDe(leerHistorial(correcto), 'q001') === 'pendiente', 'registra y vuelve a leer');
+  check(JSON.parse(correcto.m.get(CLAVE_HISTORIAL)).items.q001.fallos === 1, `se guarda en ${CLAVE_HISTORIAL}`);
+  for (const crudo of ['{roto', '"texto"', '[]', JSON.stringify({ version: 99, items: { q001: { vistas: 1 } } }), JSON.stringify({ version: 1, items: [] })]) {
+    const hc = leerHistorial(almacenDe({ [CLAVE_HISTORIAL]: crudo }));
+    check(hc && Object.keys(hc.items).length === 0, `historial corrupto (${crudo.slice(0, 20)}): se empieza de cero`);
+  }
+  const mezcla = leerHistorial(almacenDe({ [CLAVE_HISTORIAL]: JSON.stringify({ version: 1, items: { q001: { vistas: 2, fallos: 9, ultimoFallo: 'x', ultimaVista: -3 }, q002: null, q003: { vistas: 'a' } } }) }));
+  check(Object.keys(mezcla.items).join() === 'q001' && mezcla.items.q001.fallos === 2 && mezcla.items.q001.ultimoFallo === 0,
+    'entradas corruptas: se descartan o se acotan una por una');
+  const bloqueado = { getItem() { throw new Error('SecurityError'); }, setItem() { throw new Error('SecurityError'); } };
+  check(leerHistorial(bloqueado) === null, 'almacenamiento bloqueado: no hay historial');
+  check(registrarRespuestas([{ item: item('q001'), acierto: true }], 1, bloqueado) === false, 'almacenamiento bloqueado: registrar no falla');
+  check(leerHistorial(null) === null && guardarHistorial(h, null) === false, 'sin almacenamiento: nada que leer ni guardar');
+  const lleno = almacenDe();
+  lleno.setItem = () => { throw Object.assign(new Error('cuota'), { name: 'QuotaExceededError' }); };
+  check(registrarRespuestas([{ item: item('q001'), acierto: true }], 1, lleno) === false, 'cuota llena: registrar avisa y no falla');
+  check(leerHistorial(lleno) !== null, 'cuota llena: se sigue pudiendo leer');
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
+  check(leerHistorial() === null && registrarRespuestas([{ item: item('q001'), acierto: true }]) === false, 'si hasta leer localStorage falla, se practica al azar');
+  if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor); else delete globalThis.localStorage;
+}
+
 console.log('— Carga de datos —');
 {
   const { cargarDatos } = await import('../js/data.js');

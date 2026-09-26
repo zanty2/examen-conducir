@@ -241,23 +241,33 @@ export function armarExamenCompleto(preguntas, senales, todasSenales, opts = {})
 
 // ---- Tandas nuevas y repeticiones ----
 // `armado` guarda cómo se eligió una tanda para poder pedir otra igual con
-// ítems nuevos: { tipo: 'examen', mezclado } | { tipo: 'preguntas', n }
-// | { tipo: 'senales', n, modo, bn, categorias?, ids? }.
-export function nuevaTanda(datos, armado) {
+// ítems nuevos: { tipo: 'examen', mezclado } | { tipo: 'preguntas', n, enfoque? }
+// | { tipo: 'senales', n, modo, bn, categorias?, ids?, enfoque? }.
+// `elegir(pool, n, { tipo, modo })` decide qué registros entran según el
+// historial (repaso.js); sin él, o en el examen, se elige al azar.
+export function nuevaTanda(datos, armado, elegir = null) {
   const todas = senalesTodas(datos);
   if (armado.tipo === 'examen') {
     return armarExamenCompleto(preguntasParaExamen(datos), todas, todas, { mezclado: !!armado.mezclado });
   }
+  const tomar = (pool, n, meta) => (elegir ? elegir(pool, n, meta) : muestra(pool, n));
   if (armado.tipo === 'preguntas') {
-    return muestra(preguntasParaPractica(datos), armado.n).map(itemDePregunta);
+    return tomar(preguntasParaPractica(datos), armado.n, { tipo: 'pregunta' }).map(itemDePregunta);
   }
-  const base = armado.ids ? todas.filter(s => armado.ids.includes(s.id)) : todas;
-  const categorias = armado.categorias ?? [...new Set(base.map(s => s.categoria))];
-  const pool = senalesParaPractica(base, { categorias, modo: armado.modo, bn: armado.bn });
-  return muestra(pool, Math.min(armado.n, pool.length)).map(s => itemDeSenal(s, todas, armado.modo));
+  const pool = poolDeSenales(datos, armado);
+  return tomar(pool, Math.min(armado.n, pool.length), { tipo: 'senal', modo: armado.modo })
+    .map(s => itemDeSenal(s, todas, armado.modo));
 }
 
-function modoDeItem(item) {
+// Señales entre las que se elige una tanda (también para contar las falladas).
+export function poolDeSenales(datos, armado) {
+  const todas = senalesTodas(datos);
+  const base = armado.ids ? todas.filter(s => armado.ids.includes(s.id)) : todas;
+  const categorias = armado.categorias ?? [...new Set(base.map(s => s.categoria))];
+  return senalesParaPractica(base, { categorias, modo: armado.modo, bn: armado.bn });
+}
+
+export function modoDeItem(item) {
   return item.modo ?? (item.respuestaLarga ? 'categoria' : 'nombre');
 }
 
