@@ -8,7 +8,9 @@ import {
   crearEstado, integrar, esquinasAuto, esquinasRect, chocanOBB, distanciaOBB,
 } from './fisica.js';
 import { ESCENARIOS, ORDEN_ESCENARIOS, obstaculosColision } from './escenarios.js';
-import { criteriosManiobra, estadoEnObjetivo, maniobraCompleta, evaluar } from './evaluacion.js';
+import {
+  criteriosManiobra, estadoEnObjetivo, maniobraCompleta, evaluar, crearRegistroContactos,
+} from './evaluacion.js';
 import { crearGuia } from './guia.js';
 import { crearPintor, pintarEscena } from './dibujo.js';
 
@@ -254,7 +256,8 @@ function vistaJuego(escenarioId, modo, espejo = false) {
 
   let est, stats, guia, quieto, terminada, pausada, tiempo;
   let ayudas = guiado;
-  let signoVolante = 0, signoMarcha = 0, ultimoChoqueT = -10, toastTimer = null;
+  let signoVolante = 0, signoMarcha = 0, toastTimer = null;
+  const contactos = crearRegistroContactos();
   let sentidoPrediccion = 1, guiaDibujo = {}, faseAnterior = 0, resultadoGuardado = false;
   let focoAnterior = null;
   const snapshots = new Map();
@@ -269,7 +272,10 @@ function vistaJuego(escenarioId, modo, espejo = false) {
   }
 
   function snapshot() {
-    return { est: { ...est }, stats: { ...stats }, tiempo, signoVolante, signoMarcha, sentidoPrediccion };
+    return {
+      est: { ...est }, stats: { ...stats }, tiempo, signoVolante, signoMarcha, sentidoPrediccion,
+      ultimoContacto: contactos.guardar(),
+    };
   }
 
   function restaurar(snap, fase) {
@@ -279,6 +285,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
     signoVolante = snap.signoVolante;
     signoMarcha = snap.signoMarcha;
     sentidoPrediccion = snap.sentidoPrediccion;
+    contactos.restaurar(snap.ultimoContacto);
     quieto = 0; terminada = false; pausada = false;
     guia.irAFase(fase);
     faseAnterior = fase;
@@ -293,6 +300,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
     guia = crearGuia(esc);
     quieto = 0; terminada = false; pausada = false; tiempo = 0;
     signoVolante = 0; signoMarcha = 0; sentidoPrediccion = 1; faseAnterior = 0;
+    contactos.reiniciar();
     resultadoGuardado = false;
     snapshots.clear();
     snapshots.set(0, snapshot());
@@ -365,9 +373,8 @@ function vistaJuego(escenarioId, modo, espejo = false) {
     if (fuera || idx >= 0) {
       Object.assign(est, previo);
       est.v = 0;
-      if (tiempo - ultimoChoqueT > 1.2) {
+      if (contactos.registrar(tiempo)) {
         stats.colisiones++;
-        ultimoChoqueT = tiempo;
         const tipo = fuera ? 'el límite de la calle' : (obst[idx].tipo === 'auto' ? 'otro auto' : 'el cordón');
         const accion = fuera ? 'Volvé con las ruedas rectas y retomá la referencia.' : obst[idx].tipo === 'auto' ? 'Frená, alejate recto unos centímetros y retomá muy despacio.' : 'Frená y avanzá unos centímetros con las ruedas rectas.';
         toast(`Tocaste ${tipo}. ${accion}`);

@@ -66,6 +66,24 @@ export function maniobraCompleta(est, esc, cfg = CONFIG) {
   return Object.values(criterios).filter(c => c.requerido).every(c => c.ok);
 }
 
+// Un contacto sostenido cuenta una sola vez: después de registrar uno, los
+// siguientes `pausa` segundos no suman. El último instante registrado viaja
+// en los snapshots y vuelve a cero al reiniciar, porque el reloj del intento
+// también vuelve a cero.
+export function crearRegistroContactos(pausa = 1.2) {
+  let ultimo = -Infinity;
+  return {
+    registrar(tiempo) {
+      if (tiempo - ultimo <= pausa) return false;
+      ultimo = tiempo;
+      return true;
+    },
+    reiniciar() { ultimo = -Infinity; },
+    guardar() { return ultimo; },
+    restaurar(valor) { ultimo = valor; },
+  };
+}
+
 const puntos = (valor, lleno, vacio, max) => {
   if (valor <= lleno) return max;
   if (valor >= vacio) return 0;

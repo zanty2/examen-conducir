@@ -9,7 +9,9 @@ import {
   distanciaOBB, dentroDeRect, difAngulo,
 } from '../js/estacionamiento/fisica.js';
 import { ESCENARIOS, obstaculosColision, R_GIRO } from '../js/estacionamiento/escenarios.js';
-import { criteriosManiobra, evaluar, maniobraCompleta, estadoEnObjetivo } from '../js/estacionamiento/evaluacion.js';
+import {
+  criteriosManiobra, evaluar, maniobraCompleta, estadoEnObjetivo, crearRegistroContactos,
+} from '../js/estacionamiento/evaluacion.js';
 import { crearGuia } from '../js/estacionamiento/guia.js';
 import { cantidadPasosIlustrados } from '../js/estacionamiento/teoria.js';
 import { generarFotogramasGuia } from '../js/estacionamiento/fotogramas-guia.js';
@@ -303,6 +305,16 @@ function probarEvaluacion() {
   check(guia.fase === 2, 'la guía puede volver a una fase guardada');
   guia.irAFase(999);
   check(guia.fase === esc.guia.length - 1, 'la fase restaurada se limita al rango válido');
+
+  // contactos: uno sostenido cuenta una vez, y reiniciar vuelve a contar
+  const contactos = crearRegistroContactos();
+  check(contactos.registrar(30), 'el primer contacto cuenta');
+  check(!contactos.registrar(30.5), 'un contacto sostenido no suma dos veces');
+  const guardado = contactos.guardar();
+  contactos.reiniciar();
+  check(contactos.registrar(0.2), 'después de reiniciar (reloj en cero) el contacto vuelve a contar');
+  contactos.restaurar(guardado);
+  check(!contactos.registrar(31) && contactos.registrar(32), 'repetir paso restaura el último contacto registrado');
 }
 
 export function probar() {
