@@ -589,6 +589,23 @@ console.log('— Historial y qué practicar —');
   check(elegirPorEnfoque(pool, 3, { enfoque: 'recomendado', historial: soloVistas, tipo: 'pregunta' }).every(q => pool.indexOf(q) < 5 || ['q087', 'q106', 'q081', 'q115'].includes(q.id)),
     'recomendado sin fallos ni nuevas: primero lo visto hace más tiempo');
 
+  {
+    const he = normalizarHistorial(null);
+    anotar(he, item('q087'), false, 50);
+    check(contarPorEstado(pool, { historial: he, tipo: 'pregunta' }).pendiente === 1 && repaso.contarParaRepasar(he, datos) === 1,
+      'un fallo en una pregunta equivalente cuenta una sola vez');
+    const elegidas = new Set();
+    for (let rep = 0; rep < 30; rep++) {
+      const tanda = elegirPorEnfoque(pool, 10, { enfoque: 'fallos', historial: he, tipo: 'pregunta' });
+      check(tanda.length === 1 && ['q008', 'q087'].includes(tanda[0].id), `la tanda de fallos trae una sola redacción (rep ${rep})`);
+      elegidas.add(tanda[0].id);
+    }
+    check(elegidas.size === 2, 'la redacción que se repasa sale al azar entre las equivalentes');
+    const todas = elegirPorEnfoque(pool, pool.length, { enfoque: 'recomendado', historial: he, tipo: 'pregunta' });
+    check(todas.length === pool.length && todas.some(q => q.id === 'q008') && todas.some(q => q.id === 'q087'),
+      'recomendado con todas sigue mostrando las dos redacciones');
+  }
+
   // Filtros vacíos: sin pendientes la tanda sale vacía (la interfaz lo explica), sin historial es al azar.
   const vacio = normalizarHistorial(null);
   check(nuevaTanda(datos, { tipo: 'preguntas', n: 10, enfoque: 'fallos' }, eleccion(vacio, 'fallos')).length === 0, 'sin errores guardados, "solo las que fallé" queda vacía');

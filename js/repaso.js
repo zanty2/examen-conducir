@@ -107,10 +107,33 @@ export function estadoDe(historial, clave) {
   return e.fallos > 0 && e.ultimoFallo >= e.ultimaVista ? 'pendiente' : 'vista';
 }
 
+// Cada cuenta es lo que traería ese filtro sin límite de cantidad: las
+// pendientes, una por clave (ver elegirPorEnfoque).
 export function contarPorEstado(pool, { historial, tipo, modo }) {
   const cuenta = { pendiente: 0, nueva: 0, vista: 0 };
-  for (const r of pool) cuenta[estadoDe(historial, claveDe(tipo, r.id, modo))]++;
+  const pendientes = new Set();
+  for (const r of pool) {
+    const clave = claveDe(tipo, r.id, modo);
+    const estado = estadoDe(historial, clave);
+    if (estado === 'pendiente') pendientes.add(clave);
+    else cuenta[estado]++;
+  }
+  cuenta.pendiente = pendientes.size;
   return cuenta;
+}
+
+// Las preguntas equivalentes comparten clave: un solo fallo las deja
+// pendientes a todas. Se repasa una sola, al azar; las otras redacciones
+// quedan aparte (la práctica completa las muestra igual).
+function unaPorClave(lista) {
+  const claves = new Set();
+  const unicas = [];
+  const repetidas = [];
+  for (const x of barajar(lista)) {
+    if (claves.has(x.clave)) repetidas.push(x);
+    else { claves.add(x.clave); unicas.push(x); }
+  }
+  return { unicas, repetidas };
 }
 
 // Todo lo fallado sin recuperar: preguntas y señales, por nombre y por forma.
@@ -130,12 +153,13 @@ export function elegirPorEnfoque(pool, n, { enfoque = 'azar', historial = null, 
     return { r, clave, estado: estadoDe(historial, clave) };
   });
   const en = estado => barajar(conEstado.filter(x => x.estado === estado));
+  const pendientes = unaPorClave(conEstado.filter(x => x.estado === 'pendiente'));
   let orden;
-  if (enfoque === 'fallos') orden = en('pendiente');
+  if (enfoque === 'fallos') orden = pendientes.unicas;
   else if (enfoque === 'nuevas') orden = en('nueva');
   else {
     const vistas = en('vista').sort((a, b) => historial.items[a.clave].ultimaVista - historial.items[b.clave].ultimaVista);
-    orden = [...en('pendiente'), ...en('nueva'), ...vistas];
+    orden = [...pendientes.unicas, ...en('nueva'), ...vistas, ...pendientes.repetidas];
   }
   return barajar(orden.slice(0, n).map(x => x.r));
 }
