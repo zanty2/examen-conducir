@@ -198,12 +198,43 @@ export function letra(i) {
 }
 
 // ---- Armado de exámenes ----
+
+// Preguntas repetidas que el banco no marca con duplicadaDe (verificadas por
+// texto normalizado). "equivalente": misma pregunta y misma respuesta con
+// otra redacción u orden; "mismoEnunciado": mismo enunciado con otra
+// respuesta correcta. En la práctica aparecen todas; un simulacro toma como
+// máximo una de cada grupo.
+export const GRUPOS_PREGUNTAS = [
+  { tipo: 'equivalente', ids: ['q008', 'q087'] },
+  { tipo: 'equivalente', ids: ['q104', 'q106'] },
+  { tipo: 'equivalente', ids: ['q029', 'q081'] },
+  { tipo: 'equivalente', ids: ['q038', 'q115'] },
+  { tipo: 'mismoEnunciado', ids: ['q088', 'q095'] },
+  { tipo: 'mismoEnunciado', ids: ['q120', 'q121', 'q122'] },
+];
+const GRUPO_DE = new Map(GRUPOS_PREGUNTAS.flatMap((g, i) => g.ids.map(id => [id, i])));
+
+function muestraUnaPorGrupo(preguntas, n) {
+  const elegidas = [];
+  const grupos = new Set();
+  for (const q of barajar(preguntas)) {
+    if (elegidas.length >= n) break;
+    const grupo = GRUPO_DE.get(q.id);
+    if (grupo !== undefined) {
+      if (grupos.has(grupo)) continue;
+      grupos.add(grupo);
+    }
+    elegidas.push(q);
+  }
+  return elegidas;
+}
+
 // Formato del examen real: 50 preguntas y después 20 señales.
 // Con mezclado=true, las señales quedan entreveradas entre las preguntas.
 export function armarExamenCompleto(preguntas, senales, todasSenales, opts = {}) {
   const nP = opts.nPreguntas ?? 50;
   const nS = opts.nSenales ?? 20;
-  const itemsP = muestra(preguntas, Math.min(nP, preguntas.length)).map(itemDePregunta);
+  const itemsP = muestraUnaPorGrupo(preguntas, nP).map(itemDePregunta);
   const itemsS = muestra(senales, Math.min(nS, senales.length)).map(s => itemDeSenal(s, todasSenales));
   return opts.mezclado ? barajar([...itemsP, ...itemsS]) : [...itemsP, ...itemsS];
 }

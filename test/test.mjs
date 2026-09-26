@@ -2,8 +2,9 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, desgloseResultado } from '../js/quiz.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, desgloseResultado, GRUPOS_PREGUNTAS } from '../js/quiz.js';
 import { armarRuta, leerRuta } from '../js/ruta.js';
+import { preguntasParaPractica } from '../js/data.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -208,6 +209,47 @@ console.log('— Nuevo examen, otra tanda y repetir —');
   check(armadoDe({ tipo: 'examen' }, [...original].reverse()).mezclado === true, 'examen guardado sin armado: se deduce el mezclado');
   check(armadoDe({ tipo: 'preguntas' }, original.slice(0, 25)).n === 25, 'práctica guardada sin armado: misma cantidad');
   check(armadoDe({ tipo: 'errores' }, original) === null, 'un repaso viejo no ofrece otra tanda');
+}
+
+console.log('— Preguntas repetidas —');
+{
+  const normal = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const bigramas = t => { const b = []; for (let i = 0; i < t.length - 1; i++) b.push(t.slice(i, i + 2)); return b; };
+  const parecido = (a, b) => {
+    const ba = bigramas(a); const resto = bigramas(b); let comunes = 0;
+    for (const x of ba) { const j = resto.indexOf(x); if (j >= 0) { comunes++; resto.splice(j, 1); } }
+    return (2 * comunes) / (ba.length + bigramas(b).length);
+  };
+  const porId = new Map(usables.map(q => [q.id, q]));
+  const respuesta = q => normal(q.opciones[q.correcta]);
+  for (const g of GRUPOS_PREGUNTAS) {
+    const qs = g.ids.map(id => porId.get(id));
+    check(qs.every(Boolean), `grupo ${g.ids}: todas son usables`);
+    if (!qs.every(Boolean)) continue;
+    if (g.tipo === 'equivalente') {
+      check(qs.every(q => respuesta(q) === respuesta(qs[0])), `grupo ${g.ids}: misma respuesta correcta`);
+      check(qs.every(q => parecido(normal(q.texto), normal(qs[0].texto)) > 0.95), `grupo ${g.ids}: mismo enunciado salvo erratas`);
+    } else {
+      check(qs.every(q => normal(q.texto) === normal(qs[0].texto)), `grupo ${g.ids}: mismo enunciado`);
+      check(new Set(qs.map(respuesta)).size === qs.length, `grupo ${g.ids}: respuestas correctas distintas`);
+    }
+  }
+  const grupoDe = new Map(GRUPOS_PREGUNTAS.flatMap((g, i) => g.ids.map(id => [id, i])));
+  for (let i = 0; i < usables.length; i++) {
+    for (let j = i + 1; j < usables.length; j++) {
+      const [a, b] = [usables[i], usables[j]];
+      if (normal(a.texto) !== normal(b.texto)) continue;
+      check(grupoDe.has(a.id) && grupoDe.get(a.id) === grupoDe.get(b.id), `${a.id} y ${b.id} repiten enunciado y no están agrupadas`);
+    }
+  }
+  for (let rep = 0; rep < 300; rep++) {
+    const ex = armarExamenCompleto(usables, soloApp, soloApp);
+    const grupos = ex.filter(i => i.tipo === 'pregunta' && grupoDe.has(i.id)).map(i => grupoDe.get(i.id));
+    check(new Set(grupos).size === grupos.length, `examen sin dos preguntas del mismo grupo (rep ${rep})`);
+    check(ex.filter(i => i.tipo === 'pregunta').length === 50, `el examen sigue teniendo 50 preguntas (rep ${rep})`);
+  }
+  const practica = new Set(preguntasParaPractica({ preguntas }).map(q => q.id));
+  check(GRUPOS_PREGUNTAS.every(g => g.ids.every(id => practica.has(id))), 'en la práctica aparecen todas las del grupo');
 }
 
 console.log('— Sesión y resultado —');
