@@ -556,6 +556,13 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .revision-filtro .btn[aria-pressed="true"] { background: var(--btn-fondo); color: var(--btn-texto); }
 .revision-aciertos { margin-top: 1rem; }
 .revision-aciertos summary { display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+/* con display flex el <summary> pierde el triángulo nativo */
+.revision-aciertos summary::-webkit-details-marker,
+.detalle-tecnico summary::-webkit-details-marker { display: none; }
+.revision-aciertos summary::before,
+.detalle-tecnico summary::before { content: "▸"; content: "▸" / ""; margin-right: .4rem; }
+.revision-aciertos[open] summary::before,
+.detalle-tecnico[open] summary::before { content: "▾"; content: "▾" / ""; }
 
 /* ===== Catálogo ===== */
 .controles-catalogo {
@@ -1579,6 +1586,8 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
     box-shadow: var(--sombra-alta);
   }
   .quiz-acciones .btn { flex: 1 1 0; min-width: 0; padding-inline: .6rem; }
+  /* que el foco del teclado no quede debajo de la barra fija */
+  .opcion { scroll-margin-bottom: calc(63px + 5rem + env(safe-area-inset-bottom)); }
   .quiz-veredicto:not(:empty) { display: block; flex: 1 0 100%; font-size: .95rem; }
   .img-senal-quiz { height: 160px; }
   .catalogo-resumen { align-items: stretch; flex-direction: column; }
