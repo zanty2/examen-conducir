@@ -435,6 +435,22 @@ function probarEvaluacion() {
   check(rChoques.nota < rPerf.nota, 'las colisiones bajan la nota');
   check(rChoques.recomendaciones.length > 0, 'siempre hay recomendaciones');
 
+  // cordón: quedar a 15-35 cm es lo correcto; la distancia y su
+  // recomendación se miden contra los autos (tocarlo sigue siendo contacto)
+  const pegadoCordon = { ...perfecto, y: perfecto.y + 0.13 };
+  const cordonInf = esc.veredas[1].cy - esc.veredas[1].ancho / 2;
+  const aCordon = cordonInf - Math.max(...esquinasAuto(pegadoCordon).map(p => p.y));
+  const rCordon = evaluar(pegadoCordon, esc, stats0);
+  check(aCordon > 0.15 && aCordon < 0.2 && rCordon.completada, `a ${aCordon.toFixed(2)} m del cordón la maniobra está completa`);
+  check(!rCordon.recomendaciones.some(r => /muy pegado/.test(r)), 'cerca del cordón no recomienda alejarse de un obstáculo');
+  const aspectoDistancia = rCordon.aspectos.find(a => /^Distancia/.test(a.nombre));
+  check(aspectoDistancia.nombre === 'Distancia a los otros autos' && aspectoDistancia.puntos === aspectoDistancia.max,
+    `la distancia se mide contra los autos (${aspectoDistancia.puntos}/${aspectoDistancia.max}, ${aspectoDistancia.detalle})`);
+  const pegadoAuto = { ...perfecto, x: perfecto.x + (esc.refs.colaA - (perfecto.x + CONFIG.auto.largo - CONFIG.auto.voladizoTras)) - 0.12 };
+  const rAuto = evaluar(pegadoAuto, esc, stats0);
+  check(rAuto.holguraAutos < 0.2 && rAuto.recomendaciones.some(r => /muy pegado a otro auto/.test(r)),
+    `a ${rAuto.holguraAutos.toFixed(2)} m del auto de adelante sí recomienda más margen`);
+
   // resumen debajo de la nota: movimientos, tiempo y contactos
   const limpio = resumenIntento({ colisiones: 0, cambiosSentido: 2, cambiosVolante: 3, segundos: 41.6, primerSentido: 1 });
   check(limpio.linea === '2 movimientos · 42 s · 0 contactos' && limpio.titulo === 'Maniobra completada',

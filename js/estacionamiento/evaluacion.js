@@ -35,14 +35,20 @@ export function estadoEnObjetivo(est, esc, cfg = CONFIG) {
   };
 }
 
-export function holguraMinima(est, esc, cfg = CONFIG) {
+export function holguraMinima(est, esc, cfg = CONFIG, obstaculos = obstaculosColision(esc)) {
   const auto = esquinasAuto(est, cfg);
   let min = Infinity;
-  for (const o of obstaculosColision(esc)) {
+  for (const o of obstaculos) {
     const { d } = distanciaOBB(auto, esquinasRect(o));
     if (d < min) min = d;
   }
   return min;
+}
+
+// Solo contra los otros autos: quedar a 15-35 cm del cordón es lo correcto,
+// no un "obstáculo demasiado cerca". Tocar el cordón sigue siendo un contacto.
+export function holguraAutos(est, esc, cfg = CONFIG) {
+  return holguraMinima(est, esc, cfg, esc.obstaculos.filter(o => o.tipo === 'auto'));
 }
 
 // Contrato único entre checklist, cierre automático y evaluación. Así la
@@ -127,6 +133,7 @@ export function evaluar(est, esc, stats, cfg = CONFIG) {
   const ev = cfg.evaluacion;
   const g = estadoEnObjetivo(est, esc, cfg);
   const holgura = holguraMinima(est, esc, cfg);
+  const holguraConAutos = holguraAutos(est, esc, cfg);
   const correcciones = stats.cambiosSentido + stats.cambiosVolante;
 
   const grados = Math.abs(g.difAngulo) * 180 / Math.PI;
@@ -149,9 +156,9 @@ export function evaluar(est, esc, stats, cfg = CONFIG) {
       detalle: `${grados.toFixed(1)}° respecto del espacio`,
     },
     {
-      nombre: 'Distancia a los obstáculos',
-      puntos: puntos(-holgura, -ev.holguraIdeal, -0.05, 20), max: 20,
-      detalle: `holgura mínima: ${holgura.toFixed(2)} m`,
+      nombre: 'Distancia a los otros autos',
+      puntos: puntos(-holguraConAutos, -ev.holguraIdeal, -0.05, 20), max: 20,
+      detalle: `holgura mínima: ${holguraConAutos.toFixed(2)} m`,
     },
     {
       nombre: 'Sin choques',
@@ -173,7 +180,7 @@ export function evaluar(est, esc, stats, cfg = CONFIG) {
     ? 'Para terminar alineado, hacé el contravolante un poco antes y enderezá al final.'
     : 'Enderezá el volante apenas el auto quede apuntando al centro del espacio.');
   if (desvio > 0.4) recomendaciones.push('Usá las referencias del espacio para centrarte: podés corregir con un movimiento corto adelante o atrás.');
-  if (holgura < 0.2) recomendaciones.push('Quedaste muy pegado a un obstáculo: dejá más margen al elegir el punto de giro.');
+  if (holguraConAutos < 0.2) recomendaciones.push('Quedaste muy pegado a otro auto: dejá más margen al elegir el punto de giro.');
   if (correcciones > 10) recomendaciones.push('Muchas correcciones: repasá el momento exacto de giro en el modo guiado.');
   if (!recomendaciones.length) recomendaciones.push('Muy buena maniobra. Repetila un par de veces para fijarla.');
 
@@ -185,5 +192,6 @@ export function evaluar(est, esc, stats, cfg = CONFIG) {
     segundos: stats.segundos,
     geometria: g,
     holgura,
+    holguraAutos: holguraConAutos,
   };
 }
