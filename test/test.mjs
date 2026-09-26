@@ -2,7 +2,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO } from '../js/quiz.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems } from '../js/quiz.js';
 import { armarRuta, leerRuta } from '../js/ruta.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
 
@@ -174,6 +174,40 @@ for (let rep = 0; rep < 5; rep++) {
   check(new Set(idsEx).size === 70, `sin ítems repetidos (rep ${rep})`);
   const mez = armarExamenCompleto(usables, soloApp, soloApp, { mezclado: true });
   check(mez.length === 70 && mez.filter(i => i.tipo === 'senal').length === 20, `mezclado 70/20 (rep ${rep})`);
+}
+
+console.log('— Nuevo examen, otra tanda y repetir —');
+{
+  const datos = { preguntas, senales };
+  for (let rep = 0; rep < 5; rep++) {
+    const ex = nuevaTanda(datos, { tipo: 'examen', mezclado: false });
+    check(ex.length === 70 && ex.slice(50).every(i => i.tipo === 'senal') && ex.slice(0, 50).every(i => i.tipo === 'pregunta'),
+      `nuevo examen con mezclado=false: las 20 señales quedan al final (rep ${rep})`);
+    const mez = nuevaTanda(datos, { tipo: 'examen', mezclado: true });
+    check(mez.length === 70 && mez.filter(i => i.tipo === 'senal').length === 20, `nuevo examen mezclado: 50 + 20 (rep ${rep})`);
+  }
+  check(nuevaTanda(datos, { tipo: 'preguntas', n: 10 }).filter(i => i.tipo === 'pregunta').length === 10, 'otra tanda de 10 preguntas');
+  const tandaSen = nuevaTanda(datos, { tipo: 'senales', n: 10, modo: 'categoria', bn: true, categorias: ['Transitorias'] });
+  check(tandaSen.length === 7 && tandaSen.every(i => i.modo === 'categoria' && !TRANSITORIAS_ROMBO.has(i.id)),
+    'otra tanda de señales respeta modo, categorías y blanco y negro');
+  const ids = ['pare', 'no-avanzar', 'app-conos'].filter(id => senales.senales.some(s => s.id === id));
+  const tandaIds = nuevaTanda(datos, { tipo: 'senales', n: 20, modo: 'nombre', ids });
+  check(tandaIds.length === ids.length && tandaIds.every(i => ids.includes(i.id)), 'otra tanda del catálogo sale de los mismos resultados');
+
+  const original = nuevaTanda(datos, { tipo: 'examen', mezclado: false });
+  const repetida = rearmarItems(datos, original);
+  check(repetida.map(i => i.id).join() === original.map(i => i.id).join(), 'repetir estas conserva los ítems');
+  check(repetida.every((it, i) => it.opciones[it.correcta] === original[i].opciones[original[i].correcta]),
+    'repetir estas conserva la respuesta correcta de cada ítem');
+  const opcionesMovidas = repetida.filter((it, i) => it.opciones.join('|') !== original[i].opciones.join('|')).length;
+  check(opcionesMovidas > 30, `repetir estas rebaraja las opciones (${opcionesMovidas}/70)`);
+  const porCategoria = rearmarItems(datos, [{ tipo: 'senal', id: 'app-conos', respuestaLarga: 'Transitorias — Conos', opciones: [], correcta: 0 }]);
+  check(porCategoria[0].modo === 'categoria', 'una señal guardada sin modo se rearma por su tipo');
+
+  check(armadoDe({ tipo: 'examen' }, original).mezclado === false, 'examen guardado sin armado: se deduce el orden real');
+  check(armadoDe({ tipo: 'examen' }, [...original].reverse()).mezclado === true, 'examen guardado sin armado: se deduce el mezclado');
+  check(armadoDe({ tipo: 'preguntas' }, original.slice(0, 25)).n === 25, 'práctica guardada sin armado: misma cantidad');
+  check(armadoDe({ tipo: 'errores' }, original) === null, 'un repaso viejo no ofrece otra tanda');
 }
 
 console.log('— Sesión y resultado —');

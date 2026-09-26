@@ -3,8 +3,8 @@
 // el contenido en data/*.json.
 import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
-import { cargarDatos, preguntasParaExamen, preguntasParaPractica, senalesTodas, categoriasSenales, muestra, barajar } from './data.js';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, letra, armarExamenCompleto, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, senalesParaPractica } from './quiz.js';
+import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar } from './data.js';
+import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, armadoDe, rearmarItems } from './quiz.js';
 import { leerRuta } from './ruta.js';
 import { borrarSesion, cargarParking, cargarResumen, cargarSesion, guardarResultadoQuiz, guardarSesion } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
@@ -49,6 +49,18 @@ function vistaError(err) {
 // inicial y punto final uniformes (el dato queda como en el material).
 function textoOpcion(item, i) {
   return item.tipo === 'pregunta' ? presentarOpcion(item.opciones[i]) : item.opciones[i];
+}
+
+// Las sesiones retomadas con #/continuar se dibujan sin cargar el banco:
+// se carga recién cuando hace falta armar ítems nuevos.
+async function asegurarDatos() {
+  try {
+    datos ??= await cargarDatos();
+    return true;
+  } catch (err) {
+    render(vistaError(err));
+    return false;
+  }
 }
 
 // ---------- vistas ----------
@@ -138,9 +150,8 @@ function vistaConfigPreguntas() {
   </section>`);
   v.querySelector('#cfg').addEventListener('submit', e => {
     e.preventDefault();
-    const n = Number(new FormData(e.target).get('n'));
-    const items = muestra(preguntasParaPractica(datos), n).map(itemDePregunta);
-    iniciarQuiz(items, { feedback: true, titulo: 'Práctica de preguntas', tipo: 'preguntas', volver: '#/preguntas' });
+    const armado = { tipo: 'preguntas', n: Number(new FormData(e.target).get('n')) };
+    iniciarQuiz(nuevaTanda(datos, armado), { feedback: true, titulo: 'Práctica de preguntas', tipo: 'preguntas', volver: '#/preguntas', armado });
   });
   return v;
 }
@@ -185,19 +196,15 @@ function vistaConfigSenales() {
   v.querySelector('#cfg').addEventListener('submit', e => {
     e.preventDefault();
     const fd = new FormData(e.target);
-    const n = Number(fd.get('n'));
-    const modo = fd.get('modo');
     const bn = fd.get('color') === 'bn';
-    const cats = fd.getAll('cat');
-    const todas = senalesTodas(datos);
-    const pool = senalesParaPractica(todas, { categorias: cats, modo, bn });
-    if (!pool.length) {
+    const armado = { tipo: 'senales', n: Number(fd.get('n')), modo: fd.get('modo'), bn, categorias: fd.getAll('cat') };
+    const items = nuevaTanda(datos, armado);
+    if (!items.length) {
       aviso.textContent = 'Elegí al menos una categoría.';
       aviso.hidden = false;
       return;
     }
-    const items = muestra(pool, Math.min(n, pool.length)).map(s => itemDeSenal(s, todas, modo));
-    iniciarQuiz(items, { feedback: true, titulo: 'Práctica de señales', tipo: 'senales', bn, volver: '#/senales' });
+    iniciarQuiz(items, { feedback: true, titulo: 'Práctica de señales', tipo: 'senales', bn, volver: '#/senales', armado });
   });
   return v;
 }
@@ -229,12 +236,8 @@ function vistaConfigExamen() {
     e.preventDefault();
     const fd = new FormData(e.target);
     const bn = fd.get('color') === 'bn';
-    const banco = preguntasParaExamen(datos);
-    const todas = senalesTodas(datos);
-    const items = armarExamenCompleto(banco, todas, todas, {
-      mezclado: fd.get('orden') === 'mezclado',
-    });
-    iniciarQuiz(items, { feedback: false, titulo: 'Examen completo', tipo: 'examen', bn, volver: '#/examen' });
+    const armado = { tipo: 'examen', mezclado: fd.get('orden') === 'mezclado' };
+    iniciarQuiz(nuevaTanda(datos, armado), { feedback: false, titulo: 'Examen completo', tipo: 'examen', bn, volver: '#/examen', armado });
   });
   return v;
 }
@@ -408,6 +411,10 @@ function renderRevisionEntrega(sesion, opts) {
 
 function renderResultado(sesion, opts) {
   const r = resultado(sesion);
+  // Un repaso de errores recuerda la sesión de la que salió, para ofrecer
+  // otra tanda de ese mismo tipo.
+  const base = opts.origen ?? opts;
+  const armadoNuevo = armadoDe(base, sesion.items);
   borrarSesion();
   guardarResultadoQuiz(opts.tipo || opts.titulo, r.porcentaje);
   const clase = r.porcentaje >= 80 ? 'ok' : r.porcentaje >= 60 ? 'regular' : 'mal';
@@ -420,7 +427,8 @@ function renderResultado(sesion, opts) {
         <p class="nota-fuente">El criterio de aprobación depende de tu municipio; consultalo antes de rendir.</p>
       </div>
       <div class="acciones" style="justify-content:center">
-        <button class="btn" id="denuevo">Practicar de nuevo</button>
+        ${armadoNuevo ? `<button class="btn" id="nueva">${base.tipo === 'examen' ? 'Nuevo examen' : 'Otra tanda'}</button>` : ''}
+        ${opts.tipo !== 'examen' ? '<button class="btn secundario" id="repetir">Repetir estas</button>' : ''}
         ${r.detalle.some(d => !d.acierto) ? '<button class="btn secundario" id="errores">Repasar solo mis errores</button>' : ''}
         <a class="btn secundario" href="#/">Inicio</a>
       </div>
@@ -439,14 +447,17 @@ function renderResultado(sesion, opts) {
         </div>`).join('')}
     </div>
   </section>`);
-  v.querySelector('#denuevo').addEventListener('click', () => {
-    const barajados = barajar(sesion.items);
-    iniciarQuiz(barajados, opts);
+  v.querySelector('#nueva')?.addEventListener('click', async () => {
+    if (await asegurarDatos()) iniciarQuiz(nuevaTanda(datos, armadoNuevo), { ...base, armado: armadoNuevo });
   });
-  const btnErr = v.querySelector('#errores');
-  if (btnErr) btnErr.addEventListener('click', () => {
+  v.querySelector('#repetir')?.addEventListener('click', async () => {
+    if (await asegurarDatos()) iniciarQuiz(barajar(rearmarItems(datos, sesion.items)), opts);
+  });
+  v.querySelector('#errores')?.addEventListener('click', async () => {
+    if (!await asegurarDatos()) return;
     const errados = r.detalle.filter(d => !d.acierto).map(d => d.item);
-    iniciarQuiz(barajar(errados), { ...opts, feedback: true, tipo: 'errores', titulo: opts.titulo + ' — repaso de errores' });
+    iniciarQuiz(barajar(rearmarItems(datos, errados)),
+      { ...base, feedback: true, tipo: 'errores', titulo: base.titulo + ' — repaso de errores', origen: base });
   });
   render(v);
 }
@@ -530,8 +541,8 @@ function vistaCatalogo() {
   pagAnt.addEventListener('click', () => { pagina--; pintar(); v.querySelector('#contador').focus?.(); });
   pagSig.addEventListener('click', () => { pagina++; pintar(); v.querySelector('#contador').focus?.(); });
   v.querySelector('#practicar-filtro').addEventListener('click', () => {
-    const items = muestra(filtradas, Math.min(20, filtradas.length)).map(s => itemDeSenal(s, senales));
-    iniciarQuiz(items, { feedback: true, titulo: 'Señales del catálogo', tipo: 'senales', bn: fBn.checked, volver: '#/catalogo' });
+    const armado = { tipo: 'senales', n: 20, modo: 'nombre', ids: filtradas.map(s => s.id) };
+    iniciarQuiz(nuevaTanda(datos, armado), { feedback: true, titulo: 'Señales del catálogo', tipo: 'senales', bn: fBn.checked, volver: '#/catalogo', armado });
   });
   pintar();
   return v;

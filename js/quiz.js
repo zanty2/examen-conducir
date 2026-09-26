@@ -1,5 +1,5 @@
 // Construcción de ítems de quiz (preguntas MC y señales) y motor de examen.
-import { barajar, muestra } from './data.js';
+import { barajar, muestra, preguntasParaExamen, preguntasParaPractica, senalesTodas } from './data.js';
 
 const LETRAS = ['A', 'B', 'C', 'D'];
 
@@ -59,6 +59,7 @@ export function itemDeSenal(senal, todas, modo = 'nombre') {
     return {
       tipo: 'senal',
       id: senal.id,
+      modo,
       enunciado: '¿A qué tipo de señal pertenece? (fijate en su forma)',
       img: senal.img,
       alt: 'Señal de tránsito a identificar por su tipo',
@@ -89,6 +90,7 @@ export function itemDeSenal(senal, todas, modo = 'nombre') {
   return {
     tipo: 'senal',
     id: senal.id,
+    modo: 'nombre',
     enunciado: '¿Qué indica esta señal?',
     img: senal.img,
     alt: 'Señal de tránsito a identificar',
@@ -183,4 +185,54 @@ export function armarExamenCompleto(preguntas, senales, todasSenales, opts = {})
   const itemsP = muestra(preguntas, Math.min(nP, preguntas.length)).map(itemDePregunta);
   const itemsS = muestra(senales, Math.min(nS, senales.length)).map(s => itemDeSenal(s, todasSenales));
   return opts.mezclado ? barajar([...itemsP, ...itemsS]) : [...itemsP, ...itemsS];
+}
+
+// ---- Tandas nuevas y repeticiones ----
+// `armado` guarda cómo se eligió una tanda para poder pedir otra igual con
+// ítems nuevos: { tipo: 'examen', mezclado } | { tipo: 'preguntas', n }
+// | { tipo: 'senales', n, modo, bn, categorias?, ids? }.
+export function nuevaTanda(datos, armado) {
+  const todas = senalesTodas(datos);
+  if (armado.tipo === 'examen') {
+    return armarExamenCompleto(preguntasParaExamen(datos), todas, todas, { mezclado: !!armado.mezclado });
+  }
+  if (armado.tipo === 'preguntas') {
+    return muestra(preguntasParaPractica(datos), armado.n).map(itemDePregunta);
+  }
+  const base = armado.ids ? todas.filter(s => armado.ids.includes(s.id)) : todas;
+  const categorias = armado.categorias ?? [...new Set(base.map(s => s.categoria))];
+  const pool = senalesParaPractica(base, { categorias, modo: armado.modo, bn: armado.bn });
+  return muestra(pool, Math.min(armado.n, pool.length)).map(s => itemDeSenal(s, todas, armado.modo));
+}
+
+function modoDeItem(item) {
+  return item.modo ?? (item.respuestaLarga ? 'categoria' : 'nombre');
+}
+
+// Sesiones guardadas antes de que existiera `armado`: se deduce de los ítems.
+export function armadoDe(opts, items) {
+  if (opts.armado) return opts.armado;
+  if (opts.tipo === 'examen') {
+    const nS = items.filter(i => i.tipo === 'senal').length;
+    return { tipo: 'examen', mezclado: !items.slice(items.length - nS).every(i => i.tipo === 'senal') };
+  }
+  if (opts.tipo === 'preguntas') return { tipo: 'preguntas', n: items.length };
+  if (opts.tipo === 'senales') return { tipo: 'senales', n: items.length, modo: modoDeItem(items[0]), bn: !!opts.bn };
+  return null;
+}
+
+// Mismos ítems (por id) armados de nuevo: cambian el orden de las opciones y
+// los distractores de las señales.
+export function rearmarItems(datos, items) {
+  const preguntas = new Map(datos.preguntas.preguntas.map(q => [q.id, q]));
+  const todas = senalesTodas(datos);
+  const senales = new Map(todas.map(s => [s.id, s]));
+  return items.map(item => {
+    if (item.tipo === 'pregunta') {
+      const q = preguntas.get(item.id);
+      return q ? itemDePregunta(q) : item;
+    }
+    const s = senales.get(item.id);
+    return s ? itemDeSenal(s, todas, modoDeItem(item)) : item;
+  });
 }
