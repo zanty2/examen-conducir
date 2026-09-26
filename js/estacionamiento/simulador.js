@@ -10,6 +10,7 @@ import {
 import { ESCENARIOS, ORDEN_ESCENARIOS, obstaculosColision } from './escenarios.js';
 import {
   criteriosManiobra, estadoEnObjetivo, maniobraCompleta, evaluar, crearRegistroContactos, detectarContacto,
+  resumenIntento,
 } from './evaluacion.js';
 import { crearGuia } from './guia.js';
 import { crearPintor, pintarEscena } from './dibujo.js';
@@ -357,7 +358,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
 
   function reiniciar() {
     est = crearEstado(esc.inicio);
-    stats = { colisiones: 0, cambiosSentido: 0, cambiosVolante: 0, segundos: 0 };
+    stats = { colisiones: 0, cambiosSentido: 0, cambiosVolante: 0, segundos: 0, primerSentido: 0 };
     guia = crearGuia(esc);
     quieto = 0; terminada = false; pausada = false; tiempo = 0;
     signoVolante = 0; signoMarcha = 0; sentidoPrediccion = 1; faseAnterior = 0;
@@ -447,6 +448,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
     if (sv) signoVolante = sv;
     const sm = est.v > 0.15 ? 1 : est.v < -0.15 ? -1 : 0;
     if (sm && signoMarcha && sm !== signoMarcha) stats.cambiosSentido++;
+    if (sm && !signoMarcha) stats.primerSentido = sm;
     if (sm) signoMarcha = sm;
 
     if (guiado) actualizarCoach();
@@ -468,8 +470,10 @@ function vistaJuego(escenarioId, modo, espejo = false) {
         <p class="sim-diagnostico">${escapar(diagnostico())}</p>
         <div class="acciones"><button type="button" class="btn" id="sim-seguir">Seguir practicando</button></div>` };
     }
-    return { res, html: `<h2 id="sim-res-titulo">Maniobra completada</h2>
+    const resumen = resumenIntento(stats);
+    return { res, html: `<h2 id="sim-res-titulo">${escapar(resumen.titulo)}</h2>
       <p class="sim-nota">${res.nota}<span>/100</span></p>
+      <p class="sim-resumen-intento">${escapar(resumen.linea)}</p>
       <h3>Para el próximo intento</h3>
       <p class="sim-recomendacion-principal">${escapar(res.recomendaciones[0])}</p>
       <details><summary>Ver puntaje por aspecto</summary><ul class="sim-aspectos">${res.aspectos.map(a => `<li><span class="sim-aspecto-nombre">${escapar(a.nombre)}</span><span class="sim-barra"><span style="width:${Math.round(a.puntos / a.max * 100)}%"></span></span><span class="sim-aspecto-puntos">${a.puntos}/${a.max}</span><small>${escapar(a.detalle)}</small></li>`).join('')}</ul></details>

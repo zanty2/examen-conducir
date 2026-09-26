@@ -955,6 +955,7 @@ kbd {
   color: var(--azul);
 }
 .sim-nota span { font-size: 1.1rem; color: var(--tinta-suave); font-weight: 600; }
+.sim-resumen-intento { margin: -.3rem 0 .6rem; color: var(--tinta-suave); font-weight: 600; font-variant-numeric: tabular-nums; }
 .sim-aspectos { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .sim-aspectos li {
   display: grid;

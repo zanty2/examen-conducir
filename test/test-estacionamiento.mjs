@@ -12,7 +12,7 @@ import {
 import { ESCENARIOS, obstaculosColision, R_GIRO } from '../js/estacionamiento/escenarios.js';
 import {
   criteriosManiobra, evaluar, maniobraCompleta, estadoEnObjetivo, crearRegistroContactos,
-  detectarContacto,
+  detectarContacto, resumenIntento,
 } from '../js/estacionamiento/evaluacion.js';
 import { crearGuia } from '../js/estacionamiento/guia.js';
 import { cantidadPasosIlustrados } from '../js/estacionamiento/teoria.js';
@@ -119,11 +119,12 @@ function probarEscenarios() {
 
 function conducirSegunGuia(esc, factorVel = 1) {
   const est = crearEstado(esc.inicio);
-  const stats = { colisiones: 0, cambiosSentido: 0, cambiosVolante: 0, segundos: 0 };
+  const stats = { colisiones: 0, cambiosSentido: 0, cambiosVolante: 0, segundos: 0, primerSentido: 0 };
   const obst = obstaculosColision(esc).map(esquinasRect);
   const dt = CONFIG.fisica.pasoDt;
   const vTope = CONFIG.fisica.vMaxAdelante * factorVel;
   let fase = 0;
+  let signoMarcha = 0; // mismo conteo de cambios de sentido que el simulador
   let quieto = 0; // el cierre exige parada sostenida, como en la interfaz
 
   for (let t = 0; t < 90; t += dt) {
@@ -158,6 +159,10 @@ function conducirSegunGuia(esc, factorVel = 1) {
       est.v = 0;
       stats.colisiones++;
     }
+    const sm = est.v > 0.15 ? 1 : est.v < -0.15 ? -1 : 0;
+    if (sm && signoMarcha && sm !== signoMarcha) stats.cambiosSentido++;
+    if (sm && !signoMarcha) stats.primerSentido = sm;
+    if (sm) signoMarcha = sm;
     stats.segundos = t;
   }
   return { est, stats, fase };
@@ -179,6 +184,10 @@ function probarAutopiloto() {
       if (res.completada) {
         check(res.nota >= 60, `${et}: nota razonable siguiendo la guía (${res.nota})`);
       }
+      // el avance de aproximación no cuenta como movimiento
+      const movimientos = resumenIntento(stats).movimientos;
+      const esperados = { paralelo: 2, perpendicular: 1, oblicuo: 1 }[esc.id];
+      check(movimientos === esperados, `${et}: ${esperados} movimiento(s) siguiendo la guía (dio ${movimientos})`);
       // las tres maniobras se enseñan de cola: el auto termina con la trompa
       // hacia la calle (en el paralelo, alineado con el cordón)
       const rumboEsperado = { perpendicular: -Math.PI / 2, oblicuo: -Math.PI / 4 }[esc.id];
@@ -413,6 +422,19 @@ function probarEvaluacion() {
   const rChoques = evaluar(perfecto, esc, { ...stats0, colisiones: 2 });
   check(rChoques.nota < rPerf.nota, 'las colisiones bajan la nota');
   check(rChoques.recomendaciones.length > 0, 'siempre hay recomendaciones');
+
+  // resumen debajo de la nota: movimientos, tiempo y contactos
+  const limpio = resumenIntento({ colisiones: 0, cambiosSentido: 2, cambiosVolante: 3, segundos: 41.6, primerSentido: 1 });
+  check(limpio.linea === '2 movimientos · 42 s · 0 contactos' && limpio.titulo === 'Maniobra completada',
+    `resumen sin contactos (${limpio.titulo} — ${limpio.linea})`);
+  const directo = resumenIntento({ colisiones: 1, cambiosSentido: 0, segundos: 12, primerSentido: -1 });
+  check(directo.movimientos === 1 && directo.linea === '1 movimiento · 12 s · 1 contacto',
+    `sin aproximación, el primer tramo marcha atrás sí cuenta (${directo.linea})`);
+  check(directo.titulo === 'Completada, con 1 contacto', `el título avisa el contacto (${directo.titulo})`);
+  check(resumenIntento({ colisiones: 3, cambiosSentido: 0, segundos: 0, primerSentido: 0 }).titulo === 'Completada, con 3 contactos',
+    'con varios contactos, en plural');
+  check(rChoques.recomendaciones[0].startsWith('Movete más despacio cerca de los obstáculos'),
+    'con contactos, la recomendación de choques va primero');
 
   // la guía es un objeto utilizable
   const guia = crearGuia(esc);

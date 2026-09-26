@@ -98,13 +98,31 @@ export function crearRegistroContactos(pausa = 1.2) {
   };
 }
 
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+// Lo que se ve debajo de la nota. Movimientos = tramos en un mismo sentido
+// sin contar el avance de aproximación (el 90° y el 45° de manual dan 1).
+// Los contactos son solo con autos y cordón: el borde de la zona de práctica
+// no suma. No hay máximos: dependen de la jurisdicción.
+export function resumenIntento(stats) {
+  const tramos = (stats.cambiosSentido || 0) + (stats.primerSentido ? 1 : 0);
+  const movimientos = Math.max(0, tramos - (stats.primerSentido === 1 ? 1 : 0));
+  const segundos = Math.round(stats.segundos || 0);
+  const contactos = stats.colisiones || 0;
+  return {
+    movimientos, segundos, contactos,
+    titulo: contactos ? `Completada, con ${plural(contactos, 'contacto', 'contactos')}` : 'Maniobra completada',
+    linea: `${plural(movimientos, 'movimiento', 'movimientos')} · ${segundos} s · ${plural(contactos, 'contacto', 'contactos')}`,
+  };
+}
+
 const puntos = (valor, lleno, vacio, max) => {
   if (valor <= lleno) return max;
   if (valor >= vacio) return 0;
   return Math.round(max * (vacio - valor) / (vacio - lleno));
 };
 
-// Nota y desglose. `stats` = { colisiones, cambiosSentido, cambiosVolante, segundos }.
+// Nota y desglose. `stats` = { colisiones, cambiosSentido, cambiosVolante, segundos, primerSentido }.
 export function evaluar(est, esc, stats, cfg = CONFIG) {
   const ev = cfg.evaluacion;
   const g = estadoEnObjetivo(est, esc, cfg);
