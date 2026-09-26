@@ -74,7 +74,10 @@ function crearParalelo() {
         { x1: 0, y1: cordonSup, x2: mundo.ancho, y2: cordonSup },
         { x1: 0, y1: cordonInf, x2: mundo.ancho, y2: cordonInf },
       ],
-      lineas: [{ x1: 0, y1: 6.2, x2: mundo.ancho, y2: 6.2, tipo: 'centro' }],
+      // Calle de una mano: sin línea central, así el auto no pisa un carril
+      // contrario y las dos variantes (→ y ←) son correctas. La flecha se
+      // espeja con la escena y siempre acompaña el avance del auto.
+      lineas: [],
       sentido: { x: 3, y: 4.2 },
     },
     marca: { x: marcaX, y1: 6.0, y2: cordonInf, faseGiro: 2, tolPronto: 0.8, tolTarde: 1.0 },

@@ -100,7 +100,13 @@ function probarEscenarios() {
     check(cantidadPasosIlustrados(esc.id) === esc.guia.length,
       `${esc.id}: una ilustración por cada fase de guía`);
     check(esc.marca && esc.marca.x > 0 && esc.marca.x < esc.mundo.ancho, `${esc.id}: marca de giro dentro del mundo`);
+    // la flecha se dibuja hacia +x y se espeja con la escena: acompaña la
+    // aproximación del auto en las dos variantes
+    check(esc.decorado.sentido && esc.inicio.rumbo === 0 && esc.guia[0].receta.avanzar,
+      `${esc.id}: la flecha de sentido coincide con el avance de aproximación`);
   }
+  check(!ESCENARIOS.paralelo.decorado.lineas.length,
+    'paralelo: calle de una mano, sin línea central que el auto pise en los pasos 1 y 2');
 
   // la fase de giro en batería solo avanza cerca del rumbo final, no con
   // el auto apuntando 100° hacia el otro lado
