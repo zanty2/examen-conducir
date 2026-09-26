@@ -1229,7 +1229,8 @@ main:has(.teo-pagina) { max-width: 1180px; }
   background: var(--superficie);
 }
 .sim-selector-card:has(input:checked), .sim-modos label:has(input:checked) { border-color: var(--azul); background: var(--elegida-fondo); }
-.sim-selector-card span, .sim-selector-card small, .sim-selector-card em,
+/* solo el hijo directo: los span de la nota (el guion de "sin intentos") siguen en línea */
+.sim-selector-card > span, .sim-selector-card small, .sim-selector-card em,
 .sim-modos span, .sim-modos small { display: block; }
 .sim-selector-card small, .sim-modos small { margin-top: .2rem; color: var(--tinta-suave); }
 .sim-selector-card em { margin-top: .5rem; color: var(--azul); font-size: .78rem; }

@@ -661,6 +661,10 @@ function probarMejoresPorModo() {
     check(visible(textoMejores(viejo)) === 'Mejor intento: Guiado 85 · Libre —', `selector: ${visible(textoMejores(viejo))}`);
     check(/Libre <span aria-hidden="true">—<\/span><span class="visualmente-oculto">sin intentos<\/span>/.test(textoMejores(viejo)),
       'el guion de "sin intentos" tiene texto para lectores de pantalla');
+    const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
+    const bloqueDescendiente = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter(([, sel, cuerpo]) => /display:\s*block/.test(cuerpo) && /\.sim-selector-card\s+(span|em\s+span)\b/.test(sel));
+    check(!bloqueDescendiente.length, 'el guion de "Libre —" queda en la misma línea (ningún span de la tarjeta pasa a bloque salvo el hijo directo)');
 
     guardarResultadoParking('paralelo', 70, 'libre', true);
     let m = mejoresParkingPorModo('paralelo');
