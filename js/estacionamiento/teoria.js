@@ -101,6 +101,25 @@ function seccionTipo(tipo, sufijoSentido) {
     </div>`;
 }
 
+// Al cambiar de paso, el fotograma nuevo puede quedar arriba de la vista o
+// tapado por el encabezado y las pestañas pegajosas: se lo trae debajo de ellos.
+function mostrarFotograma(figura) {
+  if (!figura) return;
+  const header = document.querySelector('.site-header');
+  const tabs = figura.closest('#teo-contenido')?.querySelector('.teo-tabs');
+  let tapa = header ? header.getBoundingClientRect().bottom : 0;
+  if (tabs && getComputedStyle(tabs).position === 'sticky') {
+    tapa = Math.max(tapa, tabs.getBoundingClientRect().bottom);
+  }
+  const nav = header?.querySelector('nav');
+  const pie = nav && getComputedStyle(nav).position === 'fixed' ? nav.offsetHeight : 0;
+  const r = figura.getBoundingClientRect();
+  if (r.top >= tapa && r.bottom <= window.innerHeight - pie) return;
+  const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  figura.style.scrollMarginTop = `${Math.round(tapa) + 8}px`;
+  figura.scrollIntoView({ block: 'start', behavior: reducido ? 'auto' : 'smooth' });
+}
+
 function crearGestorPreviews(raiz) {
   const pintores = new WeakMap();
   let activo = true;
@@ -264,7 +283,7 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
       const siguiente = stepper.querySelector('[data-paso-siguiente]');
       const contador = stepper.querySelector('[data-paso-actual]');
 
-      function activarPaso(indice, enfocar = false) {
+      function activarPaso(indice, enfocar = false, mostrar = false) {
         indice = Math.max(0, Math.min(pasos.length - 1, indice));
         pasos.forEach((p, i) => { p.hidden = i !== indice; });
         indicadores.forEach((b, i) => i === indice ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
@@ -275,11 +294,12 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
         const tab = cont.querySelector(`#teo-tab-${tipo}`);
         if (tab?.getAttribute('aria-selected') === 'true') actualizarUrl(tipo, indice);
         gestor?.solicitar(pasos[indice].querySelector('[data-preview]'));
+        if (mostrar) mostrarFotograma(pasos[indice].querySelector('[data-preview]'));
         if (enfocar) pasos[indice].querySelector('h2')?.focus({ preventScroll: true });
       }
-      indicadores.forEach((b, i) => b.addEventListener('click', () => activarPaso(i)));
-      anterior.addEventListener('click', () => activarPaso(pasoActivo(stepper) - 1, true));
-      siguiente.addEventListener('click', () => activarPaso(pasoActivo(stepper) + 1, true));
+      indicadores.forEach((b, i) => b.addEventListener('click', () => activarPaso(i, false, true)));
+      anterior.addEventListener('click', () => activarPaso(pasoActivo(stepper) - 1, true, true));
+      siguiente.addEventListener('click', () => activarPaso(pasoActivo(stepper) + 1, true, true));
 
       const pedido = tipo === tipoInicial && Number(params.get('paso')) > 0 ? Number(params.get('paso')) - 1 : null;
       const inicial = pedido ?? Number(guardado.pasos?.[tipo] || 0);

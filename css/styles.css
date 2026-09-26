@@ -1457,7 +1457,8 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   .teo-paso-texto h2 { max-width: none; }
 }
 
-@media (min-width: 701px) and (max-width: 950px) {
+/* en tablet y celular las pestañas no se pegan: le dejan lugar al fotograma */
+@media (max-width: 950px) {
   .teo-tabs { position: static; }
 }
 
@@ -1508,7 +1509,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 
   .continuar-card { align-items: stretch; flex-direction: column; }
   .continuar-card .acciones { display: grid; grid-template-columns: 1fr; }
-  .teo-tabs { top: 58px; flex-wrap: nowrap; overflow-x: auto; padding: .45rem 0; }
+  .teo-tabs { flex-wrap: nowrap; overflow-x: auto; padding: .45rem 0; }
   .teo-tabs [role="tab"] { min-height: 44px; white-space: nowrap; }
   .teo-stepper-encabezado { align-items: flex-start; flex-direction: column; padding: .75rem 1rem; }
   .teo-indicadores { width: 100%; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; padding: 2px 2px .3rem; }
