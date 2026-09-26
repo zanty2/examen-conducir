@@ -4,7 +4,7 @@
 import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
 import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar, buscarSenales } from './data.js';
-import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem } from './quiz.js';
+import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion } from './quiz.js';
 import { contarParaRepasar, contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from './ruta.js';
 import { borrarSesion, cargarParking, cargarResumen, cargarSesion, cargarUltimoResultado, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, sesionSinTerminar, tendenciaExamenes, textoSesiones } from './progreso.js';
@@ -429,8 +429,37 @@ function iniciarQuiz(items, opts, avisarDespuesDe = null) {
     return;
   }
   const sesion = crearSesion(items);
+  if (datos) sesion.version = versionDatos(datos); // sin banco (repetir sin conexión) se revisa al continuar
   guardar(sesion, opts);
   abrirRuta('#/continuar', ['/continuar', '/resultado'].includes(leerRuta(location.hash).ruta));
+}
+
+// Una sesión retomada se dibuja con lo guardado y, si el banco carga, se
+// compara la versión del contenido: si cambió, los ítems corregidos se
+// arman de nuevo (pierden la respuesta) y los que ya no están se quitan.
+async function revisarVersion(guardado) {
+  if (!(await asegurarDatos({ mostrarError: false }))) return; // sin conexión sigue lo guardado
+  const vigente = sesionEnMemoria;
+  if (!vigente || vigente.sesion !== guardado.sesion || leerRuta(location.hash).ruta !== '/continuar') return;
+  const { sesion, cambiados, quitados } = actualizarSesion(guardado.sesion, datos);
+  if (sesion === guardado.sesion) return;
+  const { opts } = guardado;
+  if (!cambiados && !quitados) {
+    guardado.sesion.version = sesion.version;
+    guardar(guardado.sesion, opts);
+    return;
+  }
+  if (!sesion.items.length) {
+    descartarSesion();
+    render(el(`<div class="estado-vacio"><h1>Esta sesión ya no está disponible</h1><p>El contenido que tenía se actualizó. Empezá una nueva.</p><p><a class="btn" href="${escapar(opts.volver)}">Volver</a></p></div>`));
+    return;
+  }
+  guardar(sesion, opts);
+  renderPregunta(sesion, opts);
+  const partes = [];
+  if (cambiados) partes.push(cambiados === 1 ? 'un ítem cambió y quedó sin responder' : `${cambiados} ítems cambiaron y quedaron sin responder`);
+  if (quitados) partes.push(quitados === 1 ? 'se quitó un ítem que ya no está' : `se quitaron ${quitados} ítems que ya no están`);
+  app.querySelector('.panel')?.before(el(`<p class="aviso-sugerida" role="status">Se actualizó el contenido de esta sesión: ${partes.join('; ')}.</p>`));
 }
 
 function renderPregunta(sesion, opts) {
@@ -875,8 +904,13 @@ async function navegar() {
       return;
     }
     marcarNav(seccionDeQuiz(guardado.opts));
-    if (ruta === '/continuar') renderPregunta(guardado.sesion, guardado.opts);
-    else renderResultado(guardado.sesion, guardado.opts);
+    if (ruta === '/continuar') {
+      sesionEnMemoria = guardado;
+      renderPregunta(guardado.sesion, guardado.opts);
+      revisarVersion(guardado);
+    } else {
+      renderResultado(guardado.sesion, guardado.opts);
+    }
     return;
   }
 

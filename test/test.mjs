@@ -2,7 +2,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS, relanzarFallado, rebarajarItem } from '../js/quiz.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion } from '../js/quiz.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from '../js/ruta.js';
 import { preguntasParaPractica, buscarSenales } from '../js/data.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
@@ -333,6 +333,55 @@ console.log('— Volver a preguntar lo fallado —');
   const senal = itemDeSenal(senales.senales[0], soloApp);
   const otraSenal = rebarajarItem(senal);
   check(otraSenal.opciones[otraSenal.correcta] === senal.opciones[senal.correcta], 'sin banco, la señal conserva su respuesta');
+}
+
+console.log('— Sesión guardada con otra versión del contenido —');
+{
+  const datos = { preguntas, senales };
+  check(versionDatos(datos) === `${preguntas.version}|${senales.version}` && preguntas.version && senales.version,
+    'la versión sale del campo version de preguntas.json y senales.json');
+  const porId = new Map(preguntas.preguntas.map(q => [q.id, q]));
+  const pare = senales.senales.find(s => s.id === 'pare');
+  const items = [itemDePregunta(porId.get('q001')), itemDePregunta(porId.get('q002')), itemDePregunta(porId.get('q003')),
+    itemDeSenal(pare, soloApp), itemDeSenal(pare, soloApp, 'categoria')];
+  const s = crearSesion(items);
+  s.version = versionDatos(datos);
+  items.forEach((it, i) => { s.respuestas[i] = it.correcta; });
+  s.actual = 3;
+  check(actualizarSesion(s, datos).sesion === s, 'misma versión: la sesión queda igual');
+  const sinVersion = { ...s, version: undefined };
+  const igual = actualizarSesion(sinVersion, datos);
+  check(igual.cambiados === 0 && igual.quitados === 0 && igual.sesion.version === versionDatos(datos)
+    && igual.sesion.respuestas.join() === s.respuestas.join() && igual.sesion.items.every((it, i) => it.opciones.join() === items[i].opciones.join()),
+    'una sesión sin versión con el contenido igual conserva orden y respuestas');
+
+  // Contenido corregido: otra respuesta en q002, q003 fuera del banco, otro nombre y otra explicación en "pare".
+  const copia = JSON.parse(JSON.stringify(datos));
+  copia.preguntas.version = 'otra';
+  const q2 = copia.preguntas.preguntas.find(q => q.id === 'q002');
+  q2.correcta = (q2.correcta + 1) % q2.opciones.length;
+  copia.preguntas.preguntas = copia.preguntas.preguntas.filter(q => q.id !== 'q003');
+  const pareCopia = copia.senales.senales.find(x => x.id === 'pare');
+  pareCopia.descripcion = 'Explicación corregida';
+  // relanzado de q003 (se va) y de q002 (cambia)
+  s.items.push({ ...items[2], reintento: true, de: 2 }, { ...items[1], reintento: true, de: 1 });
+  s.respuestas.push(null, null);
+  s.marcadas.push(false, false);
+  let r = actualizarSesion(s, copia);
+  check(r.cambiados === 2 && r.quitados === 2, `ítems cambiados y quitados (${r.cambiados}/${r.quitados})`);
+  check(r.sesion.items.map(i => i.id).join() === 'q001,q002,pare,pare,q002', 'se quita la que ya no está (y su reintento)');
+  check(r.sesion.respuestas[0] === items[0].correcta && r.sesion.respuestas[1] === null, 'la que no cambió conserva la respuesta; la corregida se vuelve a preguntar');
+  check(r.sesion.items[1].opciones[r.sesion.items[1].correcta] === q2.opciones[q2.correcta], 'la corregida se corrige con la respuesta nueva');
+  check(r.sesion.respuestas[2] === items[3].correcta && r.sesion.items[2].explicacion === 'Explicación corregida', 'una explicación corregida no borra la respuesta');
+  check(r.sesion.items[4].reintento && r.sesion.items[4].de === 1, 'el reintento de un ítem corregido apunta a su nuevo índice');
+  check(r.sesion.actual === 2 && s.items.length === 7 && s.items[1] === items[1], 'el ítem actual sigue siendo el mismo y la sesión original no se toca');
+  pareCopia.nombre = 'Otro nombre';
+  r = actualizarSesion(s, copia);
+  check(r.sesion.respuestas[2] === null && r.sesion.respuestas[3] === items[4].correcta, 'otro nombre cambia la señal por nombre, no por forma');
+  const vacia = JSON.parse(JSON.stringify(copia));
+  vacia.preguntas.preguntas = [];
+  vacia.senales.senales = [];
+  check(actualizarSesion(s, vacia).sesion.items.length === 0, 'si no queda nada, la sesión queda vacía (la interfaz avisa y la descarta)');
 }
 
 console.log('— Resultado por tipo y categoría —');

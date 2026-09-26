@@ -46,7 +46,11 @@ estacionamiento con teoría por pasos y simulador 2D.
 - `js/data.js` — carga y filtros (`preguntasParaExamen`, `senalesTodas`, `buscarSenales`, …).
 - `js/quiz.js` — lógica pura de práctica y examen: opciones barajadas con referenciales fijas
   (`OPCION_REFERENCIAL`, `presentarOpcion`), distractores de la misma familia, `GRUPOS_PREGUNTAS`
-  (una por grupo en el examen), `armarExamenCompleto`, `nuevaTanda`, `rearmarItems`, `desgloseResultado`.
+  (una por grupo en el examen), `armarExamenCompleto`, `nuevaTanda`, `rearmarItems`, `desgloseResultado`,
+  `relanzarFallado` (lo fallado vuelve al final de la práctica) y `actualizarSesion`: una sesión guardada
+  lleva la versión del contenido (el campo `version` de `preguntas.json` y `senales.json`); si al continuar
+  no coincide, los ítems corregidos se arman de nuevo sin respuesta y los que ya no están se quitan.
+  Al corregir una respuesta o una señal, subir ese `version`.
 - `js/repaso.js` — historial por ítem (`examen-conducir:historial`: vistas, fallos, último fallo y
   última vista por `q001`, `senal:<id>` o `forma:<id>`; las preguntas equivalentes comparten estado)
   y "Qué practicar": recomendado, solo las falladas, nunca vistas o al azar. Sin almacenamiento, al azar.

@@ -334,6 +334,74 @@ export function rearmarItems(datos, items) {
   });
 }
 
+// ---- Sesiones guardadas con otra versión del contenido ----
+
+// El campo `version` de la raíz de preguntas.json y de senales.json.
+export function versionDatos(datos) {
+  return `${datos?.preguntas?.version ?? ''}|${datos?.senales?.version ?? ''}`;
+}
+
+// El ítem guardado vs. el banco actual: null si ya no está; si no, si se
+// corrige igual (mismo enunciado, opciones, respuesta e imagen) y cómo
+// quedaría armado de nuevo.
+function vigenteDe(item, preguntas, senales, todas) {
+  if (item.tipo === 'pregunta') {
+    const q = preguntas.get(item.id);
+    if (!q) return null;
+    const correcta = q.opciones[q.correcta !== null ? q.correcta : q.correctaSugerida];
+    const igual = item.enunciado === q.texto && item.opciones[item.correcta] === correcta
+      && [...item.opciones].sort().join('\u0000') === [...q.opciones].sort().join('\u0000');
+    return { igual, nuevo: () => itemDePregunta(q), actual: item };
+  }
+  const s = senales.get(item.id);
+  if (!s) return null;
+  const modo = modoDeItem(item);
+  const igual = item.img === s.img && item.opciones[item.correcta] === (modo === 'categoria' ? s.categoria : s.nombre);
+  // Una explicación corregida no cambia la respuesta: se actualiza sin borrarla.
+  const actual = item.explicacion === undefined ? item : { ...item, explicacion: s.descripcion || null };
+  return { igual, nuevo: () => itemDeSenal(s, todas, modo), actual };
+}
+
+// Pone al día una sesión guardada con otra versión (o sin versión): los
+// ítems que no cambiaron conservan orden y respuesta; los que cambiaron se
+// arman de nuevo y pierden la respuesta; los que ya no están se quitan
+// (con su reintento, si lo tenían). Devuelve la sesión original si la
+// versión coincide.
+export function actualizarSesion(sesion, datos) {
+  const version = versionDatos(datos);
+  if (sesion.version === version) return { sesion, cambiados: 0, quitados: 0 };
+  const preguntas = new Map(preguntasParaPractica(datos).map(q => [q.id, q]));
+  const todas = senalesTodas(datos);
+  const senales = new Map(todas.map(s => [s.id, s]));
+  const nueva = { ...sesion, items: [], respuestas: [], marcadas: [], version };
+  const indice = new Map();
+  let cambiados = 0;
+  let quitados = 0;
+  let actual = 0;
+  sesion.items.forEach((item, i) => {
+    const vigente = vigenteDe(item, preguntas, senales, todas);
+    if (!vigente || (item.reintento && !indice.has(item.de))) {
+      quitados++;
+      return;
+    }
+    if (i <= sesion.actual) actual = nueva.items.length;
+    indice.set(i, nueva.items.length);
+    let queda = vigente.actual;
+    if (vigente.igual) {
+      nueva.respuestas.push(sesion.respuestas[i]);
+    } else {
+      cambiados++;
+      queda = vigente.nuevo();
+      nueva.respuestas.push(null);
+    }
+    // el original siempre va antes que su reintento: su índice nuevo ya se conoce
+    nueva.items.push(item.reintento ? { ...queda, reintento: true, de: indice.get(item.de) } : queda);
+    nueva.marcadas.push(!!sesion.marcadas?.[i]);
+  });
+  nueva.actual = actual;
+  return { sesion: nueva, cambiados, quitados };
+}
+
 // Repaso de errores: guarda la sesión de origen con su armado ya resuelto;
 // deducido de los ítems errados, "Otra tanda" saldría del tamaño del repaso.
 // Una sesión guardada antes de `origen` puede ser ya un repaso: su título
