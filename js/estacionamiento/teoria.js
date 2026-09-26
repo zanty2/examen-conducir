@@ -9,14 +9,21 @@ import { fotogramasGuia } from './fotogramas-guia.js';
 import { crearPintor, pintarEscena } from './dibujo.js';
 
 let datosCache = null;
+let cargaPendiente = null;
 let instanciaPreviews = null;
 
-async function cargarTeoria() {
-  if (datosCache) return datosCache;
-  const res = await fetch('data/estacionamiento.json', { cache: 'no-cache' });
-  if (!res.ok) throw new Error(`No se pudo cargar estacionamiento.json (HTTP ${res.status})`);
-  datosCache = await res.json();
-  return datosCache;
+// Una sola descarga en curso; si falla no queda guardada, así Reintentar
+// vuelve a pedir el archivo sin recargar la página.
+function cargarTeoria() {
+  if (datosCache) return Promise.resolve(datosCache);
+  cargaPendiente ??= (async () => {
+    const limite = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(15000) : undefined;
+    const res = await fetch('data/estacionamiento.json', { cache: 'no-cache', signal: limite });
+    if (!res.ok) throw new Error(`No se pudo cargar estacionamiento.json (HTTP ${res.status})`);
+    datosCache = await res.json();
+    return datosCache;
+  })().finally(() => { cargaPendiente = null; });
+  return cargaPendiente;
 }
 
 function destruirPreviews() {
@@ -218,7 +225,9 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
     </div>
   </section>`);
 
-  cargarTeoria().then(datos => {
+  const carga = v.querySelector('#teo-contenido .estado-carga');
+
+  function mostrarContenido(datos) {
     if (!v.isConnected) return;
     const cont = v.querySelector('#teo-contenido');
     const guardado = cargarParking();
@@ -309,13 +318,27 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
     gestor = crearGestorPreviews(cont);
     instanciaPreviews = gestor;
     gestor.pintarVisibles();
-  }).catch(err => {
+  }
+
+  function mostrarError(err, reintento) {
     if (!v.isConnected) return;
-    v.querySelector('#teo-contenido').replaceChildren(el(`<div class="estado-error" role="alert">
-      <p><strong>No se pudo cargar el contenido.</strong></p>
-      <p>${escapar(err.message)}</p>
-    </div>`));
-  });
+    const aviso = el(`<div class="estado-error" role="alert">
+      <p><strong>No pudimos cargar la guía.</strong> Revisá tu conexión y tocá Reintentar.</p>
+      <p><button type="button" class="btn">Reintentar</button></p>
+      <details><summary>Detalle técnico</summary><p>${escapar(err?.message || String(err))}</p></details>
+    </div>`);
+    const boton = aviso.querySelector('button');
+    boton.addEventListener('click', () => cargar(true));
+    v.querySelector('#teo-contenido').replaceChildren(aviso);
+    // quien tocó Reintentar sigue sobre el botón si vuelve a fallar
+    if (reintento) boton.focus();
+  }
+
+  function cargar(reintento = false) {
+    if (reintento) v.querySelector('#teo-contenido').replaceChildren(carga);
+    cargarTeoria().then(mostrarContenido).catch(err => mostrarError(err, reintento));
+  }
+  cargar();
 
   return v;
 }
