@@ -5,11 +5,11 @@ import { el, escapar } from '../dom.js';
 import { cargarParking, guardarResultadoParking } from '../progreso.js';
 import { CONFIG } from './config.js';
 import {
-  crearEstado, integrar, esquinasAuto, esquinasRect, chocanOBB, distanciaOBB,
+  crearEstado, integrar, esquinasAuto, esquinasRect, distanciaOBB,
 } from './fisica.js';
 import { ESCENARIOS, ORDEN_ESCENARIOS, obstaculosColision } from './escenarios.js';
 import {
-  criteriosManiobra, estadoEnObjetivo, maniobraCompleta, evaluar, crearRegistroContactos,
+  criteriosManiobra, estadoEnObjetivo, maniobraCompleta, evaluar, crearRegistroContactos, detectarContacto,
 } from './evaluacion.js';
 import { crearGuia } from './guia.js';
 import { crearPintor, pintarEscena } from './dibujo.js';
@@ -258,6 +258,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
   let ayudas = guiado;
   let signoVolante = 0, signoMarcha = 0, toastTimer = null;
   const contactos = crearRegistroContactos();
+  const avisosBorde = crearRegistroContactos();
   let sentidoPrediccion = 1, guiaDibujo = {}, faseAnterior = 0, resultadoGuardado = false;
   let focoAnterior = null;
   const snapshots = new Map();
@@ -286,6 +287,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
     signoMarcha = snap.signoMarcha;
     sentidoPrediccion = snap.sentidoPrediccion;
     contactos.restaurar(snap.ultimoContacto);
+    avisosBorde.reiniciar();
     quieto = 0; terminada = false; pausada = false;
     guia.irAFase(fase);
     faseAnterior = fase;
@@ -301,6 +303,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
     quieto = 0; terminada = false; pausada = false; tiempo = 0;
     signoVolante = 0; signoMarcha = 0; sentidoPrediccion = 1; faseAnterior = 0;
     contactos.reiniciar();
+    avisosBorde.reiniciar();
     resultadoGuardado = false;
     snapshots.clear();
     snapshots.set(0, snapshot());
@@ -367,17 +370,17 @@ function vistaJuego(escenarioId, modo, espejo = false) {
 
     const previo = { x: est.x, y: est.y, rumbo: est.rumbo, v: est.v, delta: est.delta };
     integrar(est, entradas, dt, cfg);
-    const pts = esquinasAuto(est, cfg);
-    const fuera = pts.some(p => p.x < 0.05 || p.y < 0.05 || p.x > esc.mundo.ancho - 0.05 || p.y > esc.mundo.alto - 0.05);
-    const idx = fuera ? -2 : obstPts.findIndex(o => chocanOBB(pts, o));
-    if (fuera || idx >= 0) {
+    const contacto = detectarContacto(est, esc, cfg, obst, obstPts);
+    if (contacto) {
       Object.assign(est, previo);
       est.v = 0;
-      if (contactos.registrar(tiempo)) {
+      if (!contacto.examen) {
+        if (avisosBorde.registrar(tiempo)) toast('Llegaste al borde de la zona de práctica. Volvé con las ruedas rectas y retomá la referencia.');
+      } else if (contactos.registrar(tiempo)) {
         stats.colisiones++;
-        const tipo = fuera ? 'el límite de la calle' : (obst[idx].tipo === 'auto' ? 'otro auto' : 'el cordón');
-        const accion = fuera ? 'Volvé con las ruedas rectas y retomá la referencia.' : obst[idx].tipo === 'auto' ? 'Frená, alejate recto unos centímetros y retomá muy despacio.' : 'Frená y avanzá unos centímetros con las ruedas rectas.';
-        toast(`Tocaste ${tipo}. ${accion}`);
+        toast(contacto.tipo === 'auto'
+          ? 'Tocaste otro auto. Frená, alejate recto unos centímetros y retomá muy despacio.'
+          : 'Tocaste el cordón. Frená y avanzá unos centímetros con las ruedas rectas.');
       }
     }
 

@@ -11,6 +11,7 @@ import {
 import { ESCENARIOS, obstaculosColision, R_GIRO } from '../js/estacionamiento/escenarios.js';
 import {
   criteriosManiobra, evaluar, maniobraCompleta, estadoEnObjetivo, crearRegistroContactos,
+  detectarContacto,
 } from '../js/estacionamiento/evaluacion.js';
 import { crearGuia } from '../js/estacionamiento/guia.js';
 import { cantidadPasosIlustrados } from '../js/estacionamiento/teoria.js';
@@ -337,6 +338,31 @@ function probarEvaluacion() {
   check(contactos.registrar(0.2), 'después de reiniciar (reloj en cero) el contacto vuelve a contar');
   contactos.restaurar(guardado);
   check(!contactos.registrar(31) && contactos.registrar(32), 'repetir paso restaura el último contacto registrado');
+
+  // el borde de la zona de práctica frena pero no es un contacto de examen
+  const par = ESCENARIOS.paralelo;
+  check(detectarContacto(crearEstado(par.inicio), par) === null, 'la pose inicial no toca nada');
+  const contraB = detectarContacto({ ...crearEstado(par.inicio), y: par.refs.autoB.cy, x: par.refs.autoB.cx }, par);
+  check(contraB?.tipo === 'auto' && contraB.examen, 'pisar otro auto es un contacto de examen');
+  const contraCordon = detectarContacto({ ...crearEstado(par.inicio), y: 11.5 }, par);
+  check(contraCordon?.tipo === 'vereda' && contraCordon.examen, 'pisar el cordón es un contacto de examen');
+
+  // retroceder recto desde el inicio del paralelo: llega al borde y se detiene
+  const est = crearEstado(par.inicio);
+  const statsBorde = { colisiones: 0, cambiosSentido: 0, cambiosVolante: 0, segundos: 0 };
+  const registro = crearRegistroContactos();
+  let tocoBorde = false;
+  for (let t = 0; t < 4; t += CONFIG.fisica.pasoDt) {
+    const previo = { ...est };
+    integrar(est, { atras: true }, CONFIG.fisica.pasoDt);
+    const c = detectarContacto(est, par);
+    if (!c) continue;
+    Object.assign(est, previo, { v: 0 });
+    if (c.tipo === 'borde') tocoBorde = true;
+    if (c.examen && registro.registrar(t)) statsBorde.colisiones++;
+  }
+  check(tocoBorde && est.x < par.inicio.x - 1 && est.x > 0, 'el borde de la zona detiene el auto');
+  check(statsBorde.colisiones === 0, 'llegar al borde no suma contactos ni baja la nota');
 }
 
 export function probar() {
