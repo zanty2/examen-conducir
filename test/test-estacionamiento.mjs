@@ -17,7 +17,8 @@ import {
 import { crearGuia } from '../js/estacionamiento/guia.js';
 import { cantidadPasosIlustrados } from '../js/estacionamiento/teoria.js';
 import { generarFotogramasGuia } from '../js/estacionamiento/fotogramas-guia.js';
-import { crearMandos, duracionCartel, presentarChecklist } from '../js/estacionamiento/simulador.js';
+import { crearMandos, duracionCartel, presentarChecklist, textoMejores } from '../js/estacionamiento/simulador.js';
+import { cargarParking, guardarResultadoParking, mejoresParkingPorModo } from '../js/progreso.js';
 
 let fallos = 0;
 function check(cond, msg) {
@@ -543,6 +544,59 @@ function probarEvaluacion() {
   check(statsBorde.colisiones === 0, 'llegar al borde no suma contactos ni baja la nota');
 }
 
+/* ------------------ mejor intento guiado y libre ------------------ */
+
+function probarMejoresPorModo() {
+  console.log('— Mejor intento por modo —');
+  const almacen = new Map();
+  const anterior = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem: k => (almacen.has(k) ? almacen.get(k) : null),
+    setItem: (k, v) => { almacen.set(k, String(v)); },
+    removeItem: k => { almacen.delete(k); },
+  };
+  const visible = html => html.replace(/<span class="visualmente-oculto">[^<]*<\/span>/g, '').replace(/<[^>]*>/g, '');
+  try {
+    check(textoMejores(mejoresParkingPorModo('paralelo')) === '', 'sin intentos, el selector no muestra nada');
+
+    // formato viejo: un solo "mejores" sin modo
+    almacen.set('examen-conducir:estacionamiento', JSON.stringify({ version: 1, pasos: { paralelo: 2 }, intentos: { paralelo: 3 }, mejores: { paralelo: 85 } }));
+    const viejo = mejoresParkingPorModo('paralelo');
+    check(viejo.guiado === 85 && viejo.libre === null, 'lo guardado antes de separar los modos se lee como guiado');
+    check(visible(textoMejores(viejo)) === 'Mejor intento: Guiado 85 · Libre —', `selector: ${visible(textoMejores(viejo))}`);
+    check(/Libre <span aria-hidden="true">—<\/span><span class="visualmente-oculto">sin intentos<\/span>/.test(textoMejores(viejo)),
+      'el guion de "sin intentos" tiene texto para lectores de pantalla');
+
+    guardarResultadoParking('paralelo', 70, 'libre', true);
+    let m = mejoresParkingPorModo('paralelo');
+    check(m.guiado === 85 && m.libre === 70 && m.libreConAyudas, 'un libre con pista queda marcado con ayudas');
+    check(visible(textoMejores(m)) === 'Mejor intento: Guiado 85 · Libre 70 (con ayudas)', `selector: ${visible(textoMejores(m))}`);
+    guardarResultadoParking('paralelo', 70, 'libre', false);
+    check(!mejoresParkingPorModo('paralelo').libreConAyudas, 'a igual nota, el libre sin ayudas reemplaza al que las usó');
+    guardarResultadoParking('paralelo', 60, 'libre', true);
+    m = mejoresParkingPorModo('paralelo');
+    check(m.libre === 70 && !m.libreConAyudas, 'un libre peor no pisa el mejor');
+    guardarResultadoParking('paralelo', 92, 'guiado');
+    m = mejoresParkingPorModo('paralelo');
+    check(m.guiado === 92 && m.libre === 70, 'el guiado mejora sin tocar el libre');
+    const guardado = cargarParking();
+    check(guardado.mejores.paralelo === 92 && guardado.intentos.paralelo === 7 && guardado.pasos.paralelo === 2,
+      'el formato viejo se conserva: mejor nota general, intentos y paso de la teoría');
+    check(mejoresParkingPorModo('oblicuo').guiado === null, 'cada maniobra lleva sus propios mejores');
+    delete globalThis.localStorage;
+    guardarResultadoParking('paralelo', 50, 'libre', false); // sin almacenamiento no rompe
+
+    const fuente = readFileSync(new URL('../js/estacionamiento/simulador.js', import.meta.url), 'utf8');
+    check(/guiado && res\.nota >= 80 \? `<a class="btn" href="\$\{enlaceSelector\(esc\.id, false, espejoActivo\)\}&iniciar=1">Probalo sin ayuda<\/a>`/.test(fuente),
+      'con 80 o más en guiado, el resultado invita a probar en libre con el mismo sentido');
+    check(/guardarResultadoParking\(esc\.id, res\.nota, guiado \? 'guiado' : 'libre', usoAyudas\)/.test(fuente),
+      'el simulador guarda el modo y si en libre se usaron ayudas');
+  } finally {
+    globalThis.localStorage = anterior;
+    if (anterior === undefined) delete globalThis.localStorage;
+  }
+}
+
 export function probar() {
   probarFisica();
   probarEscenarios();
@@ -551,5 +605,6 @@ export function probar() {
   probarMandos();
   probarContrastes();
   probarEvaluacion();
+  probarMejoresPorModo();
   return fallos;
 }

@@ -2,7 +2,7 @@
 // evaluación. La física y los escenarios se mantienen separados de la UI.
 
 import { el, escapar } from '../dom.js';
-import { cargarParking, guardarResultadoParking } from '../progreso.js';
+import { cargarParking, guardarResultadoParking, mejoresParkingPorModo } from '../progreso.js';
 import { CONFIG } from './config.js';
 import {
   crearEstado, integrar, esquinasAuto, esquinasRect, distanciaOBB,
@@ -52,11 +52,11 @@ export function vistaSimulador(params = new URLSearchParams()) {
         <legend>¿Qué querés practicar?</legend>
         ${ORDEN_ESCENARIOS.map(id => {
           const esc = ESCENARIOS[id];
-          const mejor = progreso.mejores?.[id];
+          const mejores = textoMejores(mejoresParkingPorModo(id, progreso));
           return `<label class="sim-selector-card">
             <input type="radio" name="ejercicio" value="${id}" ${id === ejercicio ? 'checked' : ''}>
             <span><strong>${escapar(esc.nombre)}</strong><small>${escapar(esc.descripcion)}</small>
-            ${mejor ? `<em>Mejor intento: ${mejor}/100</em>` : ''}</span>
+            ${mejores ? `<em>${mejores}</em>` : ''}</span>
           </label>`;
         }).join('')}
       </fieldset>
@@ -146,6 +146,13 @@ export function crearMandos(espejo = false) {
 // el largo del texto, entre 5 y 12 segundos.
 export function duracionCartel(texto) {
   return Math.min(12000, Math.max(5000, 2500 + 90 * String(texto).length));
+}
+
+// "Mejor intento: Guiado 92 · Libre —" (HTML). Vacío si no hay ninguno.
+export function textoMejores({ guiado, libre, libreConAyudas }) {
+  if (guiado === null && libre === null) return '';
+  const nota = n => (n === null ? '<span aria-hidden="true">—</span><span class="visualmente-oculto">sin intentos</span>' : String(n));
+  return `Mejor intento: Guiado ${nota(guiado)} · Libre ${nota(libre)}${libre !== null && libreConAyudas ? ' (con ayudas)' : ''}`;
 }
 
 // Mientras el auto no está dentro del espacio, los otros tres criterios
@@ -315,6 +322,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
 
   let est, stats, guia, quieto, terminada, pausada, tiempo;
   let ayudas = guiado;
+  let usoAyudas = false; // en libre: pidió una pista o mostró las referencias
   let signoVolante = 0, signoMarcha = 0, toastTimer = null;
   const contactos = crearRegistroContactos();
   const avisosBorde = crearRegistroContactos();
@@ -365,6 +373,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
     contactos.reiniciar();
     avisosBorde.reiniciar();
     resultadoGuardado = false;
+    usoAyudas = !guiado && ayudas;
     snapshots.clear();
     snapshots.set(0, snapshot());
     liberarEntradas();
@@ -481,7 +490,8 @@ function vistaJuego(escenarioId, modo, espejo = false) {
       <p class="sim-recomendacion-principal">${escapar(res.recomendaciones[0])}</p>
       <details><summary>Ver puntaje por aspecto</summary><ul class="sim-aspectos">${res.aspectos.map(a => `<li><span class="sim-aspecto-nombre">${escapar(a.nombre)}</span><span class="sim-barra"><span style="width:${Math.round(a.puntos / a.max * 100)}%"></span></span><span class="sim-aspecto-puntos">${a.puntos}/${a.max}</span><small>${escapar(a.detalle)}</small></li>`).join('')}</ul></details>
       <div class="acciones">
-        <button type="button" class="btn" id="sim-repetir">Repetir maniobra</button>
+        ${guiado && res.nota >= 80 ? `<a class="btn" href="${enlaceSelector(esc.id, false, espejoActivo)}&iniciar=1">Probalo sin ayuda</a>` : ''}
+        <button type="button" class="btn${guiado && res.nota >= 80 ? ' secundario' : ''}" id="sim-repetir">Repetir maniobra</button>
         <a class="btn secundario" href="#/simulador?sentido=${espejoActivo ? 'izq' : 'der'}">Elegir otra práctica</a>
       </div>` };
   }
@@ -497,10 +507,13 @@ function vistaJuego(escenarioId, modo, espejo = false) {
     overlay.hidden = false;
     layout.inert = true;
     topbar.inert = true;
-    if (final && !resultadoGuardado) { guardarResultadoParking(esc.id, res.nota); resultadoGuardado = true; }
+    if (final && !resultadoGuardado) {
+      guardarResultadoParking(esc.id, res.nota, guiado ? 'guiado' : 'libre', usoAyudas);
+      resultadoGuardado = true;
+    }
     panelResultado.querySelector('#sim-seguir')?.addEventListener('click', () => cerrarEvaluacion());
     panelResultado.querySelector('#sim-repetir')?.addEventListener('click', () => { reiniciar(); wrap.focus(); });
-    panelResultado.querySelector('button')?.focus();
+    (panelResultado.querySelector('.acciones .btn') || panelResultado.querySelector('button'))?.focus();
   }
 
   function cerrarEvaluacion(restaurarFoco = true) {
@@ -610,6 +623,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
   const btnReferencias = v.querySelector('#sim-referencias');
   v.querySelector('#sim-ayuda')?.addEventListener('click', () => {
     ayudas = true;
+    usoAyudas = true;
     btnReferencias.setAttribute('aria-pressed', 'true');
     btnReferencias.textContent = 'Ocultar referencias';
     toast(diagnostico(), 5200);
@@ -619,6 +633,7 @@ function vistaJuego(escenarioId, modo, espejo = false) {
   v.querySelector('#sim-reintentar').addEventListener('click', reintentarPaso);
   btnReferencias.addEventListener('click', () => {
     ayudas = !ayudas;
+    if (ayudas && !guiado) usoAyudas = true;
     btnReferencias.setAttribute('aria-pressed', String(ayudas));
     btnReferencias.textContent = ayudas ? 'Ocultar referencias' : 'Mostrar referencias';
     wrap.focus();
