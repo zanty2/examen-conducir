@@ -344,6 +344,11 @@ function probarContrastes() {
     minimo('contorno de los otros autos', sobreCalzada('sim-ajeno-borde'));
     minimo('contorno de la silueta guía', sobreCalzada('sim-guia'));
     minimo('auto propio', sobreCalzada('sim-auto'));
+    // el anillo de foco se dibuja sobre la página y, en pantalla completa,
+    // sobre la calzada (botones flotantes)
+    for (const fondo of ['fondo', 'tarjeta', 'superficie', 'sim-calzada']) {
+      minimo(`anillo de foco sobre ${fondo}`, contraste(t.foco, t[fondo]));
+    }
   }
 }
 

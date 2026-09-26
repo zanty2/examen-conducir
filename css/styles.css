@@ -29,7 +29,7 @@
   --btn-sec-fondo: #e8edf4;
   --opcion-hover: #f6f9fd;
   --elegida-fondo: #eaf1fb;
-  --foco: #90b8e8;
+  --foco: #1657a0;            /* anillo de foco: ≥3:1 sobre fondo, tarjeta y calzada */
   --senal-fondo: transparent;  /* recuadro detrás de cada señal */
   --senal-brillo: 1;           /* atenuación de las señales */
   --invertir-logo: none;
@@ -84,7 +84,7 @@
     --btn-sec-fondo: #26313f;
     --opcion-hover: #1e2937;
     --elegida-fondo: #17304d;
-    --foco: #7fb3f2;
+    --foco: #8ec5ff;
     --senal-fondo: #e9edf2;
     --senal-brillo: .93;
     --invertir-logo: invert(1);
@@ -138,7 +138,7 @@
   --btn-sec-fondo: #26313f;
   --opcion-hover: #1e2937;
   --elegida-fondo: #17304d;
-  --foco: #7fb3f2;
+  --foco: #8ec5ff;
   --senal-fondo: #e9edf2;
   --senal-brillo: .93;
   --invertir-logo: invert(1);
@@ -985,12 +985,6 @@ body.sim-fs .site-footer { display: none; }
 /* ======================================================================
    REDISEÑO UX — componentes funcionales
    ====================================================================== */
-
-:root { --foco: #0b63ce; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-tema="claro"]) { --foco: #8ec5ff; }
-}
-:root[data-tema="oscuro"] { --foco: #8ec5ff; }
 
 button, select, input, summary, .btn { min-height: 44px; }
 .btn.texto { background: transparent; color: var(--azul); padding-inline: .55rem; }
