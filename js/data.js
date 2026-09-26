@@ -36,6 +36,18 @@ export function senalesTodas(data) {
   return data.senales.senales.filter(esDeLaApp);
 }
 
+function normalizarBusqueda(s) {
+  return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+// Búsqueda del catálogo. El nombre con que la app muestra la señal se busca
+// pero no se muestra ("lomo de burro" encuentra "Perfil irregular").
+export function buscarSenales(senales, { categoria = '', texto = '' } = {}) {
+  const q = normalizarBusqueda(texto.trim());
+  return senales.filter(s => (!categoria || s.categoria === categoria)
+    && (!q || normalizarBusqueda(`${s.nombre} ${s.nombreApp || ''} ${s.categoria} ${s.subcategoria || ''} ${s.descripcion || ''}`).includes(q)));
+}
+
 export function categoriasSenales(data) {
   const presentes = new Set(senalesTodas(data).map(s => s.categoria));
   return data.senales.categorias.filter(c => presentes.has(c));

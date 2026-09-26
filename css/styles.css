@@ -591,9 +591,9 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .tarjeta-senal .desc {
   display: block;
   margin-top: .35rem;
-  color: var(--tinta-suave);
+  color: var(--tinta);
   font-weight: 400;
-  font-size: .78rem;
+  font-size: .9rem;
   line-height: 1.35;
   text-align: center;
 }
@@ -1442,7 +1442,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 .tarjeta-senal { padding: .65rem .5rem; }
 .tarjeta-senal img { height: 78px; }
 .senal-detalle { margin-top: .3rem; font-weight: 400; }
-.senal-detalle summary { min-height: 36px; display: inline-flex; align-items: center; color: var(--azul); cursor: pointer; font-size: .76rem; font-weight: 700; }
+.senal-detalle summary { min-height: 44px; display: inline-flex; align-items: center; color: var(--azul); cursor: pointer; font-size: .76rem; font-weight: 700; }
 .paginacion { display: flex; align-items: center; justify-content: center; gap: .7rem; margin-top: 1rem; }
 .paginacion span { color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
 

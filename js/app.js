@@ -3,9 +3,9 @@
 // el contenido en data/*.json.
 import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
-import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar } from './data.js';
+import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar, buscarSenales } from './data.js';
 import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, armadoDe, rearmarItems, desgloseResultado } from './quiz.js';
-import { leerRuta } from './ruta.js';
+import { armarRuta, leerRuta } from './ruta.js';
 import { borrarSesion, cargarParking, cargarResumen, cargarSesion, guardarResultadoQuiz, guardarSesion, sesionSinTerminar } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
 import { limpiarSimulador, vistaSimulador } from './estacionamiento/simulador.js';
@@ -526,12 +526,16 @@ function renderResultado(sesion, opts) {
 
 // ---------- catálogo ----------
 
-function vistaCatalogo() {
+// Filtros y página viven en el hash (con replaceState, que no dispara el
+// router): "Practicar estos resultados" y su "Salir" vuelven a la misma
+// búsqueda. El link del nav abre el catálogo sin filtros.
+function vistaCatalogo(params = new URLSearchParams()) {
   const senales = senalesTodas(datos);
   const cats = categoriasSenales(datos);
   const POR_PAGINA = 24;
-  let pagina = 1;
+  let pagina = Math.max(1, Number.parseInt(params.get('pag'), 10) || 1);
   let filtradas = senales;
+  let esperaContador = null;
   const v = el(`<section>
     <h1>Catálogo de señales</h1>
     <p class="subtitulo">Buscá por nombre, categoría o explicación. La lista se muestra en páginas cortas para que sea más fácil recorrerla.</p>
@@ -562,34 +566,63 @@ function vistaCatalogo() {
   const pagSig = v.querySelector('#pag-sig');
   const pagEstado = v.querySelector('#pag-estado');
 
-  function normalizar(s) {
-    return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  fCat.value = cats.includes(params.get('cat')) ? params.get('cat') : '';
+  fQ.value = params.get('q') || '';
+  fBn.checked = params.get('bn') === '1';
+  v.classList.toggle('bn', fBn.checked);
+
+  function rutaActual() {
+    const estado = {};
+    if (fCat.value) estado.cat = fCat.value;
+    if (fQ.value.trim()) estado.q = fQ.value.trim();
+    if (fBn.checked) estado.bn = '1';
+    if (pagina > 1) estado.pag = String(pagina);
+    return armarRuta('/catalogo', estado);
   }
 
-  function pintar() {
-    const cat = fCat.value;
-    const q = normalizar(fQ.value.trim());
-    filtradas = senales.filter(s =>
-      (!cat || s.categoria === cat) && (!q || normalizar(`${s.nombre} ${s.categoria} ${s.subcategoria || ''} ${s.descripcion || ''}`).includes(q)));
+  function guardarEnHash() {
+    if (leerRuta(location.hash).ruta === '/catalogo') history.replaceState(history.state, '', rutaActual());
+  }
+
+  // El contador es la región viva: mientras se escribe, espera 350 ms para
+  // no anunciar cada tecla.
+  function anunciar(texto, inmediato) {
+    clearTimeout(esperaContador);
+    if (inmediato) contador.textContent = texto;
+    else esperaContador = setTimeout(() => { contador.textContent = texto; }, 350);
+  }
+
+  function pintar(inmediato = true) {
+    const texto = fQ.value.trim();
+    filtradas = buscarSenales(senales, { categoria: fCat.value, texto });
     const paginas = Math.max(1, Math.ceil(filtradas.length / POR_PAGINA));
     pagina = Math.max(1, Math.min(paginas, pagina));
     const inicio = (pagina - 1) * POR_PAGINA;
     const visibles = filtradas.slice(inicio, inicio + POR_PAGINA);
-    contador.textContent = visibles.length
+    guardarEnHash();
+    anunciar(visibles.length
       ? `Mostrando ${inicio + 1}–${inicio + visibles.length} de ${filtradas.length} señales`
-      : '';
+      : texto ? `No hay señales que coincidan con «${texto}»${fCat.value ? ` en ${fCat.value}` : ''}.` : 'No hay señales con ese filtro.', inmediato);
     pagEstado.textContent = `Página ${pagina} de ${paginas}`;
     pagAnt.disabled = pagina === 1;
     pagSig.disabled = pagina === paginas || !filtradas.length;
     v.querySelector('.paginacion').hidden = !filtradas.length;
     v.querySelector('#practicar-filtro').disabled = !filtradas.length;
     if (!filtradas.length) {
-      grilla.replaceChildren(el('<div class="estado-vacio"><p>No se encontraron señales con ese filtro.</p></div>'));
+      const vacio = el('<div class="estado-vacio"><button class="btn secundario" type="button">Limpiar filtros</button></div>');
+      vacio.querySelector('button').addEventListener('click', () => {
+        fCat.value = '';
+        fQ.value = '';
+        pagina = 1;
+        pintar();
+        fQ.focus();
+      });
+      grilla.replaceChildren(vacio);
       return;
     }
     grilla.replaceChildren(...visibles.map(s => el(`
       <figure class="tarjeta-senal">
-        <img class="img-senal-cat" src="${escapar(s.img)}" alt="Señal: ${escapar(s.nombre)}" loading="lazy">
+        <img class="img-senal-cat" src="${escapar(s.img)}" alt="" loading="lazy">
         <figcaption>${escapar(s.nombre)}
           <span class="cat">${escapar(s.categoria)}</span>
           ${s.descripcion ? `<details class="senal-detalle"><summary>Ver explicación</summary><span class="desc">${escapar(s.descripcion)}</span></details>` : ''}
@@ -597,14 +630,14 @@ function vistaCatalogo() {
       </figure>`)));
   }
 
-  fBn.addEventListener('change', () => v.classList.toggle('bn', fBn.checked));
-  fCat.addEventListener('change', () => { pagina = 1; pintar(); });
-  fQ.addEventListener('input', () => { pagina = 1; pintar(); });
-  pagAnt.addEventListener('click', () => { pagina--; pintar(); v.querySelector('#contador').focus?.(); });
-  pagSig.addEventListener('click', () => { pagina++; pintar(); v.querySelector('#contador').focus?.(); });
+  fBn.addEventListener('change', () => { v.classList.toggle('bn', fBn.checked); guardarEnHash(); });
+  fCat.addEventListener('change', () => { pagina = 1; pintar(false); });
+  fQ.addEventListener('input', () => { pagina = 1; pintar(false); });
+  pagAnt.addEventListener('click', () => { pagina--; pintar(); contador.focus(); });
+  pagSig.addEventListener('click', () => { pagina++; pintar(); contador.focus(); });
   v.querySelector('#practicar-filtro').addEventListener('click', () => {
     const armado = { tipo: 'senales', n: 20, modo: 'nombre', ids: filtradas.map(s => s.id) };
-    iniciarQuiz(nuevaTanda(datos, armado), { feedback: true, titulo: 'Señales del catálogo', tipo: 'senales', bn: fBn.checked, volver: '#/catalogo', armado },
+    iniciarQuiz(nuevaTanda(datos, armado), { feedback: true, titulo: 'Señales del catálogo', tipo: 'senales', bn: fBn.checked, volver: rutaActual(), armado },
       v.querySelector('.catalogo-resumen'));
   });
   pintar();

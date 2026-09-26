@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, desgloseResultado, GRUPOS_PREGUNTAS } from '../js/quiz.js';
 import { armarRuta, leerRuta } from '../js/ruta.js';
-import { preguntasParaPractica } from '../js/data.js';
+import { preguntasParaPractica, buscarSenales } from '../js/data.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -319,6 +319,21 @@ console.log('— Sesión guardada —');
   progreso.borrarSesion();
   check(progreso.sesionSinTerminar() === null, 'descartar borra la sesión');
   delete globalThis.localStorage;
+}
+
+console.log('— Búsqueda del catálogo —');
+{
+  for (const [texto, id] of [['lomo de burro', 'perfil-irregular-lomada'], ['escuela cerca', 'escolares'],
+    ['cruce de caminos', 'encrucijada-cruce'], ['pare o alto', 'pare'], ['gasolinera', 'estacion-de-servicio'], ['prohibido girar', 'no-girar-izquierda']]) {
+    check(buscarSenales(soloApp, { texto }).some(s => s.id === id), `"${texto}" encuentra la señal por el nombre de la app`);
+  }
+  check(buscarSenales(soloApp, { texto: 'SEÑAL' }).length === buscarSenales(soloApp, { texto: 'senal' }).length, 'la búsqueda ignora tildes y mayúsculas');
+  check(buscarSenales(soloApp, { categoria: 'Transitorias' }).length === 14, 'filtra por categoría');
+  check(buscarSenales(soloApp, { texto: 'zzzz' }).length === 0, 'sin coincidencias devuelve vacío');
+  const fuenteApp = readFileSync(join(raiz, 'js/app.js'), 'utf8');
+  check(!/nombreApp/.test(fuenteApp), 'el nombre de la app no se muestra en la interfaz');
+  const r = leerRuta(armarRuta('/catalogo', { cat: 'Preventivas', q: 'lomo de burro', bn: '1', pag: '2' }));
+  check(r.ruta === '/catalogo' && r.params.get('q') === 'lomo de burro' && r.params.get('pag') === '2', 'los filtros del catálogo viajan en el hash');
 }
 
 console.log('— Rutas con parámetros —');
