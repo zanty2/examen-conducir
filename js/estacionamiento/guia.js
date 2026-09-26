@@ -1,5 +1,6 @@
 // Modo guiado: sigue las fases del escenario, sin bloquear al usuario.
-// Si una fase posterior ya se cumple, la guía salta hacia adelante.
+// Si una fase posterior ya se cumple, la guía salta hacia adelante; si el
+// auto vuelve al carril para empezar de nuevo, vuelve al primer paso.
 // También detecta si el giro clave empezó demasiado pronto o tarde.
 
 import { CONFIG } from './config.js';
@@ -8,7 +9,17 @@ export function crearGuia(esc, cfg = CONFIG) {
   let fase = 0;
   let avisoTiming = null;      // 'pronto' | 'tarde' (una sola vez por intento)
 
+  function irAFase(indice) {
+    fase = Math.max(0, Math.min(esc.guia.length - 1, Number(indice) || 0));
+    avisoTiming = null;
+  }
+
   function actualizar(est) {
+    // Quien giró a destiempo y se corrige como enseña la teoría (vuelve a
+    // salir y se alinea) retoma desde el primer paso; el while de abajo lo
+    // adelanta hasta el paso que corresponda a su pose.
+    if (esc.marca && fase >= esc.marca.faseGiro && esc.deVueltaAlCarril?.(est, cfg)) irAFase(0);
+
     // avanzar todas las fases ya cumplidas (permite saltear pasos)
     while (fase < esc.guia.length - 1 && esc.guia[fase].hecho(est, cfg)) fase++;
 
@@ -48,10 +59,7 @@ export function crearGuia(esc, cfg = CONFIG) {
   return {
     actualizar,
     reiniciar() { fase = 0; avisoTiming = null; },
-    irAFase(indice) {
-      fase = Math.max(0, Math.min(esc.guia.length - 1, Number(indice) || 0));
-      avisoTiming = null;
-    },
+    irAFase,
     get fase() { return fase; },
   };
 }

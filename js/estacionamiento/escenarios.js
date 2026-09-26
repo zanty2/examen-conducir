@@ -24,6 +24,15 @@ function veredaRect(x, y, ancho, alto) {
   return { cx: x + ancho / 2, cy: y + alto / 2, largo: ancho, ancho: alto, ang: 0, tipo: 'vereda' };
 }
 
+// En batería, "volver a empezar" es avanzar derecho por el carril, fuera de
+// las bahías y antes de la marca. El arco normal del giro nunca lo cumple:
+// va marcha atrás.
+function deVueltaAlCarrilBateria(marcaX, bocaY) {
+  return (est, cfg = CONFIG) => est.v > 0.15 && est.x < marcaX - 0.3
+    && Math.abs(difAngulo(est.rumbo, 0)) < RAD(10)
+    && esquinasAuto(est, cfg).every(p => p.y < bocaY);
+}
+
 /* ============================== PARALELO ============================== */
 
 function crearParalelo() {
@@ -69,6 +78,9 @@ function crearParalelo() {
       sentido: { x: 3, y: 4.2 },
     },
     marca: { x: marcaX, y1: 6.0, y2: cordonInf, faseGiro: 2, tolPronto: 0.8, tolTarde: 1.0 },
+    // Desde el giro en adelante el auto solo retrocede: si el eje trasero
+    // vuelve a pasar la marca hacia adelante, salió a realinearse.
+    deVueltaAlCarril: est => est.x > marcaX + 0.3,
     guia: [
       {
         texto: 'Alineá las colas con el auto de adelante y frená a 0,5–0,7 m.',
@@ -169,6 +181,7 @@ function crearPerpendicular() {
       sentido: { x: 3, y: 2.9 },
     },
     marca: { x: marcaX, y1: 3.0, y2: bocaY, faseGiro: 1, tolPronto: 0.8, tolTarde: 1.0 },
+    deVueltaAlCarril: deVueltaAlCarrilBateria(marcaX, bocaY),
     guia: [
       {
         texto: 'Pasá el espacio y frená cuando tu eje trasero llegue a la línea amarilla.',
@@ -274,6 +287,7 @@ function crearOblicuo() {
       sentido: { x: 3, y: 3.5 },
     },
     marca: { x: marcaX, y1: 4.4, y2: bocaY, faseGiro: 1, tolPronto: 0.8, tolTarde: 1.0 },
+    deVueltaAlCarril: deVueltaAlCarrilBateria(marcaX, bocaY),
     guia: [
       {
         texto: 'Pasá la bahía y frená cuando tu eje trasero llegue a la línea amarilla.',

@@ -126,9 +126,14 @@ function conducirSegunGuia(esc, factorVel = 1) {
   let fase = 0;
   let signoMarcha = 0; // mismo conteo de cambios de sentido que el simulador
   let quieto = 0; // el cierre exige parada sostenida, como en la interfaz
+  // la guía de la interfaz acompaña al autopiloto: siguiendo las
+  // instrucciones nunca vuelve atrás ni se desfasa
+  const guia = crearGuia(esc);
+  let guiaCoherente = true;
 
   for (let t = 0; t < 90; t += dt) {
     while (fase < esc.guia.length - 1 && esc.guia[fase].hecho(est, CONFIG)) fase++;
+    if (guia.actualizar(est).indice !== fase) guiaCoherente = false;
     const receta = esc.guia[fase].receta;
     let ent;
     if (receta.final) {
@@ -165,17 +170,18 @@ function conducirSegunGuia(esc, factorVel = 1) {
     if (sm) signoMarcha = sm;
     stats.segundos = t;
   }
-  return { est, stats, fase };
+  return { est, stats, fase, guiaCoherente };
 }
 
 function probarAutopiloto() {
   console.log('— Autopiloto siguiendo el modo guiado —');
   for (const esc of Object.values(ESCENARIOS)) {
     for (const factor of [1, 0.6]) {
-      const { est, stats, fase } = conducirSegunGuia(esc, factor);
+      const { est, stats, fase, guiaCoherente } = conducirSegunGuia(esc, factor);
       const res = evaluar(est, esc, stats);
       const g = res.geometria;
       const et = `${esc.id} (vel ×${factor})`;
+      check(guiaCoherente, `${et}: la guía de la interfaz sigue al autopiloto sin volver atrás`);
       check(stats.colisiones === 0, `${et}: sin colisiones (hubo ${stats.colisiones})`);
       check(res.completada,
         `${et}: maniobra completa — fase ${fase}, desvíoLong ${g.desvioLong.toFixed(2)}, `
@@ -444,6 +450,40 @@ function probarEvaluacion() {
   check(guia.fase === 2, 'la guía puede volver a una fase guardada');
   guia.irAFase(999);
   check(guia.fase === esc.guia.length - 1, 'la fase restaurada se limita al rango válido');
+
+  // guía que vuelve atrás: desde una pose del paso 3, volver al carril
+  // recupera el paso que corresponde, no deja la guía desfasada
+  const fotosPar = generarFotogramasGuia(esc);
+  const guiaPar = crearGuia(esc);
+  const enGiro = { ...fotosPar[1].est };
+  for (let t = 0; t < 0.8; t += CONFIG.fisica.pasoDt) integrar(enGiro, { atras: true, der: true }, CONFIG.fisica.pasoDt);
+  guiaPar.irAFase(2);
+  check(guiaPar.actualizar(enGiro).indice === 2 && enGiro.rumbo < -0.05, 'paralelo: girando en el paso 3 la guía sigue en el paso 3');
+  const saliendo = { ...enGiro };
+  let pasoAlSalir = 2;
+  for (let t = 0; t < 3 && pasoAlSalir === 2; t += CONFIG.fisica.pasoDt) {
+    integrar(saliendo, { avanzar: true, izq: true }, CONFIG.fisica.pasoDt);
+    pasoAlSalir = guiaPar.actualizar(saliendo).indice;
+  }
+  check(pasoAlSalir === 0 && saliendo.x > esc.marca.x + 0.3,
+    `paralelo: al volver a salir más allá de la marca, la guía vuelve al paso 1 (quedó en el paso ${pasoAlSalir + 1})`);
+  guiaPar.irAFase(2);
+  check(guiaPar.actualizar({ ...fotosPar[0].est }).indice === 1,
+    'paralelo: realineado junto al auto de adelante, la guía retoma el paso 2 (retroceder hasta la marca)');
+  guiaPar.irAFase(3);
+  check(guiaPar.actualizar({ ...fotosPar[2].est }).indice === 3, 'paralelo: una pose del paso 4 no hace retroceder la guía');
+  for (const id of ['perpendicular', 'oblicuo']) {
+    const bat = ESCENARIOS[id];
+    const guiaBat = crearGuia(bat);
+    const alComienzo = { ...crearEstado(bat.inicio), x: bat.marca.x - 2, v: 1 };
+    guiaBat.irAFase(2);
+    check(guiaBat.actualizar(alComienzo).indice === 0, `${id}: avanzando por el carril antes de la marca, la guía vuelve al paso 1`);
+    guiaBat.irAFase(1);
+    check(guiaBat.actualizar({ ...alComienzo, v: -1 }).indice === 1, `${id}: marcha atrás por el carril no hace retroceder la guía`);
+    guiaBat.irAFase(2);
+    check(guiaBat.actualizar({ ...generarFotogramasGuia(bat)[1].est, v: 1 }).indice === 2,
+      `${id}: avanzar dentro de la bahía no hace retroceder la guía`);
+  }
 
   // contactos: uno sostenido cuenta una vez, y reiniciar vuelve a contar
   const contactos = crearRegistroContactos();

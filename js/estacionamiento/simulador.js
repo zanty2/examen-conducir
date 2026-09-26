@@ -398,6 +398,9 @@ function vistaJuego(escenarioId, modo, espejo = false) {
       if (elPasoNum.textContent !== etiquetaPaso) elPasoNum.textContent = etiquetaPaso;
       if (elCoachTitulo.textContent !== paso.texto) elCoachTitulo.textContent = paso.texto;
       if (paso.indice !== faseAnterior) {
+        // si la guía volvió atrás, los pasos siguientes se vuelven a fotografiar
+        // al llegar: "Repetir paso" no debe devolver a un giro abandonado
+        if (paso.indice < faseAnterior) for (const f of [...snapshots.keys()]) if (f > paso.indice) snapshots.delete(f);
         faseAnterior = paso.indice;
         if (!snapshots.has(paso.indice)) snapshots.set(paso.indice, snapshot());
         avisarPaso(`${etiquetaPaso} · ${paso.texto}`, true);
