@@ -2,7 +2,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, desgloseResultado, GRUPOS_PREGUNTAS } from '../js/quiz.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS } from '../js/quiz.js';
 import { armarRuta, leerRuta } from '../js/ruta.js';
 import { preguntasParaPractica, buscarSenales } from '../js/data.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
@@ -209,6 +209,18 @@ console.log('— Nuevo examen, otra tanda y repetir —');
   check(armadoDe({ tipo: 'examen' }, [...original].reverse()).mezclado === true, 'examen guardado sin armado: se deduce el mezclado');
   check(armadoDe({ tipo: 'preguntas' }, original.slice(0, 25)).n === 25, 'práctica guardada sin armado: misma cantidad');
   check(armadoDe({ tipo: 'errores' }, original) === null, 'un repaso viejo no ofrece otra tanda');
+
+  const sinBanco = rearmarItems(null, original.slice(0, 3));
+  check(sinBanco.length === 3 && sinBanco.every((it, i) => it === original[i]),
+    'sin banco, repetir y repasar usan los ítems guardados');
+
+  const practicaVieja = { tipo: 'preguntas', titulo: 'Práctica' };
+  const veinte = nuevaTanda(datos, { tipo: 'preguntas', n: 20 });
+  const repaso = opcionesRepaso(practicaVieja, armadoDe(practicaVieja, veinte));
+  check(repaso.tipo === 'errores' && repaso.feedback && repaso.titulo === 'Práctica — repaso de errores', 'opciones del repaso de errores');
+  check(armadoDe(repaso.origen, veinte.slice(0, 3)).n === 20,
+    'después de repasar 3 errores de una práctica vieja, otra tanda vuelve a tener 20');
+  check(opcionesRepaso({ tipo: 'errores', titulo: 'R' }, null).origen.armado === undefined, 'sin armado, el repaso no inventa uno');
 }
 
 console.log('— Preguntas repetidas —');

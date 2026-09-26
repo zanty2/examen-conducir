@@ -4,7 +4,7 @@
 import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
 import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar, buscarSenales } from './data.js';
-import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, armadoDe, rearmarItems, desgloseResultado } from './quiz.js';
+import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado } from './quiz.js';
 import { armarRuta, leerRuta } from './ruta.js';
 import { borrarSesion, cargarParking, cargarResumen, cargarSesion, guardarResultadoQuiz, guardarSesion, sesionSinTerminar } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
@@ -70,14 +70,15 @@ function textoOpcion(item, i) {
 }
 
 // Las sesiones retomadas con #/continuar se dibujan sin cargar el banco:
-// se carga recién cuando hace falta armar ítems nuevos.
-async function asegurarDatos() {
+// se carga recién cuando hace falta armar ítems nuevos. Con mostrarError
+// en false, quien llama resuelve la falla sin tapar su pantalla.
+async function asegurarDatos({ mostrarError = true } = {}) {
   if (datos) return true;
   const hash = location.hash;
   try {
     datos = await cargarDatos();
   } catch (err) {
-    if (location.hash === hash) render(vistaError(err));
+    if (mostrarError && location.hash === hash) render(vistaError(err));
     return false;
   }
   return location.hash === hash; // si mientras tanto se fue a otra pantalla, no se la pisa
@@ -529,6 +530,7 @@ function renderResultado(sesion, opts) {
         ${errores.length ? '<button class="btn secundario" id="errores">Repasar solo mis errores</button>' : ''}
         <a class="btn secundario" href="#/">Inicio</a>
       </div>
+      <p class="aviso-sugerida" id="aviso-carga" role="alert" hidden></p>
     </div>
     <h2>Revisión</h2>
     ${errores.length && aciertos.length ? `<div class="revision-filtro" role="group" aria-label="Qué mostrar en la revisión">
@@ -548,17 +550,29 @@ function renderResultado(sesion, opts) {
     detallesAciertos.hidden = !todo;
     if (todo) detallesAciertos.open = true;
   }));
+  // La sesión ya se borró: si el banco no carga, el resultado queda en
+  // pantalla. Repetir y repasar siguen con los ítems guardados.
+  const avisoCarga = v.querySelector('#aviso-carga');
+  const conBanco = async () => {
+    const hash = location.hash;
+    if (await asegurarDatos({ mostrarError: false })) return 'ok';
+    return location.hash === hash ? 'sin-banco' : 'fuera';
+  };
   v.querySelector('#nueva')?.addEventListener('click', async () => {
-    if (await asegurarDatos()) iniciarQuiz(nuevaTanda(datos, armadoNuevo), { ...base, armado: armadoNuevo });
+    const estado = await conBanco();
+    if (estado === 'ok') iniciarQuiz(nuevaTanda(datos, armadoNuevo), { ...base, armado: armadoNuevo });
+    else if (estado === 'sin-banco') {
+      avisoCarga.textContent = 'No pudimos cargar preguntas nuevas. Revisá tu conexión y volvé a intentarlo.';
+      avisoCarga.hidden = false;
+    }
   });
   v.querySelector('#repetir')?.addEventListener('click', async () => {
-    if (await asegurarDatos()) iniciarQuiz(barajar(rearmarItems(datos, sesion.items)), opts);
+    if (await conBanco() !== 'fuera') iniciarQuiz(barajar(rearmarItems(datos, sesion.items)), opts);
   });
   v.querySelector('#errores')?.addEventListener('click', async () => {
-    if (!await asegurarDatos()) return;
+    if (await conBanco() === 'fuera') return;
     const errados = r.detalle.filter(d => !d.acierto).map(d => d.item);
-    iniciarQuiz(barajar(rearmarItems(datos, errados)),
-      { ...base, feedback: true, tipo: 'errores', titulo: base.titulo + ' — repaso de errores', origen: base });
+    iniciarQuiz(barajar(rearmarItems(datos, errados)), opcionesRepaso(base, armadoNuevo));
   });
   render(v);
 }

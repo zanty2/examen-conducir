@@ -274,8 +274,10 @@ export function armadoDe(opts, items) {
 }
 
 // Mismos ítems (por id) armados de nuevo: cambian el orden de las opciones y
-// los distractores de las señales.
+// los distractores de las señales. Sin banco (sesión retomada que no pudo
+// descargarlo) se repiten los ítems guardados tal cual.
 export function rearmarItems(datos, items) {
+  if (!datos) return items.slice();
   const preguntas = new Map(datos.preguntas.preguntas.map(q => [q.id, q]));
   const todas = senalesTodas(datos);
   const senales = new Map(todas.map(s => [s.id, s]));
@@ -287,4 +289,11 @@ export function rearmarItems(datos, items) {
     const s = senales.get(item.id);
     return s ? itemDeSenal(s, todas, modoDeItem(item)) : item;
   });
+}
+
+// Repaso de errores: guarda la sesión de origen con su armado ya resuelto;
+// deducido de los ítems errados, "Otra tanda" saldría del tamaño del repaso.
+export function opcionesRepaso(base, armado) {
+  const origen = armado ? { ...base, armado } : base;
+  return { ...origen, feedback: true, tipo: 'errores', titulo: base.titulo + ' — repaso de errores', origen };
 }
