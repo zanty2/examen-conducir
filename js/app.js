@@ -37,12 +37,25 @@ function marcarNav(ruta) {
 }
 
 function vistaError(err) {
-  return el(`<div class="estado-error" role="alert">
-    <p><strong>No se pudo cargar el contenido.</strong></p>
-    <p>${escapar(err.message)}</p>
-    <p>Si abriste el archivo directamente (file://), serví la carpeta con un servidor local, por ejemplo:<br><code>python3 -m http.server</code></p>
-    <p><button class="btn" onclick="location.reload()">Reintentar</button></p>
+  const v = el(`<div class="estado-error" role="alert">
+    <p><strong>No pudimos cargar las preguntas y las señales.</strong></p>
+    <p>Revisá tu conexión y tocá Reintentar.</p>
+    ${location.protocol === 'file:' ? '<p>Abriste el archivo directamente (file://): serví la carpeta con un servidor local, por ejemplo <code>python3 -m http.server</code>.</p>' : ''}
+    <p><button class="btn" type="button">Reintentar</button></p>
+    <details class="detalle-tecnico"><summary>Detalle técnico</summary><p>${escapar(err?.message || String(err))}</p></details>
   </div>`);
+  v.querySelector('button').addEventListener('click', () => navegar());
+  return v;
+}
+
+// "Salir; queda guardado" solo si el último guardado funcionó.
+let guardadoOk = true;
+const textoSalir = () => (guardadoOk ? 'Salir; queda guardado' : 'Salir (no se pudo guardar)');
+
+function guardar(sesion, opts) {
+  guardadoOk = guardarSesion(sesion, opts);
+  const salir = document.getElementById('salir');
+  if (salir) salir.textContent = textoSalir();
 }
 
 // Texto visible de una opción: las de preguntas se muestran con mayúscula
@@ -54,13 +67,15 @@ function textoOpcion(item, i) {
 // Las sesiones retomadas con #/continuar se dibujan sin cargar el banco:
 // se carga recién cuando hace falta armar ítems nuevos.
 async function asegurarDatos() {
+  if (datos) return true;
+  const hash = location.hash;
   try {
-    datos ??= await cargarDatos();
-    return true;
+    datos = await cargarDatos();
   } catch (err) {
-    render(vistaError(err));
+    if (location.hash === hash) render(vistaError(err));
     return false;
   }
+  return location.hash === hash; // si mientras tanto se fue a otra pantalla, no se la pisa
 }
 
 // Tarjeta para retomar la sesión guardada: portada y configuraciones.
@@ -289,7 +304,7 @@ function iniciarQuiz(items, opts, avisarDespuesDe = null) {
     return;
   }
   const sesion = crearSesion(items);
-  guardarSesion(sesion, opts);
+  guardar(sesion, opts);
   renderPregunta(sesion, opts);
 }
 
@@ -323,7 +338,7 @@ function renderPregunta(sesion, opts) {
         ${examen ? '<button class="btn secundario" id="anterior">← Anterior</button>' : ''}
         <button class="btn" id="siguiente" ${!examen && elegida === null ? 'hidden' : ''}>${esUltima ? (examen ? 'Revisar y entregar' : 'Ver resultado') : 'Siguiente →'}</button>
         ${examen ? '<button class="btn secundario" id="entregar">Revisar examen</button>' : ''}
-        <a class="btn texto" href="${opts.volver}" id="salir">Salir; queda guardado</a>
+        <a class="btn texto" href="${escapar(opts.volver)}" id="salir">${textoSalir()}</a>
       </div>
     </div>
     ${examen ? `<details class="mapa-examen" ${total <= 30 ? 'open' : ''}>
@@ -364,7 +379,7 @@ function renderPregunta(sesion, opts) {
     if (performance.now() - montadoEn < 300) return;
     const i = Number(b.dataset.i);
     responder(sesion, i);
-    guardarSesion(sesion, opts);
+    guardar(sesion, opts);
     if (opts.feedback) {
       mostrarFeedback(i);
     } else {
@@ -383,7 +398,7 @@ function renderPregunta(sesion, opts) {
   btnSig.addEventListener('click', () => {
     if (sesion.actual + 1 < sesion.items.length) {
       irA(sesion, sesion.actual + 1);
-      guardarSesion(sesion, opts);
+      guardar(sesion, opts);
       renderPregunta(sesion, opts);
     } else if (examen) {
       renderRevisionEntrega(sesion, opts);
@@ -394,7 +409,7 @@ function renderPregunta(sesion, opts) {
 
   v.querySelector('#anterior')?.addEventListener('click', () => {
     irA(sesion, sesion.actual - 1);
-    guardarSesion(sesion, opts);
+    guardar(sesion, opts);
     renderPregunta(sesion, opts);
   });
   if (v.querySelector('#anterior')) v.querySelector('#anterior').disabled = sesion.actual === 0;
@@ -406,12 +421,12 @@ function renderPregunta(sesion, opts) {
     const mapa = v.querySelector(`[data-ir-item="${sesion.actual}"]`);
     mapa?.classList.toggle('marcado', marcada);
     mapa?.setAttribute('aria-label', `Ítem ${n}, ${sesion.respuestas[sesion.actual] !== null ? 'respondido' : 'pendiente'}${marcada ? ', marcado' : ''}`);
-    guardarSesion(sesion, opts);
+    guardar(sesion, opts);
   });
   v.querySelector('#entregar')?.addEventListener('click', () => renderRevisionEntrega(sesion, opts));
   v.querySelectorAll('[data-ir-item]').forEach(b => b.addEventListener('click', () => {
     irA(sesion, Number(b.dataset.irItem));
-    guardarSesion(sesion, opts);
+    guardar(sesion, opts);
     renderPregunta(sesion, opts);
   }));
 
@@ -441,7 +456,7 @@ function renderRevisionEntrega(sesion, opts) {
       </div>
     </div>
   </section>`);
-  const volverA = indice => { irA(sesion, indice); guardarSesion(sesion, opts); renderPregunta(sesion, opts); };
+  const volverA = indice => { irA(sesion, indice); guardar(sesion, opts); renderPregunta(sesion, opts); };
   v.querySelector('#ir-pendiente')?.addEventListener('click', () => volverA(primeraPendiente));
   v.querySelector('#ir-marcada')?.addEventListener('click', () => volverA(primeraMarcada));
   v.querySelector('#volver-item').addEventListener('click', () => volverA(sesion.actual));
@@ -656,7 +671,12 @@ const rutas = {
   '/simulador': vistaSimulador,
 };
 
+// Cada navegación tiene su turno: si el hash cambia (o se vuelve a navegar)
+// mientras se espera la carga, la navegación vieja no dibuja nada.
+let turnoNavegacion = 0;
+
 async function navegar() {
+  const turno = ++turnoNavegacion;
   const { ruta, params } = leerRuta(location.hash);
   marcarNav(ruta);
   if (ruta !== '/simulador') limpiarSimulador();
@@ -674,9 +694,10 @@ async function navegar() {
     try {
       datos = await cargarDatos();
     } catch (err) {
-      render(vistaError(err));
+      if (turno === turnoNavegacion) render(vistaError(err));
       return;
     }
+    if (turno !== turnoNavegacion) return;
   }
   const vista = rutas[ruta] || vistaInicio;
   render(vista(params));
@@ -708,4 +729,5 @@ document.querySelector('[data-skip]')?.addEventListener('click', e => {
 });
 
 iniciarTema();
+window.__appLista = true; // lo mira el aviso de carga de index.html
 navegar();

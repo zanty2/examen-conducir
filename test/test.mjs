@@ -318,7 +318,39 @@ console.log('— Sesión guardada —');
   check(pendiente && resumenSesion(pendiente.sesion).respondidas === 1, 'una sesión con respuestas pide aviso antes de pisarla');
   progreso.borrarSesion();
   check(progreso.sesionSinTerminar() === null, 'descartar borra la sesión');
+  check(progreso.guardarSesion(sesion, opts) === true, 'guardarSesion avisa que guardó');
+  globalThis.localStorage.setItem = () => { throw new Error('QuotaExceededError'); };
+  check(progreso.guardarSesion(sesion, opts) === false, 'guardarSesion avisa si no pudo guardar');
   delete globalThis.localStorage;
+  check(progreso.guardarSesion(sesion, opts) === false, 'sin almacenamiento no promete que quedó guardado');
+}
+
+console.log('— Carga de datos —');
+{
+  const { cargarDatos } = await import('../js/data.js');
+  const fetchOriginal = globalThis.fetch;
+  let pedidos = 0;
+  let modo = 'demora';
+  globalThis.fetch = async (url, init) => {
+    pedidos++;
+    check(init?.signal instanceof AbortSignal, 'cada pedido lleva tiempo límite');
+    if (modo === 'demora') throw Object.assign(new Error('signal timed out'), { name: 'TimeoutError' });
+    if (modo === 'sin-red') throw new TypeError('Failed to fetch');
+    if (modo === 'http') return { ok: false, status: 404, json: async () => null };
+    return { ok: true, status: 200, json: async () => (url.includes('preguntas') ? preguntas : senales) };
+  };
+  const error = async () => { try { await cargarDatos(); return null; } catch (e) { return e; } };
+  check(/tardó más de 15 s/.test((await error())?.message), 'la demora se explica con un mensaje legible');
+  modo = 'http';
+  check(/HTTP 404/.test((await error())?.message), 'un error HTTP queda en el detalle');
+  modo = 'sin-red';
+  check((await error()) instanceof TypeError, 'sin red, falla y no queda cacheado');
+  modo = 'ok';
+  pedidos = 0;
+  const [a, b] = await Promise.all([cargarDatos(), cargarDatos()]);
+  const c = await cargarDatos();
+  check(a === b && b === c && a.preguntas === preguntas && pedidos === 2, `reintentar vuelve a pedir y después usa una sola descarga (${pedidos} pedidos)`);
+  globalThis.fetch = fetchOriginal;
 }
 
 console.log('— Búsqueda del catálogo —');

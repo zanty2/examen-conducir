@@ -25,13 +25,19 @@ function leer(clave, fallback) {
   } catch { return fallback; }
 }
 
+// Devuelve false si no se pudo guardar (almacenamiento bloqueado o lleno):
+// la aplicación sigue funcionando, pero no hay que prometer que quedó guardado.
 function escribir(clave, valor) {
-  try { localStorage.setItem(clave, JSON.stringify({ version: VERSION, ...valor })); }
-  catch { /* almacenamiento bloqueado: la aplicación sigue funcionando */ }
+  try {
+    localStorage.setItem(clave, JSON.stringify({ version: VERSION, ...valor }));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function guardarSesion(sesion, opts) {
-  escribir(CLAVE_SESION, { sesion, opts, actualizado: Date.now() });
+  return escribir(CLAVE_SESION, { sesion, opts, actualizado: Date.now() });
 }
 
 export function cargarSesion() {

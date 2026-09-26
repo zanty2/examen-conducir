@@ -1,17 +1,46 @@
 // Carga y cacheo de los datos (contenido separado de la lógica).
 
+const LIMITE_MS = 15000;
 let cache = null;
 
-export async function cargarDatos() {
-  if (cache) return cache;
-  const [pregRes, senRes] = await Promise.all([
-    fetch('data/preguntas.json', { cache: 'no-cache' }),
-    fetch('data/senales.json', { cache: 'no-cache' }),
-  ]);
-  if (!pregRes.ok) throw new Error(`No se pudo cargar preguntas.json (HTTP ${pregRes.status})`);
-  if (!senRes.ok) throw new Error(`No se pudo cargar senales.json (HTTP ${senRes.status})`);
-  const [preguntas, senales] = await Promise.all([pregRes.json(), senRes.json()]);
-  cache = { preguntas, senales };
+function senalLimite(ms) {
+  if (typeof AbortSignal.timeout === 'function') return { signal: AbortSignal.timeout(ms), soltar() {} };
+  const control = new AbortController();
+  const espera = setTimeout(() => control.abort(), ms);
+  return { signal: control.signal, soltar: () => clearTimeout(espera) };
+}
+
+async function pedirJson(url, signal) {
+  const res = await fetch(url, { cache: 'no-cache', signal });
+  if (!res.ok) throw new Error(`No se pudo cargar ${url} (HTTP ${res.status})`);
+  return res.json();
+}
+
+async function descargar() {
+  const limite = senalLimite(LIMITE_MS);
+  try {
+    const [preguntas, senales] = await Promise.all([
+      pedirJson('data/preguntas.json', limite.signal),
+      pedirJson('data/senales.json', limite.signal),
+    ]);
+    return { preguntas, senales };
+  } catch (err) {
+    if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
+      throw new Error(`La carga tardó más de ${LIMITE_MS / 1000} s y se canceló.`);
+    }
+    throw err;
+  } finally {
+    limite.soltar();
+  }
+}
+
+// Una sola descarga compartida entre quienes la pidan a la vez; si falla,
+// se olvida para que Reintentar vuelva a pedirla.
+export function cargarDatos() {
+  cache ??= descargar().catch(err => {
+    cache = null;
+    throw err;
+  });
   return cache;
 }
 

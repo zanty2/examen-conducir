@@ -47,6 +47,7 @@
 
 <main id="contenido" tabindex="-1">
   <div id="app">
+    <noscript><div class="estado-error"><p><strong>Esta práctica necesita JavaScript.</strong></p><p>Activalo en la configuración del navegador y recargá la página.</p></div><style>.estado-carga { display: none; }</style></noscript>
     <div class="estado-carga" role="status">
       <div class="spinner" aria-hidden="true"></div>
       <p>Cargando contenido…</p>
@@ -70,6 +71,22 @@
 </footer>
 
 <script type="module" src="js/app.js?v=34"></script>
+<script>
+  // Si a los 12 s la aplicación no arrancó (un módulo que no cargó o un
+  // navegador sin soporte), el spinner se reemplaza por un aviso.
+  setTimeout(function () {
+    var carga = document.querySelector('#app .estado-carga');
+    if (window.__appLista || !carga) return;
+    var aviso = document.createElement('div');
+    aviso.className = 'estado-error';
+    aviso.setAttribute('role', 'alert');
+    aviso.innerHTML = '<p><strong>La página no terminó de cargar.</strong></p>'
+      + '<p>Revisá tu conexión y tocá Reintentar.</p>'
+      + '<p><button class="btn" type="button">Reintentar</button></p>';
+    aviso.querySelector('button').addEventListener('click', function () { location.reload(); });
+    carga.parentNode.replaceChild(aviso, carga);
+  }, 12000);
+</script>
 </body>
 </html>
 <!-- deploy: git -->

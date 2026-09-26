@@ -289,6 +289,8 @@ main:focus { outline: none; }
   color: var(--tinta-suave);
 }
 .estado-error strong { color: var(--mal); }
+.detalle-tecnico { max-width: 60ch; margin: .8rem auto 0; font-size: .85rem; text-align: left; }
+.detalle-tecnico summary { display: inline-flex; align-items: center; cursor: pointer; }
 .spinner {
   width: 38px;
   height: 38px;
