@@ -17,7 +17,7 @@ import {
 import { crearGuia } from '../js/estacionamiento/guia.js';
 import { cantidadPasosIlustrados } from '../js/estacionamiento/teoria.js';
 import { generarFotogramasGuia } from '../js/estacionamiento/fotogramas-guia.js';
-import { crearMandos } from '../js/estacionamiento/simulador.js';
+import { crearMandos, duracionCartel } from '../js/estacionamiento/simulador.js';
 
 let fallos = 0;
 function check(cond, msg) {
@@ -287,6 +287,13 @@ function probarMandos() {
   check(m.entradas.avanzar, 'avanzar no se espeja');
   m.liberar();
   check(Object.values(m.entradas).every(v => !v), 'liberar suelta todo');
+
+  // carteles de pantalla completa: 2500 + 90 ms por carácter, entre 5 y 12 s
+  check(duracionCartel('Frená.') === 5000, 'un cartel corto dura al menos 5 s');
+  const pasoLargo = `Paso 2 de 6 · ${ESCENARIOS.paralelo.guia[1].texto}`;
+  check(duracionCartel(pasoLargo) === 2500 + 90 * pasoLargo.length,
+    `el cartel de un paso dura según su largo (${duracionCartel(pasoLargo)} ms)`);
+  check(duracionCartel('x'.repeat(400)) === 12000, 'ningún cartel dura más de 12 s');
 }
 
 /* ---------------- contraste de la escena en los dos temas ---------------- */

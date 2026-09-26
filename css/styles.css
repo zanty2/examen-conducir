@@ -1351,7 +1351,8 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 }
 .sim-practica-pantalla.sim-fs-activa .sim-canvas { max-height: none; }
 
-/* cartel del paso actual: aparece al entrar y en cada cambio, y se esconde solo */
+/* cartel del paso actual: aparece al entrar, en cada cambio y cuando el auto
+   queda quieto fuera del espacio; se esconde solo salvo que se lo fije */
 .sim-aviso-paso {
   position: absolute;
   top: .55rem;
@@ -1363,12 +1364,25 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   color: var(--sim-texto);
   border: 1px solid var(--borde);
   border-radius: 10px;
-  padding: .4rem .8rem;
   font-size: .92rem;
   font-weight: 650;
   text-align: center;
   box-shadow: var(--sombra);
 }
+.sim-aviso-paso > button {
+  display: block;
+  width: 100%;
+  padding: .4rem .8rem;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.sim-aviso-paso > button:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.sim-aviso-paso.fijo { border-color: var(--azul); box-shadow: 0 0 0 2px var(--azul), var(--sombra); }
 /* si además hay un toast (choques), que no se pisen */
 .sim-practica-pantalla.sim-fs-activa .sim-toast { top: 3.4rem; }
 
