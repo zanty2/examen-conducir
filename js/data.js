@@ -70,7 +70,7 @@ function normalizarBusqueda(s) {
 }
 
 // Búsqueda del catálogo. El nombre con que la app muestra la señal se busca
-// pero no se muestra ("lomo de burro" encuentra "Perfil irregular").
+// pero no se muestra ("lomo de burro" encuentra "Perfil irregular (Lomada)").
 export function buscarSenales(senales, { categoria = '', texto = '' } = {}) {
   const q = normalizarBusqueda(texto.trim());
   return senales.filter(s => (!categoria || s.categoria === categoria)

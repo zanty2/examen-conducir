@@ -287,7 +287,7 @@ function vistaConfigExamen() {
 // de pisarla se avisa en línea, debajo de `avisarDespuesDe`.
 function iniciarQuiz(items, opts, avisarDespuesDe = null) {
   if (!items.length) {
-    render(el(`<div class="estado-vacio"><p>No hay contenido disponible para esta selección.</p><p><a class="btn" href="${opts.volver}">Volver</a></p></div>`));
+    render(el(`<div class="estado-vacio"><p>No hay contenido disponible para esta selección.</p><p><a class="btn" href="${escapar(opts.volver)}">Volver</a></p></div>`));
     return;
   }
   const pendiente = avisarDespuesDe ? sesionSinTerminar() : null;
