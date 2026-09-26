@@ -75,7 +75,7 @@ export function vistaSimulador(params = new URLSearchParams()) {
       </details>
       <div class="acciones">
         <button class="btn" type="submit">Empezar práctica</button>
-        <a class="btn secundario" href="#/estacionamiento?tipo=${ejercicio}">Volver a la guía</a>
+        <a class="btn secundario" href="${enlaceGuia(ejercicio, sentido === 'izq')}">Volver a la guía</a>
       </div>
     </form>
   </section>`);

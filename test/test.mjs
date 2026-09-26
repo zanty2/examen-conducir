@@ -132,6 +132,8 @@ check(!fuenteSimulador.includes('id="sim-mensaje"'),
   'el coach muestra una sola instrucción por paso');
 check(!fuenteSimulador.includes('Sin intentos todavía'),
   'el selector no repite estados vacíos');
+check(!fuenteSimulador.includes('href="#/estacionamiento?'),
+  'los enlaces a la guía conservan el sentido de la práctica');
 check(!fuenteTeoria.includes('<summary>Referencias visuales</summary>'),
   'la guía no repite las referencias de cada paso');
 check(!fuenteTeoria.includes('Resultado real del paso en el mismo simulador'),
