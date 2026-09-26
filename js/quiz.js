@@ -245,6 +245,13 @@ export function textoDuracion(ms) {
   return min < 1 ? 'Tardaste menos de 1 min' : `Tardaste ${min} min`;
 }
 
+// Enunciados del banco escritos en MAYÚSCULAS (más del 80 % de las letras):
+// se muestran con otro peso y espaciado, sin tocar el texto.
+export function esMayusculas(texto) {
+  const letras = String(texto).match(/\p{L}/gu) || [];
+  return letras.length >= 4 && letras.filter(l => /\p{Lu}/u.test(l)).length / letras.length > 0.8;
+}
+
 // Nombre de la señal de un ítem, para el texto alternativo de la revisión
 // (durante la pregunta el alt no la nombra: sería darle la respuesta).
 export function nombreDeSenal(item) {

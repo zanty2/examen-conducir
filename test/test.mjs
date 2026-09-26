@@ -2,7 +2,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla } from '../js/quiz.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from '../js/quiz.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from '../js/ruta.js';
 import { preguntasParaPractica, buscarSenales } from '../js/data.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
@@ -34,6 +34,7 @@ for (const q of preguntas.preguntas) {
   }
 }
 const usables = preguntas.preguntas.filter(q => !q.duplicadaDe && q.correcta !== null);
+const porIdPregunta = id => preguntas.preguntas.find(q => q.id === id);
 check(usables.length >= 50, `banco usable >= 50 (hay ${usables.length})`);
 
 console.log('— Integridad de señales —');
@@ -430,6 +431,28 @@ console.log('— Accesibilidad del quiz —');
   check(/aria-keyshortcuts=/.test(quiz) && /addEventListener\('keydown'/.test(quiz), 'atajos de teclado anunciados con aria-keyshortcuts');
   check(!/Marcado para revisar/.test(quiz) && /id="marcar" aria-pressed/.test(quiz), 'marcar para revisar: nombre estable con aria-pressed');
   check(!/alt="\$\{escapar\(nombreDeSenal/.test(quiz) && /alt="\$\{escapar\(nombreDeSenal\(d\.item\)/.test(fuenteApp), 'el nombre de la señal va en el alt de la revisión, no de la pregunta');
+}
+
+console.log('— Nombres accesibles y legibilidad —');
+{
+  const html = readFileSync(join(raiz, 'index.html'), 'utf8');
+  const tema = readFileSync(join(raiz, 'js/tema.js'), 'utf8');
+  const css = readFileSync(join(raiz, 'css/styles.css'), 'utf8');
+  check(/<html lang="es-AR">/.test(html), 'el documento declara lang="es-AR"');
+  check(/<a href="#\/" class="brand">/.test(html), 'el logo se llama por su texto visible (sin aria-label "Inicio")');
+  check(html.includes('\u{1F17F}\uFE0F</span>'), '🅿 lleva U+FE0F para mostrarse como emoji, como los otros íconos');
+  check(/id="btn-tema"[^>]*title="Modo oscuro"[^]*?<span class="visualmente-oculto">Modo oscuro<\/span>/.test(html) && !/btn\.title\s*=/.test(tema)
+    && /setAttribute\('aria-pressed'/.test(tema), 'el botón de tema se llama siempre "Modo oscuro" y usa aria-pressed');
+  const tamanos = [...css.matchAll(/\.site-header nav a\s*\{[^}]*?font-size:\s*([\d.]+)rem/g)].map(m => Number(m[1]));
+  check(tamanos.length >= 2 && tamanos.every(t => t >= 0.75), `las etiquetas de la barra miden al menos .75rem (${tamanos.join(', ')})`);
+  check(/\.enunciado\.mayus\s*\{[^}]*font-weight:\s*600[^}]*letter-spacing:\s*\.01em/.test(css), 'estilo de los enunciados en mayúsculas');
+  const mayus = usables.filter(q => esMayusculas(q.texto));
+  check(mayus.length > 60 && mayus.length < usables.length, `enunciados en mayúsculas detectados (${mayus.length})`);
+  check(esMayusculas('¿ESTÁ PERMITIDO?') && !esMayusculas(porIdPregunta('q001').texto) && !esMayusculas('SI') && !esMayusculas('Uso de la VTV'),
+    'más del 80 % de las letras en mayúscula, con un mínimo de letras');
+  const fuenteApp = readFileSync(join(raiz, 'js/app.js'), 'utf8');
+  check(!/aria-label="Ítem \$\{i \+ 1\}/.test(fuenteApp) && /aria-label="\$\{i \+ 1\}, \$\{estadoTxt\}"/.test(fuenteApp),
+    'los botones del mapa se llaman empezando por el número visible');
 }
 
 console.log('— Resultado por tipo y categoría —');

@@ -4,7 +4,7 @@
 import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
 import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar, buscarSenales } from './data.js';
-import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla } from './quiz.js';
+import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from './quiz.js';
 import { contarParaRepasar, contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from './ruta.js';
 import { borrarSesion, cargarParking, cargarResumen, cargarSesion, cargarUltimoResultado, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, sesionSinTerminar, tendenciaExamenes, textoSesiones } from './progreso.js';
@@ -482,7 +482,7 @@ function renderPregunta(sesion, opts) {
       <span class="badge ${item.tipo === 'senal' ? 'senal' : 'pregunta'}">${item.tipo === 'senal' ? 'Señal' : 'Pregunta'}</span>
     </div>
     <div class="panel">
-      <h1 class="enunciado">${escapar(item.enunciado)}</h1>
+      <h1 class="enunciado${esMayusculas(item.enunciado) ? ' mayus' : ''}">${escapar(item.enunciado)}</h1>
       ${item.img ? `<img class="img-senal-quiz" src="${escapar(item.img)}" alt="${escapar(item.alt || '')}">` : ''}
       <ul class="lista-opciones" role="list">
         ${item.opciones.map((_, i) => `<li><button type="button" class="opcion ${elegida === i ? 'elegida' : ''}" data-i="${i}" aria-pressed="${elegida === i}" aria-keyshortcuts="${i + 1} ${letra(i)}"><span class="letra" aria-hidden="true">${letra(i)}</span><span class="opcion-texto">${escapar(textoOpcion(item, i))}</span></button></li>`).join('')}
@@ -510,7 +510,7 @@ function renderPregunta(sesion, opts) {
           const marcada = sesion.marcadas[i];
           const actual = i === sesion.actual;
           const estadoTxt = `${respondida ? 'respondido' : 'pendiente'}${marcada ? ', marcado' : ''}`;
-          return `<button type="button" data-ir-item="${i}" class="${respondida ? 'respondido' : ''} ${marcada ? 'marcado' : ''}" ${actual ? 'aria-current="step"' : ''} aria-label="Ítem ${i + 1}, ${estadoTxt}">${respondida ? '<span aria-hidden="true">✓</span>' : ''}<span>${i + 1}</span></button>`;
+          return `<button type="button" data-ir-item="${i}" class="${respondida ? 'respondido' : ''} ${marcada ? 'marcado' : ''}" ${actual ? 'aria-current="step"' : ''} aria-label="${i + 1}, ${estadoTxt}">${respondida ? '<span aria-hidden="true">✓</span>' : ''}<span>${i + 1}</span></button>`;
         }).join('')}
       </div>
     </details>` : ''}
@@ -575,7 +575,7 @@ function renderPregunta(sesion, opts) {
       b.classList.add('elegida');
       b.setAttribute('aria-pressed', 'true');
       const mapa = v.querySelector(`[data-ir-item="${sesion.actual}"]`);
-      if (mapa) { mapa.classList.add('respondido'); mapa.innerHTML = `<span aria-hidden="true">✓</span><span>${n}</span>`; mapa.setAttribute('aria-label', `Ítem ${n}, respondido${sesion.marcadas[sesion.actual] ? ', marcado' : ''}`); }
+      if (mapa) { mapa.classList.add('respondido'); mapa.innerHTML = `<span aria-hidden="true">✓</span><span>${n}</span>`; mapa.setAttribute('aria-label', `${n}, respondido${sesion.marcadas[sesion.actual] ? ', marcado' : ''}`); }
       const ahora = resumenSesion(sesion);
       v.querySelector('#estado-examen').textContent = `${ahora.respondidas} respondidas · ${ahora.pendientes} pendientes`;
       v.querySelector('.mapa-examen summary').textContent = `Ver mapa del examen (${ahora.respondidas}/${total})`;
@@ -615,7 +615,7 @@ function renderPregunta(sesion, opts) {
     e.currentTarget.querySelector('.glifo-marca').textContent = marcada ? '⚑' : '⚐';
     const mapa = v.querySelector(`[data-ir-item="${sesion.actual}"]`);
     mapa?.classList.toggle('marcado', marcada);
-    mapa?.setAttribute('aria-label', `Ítem ${n}, ${sesion.respuestas[sesion.actual] !== null ? 'respondido' : 'pendiente'}${marcada ? ', marcado' : ''}`);
+    mapa?.setAttribute('aria-label', `${n}, ${sesion.respuestas[sesion.actual] !== null ? 'respondido' : 'pendiente'}${marcada ? ', marcado' : ''}`);
     guardar(sesion, opts);
   });
   v.querySelector('#entregar')?.addEventListener('click', () => renderRevisionEntrega(sesion, opts));
