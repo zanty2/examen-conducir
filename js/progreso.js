@@ -134,11 +134,40 @@ export function cargarParking() {
   return leer(CLAVE_PARKING, { version: VERSION, pasos: {}, intentos: {}, mejores: {} });
 }
 
-export function guardarResultadoParking(tipo, nota) {
+// Mejor nota de cada modo. `mejores` sigue guardando la mejor de todas (la
+// lee la portada). Lo guardado antes de separar los modos no dice con cuánta
+// ayuda se hizo: se lee como guiado, el modo por defecto, así nunca se le
+// atribuye al alumno un intento sin ayuda que no se puede comprobar.
+export function mejoresParkingPorModo(tipo, progreso = cargarParking()) {
+  const guardado = progreso.mejoresPorModo?.[tipo];
+  if (guardado) {
+    return {
+      guiado: Number.isFinite(guardado.guiado) ? guardado.guiado : null,
+      libre: Number.isFinite(guardado.libre) ? guardado.libre : null,
+      libreConAyudas: guardado.libreConAyudas === true,
+    };
+  }
+  const viejo = progreso.mejores?.[tipo];
+  return { guiado: Number.isFinite(viejo) ? viejo : null, libre: null, libreConAyudas: false };
+}
+
+// `usoAyudas`: en libre, si se pidió una pista o se mostraron las referencias.
+// A igual nota, un intento libre sin ayudas reemplaza a uno con ayudas.
+export function guardarResultadoParking(tipo, nota, modo = 'guiado', usoAyudas = false) {
   const previo = cargarParking();
+  const porModo = mejoresParkingPorModo(tipo, previo);
+  if (modo === 'libre') {
+    if (porModo.libre === null || nota > porModo.libre || (nota === porModo.libre && porModo.libreConAyudas && !usoAyudas)) {
+      porModo.libre = nota;
+      porModo.libreConAyudas = Boolean(usoAyudas);
+    }
+  } else {
+    porModo.guiado = Math.max(porModo.guiado ?? 0, nota);
+  }
   escribir(CLAVE_PARKING, {
     ...previo,
     intentos: { ...(previo.intentos || {}), [tipo]: (previo.intentos?.[tipo] || 0) + 1 },
     mejores: { ...(previo.mejores || {}), [tipo]: Math.max(previo.mejores?.[tipo] || 0, nota) },
+    mejoresPorModo: { ...(previo.mejoresPorModo || {}), [tipo]: porModo },
   });
 }

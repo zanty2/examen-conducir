@@ -795,7 +795,7 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .teo-pasos p { margin: .25rem 0 0; }
 .teo-chip {
   display: inline-block;
-  font-size: .74rem;
+  font-size: .75rem;
   font-weight: 700;
   padding: .1rem .5rem;
   border-radius: 99px;
@@ -957,6 +957,7 @@ kbd {
   color: var(--azul);
 }
 .sim-nota span { font-size: 1.1rem; color: var(--tinta-suave); font-weight: 600; }
+.sim-resumen-intento { margin: -.3rem 0 .6rem; color: var(--tinta-suave); font-weight: 600; font-variant-numeric: tabular-nums; }
 .sim-aspectos { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .sim-aspectos li {
   display: grid;
@@ -1232,7 +1233,8 @@ main:has(.teo-pagina) { max-width: 1180px; }
   background: var(--superficie);
 }
 .sim-selector-card:has(input:checked), .sim-modos label:has(input:checked) { border-color: var(--azul); background: var(--elegida-fondo); }
-.sim-selector-card span, .sim-selector-card small, .sim-selector-card em,
+/* solo el hijo directo: los span de la nota (el guion de "sin intentos") siguen en línea */
+.sim-selector-card > span, .sim-selector-card small, .sim-selector-card em,
 .sim-modos span, .sim-modos small { display: block; }
 .sim-selector-card small, .sim-modos small { margin-top: .2rem; color: var(--tinta-suave); }
 .sim-selector-card em { margin-top: .5rem; color: var(--azul); font-size: .78rem; }
@@ -1296,7 +1298,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   font-size: .9rem;
 }
 .sim-checklist li > span:first-child { font-weight: 900; }
-.sim-checklist li small { font-variant-numeric: tabular-nums; }
+.sim-checklist li small { font-size: .75rem; font-variant-numeric: tabular-nums; }
 .sim-checklist li.listo { color: var(--ok); font-weight: 750; }
 .sim-coach-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
 .sim-coach-acciones .btn { padding: .55rem .65rem; font-size: .85rem; }
@@ -1330,7 +1332,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   background: var(--btn-sec-fondo);
   color: var(--tinta);
 }
-.sim-practica .sim-boton small { font-size: .66rem; font-weight: 750; }
+.sim-practica .sim-boton small { font-size: .75rem; font-weight: 750; }
 .sim-practica .sim-boton.activo { background: var(--btn-fondo); color: var(--btn-texto); }
 .sim-diagnostico { padding: .7rem; border-left: 4px solid var(--azul); background: var(--elegida-fondo); border-radius: 6px; }
 .sim-overlay { z-index: 80; }
