@@ -573,6 +573,29 @@ console.log('— Sesión guardada —');
   check(progreso.sesionParaContinuar(deEstaPestana, true) === null, 'si otra pestaña terminó o descartó la sesión, no se revive la vieja');
   check(/ruta === '\/continuar' \? sesionParaContinuar\(sesionEnMemoria, guardadoOk\)/.test(readFileSync(join(raiz, 'js/app.js'), 'utf8')),
     'el router de #/continuar usa sesionParaContinuar');
+  // La tarjeta "Continuá…" y el aviso de sesión pendiente anuncian la misma sesión que abre #/continuar.
+  const respondida = { sesion: crearSesion(items.slice(0, 2)), opts: deEstaPestana.opts };
+  responder(respondida.sesion, 0);
+  check(progreso.sesionSinTerminar(respondida) === respondida && progreso.sesionSinTerminar(deEstaPestana) === null,
+    'sesionSinTerminar revisa la sesión que se le pasa (la copia en memoria si no se pudo guardar)');
+  {
+    const fuente = readFileSync(join(raiz, 'js/app.js'), 'utf8');
+    check(/function tarjetaContinuar\(\) \{\s*const activa = sesionParaContinuar\(sesionEnMemoria, guardadoOk\)/.test(fuente),
+      'la tarjeta "Continuá…" usa sesionParaContinuar');
+    check(/sesionSinTerminar\(sesionParaContinuar\(sesionEnMemoria, guardadoOk\)\)/.test(fuente),
+      'el aviso antes de pisar una sesión usa sesionParaContinuar');
+    check(!/cargarSesion\(\)|sesionSinTerminar\(\)|cargarUltimoResultado\(\)/.test(fuente),
+      'app.js no lee la sesión ni el resultado sin pasar por la copia en memoria');
+    check(/resultadoGuardadoOk = guardarUltimoResultado\(/.test(fuente)
+      && (fuente.match(/resultadoParaMostrar\(resultadoEnMemoria, resultadoGuardadoOk\)/g) || []).length === 2,
+      'portada y #/resultado eligen el resultado con resultadoParaMostrar');
+  }
+  // #/resultado: el último entregado (quizá en otra pestaña) gana a la copia en memoria, salvo que no se haya podido guardar.
+  const resultadoA = { sesion: crearSesion(items.slice(0, 2)), opts: deEstaPestana.opts };
+  progreso.guardarUltimoResultado(sesion, opts);
+  check(progreso.resultadoParaMostrar(resultadoA, true)?.opts.titulo === 'Examen completo', '#/resultado abre el último guardado, aunque venga de otra pestaña');
+  check(progreso.resultadoParaMostrar(resultadoA, false) === resultadoA, 'si no se pudo guardar el resultado, #/resultado abre la copia en memoria');
+  check(progreso.resultadoParaMostrar(null, true)?.opts.titulo === 'Examen completo', 'sin copia en memoria, el guardado');
   progreso.guardarSesion(sesion, opts);
   globalThis.localStorage.setItem = () => { throw new Error('QuotaExceededError'); };
   check(progreso.guardarSesion(sesion, opts) === false, 'guardarSesion avisa si no pudo guardar');

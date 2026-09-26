@@ -7,7 +7,7 @@ import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, ba
 import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from './quiz.js';
 import { contarParaRepasar, contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from './ruta.js';
-import { borrarSesion, cargarParking, cargarResumen, cargarSesion, cargarUltimoResultado, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, sesionParaContinuar, sesionSinTerminar, tendenciaExamenes, textoSesiones } from './progreso.js';
+import { borrarSesion, cargarParking, cargarResumen, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, resultadoParaMostrar, sesionParaContinuar, sesionSinTerminar, tendenciaExamenes, textoSesiones } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
 import { limpiarSimulador, vistaSimulador } from './estacionamiento/simulador.js';
 
@@ -64,6 +64,7 @@ const textoSalir = () => (guardadoOk ? 'Salir; queda guardado' : 'Salir (no se p
 // durante la visita.
 let sesionEnMemoria = null;
 let resultadoEnMemoria = null;
+let resultadoGuardadoOk = true;
 
 function guardar(sesion, opts) {
   if (!opts.feedback) marcarTiempo(sesion); // el simulacro mide cuánto se tardó
@@ -113,9 +114,9 @@ async function asegurarDatos({ mostrarError = true } = {}) {
   return location.hash === hash; // si mientras tanto se fue a otra pantalla, no se la pisa
 }
 
-// Tarjeta para retomar la sesión guardada: portada y configuraciones.
+// Tarjeta para retomar la sesión (la misma que abre #/continuar): portada y configuraciones.
 function tarjetaContinuar() {
-  const activa = cargarSesion();
+  const activa = sesionParaContinuar(sesionEnMemoria, guardadoOk);
   if (!activa) return '';
   const estado = resumenSesion(activa.sesion);
   return `<aside class="continuar-card" aria-label="Sesión guardada">
@@ -189,7 +190,7 @@ function vistaInicio() {
   const nombresParking = { paralelo: 'Paralelo', oblicuo: 'Oblicuo', perpendicular: 'Perpendicular' };
   // Una sola línea y solo con datos propios; sin nada practicado, no se muestra.
   const progreso = partesProgreso(resumen, contarParaRepasar(leerHistorial(), datos));
-  const hayUltimo = !!(resultadoEnMemoria || cargarUltimoResultado());
+  const hayUltimo = !!resultadoParaMostrar(resultadoEnMemoria, resultadoGuardadoOk);
   const lineaProgreso = progreso.length || hayUltimo
     ? `<p class="home-progreso">${progreso.length ? `Tu progreso: ${progreso.join(' · ')}${hayUltimo ? ' · ' : ''}` : ''}${hayUltimo ? '<a href="#/resultado">Ver tu último resultado</a>' : ''}</p>`
     : '';
@@ -413,7 +414,7 @@ function iniciarQuiz(items, opts, avisarDespuesDe = null) {
     render(el(`<div class="estado-vacio"><h1>Nada para practicar</h1><p>${texto}</p><p><a class="btn" href="${escapar(opts.volver)}">Volver</a></p></div>`));
     return;
   }
-  const pendiente = avisarDespuesDe ? sesionSinTerminar() : null;
+  const pendiente = avisarDespuesDe ? sesionSinTerminar(sesionParaContinuar(sesionEnMemoria, guardadoOk)) : null;
   if (pendiente) {
     const estado = resumenSesion(pendiente.sesion);
     const aviso = el(`<div class="aviso-sugerida aviso-pendiente" role="alert">
@@ -690,7 +691,7 @@ function entregar(sesion, opts) {
   // Los repasos de errores no cuentan como sesiones completadas en la portada.
   if (opts.tipo !== 'errores') guardarResultadoQuiz(opts.tipo || opts.titulo, r.porcentaje);
   resultadoEnMemoria = { sesion, opts };
-  guardarUltimoResultado(sesion, opts);
+  resultadoGuardadoOk = guardarUltimoResultado(sesion, opts);
   abrirRuta('#/resultado', true);
 }
 
@@ -927,10 +928,10 @@ async function navegar() {
   if (ruta !== '/estacionamiento') limpiarTeoria();
 
   // El quiz en curso y el último resultado se dibujan sin esperar el banco.
-  // El quiz: la sesión guardada (quizá de otra pestaña), salvo que el último
-  // guardado de esta haya fallado.
+  // Los dos: lo guardado (quizá desde otra pestaña), salvo que el último
+  // guardado de esta haya fallado; entonces, su copia en memoria.
   if (ruta === '/continuar' || ruta === '/resultado') {
-    const guardado = ruta === '/continuar' ? sesionParaContinuar(sesionEnMemoria, guardadoOk) : resultadoEnMemoria || cargarUltimoResultado();
+    const guardado = ruta === '/continuar' ? sesionParaContinuar(sesionEnMemoria, guardadoOk) : resultadoParaMostrar(resultadoEnMemoria, resultadoGuardadoOk);
     if (!guardado) {
       abrirRuta('#/', true);
       return;

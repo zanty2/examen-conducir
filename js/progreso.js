@@ -68,9 +68,9 @@ export function sesionParaContinuar(enMemoria, guardadoOk) {
   return enMemoria && !guardadoOk ? enMemoria : cargarSesion();
 }
 
-// Sesión guardada que ya tiene al menos una respuesta: empezar otra la perdería.
-export function sesionSinTerminar() {
-  const guardada = cargarSesion();
+// Sesión que ya tiene al menos una respuesta: empezar otra la perdería.
+// Por defecto, la guardada; app.js pasa la de sesionParaContinuar().
+export function sesionSinTerminar(guardada = cargarSesion()) {
   return guardada && guardada.sesion.respuestas.some(r => r !== null) ? guardada : null;
 }
 
@@ -86,6 +86,12 @@ export function guardarUltimoResultado(sesion, opts) {
 
 export function cargarUltimoResultado() {
   return validarQuiz(leer(CLAVE_ULTIMO, null));
+}
+
+// El resultado que abre #/resultado, con el mismo criterio que la sesión: el
+// guardado (quizá entregado en otra pestaña) salvo que esta no haya podido guardar.
+export function resultadoParaMostrar(enMemoria, guardadoOk) {
+  return enMemoria && !guardadoOk ? enMemoria : cargarUltimoResultado();
 }
 
 const MAX_EXAMENES = 10;
