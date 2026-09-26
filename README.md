@@ -68,8 +68,9 @@ escenarios, autopiloto a dos velocidades, los 14 fotogramas de teoría, mandos y
 espejada, contraste de la escena en los dos temas y evaluación. Además:
 
 - rechaza `??=`, `||=` y `&&=` en `js/` (el techo de sintaxis es ES2020);
-- compara el contenido contra la huella de `test/huella-contenido.json` para detectar cambios
-  accidentales en preguntas, respuestas, señales o atribuciones.
+- compara el contenido visible (respuestas correctas y nombres de señales) contra la huella de
+  `test/huella-contenido.json` y comprueba las decisiones del dueño verificables sin navegador;
+  la huella se regenera solo a propósito, con aprobación del dueño.
 
 Responsive, tacto, foco y lectores de pantalla se revisan además a mano. Chequeo manual del
 simulador: después de ⇄, "Izq." gira a la izquierda en pantalla y el HUD dice izquierda.

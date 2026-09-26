@@ -305,8 +305,8 @@ En la práctica aparecen todas; un examen toma como máximo una de cada grupo.
 **Publicación**
 
 - `vercel.json` corre `node test/test.mjs` en el build: si la suite falla, el deploy no sale.
-- La suite incluye una huella del contenido (`test/huella-contenido.json`) para detectar cambios accidentales
-  en preguntas, respuestas, señales o atribuciones.
+- La suite incluye una huella del contenido visible (`test/huella-contenido.json`: respuestas correctas y
+  nombres de las señales visibles) para detectar cambios accidentales; se regenera solo con aprobación del dueño.
 
 ### Pendientes del dueño
 

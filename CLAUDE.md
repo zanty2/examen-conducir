@@ -110,9 +110,12 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   espacio (y del espacio completado), el cordón, los otros autos, la silueta guía, el auto propio y el anillo
   de foco deben llegar a 3:1 sobre la calzada o su fondo. Los tokens salen de `css/styles.css`; el oscuro
   del sistema y el del botón deben coincidir.
-- **Huella de contenido** (`test/huella-contenido.json`): registra una huella de preguntas, respuestas,
-  señales y atribuciones; si cambian sin actualizarla a propósito, la suite falla. Sirve para detectar
-  cambios de contenido accidentales.
+- **Huella de contenido** (`test/huella-contenido.json`): guarda el contenido visible que no puede
+  cambiar por accidente (en esencia, la respuesta correcta de cada pregunta utilizable y el nombre de
+  cada señal visible). Si el contenido se aparta de la huella, la suite falla. Cambiar una respuesta o un
+  nombre requiere aprobación del dueño; recién entonces se regenera la huella a propósito y se commitea
+  junto con el cambio de datos. La misma red de seguridad comprueba las decisiones del dueño que se
+  pueden verificar sin navegador.
 - Sin notas internas ni fuentes en la interfaz; enlaces a la guía que conservan el sentido; mandos espejados coherentes.
 
 ### Chequeos manuales antes de publicar
