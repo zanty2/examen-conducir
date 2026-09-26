@@ -3,19 +3,48 @@ import { barajar, muestra } from './data.js';
 
 const LETRAS = ['A', 'B', 'C', 'D'];
 
+// Opciones que remiten a las otras ("Ambas (a y b)", "Ninguna de las dos"):
+// quedan en su índice y se barajan solo las demás, así "a y b" sigue
+// apuntando a A y B. Lista explícita porque una regex también atrapa
+// opciones que no remiten a nada ("ambas manos", "De ninguna manera").
+export const OPCION_REFERENCIAL = {
+  q020: 2, q024: 2, q027: 2, q028: 2, q036: 2, q037: 2, q038: 2, q115: 2,
+  q127: 1, q132: 1,
+};
+
+// Orden de presentación de las opciones como permutación de índices.
+function ordenDeOpciones(id, cantidad) {
+  const indices = [...Array(cantidad).keys()];
+  const fija = OPCION_REFERENCIAL[id];
+  if (fija === undefined) return barajar(indices);
+  const libres = barajar(indices.filter(i => i !== fija));
+  libres.splice(fija, 0, fija);
+  return libres;
+}
+
+// El material mezcla "Blanco" con "Rojo.", "no" con "Sí." y "SI" con "No":
+// esas diferencias delatan la correcta. Se unifican solo al mostrar.
+export function presentarOpcion(texto) {
+  let t = String(texto).trim().replace(/^(SI|NO)\b/, m => m[0] + m[1].toLowerCase());
+  t = t.charAt(0).toLocaleUpperCase('es') + t.slice(1);
+  t = t.replace(/\s*[;,:]$/, '');
+  return /[.?!…]$/.test(t) ? t : `${t}.`;
+}
+
 // ---- Ítems ----
 
 // Pregunta MC del banco -> ítem normalizado. Las notas internas y la fuente
 // quedan en el JSON por trazabilidad, pero no llegan a la interfaz: las
 // fuentes se citan solo en el pie de página.
 export function itemDePregunta(q) {
-  const correcta = q.correcta !== null ? q.correcta : q.correctaSugerida;
+  const original = q.correcta !== null ? q.correcta : q.correctaSugerida;
+  const orden = ordenDeOpciones(q.id, q.opciones.length);
   return {
     tipo: 'pregunta',
     id: q.id,
     enunciado: q.texto,
-    opciones: q.opciones,
-    correcta,
+    opciones: orden.map(i => q.opciones[i]),
+    correcta: orden.indexOf(original),
     sugerida: q.correcta === null,
   };
 }

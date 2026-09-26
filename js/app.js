@@ -4,7 +4,7 @@
 import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
 import { cargarDatos, preguntasParaExamen, preguntasParaPractica, senalesTodas, categoriasSenales, muestra, barajar } from './data.js';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, letra, armarExamenCompleto, irA, alternarMarcada, resumenSesion, explicacionDe } from './quiz.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, letra, armarExamenCompleto, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion } from './quiz.js';
 import { leerRuta } from './ruta.js';
 import { borrarSesion, cargarParking, cargarResumen, cargarSesion, guardarResultadoQuiz, guardarSesion } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
@@ -43,6 +43,12 @@ function vistaError(err) {
     <p>Si abriste el archivo directamente (file://), serví la carpeta con un servidor local, por ejemplo:<br><code>python3 -m http.server</code></p>
     <p><button class="btn" onclick="location.reload()">Reintentar</button></p>
   </div>`);
+}
+
+// Texto visible de una opción: las de preguntas se muestran con mayúscula
+// inicial y punto final uniformes (el dato queda como en el material).
+function textoOpcion(item, i) {
+  return item.tipo === 'pregunta' ? presentarOpcion(item.opciones[i]) : item.opciones[i];
 }
 
 // ---------- vistas ----------
@@ -260,7 +266,7 @@ function renderPregunta(sesion, opts) {
       <h1 class="enunciado">${escapar(item.enunciado)}</h1>
       ${item.img ? `<img class="img-senal-quiz" src="${escapar(item.img)}" alt="${escapar(item.alt || '')}">` : ''}
       <ul class="lista-opciones" role="list">
-        ${item.opciones.map((op, i) => `<li><button type="button" class="opcion ${elegida === i ? 'elegida' : ''}" data-i="${i}" aria-pressed="${elegida === i}"><span class="letra" aria-hidden="true">${letra(i)}</span><span>${escapar(op)}</span></button></li>`).join('')}
+        ${item.opciones.map((_, i) => `<li><button type="button" class="opcion ${elegida === i ? 'elegida' : ''}" data-i="${i}" aria-pressed="${elegida === i}"><span class="letra" aria-hidden="true">${letra(i)}</span><span>${escapar(textoOpcion(item, i))}</span></button></li>`).join('')}
       </ul>
       <div id="feedback"></div>
       ${examen ? `<div class="examen-herramientas">
@@ -299,7 +305,7 @@ function renderPregunta(sesion, opts) {
     botones[item.correcta].classList.add('correcta');
     if (!ok) botones[indice]?.classList.add('incorrecta');
     fb.replaceChildren(el(`<div class="feedback ${ok ? 'ok' : 'mal'}" role="status">
-      <p>${ok ? '✔ ¡Correcta!' : `✘ Incorrecta. La respuesta es: ${letra(item.correcta)} — ${escapar(item.respuestaLarga || item.opciones[item.correcta])}`}</p>
+      <p>${ok ? '✔ ¡Correcta!' : `✘ Incorrecta. La respuesta es: ${letra(item.correcta)} — ${escapar(item.respuestaLarga || textoOpcion(item, item.correcta))}`}</p>
       ${explicacionDe(item) ? `<p class="explicacion-respuesta">${escapar(explicacionDe(item))}</p>` : ''}
     </div>`));
   }
@@ -422,9 +428,9 @@ function renderResultado(sesion, opts) {
           <p><strong>${i + 1}.</strong> ${escapar(d.item.enunciado)} ${d.acierto ? '✔' : '✘'}</p>
           ${d.item.img ? `<img src="${escapar(d.item.img)}" alt="${escapar(d.item.alt || '')}">` : ''}
           ${d.respuesta === null ? '<p class="resp-mal">Sin responder</p>'
-            : d.acierto ? `<p class="resp-ok">${letra(d.respuesta)} — ${escapar(d.item.opciones[d.respuesta])}</p>`
-            : `<p><span class="resp-mal">${letra(d.respuesta)} — ${escapar(d.item.opciones[d.respuesta])}</span></p>`}
-          ${!d.acierto ? `<p class="resp-ok">Correcta: ${letra(d.item.correcta)} — ${escapar(d.item.respuestaLarga || d.item.opciones[d.item.correcta])}</p>` : ''}
+            : d.acierto ? `<p class="resp-ok">${letra(d.respuesta)} — ${escapar(textoOpcion(d.item, d.respuesta))}</p>`
+            : `<p><span class="resp-mal">${letra(d.respuesta)} — ${escapar(textoOpcion(d.item, d.respuesta))}</span></p>`}
+          ${!d.acierto ? `<p class="resp-ok">Correcta: ${letra(d.item.correcta)} — ${escapar(d.item.respuestaLarga || textoOpcion(d.item, d.item.correcta))}</p>` : ''}
           ${explicacionDe(d.item) ? `<p class="nota-fuente">${escapar(explicacionDe(d.item))}</p>` : ''}
         </div>`).join('')}
     </div>

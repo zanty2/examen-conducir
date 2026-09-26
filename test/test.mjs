@@ -2,7 +2,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe } from '../js/quiz.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL } from '../js/quiz.js';
 import { armarRuta, leerRuta } from '../js/ruta.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
 
@@ -63,6 +63,47 @@ for (const s of senales.senales) {
   check(it.opciones[it.correcta] === s.nombre, `senal ${s.id}: correcta apunta al nombre`);
   const itCat = itemDeSenal(s, senales.senales, 'categoria');
   check(itCat.opciones[itCat.correcta] === s.categoria, `senal ${s.id}: categoría correcta`);
+}
+
+console.log('— Opciones barajadas —');
+{
+  const porId = new Map(preguntas.preguntas.map(q => [q.id, q]));
+  for (const [id, indice] of Object.entries(OPCION_REFERENCIAL)) {
+    const q = porId.get(id);
+    check(q && /ambas|a y b|ninguna de las dos/i.test(q.opciones[indice]), `${id}: la opción fija ${indice} remite a las otras`);
+  }
+  const posiciones = new Map();
+  for (let rep = 0; rep < 50; rep++) {
+    for (const q of usables) {
+      const it = itemDePregunta(q);
+      check(it.opciones[it.correcta] === q.opciones[q.correcta], `${q.id}: la correcta conserva su texto (rep ${rep})`);
+      check([...it.opciones].sort().join('|') === [...q.opciones].sort().join('|'), `${q.id}: mismas opciones (rep ${rep})`);
+      const fija = OPCION_REFERENCIAL[q.id];
+      if (fija !== undefined) check(it.opciones[fija] === q.opciones[fija], `${q.id}: la referencial queda en su índice (rep ${rep})`);
+      if (!posiciones.has(q.id)) posiciones.set(q.id, new Set());
+      posiciones.get(q.id).add(it.correcta);
+    }
+  }
+  const movidas = [...posiciones.values()].filter(p => p.size > 1).length;
+  check(movidas > usables.length * 0.8, `la correcta cambia de posición entre tandas (${movidas}/${usables.length})`);
+  const marcaFinal = t => (/[.?!…]$/.test(t) ? 'punto' : 'sin');
+  for (const q of usables) {
+    const presentadas = q.opciones.map(presentarOpcion);
+    const correcta = presentadas[q.correcta];
+    const otras = presentadas.filter((_, i) => i !== q.correcta);
+    const distinta = otras.every(o => marcaFinal(o) !== marcaFinal(correcta));
+    check(!distinta, `${q.id}: la correcta no es la única con otra puntuación final`);
+    check(presentadas.every(o => !/^\p{Ll}/u.test(o)), `${q.id}: todas las opciones empiezan en mayúscula`);
+  }
+  check(presentarOpcion('SI') === 'Si.' && presentarOpcion('no') === 'No.' && presentarOpcion('Blanco') === 'Blanco.',
+    'presentarOpcion unifica mayúscula y punto sin cambiar Si por Sí');
+  check(presentarOpcion('La intención de la conducta dañosa;') === 'La intención de la conducta dañosa.', 'el punto y coma final pasa a punto');
+  check(presentarOpcion('60 km./h.') === '60 km./h.', 'no agrega un segundo punto');
+  // Una sesión guardada con el orden anterior sigue siendo válida: el ítem trae sus opciones y su índice.
+  const viejo = { tipo: 'pregunta', id: 'q002', opciones: porId.get('q002').opciones, correcta: porId.get('q002').correcta };
+  const sesionVieja = crearSesion([viejo]);
+  responder(sesionVieja, viejo.correcta);
+  check(resultado(sesionVieja).correctas === 1, 'una sesión guardada antes de barajar se corrige igual');
 }
 
 console.log('— Sin notas internas ni fuentes en la interfaz —');
