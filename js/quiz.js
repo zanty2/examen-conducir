@@ -68,9 +68,13 @@ export function itemDeSenal(senal, todas, modo = 'nombre') {
       explicacion: senal.descripcion || null,
     };
   }
+  // La subcategoría sola no alcanza: las señales que vienen solo de la app
+  // comparten una de procedencia en las cuatro categorías, y mezclarlas deja
+  // adivinar la respuesta por el color o la forma.
   const mismas = todas.filter(s => s.id !== senal.id && s.nombre !== senal.nombre);
-  const familia = mismas.filter(s => s.subcategoria === senal.subcategoria);
-  const resto = mismas.filter(s => s.subcategoria !== senal.subcategoria && s.categoria === senal.categoria);
+  const mismaCategoria = mismas.filter(s => s.categoria === senal.categoria);
+  const familia = mismaCategoria.filter(s => s.subcategoria === senal.subcategoria);
+  const resto = mismaCategoria.filter(s => s.subcategoria !== senal.subcategoria);
   const otras = mismas.filter(s => s.categoria !== senal.categoria);
   const pool = [];
   const vistos = new Set([senal.nombre]);

@@ -65,6 +65,25 @@ for (const s of senales.senales) {
   check(itCat.opciones[itCat.correcta] === s.categoria, `senal ${s.id}: categoría correcta`);
 }
 
+console.log('— Distractores de señales —');
+{
+  const visibles = senales.senales.filter(s => s.verificacion === 'app-examen-de-reglas' || s.nombreApp);
+  check(visibles.length === 137, `la interfaz usa las 137 señales de la app (hay ${visibles.length})`);
+  const categoriaDe = new Map();
+  for (const s of visibles) {
+    if (!categoriaDe.has(s.nombre)) categoriaDe.set(s.nombre, new Set());
+    categoriaDe.get(s.nombre).add(s.categoria);
+  }
+  for (const s of visibles) {
+    for (let rep = 0; rep < 5; rep++) {
+      const it = itemDeSenal(s, visibles);
+      const distractores = it.opciones.filter((_, i) => i !== it.correcta);
+      const deLaMisma = distractores.filter(n => categoriaDe.get(n)?.has(s.categoria)).length;
+      check(deLaMisma >= 2, `senal ${s.id}: al menos 2 de 3 distractores de ${s.categoria} (${deLaMisma})`);
+    }
+  }
+}
+
 console.log('— Opciones barajadas —');
 {
   const porId = new Map(preguntas.preguntas.map(q => [q.id, q]));
