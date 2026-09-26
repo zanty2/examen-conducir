@@ -427,6 +427,9 @@ for (const f of modulos) {
 const fallosEstacionamiento = (await import('./test-estacionamiento.mjs')).probar();
 fallos += fallosEstacionamiento;
 
+const fallosDecisiones = (await import('./test-decisiones.mjs')).probar();
+fallos += fallosDecisiones;
+
 if (fallos) {
   console.error(`\n${fallos} fallo(s).`);
   process.exit(1);
