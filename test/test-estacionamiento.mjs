@@ -3,6 +3,7 @@
 // instrucciones del modo guiado: si logra estacionar en los tres escenarios,
 // la física, la geometría de los escenarios y la guía son coherentes.
 
+import { readFileSync } from 'node:fs';
 import { CONFIG } from '../js/estacionamiento/config.js';
 import {
   crearEstado, integrar, esquinasAuto, esquinasRect, chocanOBB,
@@ -288,6 +289,64 @@ function probarMandos() {
   check(Object.values(m.entradas).every(v => !v), 'liberar suelta todo');
 }
 
+/* ---------------- contraste de la escena en los dos temas ---------------- */
+
+// Tokens tal como los resuelve la cascada: bloques :root en orden y, para el
+// oscuro, los del botón y los del sistema por separado.
+function leerTemas() {
+  const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
+  const bloques = { claro: {}, oscuroBoton: {}, oscuroSistema: {} };
+  const selectores = {
+    ':root': 'claro',
+    ':root[data-tema="oscuro"]': 'oscuroBoton',
+    ':root:not([data-tema="claro"])': 'oscuroSistema',
+  };
+  for (const [, selector, cuerpo] of css.matchAll(/(:root(?:\[data-tema="oscuro"\]|:not\(\[data-tema="claro"\]\))?)\s*\{([^}]*)\}/g)) {
+    for (const [, nombre, valor] of cuerpo.matchAll(/--([\w-]+):\s*([^;]+);/g)) {
+      bloques[selectores[selector]][nombre] = valor.trim();
+    }
+  }
+  return {
+    claro: bloques.claro,
+    oscuro: { ...bloques.claro, ...bloques.oscuroBoton },
+    oscuroSistema: { ...bloques.claro, ...bloques.oscuroSistema },
+  };
+}
+
+// 0 si falta el token o no es un #rrggbb, así el chequeo falla sin romper la suite
+function contraste(a, b) {
+  if (![a, b].every(c => /^#[0-9a-f]{6}$/i.test(c ?? ''))) return 0;
+  const lum = hex => {
+    const [r, g, bl] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [claro, oscuro] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (claro + 0.05) / (oscuro + 0.05);
+}
+
+function probarContrastes() {
+  console.log('— Contraste de la escena —');
+  const temas = leerTemas();
+  const nombresSim = Object.keys(temas.oscuro).filter(n => n.startsWith('sim-') || n === 'foco');
+  check(nombresSim.every(n => temas.oscuro[n] === temas.oscuroSistema[n]),
+    'el oscuro del sistema y el del botón usan los mismos colores de escena');
+  for (const tema of ['claro', 'oscuro']) {
+    const t = temas[tema];
+    const sobreCalzada = nombre => contraste(t[nombre], t['sim-calzada']);
+    const minimo = (texto, valor) => check(valor >= 3, `${tema}: ${texto} (${valor.toFixed(2)}:1, mínimo 3:1)`);
+    // la marca y las líneas se distinguen por su color o por el ribete
+    minimo('la línea amarilla se distingue de la calzada', Math.max(sobreCalzada('sim-amarillo'), sobreCalzada('sim-ribete')));
+    minimo('las líneas de bahía se distinguen de la calzada', Math.max(sobreCalzada('sim-linea'), sobreCalzada('sim-ribete')));
+    minimo('borde del espacio objetivo', sobreCalzada('sim-objetivo'));
+    minimo('cordón sobre la calzada', sobreCalzada('sim-cordon'));
+    minimo('cordón sobre la vereda', contraste(t['sim-cordon'], t['sim-vereda']));
+    minimo('contorno de los otros autos', sobreCalzada('sim-ajeno-borde'));
+    minimo('contorno de la silueta guía', sobreCalzada('sim-guia'));
+    minimo('auto propio', sobreCalzada('sim-auto'));
+  }
+}
+
 /* --------------------------- evaluación --------------------------- */
 
 function probarEvaluacion() {
@@ -371,6 +430,7 @@ export function probar() {
   probarAutopiloto();
   probarFotogramasGuia();
   probarMandos();
+  probarContrastes();
   probarEvaluacion();
   return fallos;
 }

@@ -39,14 +39,16 @@
   /* --- simulador y teoría de estacionamiento --- */
   --sim-calzada: #b9bfc7;
   --sim-vereda: #dde2e8;
-  --sim-cordon: #8d97a3;
+  --sim-cordon: #5b6673;
   --sim-linea: #ffffff;
   --sim-amarillo: #e2a900;
+  --sim-ribete: #4a3b00;       /* borde de la marca amarilla y de las líneas claras */
   --sim-auto: #1657a0;
   --sim-auto-detalle: #0e3a6d;
   --sim-ajeno: #6c7683;
   --sim-ajeno-detalle: #49525d;
-  --sim-objetivo: #2e7d32;
+  --sim-ajeno-borde: #3d4550;
+  --sim-objetivo: #1b5e20;
   --sim-objetivo-fondo: rgba(46, 125, 50, .14);
   --sim-ok: #2e7d32;
   --sim-peligro: #c62828;
@@ -91,13 +93,15 @@
     /* --- simulador y teoría de estacionamiento --- */
     --sim-calzada: #262d36;
     --sim-vereda: #39424e;
-    --sim-cordon: #5b6673;
+    --sim-cordon: #9aa5b1;
     --sim-linea: #cfd6de;
     --sim-amarillo: #e9bb3f;
+    --sim-ribete: #11151a;
     --sim-auto: #4f92e6;
     --sim-auto-detalle: #14335c;
     --sim-ajeno: #77828f;
     --sim-ajeno-detalle: #515b66;
+    --sim-ajeno-borde: #a3adb8;
     --sim-objetivo: #5fd68b;
     --sim-objetivo-fondo: rgba(95, 214, 139, .13);
     --sim-ok: #5fd68b;
@@ -143,13 +147,15 @@
   /* --- simulador y teoría de estacionamiento --- */
   --sim-calzada: #262d36;
   --sim-vereda: #39424e;
-  --sim-cordon: #5b6673;
+  --sim-cordon: #9aa5b1;
   --sim-linea: #cfd6de;
   --sim-amarillo: #e9bb3f;
+  --sim-ribete: #11151a;
   --sim-auto: #4f92e6;
   --sim-auto-detalle: #14335c;
   --sim-ajeno: #77828f;
   --sim-ajeno-detalle: #515b66;
+  --sim-ajeno-borde: #a3adb8;
   --sim-objetivo: #5fd68b;
   --sim-objetivo-fondo: rgba(95, 214, 139, .13);
   --sim-ok: #5fd68b;
@@ -1098,9 +1104,9 @@ main:has(.teo-pagina) { max-width: 1180px; }
 .teo-preview-leyenda > span { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
 .teo-preview-leyenda i { display: inline-block; width: .75rem; height: .75rem; border-radius: 3px; flex: 0 0 auto; }
 .teo-preview-leyenda i.propio { background: var(--sim-auto); }
-.teo-preview-leyenda i.ajeno { background: var(--sim-ajeno); }
+.teo-preview-leyenda i.ajeno { background: var(--sim-ajeno); box-shadow: inset 0 0 0 1.5px var(--sim-ajeno-borde); }
 .teo-preview-leyenda i.objetivo { background: var(--sim-objetivo-fondo); border: 1.5px dashed var(--sim-objetivo); }
-.teo-preview-leyenda i.marca { width: .22rem; border-radius: 1px; background: var(--sim-amarillo); }
+.teo-preview-leyenda i.marca { width: .22rem; border-radius: 1px; background: var(--sim-amarillo); box-shadow: 0 0 0 1.5px var(--sim-ribete); }
 .teo-leyenda-global {
   margin: .15rem 0 .75rem;
   color: var(--tinta-suave);
