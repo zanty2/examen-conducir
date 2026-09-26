@@ -201,9 +201,9 @@ export function letra(i) {
 
 // Preguntas repetidas que el banco no marca con duplicadaDe (verificadas por
 // texto normalizado). "equivalente": misma pregunta y misma respuesta con
-// otra redacción u orden; "mismoEnunciado": mismo enunciado con otra
-// respuesta correcta. En la práctica aparecen todas; un simulacro toma como
-// máximo una de cada grupo.
+// otra redacción u orden; "mismoEnunciado": mismo enunciado con otras
+// opciones y otra respuesta. Así vienen en el DOCX oficial y se conservan.
+// En la práctica aparecen todas; un simulacro toma como máximo una de cada grupo.
 export const GRUPOS_PREGUNTAS = [
   { tipo: 'equivalente', ids: ['q008', 'q087'] },
   { tipo: 'equivalente', ids: ['q104', 'q106'] },

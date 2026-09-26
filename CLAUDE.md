@@ -27,16 +27,19 @@ mejoras del 26-09-2026 se trabajó en la rama `etapa-1`.
 - Commit `bab1066`: **ninguna mención de fuentes en la interfaz**, solo en el pie de página.
   Ni la corrección ni el catálogo citan fuentes ni notas internas.
 - En pantalla completa se bloquea la orientación **horizontal** donde el navegador lo permite.
+- El banco de preguntas es el **oficial de la municipalidad** (`2024 MATERIAL DE ESTUDIO AUTO.docx`):
+  no se cambian enunciados, opciones ni respuestas. Las preguntas que el documento repite (8/85, 28/79,
+  37/113, 102/104) y las de mismo enunciado con opciones distintas (86/93 y 118/119/120, cada una con su
+  respuesta en rojo) **quedan como están** y no se marcan como duplicadas: 133 utilizables. Decisión del
+  26-09-2026. Un simulacro toma como máximo una por grupo (`GRUPOS_PREGUNTAS`); la práctica muestra todas.
 
 ### Pendientes del dueño (no resolver por cuenta propia)
 
 - Municipio exacto del examen.
 - Las 2 señales ferroviarias del Decreto 196/2025 (P.1-1 y P.24-1).
-- Marcar `q087` y `q106` como duplicadas (el examen pasaría de 133 a 131 preguntas).
 - Redacción legal del pie sobre las **39 imágenes** y los **textos explicativos** que vienen de
   la app "Examen de reglas de tránsito" (hoy el pie atribuye las imágenes solo al GCBA).
 - Alias visible del nombre de la app (`nombreApp`) en el catálogo (hoy se busca pero no se muestra).
-- Cuál es la respuesta correcta en `q088`/`q095` y en `q120`–`q122` (mismo enunciado, distinta respuesta).
 
 ## Arquitectura
 

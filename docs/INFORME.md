@@ -280,14 +280,18 @@ Estado comprobado contra `data/*.json` y el código de la rama `etapa-1`. Nada d
 
 En la práctica aparecen todas; un examen toma como máximo una de cada grupo.
 
+Todas vienen así del DOCX oficial, cotejado el 26-09-2026: las repetidas tienen la misma respuesta en rojo, y en
+las de mismo enunciado la respuesta de una no figura entre las opciones de la otra, así que no se contradicen.
+El dueño decidió conservarlas tal cual y no marcar ninguna como duplicada (el banco sigue en 133).
+
 | Grupo | Ids (nº en la fuente) | Tipo |
 |---|---|---|
 | Túneles o puentes: ¿se puede adelantar? | `q008` (8), `q087` (85) | misma pregunta y respuesta |
 | Vehículo sin condiciones de seguridad | `q104` (102), `q106` (104) | misma pregunta y respuesta |
 | Peatón en bocacalle sin semáforo | `q029` (28), `q081` (79) | misma pregunta y respuesta |
 | Control de tránsito en la vía pública | `q038` (37), `q115` (113) | misma pregunta y respuesta |
-| ¿Qué factor provoca más accidentes? | `q088` (86), `q095` (93) | mismo enunciado, **distinta respuesta** |
-| ¿Cuándo puede retenerse la licencia? | `q120` (118), `q121` (119), `q122` (120) | mismo enunciado, **distinta respuesta** |
+| ¿Qué factor provoca más accidentes? | `q088` (86), `q095` (93) | mismo enunciado, opciones distintas; cada una con su respuesta |
+| ¿Cuándo puede retenerse la licencia? | `q120` (118), `q121` (119), `q122` (120) | mismo enunciado, opciones distintas; cada una con su respuesta |
 
 **Señales** (`data/senales.json`)
 
@@ -312,8 +316,6 @@ En la práctica aparecen todas; un examen toma como máximo una de cada grupo.
 
 1. Municipio exacto del examen (sección 11).
 2. Las 2 señales ferroviarias del Decreto 196/2025, P.1-1 y P.24-1 (sección 7).
-3. Marcar `q087` y `q106` como duplicadas; el examen pasaría de 133 a 131 preguntas.
-4. Cuál es la respuesta correcta en los pares con distinta respuesta: `q088`/`q095` y `q120`–`q122`.
-5. Redacción legal del pie sobre las 39 imágenes y los textos explicativos que vienen de la app
+3. Redacción legal del pie sobre las 39 imágenes y los textos explicativos que vienen de la app
    (hoy el pie atribuye las imágenes solo al manual del GCBA bajo CC BY 2.5 AR).
-6. Si el catálogo muestra el nombre de la app como alias visible.
+4. Si el catálogo muestra el nombre de la app como alias visible.

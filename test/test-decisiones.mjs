@@ -28,8 +28,8 @@ const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const RUTA_HUELLA = join(raiz, 'test/huella-contenido.json');
 const COMANDO_REGENERAR = 'node test/test-decisiones.mjs --regenerar-huella';
 
-// Si el dueño aprueba marcar q087/q106 como duplicadas, este número pasa a 131
-// en el mismo commit que cambia data/preguntas.json (y se regenera la huella).
+// Igual que el DOCX oficial: el dueño decidió (26-09-2026) no marcar como
+// duplicadas las preguntas que el documento repite.
 const PREGUNTAS_UTILIZABLES = 133;
 
 let fallos = 0;
