@@ -3,15 +3,11 @@ import { barajar, muestra } from './data.js';
 
 const LETRAS = ['A', 'B', 'C', 'D'];
 
-function fuenteDeSenal(senal) {
-  return senal.fuente?.pagina
-    ? `Señal "${senal.nombre}" — Manual CABA 2023, pág. ${senal.fuente.pagina}`
-    : `Señal "${senal.nombre}" — fuente complementaria indicada en el catálogo`;
-}
-
 // ---- Ítems ----
 
-// Pregunta MC del banco -> ítem normalizado.
+// Pregunta MC del banco -> ítem normalizado. Las notas internas y la fuente
+// quedan en el JSON por trazabilidad, pero no llegan a la interfaz: las
+// fuentes se citan solo en el pie de página.
 export function itemDePregunta(q) {
   const correcta = q.correcta !== null ? q.correcta : q.correctaSugerida;
   return {
@@ -21,8 +17,6 @@ export function itemDePregunta(q) {
     opciones: q.opciones,
     correcta,
     sugerida: q.correcta === null,
-    notas: q.notas || null,
-    fuente: `Pregunta ${q.numeroFuente} — ${q.fuente}`,
   };
 }
 
@@ -42,8 +36,7 @@ export function itemDeSenal(senal, todas, modo = 'nombre') {
       opciones,
       correcta: opciones.indexOf(correctaTxt),
       respuestaLarga: `${senal.categoria} — ${senal.nombre}`,
-      notas: senal.descripcion || null,
-      fuente: fuenteDeSenal(senal),
+      explicacion: senal.descripcion || null,
     };
   }
   const mismas = todas.filter(s => s.id !== senal.id && s.nombre !== senal.nombre);
@@ -68,9 +61,16 @@ export function itemDeSenal(senal, todas, modo = 'nombre') {
     alt: 'Señal de tránsito a identificar',
     opciones,
     correcta: opciones.indexOf(senal.nombre),
-    notas: senal.descripcion || null,
-    fuente: fuenteDeSenal(senal),
+    explicacion: senal.descripcion || null,
   };
+}
+
+// Texto explicativo que acompaña la corrección. Las sesiones guardadas antes
+// de separar la explicación traen la descripción de la señal en `notas`; en
+// las preguntas ese campo eran notas internas y no se muestra.
+export function explicacionDe(item) {
+  if (item.explicacion !== undefined) return item.explicacion;
+  return item.tipo === 'senal' ? item.notas || null : null;
 }
 
 // ---- Sesión de quiz ----

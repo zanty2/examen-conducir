@@ -4,7 +4,7 @@
 import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
 import { cargarDatos, preguntasParaExamen, preguntasParaPractica, senalesTodas, categoriasSenales, muestra, barajar } from './data.js';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, letra, armarExamenCompleto, irA, alternarMarcada, resumenSesion } from './quiz.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, letra, armarExamenCompleto, irA, alternarMarcada, resumenSesion, explicacionDe } from './quiz.js';
 import { leerRuta } from './ruta.js';
 import { borrarSesion, cargarParking, cargarResumen, cargarSesion, guardarResultadoQuiz, guardarSesion } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
@@ -300,8 +300,7 @@ function renderPregunta(sesion, opts) {
     if (!ok) botones[indice]?.classList.add('incorrecta');
     fb.replaceChildren(el(`<div class="feedback ${ok ? 'ok' : 'mal'}" role="status">
       <p>${ok ? '✔ ¡Correcta!' : `✘ Incorrecta. La respuesta es: ${letra(item.correcta)} — ${escapar(item.respuestaLarga || item.opciones[item.correcta])}`}</p>
-      ${item.notas ? `<p class="explicacion-respuesta">${escapar(item.notas)}</p>` : ''}
-      ${item.fuente ? `<p class="nota-fuente">Fuente: ${escapar(item.fuente)}</p>` : ''}
+      ${explicacionDe(item) ? `<p class="explicacion-respuesta">${escapar(explicacionDe(item))}</p>` : ''}
     </div>`));
   }
 
@@ -426,8 +425,7 @@ function renderResultado(sesion, opts) {
             : d.acierto ? `<p class="resp-ok">${letra(d.respuesta)} — ${escapar(d.item.opciones[d.respuesta])}</p>`
             : `<p><span class="resp-mal">${letra(d.respuesta)} — ${escapar(d.item.opciones[d.respuesta])}</span></p>`}
           ${!d.acierto ? `<p class="resp-ok">Correcta: ${letra(d.item.correcta)} — ${escapar(d.item.respuestaLarga || d.item.opciones[d.item.correcta])}</p>` : ''}
-          ${d.item.notas ? `<p class="nota-fuente">${escapar(d.item.notas)}</p>` : ''}
-          ${d.item.fuente ? `<p class="nota-fuente">Fuente: ${escapar(d.item.fuente)}</p>` : ''}
+          ${explicacionDe(d.item) ? `<p class="nota-fuente">${escapar(explicacionDe(d.item))}</p>` : ''}
         </div>`).join('')}
     </div>
   </section>`);

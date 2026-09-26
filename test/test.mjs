@@ -2,7 +2,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion } from '../js/quiz.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe } from '../js/quiz.js';
 import { armarRuta, leerRuta } from '../js/ruta.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
 
@@ -63,6 +63,26 @@ for (const s of senales.senales) {
   check(it.opciones[it.correcta] === s.nombre, `senal ${s.id}: correcta apunta al nombre`);
   const itCat = itemDeSenal(s, senales.senales, 'categoria');
   check(itCat.opciones[itCat.correcta] === s.categoria, `senal ${s.id}: categoría correcta`);
+}
+
+console.log('— Sin notas internas ni fuentes en la interfaz —');
+for (const q of preguntas.preguntas) {
+  // El enunciado y las opciones son contenido ("usuarios de la vía"): se revisa el resto del ítem.
+  const { enunciado, opciones, ...resto } = itemDePregunta(q);
+  check(!/DOCX|usuario|marcada en rojo/i.test(JSON.stringify(resto)), `item ${q.id}: no expone notas internas ni la fuente`);
+}
+for (const s of senales.senales) {
+  const it = itemDeSenal(s, senales.senales);
+  check(!('fuente' in it) && !/fuente complementaria|Manual CABA/.test(JSON.stringify(it)), `senal ${s.id}: sin cita de fuente`);
+  check(explicacionDe(it) === (s.descripcion || null), `senal ${s.id}: conserva la descripción`);
+}
+check(explicacionDe({ tipo: 'pregunta', notas: 'Respuesta confirmada por el usuario' }) === null,
+  'sesión guardada vieja: las notas internas de preguntas no se muestran');
+check(explicacionDe({ tipo: 'senal', notas: 'Descripción' }) === 'Descripción',
+  'sesión guardada vieja: la descripción de la señal se sigue mostrando');
+{
+  const fuenteApp = readFileSync(join(raiz, 'js/app.js'), 'utf8');
+  check(!fuenteApp.includes('Fuente:'), 'la corrección no cita fuentes (solo el pie)');
 }
 
 console.log('— Examen completo —');
