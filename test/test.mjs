@@ -2,7 +2,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS } from '../js/quiz.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS, relanzarFallado, rebarajarItem } from '../js/quiz.js';
 import { armarRuta, leerRuta } from '../js/ruta.js';
 import { preguntasParaPractica, buscarSenales } from '../js/data.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
@@ -289,6 +289,50 @@ console.log('— Sesión y resultado —');
   check(s2.actual === s2.items.length - 1, 'navegación acotada al último ítem');
   const resumen = resumenSesion(s2);
   check(resumen.respondidas === 1 && resumen.pendientes === 9 && resumen.marcadas === 1, 'resumen de sesión coherente');
+}
+
+console.log('— Volver a preguntar lo fallado —');
+{
+  const datos = { preguntas, senales };
+  const items = nuevaTanda(datos, { tipo: 'preguntas', n: 4 });
+  const s = crearSesion(items);
+  const practica = { feedback: true };
+  const rearmar = it => rearmarItems(datos, [it])[0];
+  responder(s, items[0].correcta);
+  check(!relanzarFallado(s, practica, rearmar) && s.items.length === 4, 'lo acertado no vuelve');
+  s.actual = 1;
+  responder(s, (items[1].correcta + 1) % items[1].opciones.length);
+  check(relanzarFallado(s, practica, rearmar) && s.items.length === 5 && s.respuestas.length === 5 && s.marcadas.length === 5,
+    'lo fallado vuelve al final de la tanda');
+  const copia = s.items[4];
+  check(copia.reintento && copia.de === 1 && copia.id === items[1].id && copia.opciones[copia.correcta] === items[1].opciones[items[1].correcta],
+    'la copia es el mismo ítem con la misma respuesta correcta');
+  check(!relanzarFallado(s, practica, rearmar) && s.items.length === 5, 'un ítem vuelve una sola vez');
+  s.actual = 2; responder(s, items[2].correcta);
+  s.actual = 3; responder(s, (items[3].correcta + 1) % items[3].opciones.length);
+  relanzarFallado(s, practica, rearmar);
+  s.actual = 4; responder(s, s.items[4].correcta);
+  check(!relanzarFallado(s, practica, rearmar), 'un reintento no se relanza');
+  s.actual = 5; responder(s, (s.items[5].correcta + 1) % s.items[5].opciones.length);
+  check(!relanzarFallado(s, practica, rearmar) && s.items.length === 6, 'un reintento fallado tampoco vuelve');
+  const r = resultado(s);
+  check(r.total === 4 && r.correctas === 2 && r.porcentaje === 50, `el % mide el primer intento (${r.correctas}/${r.total})`);
+  check(r.recuperadas.ok === 1 && r.recuperadas.total === 2, 'recuperaste 1 de 2');
+  check(r.detalle.every(d => !d.item.reintento), 'la revisión muestra los primeros intentos');
+
+  const ex = crearSesion(nuevaTanda(datos, { tipo: 'examen' }));
+  responder(ex, (ex.items[0].correcta + 1) % ex.items[0].opciones.length);
+  check(!relanzarFallado(ex, { feedback: false }, rearmar) && ex.items.length === 70, 'nunca en el examen');
+
+  const conRef = itemDePregunta(preguntas.preguntas.find(q => q.id === 'q020'));
+  for (let rep = 0; rep < 20; rep++) {
+    const otra = rebarajarItem(conRef);
+    check(otra.opciones[otra.correcta] === conRef.opciones[conRef.correcta] && otra.opciones[2] === conRef.opciones[2],
+      `sin banco se rebarajan las opciones y la referencial queda fija (rep ${rep})`);
+  }
+  const senal = itemDeSenal(senales.senales[0], soloApp);
+  const otraSenal = rebarajarItem(senal);
+  check(otraSenal.opciones[otraSenal.correcta] === senal.opciones[senal.correcta], 'sin banco, la señal conserva su respuesta');
 }
 
 console.log('— Resultado por tipo y categoría —');

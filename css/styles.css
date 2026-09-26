@@ -560,6 +560,7 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .item-revision .resp-ok { color: var(--ok); font-weight: 700; }
 .item-revision .resp-mal { color: var(--mal); text-decoration: line-through; }
 .resultado-desglose { font-weight: 700; margin: .2rem 0; }
+.resultado-recuperadas { font-weight: 700; margin: .2rem 0; }
 .resultado-categorias { color: var(--tinta-suave); font-size: .9rem; margin: .2rem 0; }
 .revision-filtro { display: flex; flex-wrap: wrap; gap: .5rem; margin: .4rem 0 .2rem; }
 .revision-filtro .btn[aria-pressed="true"] { background: var(--btn-fondo); color: var(--btn-texto); }

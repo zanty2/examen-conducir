@@ -158,20 +158,53 @@ export function resumenSesion(sesion) {
   return { respondidas, pendientes: sesion.items.length - respondidas, marcadas, total: sesion.items.length };
 }
 
+// El porcentaje y la revisión miden el primer intento; lo que volvió al
+// final de la tanda solo suma a `recuperadas`.
 export function resultado(sesion) {
   let ok = 0;
-  const detalle = sesion.items.map((item, i) => {
+  const detalle = [];
+  const recuperadas = { ok: 0, total: 0 };
+  sesion.items.forEach((item, i) => {
     const r = sesion.respuestas[i];
     const acierto = r === item.correcta;
+    if (item.reintento) {
+      recuperadas.total++;
+      if (acierto) recuperadas.ok++;
+      return;
+    }
     if (acierto) ok++;
-    return { item, respuesta: r, acierto };
+    detalle.push({ item, respuesta: r, acierto });
   });
   return {
-    total: sesion.items.length,
+    total: detalle.length,
     correctas: ok,
-    porcentaje: sesion.items.length ? Math.round((ok / sesion.items.length) * 100) : 0,
+    porcentaje: detalle.length ? Math.round((ok / detalle.length) * 100) : 0,
     detalle,
+    recuperadas,
   };
+}
+
+// ---- Volver a preguntar lo fallado ----
+// Solo en la práctica con corrección inmediata (nunca en el examen): lo
+// fallado vuelve una vez al final de la tanda, armado de nuevo por `rearmar`
+// (opciones rebarajadas o distractores nuevos). Un reintento no se relanza.
+export function relanzarFallado(sesion, opts, rearmar) {
+  const i = sesion.actual;
+  const item = sesion.items[i];
+  const r = sesion.respuestas[i];
+  if (!opts.feedback || !item || item.reintento || r === null || r === item.correcta) return false;
+  if (sesion.items.some(x => x.reintento && x.de === i)) return false;
+  sesion.items.push({ ...rearmar(item), reintento: true, de: i });
+  sesion.respuestas.push(null);
+  if (Array.isArray(sesion.marcadas)) sesion.marcadas.push(false);
+  return true;
+}
+
+// Sin banco (sesión retomada sin conexión): mismas opciones en otro orden;
+// las referenciales ("Ambas…") quedan en su lugar.
+export function rebarajarItem(item) {
+  const orden = item.tipo === 'pregunta' ? ordenDeOpciones(item.id, item.opciones.length) : barajar([...item.opciones.keys()]);
+  return { ...item, opciones: orden.map(i => item.opciones[i]), correcta: orden.indexOf(item.correcta) };
 }
 
 // Aciertos por tipo de ítem y, en las señales, por categoría (de la que más

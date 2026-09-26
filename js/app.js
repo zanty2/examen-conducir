@@ -4,7 +4,7 @@
 import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
 import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar, buscarSenales } from './data.js';
-import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado } from './quiz.js';
+import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem } from './quiz.js';
 import { contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
 import { armarRuta, leerRuta } from './ruta.js';
 import { borrarSesion, cargarParking, cargarResumen, cargarSesion, guardarResultadoQuiz, guardarSesion, sesionSinTerminar } from './progreso.js';
@@ -137,6 +137,13 @@ function actualizarEnfoque(form, cuenta) {
 function repasarErrores(base, armado, avisarDespuesDe) {
   const items = nuevaTanda(datos, { ...armado, enfoque: 'fallos', n: 1000 }, eleccion(leerHistorial(), 'fallos'));
   iniciarQuiz(items, opcionesRepaso(base, armado), avisarDespuesDe);
+}
+
+// Copia de un ítem para volver a preguntarlo: con el banco, armada de nuevo;
+// sin él (o si ya no está en el banco), con las opciones en otro orden.
+function rearmarUno(item) {
+  const nuevo = datos ? rearmarItems(datos, [item])[0] : item;
+  return nuevo === item ? rebarajarItem(item) : nuevo;
 }
 
 function conectarDescartar(v, vista) {
@@ -450,7 +457,7 @@ function renderPregunta(sesion, opts) {
   // Además del color, cada opción corregida lleva su rótulo (sirve también
   // con colores forzados). La línea corta repite el resultado en la barra
   // del celular; el anuncio para lectores de pantalla es el de #feedback.
-  function mostrarFeedback(indice) {
+  function mostrarFeedback(indice, relanzado = false) {
     const ok = indice === item.correcta;
     botones.forEach(x => { x.disabled = true; x.classList.remove('elegida'); });
     botones[item.correcta].classList.add('correcta');
@@ -464,6 +471,7 @@ function renderPregunta(sesion, opts) {
     fb.replaceChildren(el(`<div class="feedback ${ok ? 'ok' : 'mal'}" role="status">
       <p>${ok ? '✔ ¡Correcta!' : `✘ Incorrecta. La respuesta es: ${letra(item.correcta)} — ${escapar(item.respuestaLarga || textoOpcion(item, item.correcta))}`}</p>
       ${explicacionDe(item) ? `<p class="explicacion-respuesta">${escapar(explicacionDe(item))}</p>` : ''}
+      ${relanzado ? '<p class="explicacion-respuesta">Te la volvemos a preguntar al final de la tanda.</p>' : ''}
     </div>`));
   }
 
@@ -475,10 +483,18 @@ function renderPregunta(sesion, opts) {
     if (performance.now() - montadoEn < 300) return;
     const i = Number(b.dataset.i);
     responder(sesion, i);
+    const relanzado = relanzarFallado(sesion, opts, rearmarUno);
     guardar(sesion, opts);
+    if (relanzado) {
+      v.querySelector('.quiz-progreso span').textContent = `Ítem ${n} de ${sesion.items.length}`;
+      const barraProgreso = v.querySelector('.barra');
+      barraProgreso.setAttribute('aria-valuemax', String(sesion.items.length));
+      barraProgreso.firstElementChild.style.width = `${(n / sesion.items.length) * 100}%`;
+      btnSig.textContent = 'Siguiente →';
+    }
     if (opts.feedback) {
       registrarRespuestas([{ item, acierto: i === item.correcta }]);
-      mostrarFeedback(i);
+      mostrarFeedback(i, relanzado);
     } else {
       botones.forEach(x => { x.classList.remove('elegida'); x.setAttribute('aria-pressed', 'false'); });
       b.classList.add('elegida');
@@ -569,7 +585,8 @@ function renderResultado(sesion, opts) {
   // Un repaso de errores recuerda la sesión de la que salió, para ofrecer
   // otra tanda de ese mismo tipo.
   const base = opts.origen ?? opts;
-  const armadoNuevo = armadoDe(base, sesion.items);
+  const primeros = r.detalle.map(d => d.item); // sin los que volvieron al final
+  const armadoNuevo = armadoDe(base, primeros);
   borrarSesion();
   // En la práctica cada respuesta ya quedó en el historial; el examen lo
   // alimenta al entregarse (sin los ítems que quedaron sin responder).
@@ -597,6 +614,7 @@ function renderResultado(sesion, opts) {
         <h1>Resultado — ${escapar(opts.titulo)}</h1>
         <p class="resultado-nota ${clase}">${r.porcentaje}%</p>
         <p>${r.correctas} de ${r.total} correctas</p>
+        ${r.recuperadas.total ? `<p class="resultado-recuperadas">Recuperaste ${r.recuperadas.ok} de ${r.recuperadas.total}</p>` : ''}
         ${dP.total && dS.total ? `<p class="resultado-desglose">Preguntas ${dP.ok}/${dP.total} · Señales ${dS.ok}/${dS.total}</p>` : ''}
         ${categorias.length > 1 ? `<p class="resultado-categorias">Señales por categoría: ${categorias.map(c => `${escapar(c.categoria)} ${c.ok}/${c.total}`).join(' · ')}</p>` : ''}
         <p class="nota-fuente">El criterio de aprobación depende de tu municipio; consultalo antes de rendir.</p>
@@ -644,7 +662,7 @@ function renderResultado(sesion, opts) {
     }
   });
   v.querySelector('#repetir')?.addEventListener('click', async () => {
-    if (await conBanco() !== 'fuera') iniciarQuiz(barajar(rearmarItems(datos, sesion.items)), opts);
+    if (await conBanco() !== 'fuera') iniciarQuiz(barajar(rearmarItems(datos, primeros)), opts);
   });
   v.querySelector('#errores')?.addEventListener('click', async () => {
     if (await conBanco() === 'fuera') return;
