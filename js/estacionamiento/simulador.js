@@ -185,10 +185,11 @@ function vistaJuego(escenarioId, modo, espejo = false) {
           <canvas class="sim-canvas" aria-hidden="true"></canvas>
           <div class="sim-toast" id="sim-toast" role="status" hidden></div>
           <div class="sim-aviso-paso" id="sim-aviso-paso" role="status" hidden><button type="button" id="sim-aviso-fijar"
-               aria-pressed="false" title="Tocá para dejarlo fijo hasta el próximo paso"></button></div>
+               aria-pressed="false" aria-describedby="sim-aviso-ayuda" title="Tocá para dejarlo fijo hasta el próximo paso"></button></div>
         </div>
         <p class="visualmente-oculto" id="sim-ayuda-teclado">Flechas o WASD para manejar, espacio para frenar, E para enderezar y R para reiniciar.</p>
         <p class="visualmente-oculto" id="sim-estado-texto"></p>
+        <p class="visualmente-oculto" id="sim-aviso-ayuda">Pulsalo para dejar el cartel fijo hasta el próximo paso; si ya está fijo, lo cierra.</p>
         <div class="sim-tactil" aria-label="Controles del auto">
           <button type="button" class="sim-boton" data-entrada="izq" aria-label="Girar el volante a la izquierda" aria-pressed="false"><span aria-hidden="true">↶</span><small aria-hidden="true">Izq.</small></button>
           <button type="button" class="sim-boton" data-entrada="enderezar" aria-label="Enderezar el volante" aria-pressed="false"><span aria-hidden="true">↥</span><small aria-hidden="true">Recto</small></button>
@@ -252,6 +253,8 @@ function vistaJuego(escenarioId, modo, espejo = false) {
   }
   function ocultarAviso() {
     clearTimeout(avisoPasoTimer);
+    // un botón escondido deja el foco en body y el teclado deja de manejar
+    if (elAvisoPaso.contains(document.activeElement)) wrap.focus();
     fijarAviso(false);
     elAvisoPaso.hidden = true;
   }
