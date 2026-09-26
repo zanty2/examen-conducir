@@ -7,7 +7,7 @@ import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, ba
 import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from './quiz.js';
 import { contarParaRepasar, contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from './ruta.js';
-import { borrarSesion, cargarParking, cargarResumen, cargarSesion, cargarUltimoResultado, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, sesionSinTerminar, tendenciaExamenes, textoSesiones } from './progreso.js';
+import { borrarSesion, cargarParking, cargarResumen, cargarSesion, cargarUltimoResultado, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, sesionParaContinuar, sesionSinTerminar, tendenciaExamenes, textoSesiones } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
 import { limpiarSimulador, vistaSimulador } from './estacionamiento/simulador.js';
 
@@ -927,10 +927,10 @@ async function navegar() {
   if (ruta !== '/estacionamiento') limpiarTeoria();
 
   // El quiz en curso y el último resultado se dibujan sin esperar el banco.
-  // Primero la copia en memoria: si el almacenamiento se llenó a mitad de la
-  // tanda, la guardada quedó atrasada.
+  // El quiz: la sesión guardada (quizá de otra pestaña), salvo que el último
+  // guardado de esta haya fallado.
   if (ruta === '/continuar' || ruta === '/resultado') {
-    const guardado = ruta === '/continuar' ? sesionEnMemoria || cargarSesion() : resultadoEnMemoria || cargarUltimoResultado();
+    const guardado = ruta === '/continuar' ? sesionParaContinuar(sesionEnMemoria, guardadoOk) : resultadoEnMemoria || cargarUltimoResultado();
     if (!guardado) {
       abrirRuta('#/', true);
       return;

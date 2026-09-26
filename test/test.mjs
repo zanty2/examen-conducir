@@ -563,6 +563,16 @@ console.log('— Sesión guardada —');
   check(progreso.partesProgreso({ mejores: { preguntas: 90 } }, 0).length === 0, 'sin examen ni errores, no hay línea');
   check(progreso.textoSesiones(1) === '1 sesión completada.' && progreso.textoSesiones(3) === '3 sesiones completadas.', 'el contador de sesiones se pluraliza');
   check(progreso.tendenciaExamenes({ examenes: [] }) === '' && progreso.tendenciaExamenes({}) === '', 'sin simulacros no hay tendencia');
+  // #/continuar con dos pestañas: la guardada (de la otra) gana, salvo que esta no haya podido guardar.
+  const deEstaPestana = { sesion: crearSesion(items.slice(0, 2)), opts: { feedback: true, titulo: 'Práctica de preguntas', tipo: 'preguntas' } };
+  progreso.guardarSesion(sesion, opts);
+  check(progreso.sesionParaContinuar(deEstaPestana, true)?.opts.titulo === 'Examen completo', '#/continuar abre la sesión guardada, que puede ser de otra pestaña');
+  check(progreso.sesionParaContinuar(deEstaPestana, false) === deEstaPestana, 'si el último guardado falló, #/continuar abre la copia en memoria');
+  check(progreso.sesionParaContinuar(null, false)?.opts.titulo === 'Examen completo', 'sin copia en memoria, la guardada');
+  progreso.borrarSesion();
+  check(progreso.sesionParaContinuar(deEstaPestana, true) === null, 'si otra pestaña terminó o descartó la sesión, no se revive la vieja');
+  check(/ruta === '\/continuar' \? sesionParaContinuar\(sesionEnMemoria, guardadoOk\)/.test(readFileSync(join(raiz, 'js/app.js'), 'utf8')),
+    'el router de #/continuar usa sesionParaContinuar');
   progreso.guardarSesion(sesion, opts);
   globalThis.localStorage.setItem = () => { throw new Error('QuotaExceededError'); };
   check(progreso.guardarSesion(sesion, opts) === false, 'guardarSesion avisa si no pudo guardar');

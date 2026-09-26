@@ -60,6 +60,14 @@ export function cargarSesion() {
   return validarQuiz(leer(CLAVE_SESION, null));
 }
 
+// La sesión que abre #/continuar. La guardada puede venir de otra pestaña y
+// es la que anuncian la tarjeta "Continuá…" y el aviso de sesión pendiente;
+// la copia en memoria de esta pestaña gana solo si su último guardado falló
+// (almacenamiento bloqueado o lleno: la guardada quedó atrasada o no existe).
+export function sesionParaContinuar(enMemoria, guardadoOk) {
+  return enMemoria && !guardadoOk ? enMemoria : cargarSesion();
+}
+
 // Sesión guardada que ya tiene al menos una respuesta: empezar otra la perdería.
 export function sesionSinTerminar() {
   const guardada = cargarSesion();

@@ -20,8 +20,8 @@ estacionamiento con teoría por pasos y simulador 2D.
 ## Rutas
 
 - `#/` — portada (con continuación de sesión guardada).
-- `#/continuar` — el quiz en curso (preguntas, señales o examen): la sesión guardada o, si el
-  almacenamiento está bloqueado, la copia en memoria de la visita. Empezar una tanda navega acá,
+- `#/continuar` — el quiz en curso (preguntas, señales o examen): la sesión guardada (aunque venga de otra pestaña) o, si el
+  último guardado falló (almacenamiento bloqueado o lleno), la copia en memoria de la visita. Empezar una tanda navega acá,
   así que recargar la retoma y Atrás vuelve a la configuración. Sin sesión, redirige a `#/`.
 - `#/resultado` — el último resultado entregado (`examen-conducir:ultimo-resultado`, con respaldo en
   memoria). Al entregar reemplaza a `#/continuar` en el historial (`history.replaceState`): Atrás
