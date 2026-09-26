@@ -2,7 +2,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, marcarTiempo, textoDuracion } from '../js/quiz.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla } from '../js/quiz.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from '../js/ruta.js';
 import { preguntasParaPractica, buscarSenales } from '../js/data.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
@@ -405,6 +405,31 @@ console.log('— Tiempo del simulacro —');
   check(!/porcentaje\s*>=\s*(80|60)/.test(fuenteApp) && !/\.resultado-nota\.(ok|regular|mal)/.test(css),
     'el % del resultado se muestra en color neutro (no hay umbral oficial confirmado)');
   check(!/cuenta regresiva|tiempoLimite|setInterval/.test(fuenteApp), 'sin límite ni cuenta regresiva');
+}
+
+console.log('— Accesibilidad del quiz —');
+{
+  const pare = senales.senales.find(s => s.id === 'pare');
+  check(nombreDeSenal(itemDeSenal(pare, soloApp)) === pare.nombre && nombreDeSenal(itemDeSenal(pare, soloApp, 'categoria')) === pare.nombre,
+    'la revisión nombra la señal (por nombre y por forma)');
+  check(nombreDeSenal(itemDePregunta(usables[0])) === '', 'las preguntas no tienen nombre de señal');
+  check(!itemDeSenal(pare, soloApp).alt.includes(pare.nombre), 'durante la pregunta el alt no da la respuesta');
+  const t = (key, extra = {}) => accionDeTecla({ key, ...extra }, { opciones: 3, examen: extra.examen ?? false });
+  check(t('1')?.i === 0 && t('c')?.i === 2 && t('B')?.i === 1, 'atajos 1-4 y A-D eligen la opción');
+  check(t('4') === null && t('d') === null, 'un atajo sin opción no hace nada');
+  check(t('Enter')?.tipo === 'siguiente' && t('ArrowRight')?.tipo === 'siguiente', 'Enter y → siguen');
+  check(t('ArrowLeft') === null && t('m') === null, 'en la práctica no hay ← ni marcar');
+  check(t('ArrowLeft', { examen: true })?.tipo === 'anterior' && t('m', { examen: true })?.tipo === 'marcar', 'en el examen ← vuelve y M marca');
+  check(t('1', { ctrlKey: true }) === null && t('a', { metaKey: true }) === null && t('Enter', { altKey: true }) === null, 'con modificadores no hay atajos');
+  const fuenteApp = readFileSync(join(raiz, 'js/app.js'), 'utf8');
+  const quiz = fuenteApp.slice(fuenteApp.indexOf('function renderPregunta('), fuenteApp.indexOf('function renderRevisionEntrega('));
+  check(/<div id="feedback" role="status"><\/div>/.test(quiz) && (quiz.match(/role="status"/g) || []).length === 1,
+    'la región viva del resultado existe vacía desde el principio y no se reinserta');
+  check(/aria-valuetext="Ítem \$\{n\} de \$\{total\}"/.test(quiz), 'la barra de progreso se lee "Ítem n de N"');
+  check(/render\(v, tituloPestana\(total\)\)/.test(quiz) && /`Ítem \$\{n\} de \$\{t\} — \$\{opts\.titulo\}`/.test(quiz), 'título de pestaña corto durante el quiz');
+  check(/aria-keyshortcuts=/.test(quiz) && /addEventListener\('keydown'/.test(quiz), 'atajos de teclado anunciados con aria-keyshortcuts');
+  check(!/Marcado para revisar/.test(quiz) && /id="marcar" aria-pressed/.test(quiz), 'marcar para revisar: nombre estable con aria-pressed');
+  check(!/alt="\$\{escapar\(nombreDeSenal/.test(quiz) && /alt="\$\{escapar\(nombreDeSenal\(d\.item\)/.test(fuenteApp), 'el nombre de la señal va en el alt de la revisión, no de la pregunta');
 }
 
 console.log('— Resultado por tipo y categoría —');

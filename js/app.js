@@ -4,7 +4,7 @@
 import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
 import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar, buscarSenales } from './data.js';
-import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, marcarTiempo, textoDuracion } from './quiz.js';
+import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla } from './quiz.js';
 import { contarParaRepasar, contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from './ruta.js';
 import { borrarSesion, cargarParking, cargarResumen, cargarSesion, cargarUltimoResultado, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, sesionSinTerminar, tendenciaExamenes, textoSesiones } from './progreso.js';
@@ -16,11 +16,12 @@ let datos = null;
 
 // ---------- utilidades ----------
 
-function render(nodo) {
+// `titulo` reemplaza al de la pestaña (en el quiz, el enunciado sería largo).
+function render(nodo, titulo = null) {
   app.replaceChildren(nodo);
   const foco = nodo.querySelector('h1');
   if (foco) {
-    document.title = `${foco.textContent.trim()} — Práctica de examen de conducir`;
+    document.title = titulo || `${foco.textContent.trim()} — Práctica de examen de conducir`;
     foco.setAttribute('tabindex', '-1');
     foco.focus({ preventScroll: true });
   }
@@ -472,27 +473,29 @@ function renderPregunta(sesion, opts) {
   if (!Array.isArray(sesion.marcadas) || sesion.marcadas.length !== total) sesion.marcadas = new Array(total).fill(false);
   const elegida = sesion.respuestas[sesion.actual];
   const estado = resumenSesion(sesion);
+  const marcada = sesion.marcadas[sesion.actual];
+  const tituloPestana = t => `Ítem ${n} de ${t} — ${opts.titulo}`;
   const v = el(`<section class="${opts.bn ? 'bn' : ''}">
     <div class="quiz-progreso">
       <span>Ítem ${n} de ${total}</span>
-      <div class="barra" role="progressbar" aria-valuenow="${n}" aria-valuemin="1" aria-valuemax="${total}" aria-label="Progreso"><div style="width:${(n / total) * 100}%"></div></div>
+      <div class="barra" role="progressbar" aria-valuenow="${n}" aria-valuemin="1" aria-valuemax="${total}" aria-valuetext="Ítem ${n} de ${total}" aria-label="Progreso"><div style="width:${(n / total) * 100}%"></div></div>
       <span class="badge ${item.tipo === 'senal' ? 'senal' : 'pregunta'}">${item.tipo === 'senal' ? 'Señal' : 'Pregunta'}</span>
     </div>
     <div class="panel">
       <h1 class="enunciado">${escapar(item.enunciado)}</h1>
       ${item.img ? `<img class="img-senal-quiz" src="${escapar(item.img)}" alt="${escapar(item.alt || '')}">` : ''}
       <ul class="lista-opciones" role="list">
-        ${item.opciones.map((_, i) => `<li><button type="button" class="opcion ${elegida === i ? 'elegida' : ''}" data-i="${i}" aria-pressed="${elegida === i}"><span class="letra" aria-hidden="true">${letra(i)}</span><span class="opcion-texto">${escapar(textoOpcion(item, i))}</span></button></li>`).join('')}
+        ${item.opciones.map((_, i) => `<li><button type="button" class="opcion ${elegida === i ? 'elegida' : ''}" data-i="${i}" aria-pressed="${elegida === i}" aria-keyshortcuts="${i + 1} ${letra(i)}"><span class="letra" aria-hidden="true">${letra(i)}</span><span class="opcion-texto">${escapar(textoOpcion(item, i))}</span></button></li>`).join('')}
       </ul>
-      <div id="feedback"></div>
+      <div id="feedback" role="status"></div>
       ${examen ? `<div class="examen-herramientas">
-        <button type="button" class="btn texto" id="marcar" aria-pressed="${sesion.marcadas[sesion.actual]}">${sesion.marcadas[sesion.actual] ? '⚑ Marcado para revisar' : '⚐ Marcar para revisar'}</button>
-        <span>${estado.respondidas} respondidas · ${estado.pendientes} pendientes</span>
+        <button type="button" class="btn texto" id="marcar" aria-pressed="${marcada}" aria-keyshortcuts="M"><span class="glifo-marca" aria-hidden="true">${marcada ? '⚑' : '⚐'}</span> Marcar para revisar</button>
+        <span id="estado-examen">${estado.respondidas} respondidas · ${estado.pendientes} pendientes</span>
       </div>` : ''}
       <div class="acciones quiz-acciones" ${!examen && elegida === null ? 'hidden' : ''}>
         <p class="quiz-veredicto" aria-hidden="true"></p>
-        ${examen ? '<button class="btn secundario" id="anterior">← Anterior</button>' : ''}
-        <button class="btn" id="siguiente">${esUltima ? (examen ? 'Revisar y entregar' : 'Ver resultado') : 'Siguiente →'}</button>
+        ${examen ? '<button class="btn secundario" id="anterior" aria-keyshortcuts="ArrowLeft">← Anterior</button>' : ''}
+        <button class="btn" id="siguiente" aria-keyshortcuts="Enter ArrowRight">${esUltima ? (examen ? 'Revisar y entregar' : 'Ver resultado') : 'Siguiente →'}</button>
       </div>
       <div class="acciones quiz-salida">
         ${examen && !esUltima ? '<button class="btn secundario" id="entregar">Revisar examen</button>' : ''}
@@ -501,7 +504,7 @@ function renderPregunta(sesion, opts) {
     </div>
     ${examen ? `<details class="mapa-examen" ${total <= 30 ? 'open' : ''}>
       <summary>Ver mapa del examen (${estado.respondidas}/${total})</summary>
-      <div class="mapa-examen-grid" aria-label="Mapa de ítems">
+      <div class="mapa-examen-grid" role="group" aria-label="Mapa de ítems">
         ${sesion.items.map((_, i) => {
           const respondida = sesion.respuestas[i] !== null;
           const marcada = sesion.marcadas[i];
@@ -525,10 +528,11 @@ function renderPregunta(sesion, opts) {
 
   // Además del color, cada opción corregida lleva su rótulo (sirve también
   // con colores forzados). La línea corta repite el resultado en la barra
-  // del celular; el anuncio para lectores de pantalla es el de #feedback.
+  // del celular; el anuncio para lectores de pantalla es el de #feedback,
+  // una región viva que existe vacía desde que se dibuja el ítem.
   function mostrarFeedback(indice, relanzado = false) {
     const ok = indice === item.correcta;
-    botones.forEach(x => { x.disabled = true; x.classList.remove('elegida'); });
+    botones.forEach((x, i) => { x.disabled = true; x.classList.remove('elegida'); x.setAttribute('aria-pressed', String(i === indice)); });
     botones[item.correcta].classList.add('correcta');
     botones[item.correcta].querySelector('.opcion-texto').append(el('<span class="pastilla-resultado ok">✓ Correcta</span>'));
     if (!ok && botones[indice]) {
@@ -537,7 +541,7 @@ function renderPregunta(sesion, opts) {
     }
     veredicto.textContent = ok ? '✔ Correcta' : `✘ Incorrecta · era la ${letra(item.correcta)}`;
     veredicto.classList.add(ok ? 'ok' : 'mal');
-    fb.replaceChildren(el(`<div class="feedback ${ok ? 'ok' : 'mal'}" role="status">
+    fb.replaceChildren(el(`<div class="feedback ${ok ? 'ok' : 'mal'}">
       <p>${ok ? '✔ ¡Correcta!' : `✘ Incorrecta. La respuesta es: ${letra(item.correcta)} — ${escapar(item.respuestaLarga || textoOpcion(item, item.correcta))}`}</p>
       ${explicacionDe(item) ? `<p class="explicacion-respuesta">${escapar(explicacionDe(item))}</p>` : ''}
       ${relanzado ? '<p class="explicacion-respuesta">Te la volvemos a preguntar al final de la tanda.</p>' : ''}
@@ -556,8 +560,10 @@ function renderPregunta(sesion, opts) {
     guardar(sesion, opts);
     if (relanzado) {
       v.querySelector('.quiz-progreso span').textContent = `Ítem ${n} de ${sesion.items.length}`;
+      document.title = tituloPestana(sesion.items.length);
       const barraProgreso = v.querySelector('.barra');
       barraProgreso.setAttribute('aria-valuemax', String(sesion.items.length));
+      barraProgreso.setAttribute('aria-valuetext', `Ítem ${n} de ${sesion.items.length}`);
       barraProgreso.firstElementChild.style.width = `${(n / sesion.items.length) * 100}%`;
       btnSig.textContent = 'Siguiente →';
     }
@@ -570,6 +576,9 @@ function renderPregunta(sesion, opts) {
       b.setAttribute('aria-pressed', 'true');
       const mapa = v.querySelector(`[data-ir-item="${sesion.actual}"]`);
       if (mapa) { mapa.classList.add('respondido'); mapa.innerHTML = `<span aria-hidden="true">✓</span><span>${n}</span>`; mapa.setAttribute('aria-label', `Ítem ${n}, respondido${sesion.marcadas[sesion.actual] ? ', marcado' : ''}`); }
+      const ahora = resumenSesion(sesion);
+      v.querySelector('#estado-examen').textContent = `${ahora.respondidas} respondidas · ${ahora.pendientes} pendientes`;
+      v.querySelector('.mapa-examen summary').textContent = `Ver mapa del examen (${ahora.respondidas}/${total})`;
     }
     if (barra.hidden) {
       barra.hidden = false;
@@ -598,10 +607,12 @@ function renderPregunta(sesion, opts) {
   });
   if (v.querySelector('#anterior')) v.querySelector('#anterior').disabled = sesion.actual === 0;
 
+  // Nombre estable y aria-pressed: el estado se lee como "presionado" y a la
+  // vista cambian el glifo y el fondo del botón.
   v.querySelector('#marcar')?.addEventListener('click', e => {
     const marcada = alternarMarcada(sesion);
     e.currentTarget.setAttribute('aria-pressed', String(marcada));
-    e.currentTarget.textContent = marcada ? '⚑ Marcado para revisar' : '⚐ Marcar para revisar';
+    e.currentTarget.querySelector('.glifo-marca').textContent = marcada ? '⚑' : '⚐';
     const mapa = v.querySelector(`[data-ir-item="${sesion.actual}"]`);
     mapa?.classList.toggle('marcado', marcada);
     mapa?.setAttribute('aria-label', `Ítem ${n}, ${sesion.respuestas[sesion.actual] !== null ? 'respondido' : 'pendiente'}${marcada ? ', marcado' : ''}`);
@@ -614,7 +625,25 @@ function renderPregunta(sesion, opts) {
     renderPregunta(sesion, opts);
   }));
 
-  render(v);
+  // Atajos: escuchan en la sección, así que solo actúan con el foco dentro
+  // del quiz. Enter sobre un botón o un enlace es de ese control, y en el
+  // mapa del examen las teclas quedan para el mapa.
+  v.addEventListener('keydown', e => {
+    const accion = accionDeTecla(e, { opciones: botones.length, examen });
+    const foco = document.activeElement;
+    if (!accion || foco?.closest('.mapa-examen')) return;
+    if (e.key === 'Enter' && foco?.closest('button, a, summary')) return;
+    let control = null;
+    if (accion.tipo === 'opcion') control = botones[accion.i];
+    else if (accion.tipo === 'siguiente') control = barra.hidden ? null : btnSig;
+    else if (accion.tipo === 'anterior') control = v.querySelector('#anterior');
+    else if (accion.tipo === 'marcar') control = v.querySelector('#marcar');
+    if (!control || control.disabled) return;
+    e.preventDefault();
+    control.click();
+  });
+
+  render(v, tituloPestana(total));
 }
 
 function renderRevisionEntrega(sesion, opts) {
@@ -678,7 +707,7 @@ function renderResultado(sesion, opts) {
   const tarjeta = d => `
         <div class="item-revision ${d.acierto ? 'ok' : 'mal'}">
           <p><strong>${d.n}.</strong> ${escapar(d.item.enunciado)} ${d.acierto ? '✔' : '✘'}</p>
-          ${d.item.img ? `<img src="${escapar(d.item.img)}" alt="${escapar(d.item.alt || '')}" loading="lazy">` : ''}
+          ${d.item.img ? `<img src="${escapar(d.item.img)}" alt="${escapar(nombreDeSenal(d.item) || d.item.alt || '')}" loading="lazy">` : ''}
           ${d.respuesta === null ? '<p class="resp-mal">Sin responder</p>'
             : d.acierto ? `<p class="resp-ok">${letra(d.respuesta)} — ${escapar(textoOpcion(d.item, d.respuesta))}</p>`
             : `<p><span class="resp-mal">${letra(d.respuesta)} — ${escapar(textoOpcion(d.item, d.respuesta))}</span></p>`}

@@ -1506,7 +1506,8 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 .mapa-examen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: .3rem; margin-top: .55rem; }
 .mapa-examen-grid button { position: relative; min-width: 44px; border: 1px solid var(--borde); border-radius: 8px; background: var(--superficie); color: var(--tinta-suave); cursor: pointer; }
 .mapa-examen-grid button.respondido { border-color: var(--ok); color: var(--ok); background: var(--ok-fondo); }
-.mapa-examen-grid button.marcado::after { content: '⚑'; position: absolute; top: -6px; right: -3px; font-size: .68rem; color: var(--regular); }
+.mapa-examen-grid button.marcado::after { content: '⚑'; content: '⚑' / ''; position: absolute; top: -6px; right: -3px; font-size: .75rem; color: var(--regular); }
+#marcar[aria-pressed="true"] { background: var(--aviso-fondo); color: var(--aviso-texto); }
 .mapa-examen-grid button[aria-current="step"] { outline: 3px solid var(--foco); outline-offset: 1px; font-weight: 900; }
 .mapa-examen-grid button > span + span { margin-left: .12rem; }
 .explicacion-respuesta { color: var(--tinta); font-weight: 500; }

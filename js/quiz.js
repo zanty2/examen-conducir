@@ -245,6 +245,29 @@ export function textoDuracion(ms) {
   return min < 1 ? 'Tardaste menos de 1 min' : `Tardaste ${min} min`;
 }
 
+// Nombre de la señal de un ítem, para el texto alternativo de la revisión
+// (durante la pregunta el alt no la nombra: sería darle la respuesta).
+export function nombreDeSenal(item) {
+  if (item.tipo !== 'senal') return '';
+  if (modoDeItem(item) === 'categoria') return String(item.respuestaLarga || '').split(' — ').slice(1).join(' — ');
+  return item.opciones[item.correcta] ?? '';
+}
+
+// Atajos opcionales del quiz, sin modificadores: 1-4 o A-D eligen, Enter y →
+// siguen, y en el examen ← vuelve y M marca para revisar.
+export function accionDeTecla({ key, ctrlKey, metaKey, altKey }, { opciones, examen }) {
+  if (ctrlKey || metaKey || altKey || typeof key !== 'string') return null;
+  if (key.length === 1) {
+    const k = key.toUpperCase();
+    const i = '1234'.includes(k) ? '1234'.indexOf(k) : 'ABCD'.indexOf(k);
+    if (i >= 0) return i < opciones ? { tipo: 'opcion', i } : null;
+    return k === 'M' && examen ? { tipo: 'marcar' } : null;
+  }
+  if (key === 'Enter' || key === 'ArrowRight') return { tipo: 'siguiente' };
+  if (key === 'ArrowLeft' && examen) return { tipo: 'anterior' };
+  return null;
+}
+
 export function letra(i) {
   return LETRAS[i] ?? String(i + 1);
 }
