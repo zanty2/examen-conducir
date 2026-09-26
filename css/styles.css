@@ -295,6 +295,8 @@ main:focus { outline: none; }
   color: var(--tinta-suave);
 }
 .estado-error strong { color: var(--mal); }
+.detalle-tecnico { max-width: 60ch; margin: .8rem auto 0; font-size: .85rem; text-align: left; }
+.detalle-tecnico summary { display: inline-flex; align-items: center; cursor: pointer; }
 .spinner {
   width: 38px;
   height: 38px;
@@ -441,15 +443,16 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .badge.pregunta { background: var(--badge-pregunta-fondo); color: var(--azul); }
 .badge.aviso { background: var(--aviso-fondo); color: var(--aviso-texto); border: 1px solid var(--aviso-borde); }
 
+/* caja de tamaño fijo: la imagen no empuja las opciones al cargar */
 .img-senal-quiz {
   background: var(--senal-fondo);
   border-radius: 8px;
   filter: brightness(var(--senal-brillo));
   display: block;
   margin: 0 auto 1rem;
-  max-width: min(240px, 70%);
-  max-height: 220px;
-  object-fit: contain;
+  width: min(240px, 70%);
+  height: 200px;
+  object-fit: scale-down;
 }
 .bn .img-senal-quiz, .bn .img-senal-cat {
   filter: grayscale(1) contrast(1.05) brightness(var(--senal-brillo));
@@ -478,9 +481,34 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
   min-width: 1.3rem;
 }
 .opcion.correcta { border-color: var(--ok); background: var(--ok-fondo); }
-.opcion.incorrecta { border-color: var(--mal); background: var(--mal-fondo); }
+.opcion.incorrecta { border-color: var(--mal); border-style: dashed; background: var(--mal-fondo); }
 .opcion.elegida { border-color: var(--azul); background: var(--elegida-fondo); }
 .opcion:disabled { cursor: default; }
+.opcion-texto { min-width: 0; }
+.pastilla-resultado {
+  display: block;
+  width: fit-content;
+  margin-top: .35rem;
+  padding: .05rem .55rem;
+  border: 1px solid currentColor;
+  border-radius: 99px;
+  font-size: .8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.pastilla-resultado.ok { color: var(--ok); }
+.pastilla-resultado.mal { color: var(--mal); }
+.quiz-veredicto { display: none; margin: 0; font-weight: 800; }
+.quiz-veredicto.ok { color: var(--ok); }
+.quiz-veredicto.mal { color: var(--mal); }
+.quiz-salida { margin-top: .6rem; }
+@media (forced-colors: active) {
+  .opcion.correcta { border: 3px solid Highlight; }
+  .opcion.incorrecta { border: 3px dashed CanvasText; }
+  .opcion.elegida { border: 3px solid Highlight; }
+  .pastilla-resultado { border-color: CanvasText; }
+  .quiz-acciones { border: 1px solid CanvasText; }
+}
 
 .feedback { margin-top: .9rem; font-weight: 700; }
 .feedback.ok { color: var(--ok); }
@@ -495,6 +523,8 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
   padding: .6rem .8rem;
   font-size: .9rem;
 }
+.aviso-pendiente p { margin: 0; font-weight: 700; }
+.aviso-pendiente .acciones { margin-top: .6rem; }
 
 /* ===== Resultado ===== */
 .resultado-encabezado { text-align: center; padding: 1rem 0; }
@@ -526,6 +556,19 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .item-revision p { margin: .25rem 0; }
 .item-revision .resp-ok { color: var(--ok); font-weight: 700; }
 .item-revision .resp-mal { color: var(--mal); text-decoration: line-through; }
+.resultado-desglose { font-weight: 700; margin: .2rem 0; }
+.resultado-categorias { color: var(--tinta-suave); font-size: .9rem; margin: .2rem 0; }
+.revision-filtro { display: flex; flex-wrap: wrap; gap: .5rem; margin: .4rem 0 .2rem; }
+.revision-filtro .btn[aria-pressed="true"] { background: var(--btn-fondo); color: var(--btn-texto); }
+.revision-aciertos { margin-top: 1rem; }
+.revision-aciertos summary { display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+/* con display flex el <summary> pierde el triángulo nativo */
+.revision-aciertos summary::-webkit-details-marker,
+.detalle-tecnico summary::-webkit-details-marker { display: none; }
+.revision-aciertos summary::before,
+.detalle-tecnico summary::before { content: "▸"; content: "▸" / ""; margin-right: .4rem; }
+.revision-aciertos[open] summary::before,
+.detalle-tecnico[open] summary::before { content: "▾"; content: "▾" / ""; }
 
 /* ===== Catálogo ===== */
 .controles-catalogo {
@@ -589,9 +632,9 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .tarjeta-senal .desc {
   display: block;
   margin-top: .35rem;
-  color: var(--tinta-suave);
+  color: var(--tinta);
   font-weight: 400;
-  font-size: .78rem;
+  font-size: .9rem;
   line-height: 1.35;
   text-align: center;
 }
@@ -1476,7 +1519,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 .tarjeta-senal { padding: .65rem .5rem; }
 .tarjeta-senal img { height: 78px; }
 .senal-detalle { margin-top: .3rem; font-weight: 400; }
-.senal-detalle summary { min-height: 36px; display: inline-flex; align-items: center; color: var(--azul); cursor: pointer; font-size: .76rem; font-weight: 700; }
+.senal-detalle summary { min-height: 44px; display: inline-flex; align-items: center; color: var(--azul); cursor: pointer; font-size: .76rem; font-weight: 700; }
 .paginacion { display: flex; align-items: center; justify-content: center; gap: .7rem; margin-top: 1rem; }
 .paginacion span { color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
 
@@ -1572,8 +1615,24 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   .sim-dato { padding: .22rem .4rem; font-size: .76rem; }
   .sim-stage .sim-canvas { max-height: 31vh; }
   .sim-practica .sim-boton { min-height: 48px; }
-  .quiz-acciones { display: grid; grid-template-columns: 1fr 1fr; }
-  .quiz-acciones #salir { grid-column: 1 / -1; }
+  /* barra de acción del quiz al alcance del pulgar, encima de la nav inferior */
+  .quiz-acciones {
+    position: sticky;
+    bottom: calc(63px + .5rem + env(safe-area-inset-bottom));
+    z-index: 20;
+    gap: .45rem;
+    margin-top: .9rem;
+    padding: .55rem;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    background: var(--superficie);
+    box-shadow: var(--sombra-alta);
+  }
+  .quiz-acciones .btn { flex: 1 1 0; min-width: 0; padding-inline: .6rem; }
+  /* que el foco del teclado no quede debajo de la barra fija */
+  .opcion { scroll-margin-bottom: calc(63px + 5rem + env(safe-area-inset-bottom)); }
+  .quiz-veredicto:not(:empty) { display: block; flex: 1 0 100%; font-size: .95rem; }
+  .img-senal-quiz { height: 160px; }
   .catalogo-resumen { align-items: stretch; flex-direction: column; }
 }
 

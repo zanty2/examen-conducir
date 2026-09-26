@@ -1,9 +1,10 @@
 // Pruebas de integridad de datos y lógica de quiz (node web/test/test.mjs)
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion } from '../js/quiz.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS } from '../js/quiz.js';
 import { armarRuta, leerRuta } from '../js/ruta.js';
+import { preguntasParaPractica, buscarSenales } from '../js/data.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -65,6 +66,102 @@ for (const s of senales.senales) {
   check(itCat.opciones[itCat.correcta] === s.categoria, `senal ${s.id}: categoría correcta`);
 }
 
+console.log('— Distractores de señales —');
+{
+  const visibles = senales.senales.filter(s => s.verificacion === 'app-examen-de-reglas' || s.nombreApp);
+  check(visibles.length === 137, `la interfaz usa las 137 señales de la app (hay ${visibles.length})`);
+  const categoriaDe = new Map();
+  for (const s of visibles) {
+    if (!categoriaDe.has(s.nombre)) categoriaDe.set(s.nombre, new Set());
+    categoriaDe.get(s.nombre).add(s.categoria);
+  }
+  for (const s of visibles) {
+    for (let rep = 0; rep < 5; rep++) {
+      const it = itemDeSenal(s, visibles);
+      const distractores = it.opciones.filter((_, i) => i !== it.correcta);
+      const deLaMisma = distractores.filter(n => categoriaDe.get(n)?.has(s.categoria)).length;
+      check(deLaMisma >= 2, `senal ${s.id}: al menos 2 de 3 distractores de ${s.categoria} (${deLaMisma})`);
+    }
+  }
+}
+
+console.log('— Tipo de señal en blanco y negro —');
+{
+  const visibles = senales.senales.filter(s => s.verificacion === 'app-examen-de-reglas' || s.nombreApp);
+  const porId = new Map(visibles.map(s => [s.id, s]));
+  check(TRANSITORIAS_ROMBO.size === 7, 'hay 7 transitorias con forma de rombo');
+  for (const id of TRANSITORIAS_ROMBO) check(porId.get(id)?.categoria === 'Transitorias', `${id}: es una transitoria visible`);
+  const categorias = [...new Set(visibles.map(s => s.categoria))];
+  const bnForma = senalesParaPractica(visibles, { categorias, modo: 'categoria', bn: true });
+  check(bnForma.length === visibles.length - 7 && !bnForma.some(s => TRANSITORIAS_ROMBO.has(s.id)),
+    'categoría + B/N: no aparece ninguna transitoria con forma de rombo');
+  check(bnForma.some(s => s.categoria === 'Transitorias'), 'categoría + B/N: siguen las transitorias de otra forma');
+  check(senalesParaPractica(visibles, { categorias, modo: 'categoria', bn: false }).length === visibles.length, 'a color no se excluye nada');
+  check(senalesParaPractica(visibles, { categorias, modo: 'nombre', bn: true }).length === visibles.length, 'por nombre no se excluye nada');
+  check(senalesParaPractica(visibles, { categorias: ['Transitorias'], modo: 'nombre' }).every(s => s.categoria === 'Transitorias'), 'filtra por categorías');
+}
+
+console.log('— Opciones barajadas —');
+{
+  const porId = new Map(preguntas.preguntas.map(q => [q.id, q]));
+  for (const [id, indice] of Object.entries(OPCION_REFERENCIAL)) {
+    const q = porId.get(id);
+    check(q && /ambas|a y b|ninguna de las dos/i.test(q.opciones[indice]), `${id}: la opción fija ${indice} remite a las otras`);
+  }
+  const posiciones = new Map();
+  for (let rep = 0; rep < 50; rep++) {
+    for (const q of usables) {
+      const it = itemDePregunta(q);
+      check(it.opciones[it.correcta] === q.opciones[q.correcta], `${q.id}: la correcta conserva su texto (rep ${rep})`);
+      check([...it.opciones].sort().join('|') === [...q.opciones].sort().join('|'), `${q.id}: mismas opciones (rep ${rep})`);
+      const fija = OPCION_REFERENCIAL[q.id];
+      if (fija !== undefined) check(it.opciones[fija] === q.opciones[fija], `${q.id}: la referencial queda en su índice (rep ${rep})`);
+      if (!posiciones.has(q.id)) posiciones.set(q.id, new Set());
+      posiciones.get(q.id).add(it.correcta);
+    }
+  }
+  const movidas = [...posiciones.values()].filter(p => p.size > 1).length;
+  check(movidas > usables.length * 0.8, `la correcta cambia de posición entre tandas (${movidas}/${usables.length})`);
+  const marcaFinal = t => (/[.?!…]$/.test(t) ? 'punto' : 'sin');
+  for (const q of usables) {
+    const presentadas = q.opciones.map(presentarOpcion);
+    const correcta = presentadas[q.correcta];
+    const otras = presentadas.filter((_, i) => i !== q.correcta);
+    const distinta = otras.every(o => marcaFinal(o) !== marcaFinal(correcta));
+    check(!distinta, `${q.id}: la correcta no es la única con otra puntuación final`);
+    check(presentadas.every(o => !/^\p{Ll}/u.test(o)), `${q.id}: todas las opciones empiezan en mayúscula`);
+  }
+  check(presentarOpcion('SI') === 'Si.' && presentarOpcion('no') === 'No.' && presentarOpcion('Blanco') === 'Blanco.',
+    'presentarOpcion unifica mayúscula y punto sin cambiar Si por Sí');
+  check(presentarOpcion('La intención de la conducta dañosa;') === 'La intención de la conducta dañosa.', 'el punto y coma final pasa a punto');
+  check(presentarOpcion('60 km./h.') === '60 km./h.', 'no agrega un segundo punto');
+  // Una sesión guardada con el orden anterior sigue siendo válida: el ítem trae sus opciones y su índice.
+  const viejo = { tipo: 'pregunta', id: 'q002', opciones: porId.get('q002').opciones, correcta: porId.get('q002').correcta };
+  const sesionVieja = crearSesion([viejo]);
+  responder(sesionVieja, viejo.correcta);
+  check(resultado(sesionVieja).correctas === 1, 'una sesión guardada antes de barajar se corrige igual');
+}
+
+console.log('— Sin notas internas ni fuentes en la interfaz —');
+for (const q of preguntas.preguntas) {
+  // El enunciado y las opciones son contenido ("usuarios de la vía"): se revisa el resto del ítem.
+  const { enunciado, opciones, ...resto } = itemDePregunta(q);
+  check(!/DOCX|usuario|marcada en rojo/i.test(JSON.stringify(resto)), `item ${q.id}: no expone notas internas ni la fuente`);
+}
+for (const s of senales.senales) {
+  const it = itemDeSenal(s, senales.senales);
+  check(!('fuente' in it) && !/fuente complementaria|Manual CABA/.test(JSON.stringify(it)), `senal ${s.id}: sin cita de fuente`);
+  check(explicacionDe(it) === (s.descripcion || null), `senal ${s.id}: conserva la descripción`);
+}
+check(explicacionDe({ tipo: 'pregunta', notas: 'Respuesta confirmada por el usuario' }) === null,
+  'sesión guardada vieja: las notas internas de preguntas no se muestran');
+check(explicacionDe({ tipo: 'senal', notas: 'Descripción' }) === 'Descripción',
+  'sesión guardada vieja: la descripción de la señal se sigue mostrando');
+{
+  const fuenteApp = readFileSync(join(raiz, 'js/app.js'), 'utf8');
+  check(!fuenteApp.includes('Fuente:'), 'la corrección no cita fuentes (solo el pie)');
+}
+
 console.log('— Examen completo —');
 const soloApp = senales.senales.filter(s => s.verificacion === 'app-examen-de-reglas' || s.nombreApp);
 for (let rep = 0; rep < 5; rep++) {
@@ -78,6 +175,93 @@ for (let rep = 0; rep < 5; rep++) {
   check(new Set(idsEx).size === 70, `sin ítems repetidos (rep ${rep})`);
   const mez = armarExamenCompleto(usables, soloApp, soloApp, { mezclado: true });
   check(mez.length === 70 && mez.filter(i => i.tipo === 'senal').length === 20, `mezclado 70/20 (rep ${rep})`);
+}
+
+console.log('— Nuevo examen, otra tanda y repetir —');
+{
+  const datos = { preguntas, senales };
+  for (let rep = 0; rep < 5; rep++) {
+    const ex = nuevaTanda(datos, { tipo: 'examen', mezclado: false });
+    check(ex.length === 70 && ex.slice(50).every(i => i.tipo === 'senal') && ex.slice(0, 50).every(i => i.tipo === 'pregunta'),
+      `nuevo examen con mezclado=false: las 20 señales quedan al final (rep ${rep})`);
+    const mez = nuevaTanda(datos, { tipo: 'examen', mezclado: true });
+    check(mez.length === 70 && mez.filter(i => i.tipo === 'senal').length === 20, `nuevo examen mezclado: 50 + 20 (rep ${rep})`);
+  }
+  check(nuevaTanda(datos, { tipo: 'preguntas', n: 10 }).filter(i => i.tipo === 'pregunta').length === 10, 'otra tanda de 10 preguntas');
+  const tandaSen = nuevaTanda(datos, { tipo: 'senales', n: 10, modo: 'categoria', bn: true, categorias: ['Transitorias'] });
+  check(tandaSen.length === 7 && tandaSen.every(i => i.modo === 'categoria' && !TRANSITORIAS_ROMBO.has(i.id)),
+    'otra tanda de señales respeta modo, categorías y blanco y negro');
+  const ids = ['pare', 'no-avanzar', 'app-conos'].filter(id => senales.senales.some(s => s.id === id));
+  const tandaIds = nuevaTanda(datos, { tipo: 'senales', n: 20, modo: 'nombre', ids });
+  check(tandaIds.length === ids.length && tandaIds.every(i => ids.includes(i.id)), 'otra tanda del catálogo sale de los mismos resultados');
+
+  const original = nuevaTanda(datos, { tipo: 'examen', mezclado: false });
+  const repetida = rearmarItems(datos, original);
+  check(repetida.map(i => i.id).join() === original.map(i => i.id).join(), 'repetir estas conserva los ítems');
+  check(repetida.every((it, i) => it.opciones[it.correcta] === original[i].opciones[original[i].correcta]),
+    'repetir estas conserva la respuesta correcta de cada ítem');
+  const opcionesMovidas = repetida.filter((it, i) => it.opciones.join('|') !== original[i].opciones.join('|')).length;
+  check(opcionesMovidas > 30, `repetir estas rebaraja las opciones (${opcionesMovidas}/70)`);
+  const porCategoria = rearmarItems(datos, [{ tipo: 'senal', id: 'app-conos', respuestaLarga: 'Transitorias — Conos', opciones: [], correcta: 0 }]);
+  check(porCategoria[0].modo === 'categoria', 'una señal guardada sin modo se rearma por su tipo');
+
+  check(armadoDe({ tipo: 'examen' }, original).mezclado === false, 'examen guardado sin armado: se deduce el orden real');
+  check(armadoDe({ tipo: 'examen' }, [...original].reverse()).mezclado === true, 'examen guardado sin armado: se deduce el mezclado');
+  check(armadoDe({ tipo: 'preguntas' }, original.slice(0, 25)).n === 25, 'práctica guardada sin armado: misma cantidad');
+  check(armadoDe({ tipo: 'errores' }, original) === null, 'un repaso viejo no ofrece otra tanda');
+
+  const sinBanco = rearmarItems(null, original.slice(0, 3));
+  check(sinBanco.length === 3 && sinBanco.every((it, i) => it === original[i]),
+    'sin banco, repetir y repasar usan los ítems guardados');
+
+  const practicaVieja = { tipo: 'preguntas', titulo: 'Práctica' };
+  const veinte = nuevaTanda(datos, { tipo: 'preguntas', n: 20 });
+  const repaso = opcionesRepaso(practicaVieja, armadoDe(practicaVieja, veinte));
+  check(repaso.tipo === 'errores' && repaso.feedback && repaso.titulo === 'Práctica — repaso de errores', 'opciones del repaso de errores');
+  check(armadoDe(repaso.origen, veinte.slice(0, 3)).n === 20,
+    'después de repasar 3 errores de una práctica vieja, otra tanda vuelve a tener 20');
+  check(opcionesRepaso({ tipo: 'errores', titulo: 'R' }, null).origen.armado === undefined, 'sin armado, el repaso no inventa uno');
+}
+
+console.log('— Preguntas repetidas —');
+{
+  const normal = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const bigramas = t => { const b = []; for (let i = 0; i < t.length - 1; i++) b.push(t.slice(i, i + 2)); return b; };
+  const parecido = (a, b) => {
+    const ba = bigramas(a); const resto = bigramas(b); let comunes = 0;
+    for (const x of ba) { const j = resto.indexOf(x); if (j >= 0) { comunes++; resto.splice(j, 1); } }
+    return (2 * comunes) / (ba.length + bigramas(b).length);
+  };
+  const porId = new Map(usables.map(q => [q.id, q]));
+  const respuesta = q => normal(q.opciones[q.correcta]);
+  for (const g of GRUPOS_PREGUNTAS) {
+    const qs = g.ids.map(id => porId.get(id));
+    check(qs.every(Boolean), `grupo ${g.ids}: todas son usables`);
+    if (!qs.every(Boolean)) continue;
+    if (g.tipo === 'equivalente') {
+      check(qs.every(q => respuesta(q) === respuesta(qs[0])), `grupo ${g.ids}: misma respuesta correcta`);
+      check(qs.every(q => parecido(normal(q.texto), normal(qs[0].texto)) > 0.95), `grupo ${g.ids}: mismo enunciado salvo erratas`);
+    } else {
+      check(qs.every(q => normal(q.texto) === normal(qs[0].texto)), `grupo ${g.ids}: mismo enunciado`);
+      check(new Set(qs.map(respuesta)).size === qs.length, `grupo ${g.ids}: respuestas correctas distintas`);
+    }
+  }
+  const grupoDe = new Map(GRUPOS_PREGUNTAS.flatMap((g, i) => g.ids.map(id => [id, i])));
+  for (let i = 0; i < usables.length; i++) {
+    for (let j = i + 1; j < usables.length; j++) {
+      const [a, b] = [usables[i], usables[j]];
+      if (normal(a.texto) !== normal(b.texto)) continue;
+      check(grupoDe.has(a.id) && grupoDe.get(a.id) === grupoDe.get(b.id), `${a.id} y ${b.id} repiten enunciado y no están agrupadas`);
+    }
+  }
+  for (let rep = 0; rep < 300; rep++) {
+    const ex = armarExamenCompleto(usables, soloApp, soloApp);
+    const grupos = ex.filter(i => i.tipo === 'pregunta' && grupoDe.has(i.id)).map(i => grupoDe.get(i.id));
+    check(new Set(grupos).size === grupos.length, `examen sin dos preguntas del mismo grupo (rep ${rep})`);
+    check(ex.filter(i => i.tipo === 'pregunta').length === 50, `el examen sigue teniendo 50 preguntas (rep ${rep})`);
+  }
+  const practica = new Set(preguntasParaPractica({ preguntas }).map(q => q.id));
+  check(GRUPOS_PREGUNTAS.every(g => g.ids.every(id => practica.has(id))), 'en la práctica aparecen todas las del grupo');
 }
 
 console.log('— Sesión y resultado —');
@@ -102,6 +286,98 @@ console.log('— Sesión y resultado —');
   check(s2.actual === s2.items.length - 1, 'navegación acotada al último ítem');
   const resumen = resumenSesion(s2);
   check(resumen.respondidas === 1 && resumen.pendientes === 9 && resumen.marcadas === 1, 'resumen de sesión coherente');
+}
+
+console.log('— Resultado por tipo y categoría —');
+{
+  const ex = armarExamenCompleto(usables, soloApp, soloApp);
+  const s = crearSesion(ex);
+  // Acierta las preguntas y las señales reglamentarias; erra el resto.
+  ex.forEach((it, i) => {
+    s.actual = i;
+    const bien = it.tipo === 'pregunta' || it.categoria === 'Reglamentarias';
+    responder(s, bien ? it.correcta : (it.correcta + 1) % it.opciones.length);
+  });
+  const r = resultado(s);
+  const d = desgloseResultado(r);
+  check(d.preguntas.ok === 50 && d.preguntas.total === 50, 'desglose: preguntas 50/50');
+  check(d.senales.total === 20 && d.senales.ok === ex.filter(i => i.categoria === 'Reglamentarias').length, 'desglose: señales por aciertos');
+  check(d.categorias.reduce((n, c) => n + c.total, 0) === 20, 'desglose: las categorías suman las 20 señales');
+  check(d.categorias.every((c, i, arr) => i === 0 || arr[i - 1].ok / arr[i - 1].total <= c.ok / c.total), 'desglose: primero la categoría que más cuesta');
+  check(ex.every(i => i.tipo !== 'senal' || i.categoria), 'cada señal del examen lleva su categoría');
+  const viejo = desgloseResultado({ detalle: [{ item: { tipo: 'senal' }, acierto: true }] });
+  check(viejo.senales.ok === 1 && viejo.categorias.length === 0, 'sesiones viejas sin categoría: solo el total de señales');
+}
+
+console.log('— Sesión guardada —');
+{
+  const almacen = new Map();
+  globalThis.localStorage = {
+    getItem: k => (almacen.has(k) ? almacen.get(k) : null),
+    setItem: (k, v) => { almacen.set(k, String(v)); },
+    removeItem: k => { almacen.delete(k); },
+  };
+  const progreso = await import('../js/progreso.js');
+  const items = armarExamenCompleto(usables, soloApp, soloApp, { nPreguntas: 3, nSenales: 1 });
+  const opts = { feedback: false, titulo: 'Examen completo', tipo: 'examen', armado: { tipo: 'examen', mezclado: false } };
+  const sesion = crearSesion(items);
+  progreso.guardarSesion(sesion, opts);
+  check(progreso.cargarSesion()?.opts.armado?.mezclado === false, 'la sesión guardada conserva cómo se armó');
+  check(progreso.sesionSinTerminar() === null, 'una sesión sin respuestas se puede reemplazar sin aviso');
+  responder(sesion, 0);
+  progreso.guardarSesion(sesion, opts);
+  const pendiente = progreso.sesionSinTerminar();
+  check(pendiente && resumenSesion(pendiente.sesion).respondidas === 1, 'una sesión con respuestas pide aviso antes de pisarla');
+  progreso.borrarSesion();
+  check(progreso.sesionSinTerminar() === null, 'descartar borra la sesión');
+  check(progreso.guardarSesion(sesion, opts) === true, 'guardarSesion avisa que guardó');
+  globalThis.localStorage.setItem = () => { throw new Error('QuotaExceededError'); };
+  check(progreso.guardarSesion(sesion, opts) === false, 'guardarSesion avisa si no pudo guardar');
+  delete globalThis.localStorage;
+  check(progreso.guardarSesion(sesion, opts) === false, 'sin almacenamiento no promete que quedó guardado');
+}
+
+console.log('— Carga de datos —');
+{
+  const { cargarDatos } = await import('../js/data.js');
+  const fetchOriginal = globalThis.fetch;
+  let pedidos = 0;
+  let modo = 'demora';
+  globalThis.fetch = async (url, init) => {
+    pedidos++;
+    check(init?.signal instanceof AbortSignal, 'cada pedido lleva tiempo límite');
+    if (modo === 'demora') throw Object.assign(new Error('signal timed out'), { name: 'TimeoutError' });
+    if (modo === 'sin-red') throw new TypeError('Failed to fetch');
+    if (modo === 'http') return { ok: false, status: 404, json: async () => null };
+    return { ok: true, status: 200, json: async () => (url.includes('preguntas') ? preguntas : senales) };
+  };
+  const error = async () => { try { await cargarDatos(); return null; } catch (e) { return e; } };
+  check(/tardó más de 15 s/.test((await error())?.message), 'la demora se explica con un mensaje legible');
+  modo = 'http';
+  check(/HTTP 404/.test((await error())?.message), 'un error HTTP queda en el detalle');
+  modo = 'sin-red';
+  check((await error()) instanceof TypeError, 'sin red, falla y no queda cacheado');
+  modo = 'ok';
+  pedidos = 0;
+  const [a, b] = await Promise.all([cargarDatos(), cargarDatos()]);
+  const c = await cargarDatos();
+  check(a === b && b === c && a.preguntas === preguntas && pedidos === 2, `reintentar vuelve a pedir y después usa una sola descarga (${pedidos} pedidos)`);
+  globalThis.fetch = fetchOriginal;
+}
+
+console.log('— Búsqueda del catálogo —');
+{
+  for (const [texto, id] of [['lomo de burro', 'perfil-irregular-lomada'], ['escuela cerca', 'escolares'],
+    ['cruce de caminos', 'encrucijada-cruce'], ['pare o alto', 'pare'], ['gasolinera', 'estacion-de-servicio'], ['prohibido girar', 'no-girar-izquierda']]) {
+    check(buscarSenales(soloApp, { texto }).some(s => s.id === id), `"${texto}" encuentra la señal por el nombre de la app`);
+  }
+  check(buscarSenales(soloApp, { texto: 'SEÑAL' }).length === buscarSenales(soloApp, { texto: 'senal' }).length, 'la búsqueda ignora tildes y mayúsculas');
+  check(buscarSenales(soloApp, { categoria: 'Transitorias' }).length === 14, 'filtra por categoría');
+  check(buscarSenales(soloApp, { texto: 'zzzz' }).length === 0, 'sin coincidencias devuelve vacío');
+  const fuenteApp = readFileSync(join(raiz, 'js/app.js'), 'utf8');
+  check(!/nombreApp/.test(fuenteApp), 'el nombre de la app no se muestra en la interfaz');
+  const r = leerRuta(armarRuta('/catalogo', { cat: 'Preventivas', q: 'lomo de burro', bn: '1', pag: '2' }));
+  check(r.ruta === '/catalogo' && r.params.get('q') === 'lomo de burro' && r.params.get('pag') === '2', 'los filtros del catálogo viajan en el hash');
 }
 
 console.log('— Rutas con parámetros —');
@@ -140,6 +416,13 @@ check(!fuenteTeoria.includes('<summary>Referencias visuales</summary>'),
   'la guía no repite las referencias de cada paso');
 check(!fuenteTeoria.includes('Resultado real del paso en el mismo simulador'),
   'los fotogramas no repiten metatexto técnico');
+
+// Un solo módulo con sintaxis más nueva que ES2020 deja sin cargar toda la app.
+const modulos = readdirSync(join(raiz, 'js'), { recursive: true }).filter(f => f.endsWith('.js'));
+for (const f of modulos) {
+  const fuente = readFileSync(join(raiz, 'js', f), 'utf8');
+  check(!/(\?\?|\|\||&&)=/.test(fuente), `js/${f}: sin asignación lógica (ES2021)`);
+}
 
 const fallosEstacionamiento = (await import('./test-estacionamiento.mjs')).probar();
 fallos += fallosEstacionamiento;

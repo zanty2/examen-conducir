@@ -25,13 +25,19 @@ function leer(clave, fallback) {
   } catch { return fallback; }
 }
 
+// Devuelve false si no se pudo guardar (almacenamiento bloqueado o lleno):
+// la aplicación sigue funcionando, pero no hay que prometer que quedó guardado.
 function escribir(clave, valor) {
-  try { localStorage.setItem(clave, JSON.stringify({ version: VERSION, ...valor })); }
-  catch { /* almacenamiento bloqueado: la aplicación sigue funcionando */ }
+  try {
+    localStorage.setItem(clave, JSON.stringify({ version: VERSION, ...valor }));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function guardarSesion(sesion, opts) {
-  escribir(CLAVE_SESION, { sesion, opts, actualizado: Date.now() });
+  return escribir(CLAVE_SESION, { sesion, opts, actualizado: Date.now() });
 }
 
 export function cargarSesion() {
@@ -47,6 +53,12 @@ export function cargarSesion() {
   if (!itemsValidos || !respuestasValidas) return null;
   valor.sesion.actual = Math.max(0, Math.min(total - 1, Number(valor.sesion.actual) || 0));
   return valor;
+}
+
+// Sesión guardada que ya tiene al menos una respuesta: empezar otra la perdería.
+export function sesionSinTerminar() {
+  const guardada = cargarSesion();
+  return guardada && guardada.sesion.respuestas.some(r => r !== null) ? guardada : null;
 }
 
 export function borrarSesion() {

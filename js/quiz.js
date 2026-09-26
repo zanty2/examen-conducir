@@ -1,28 +1,51 @@
 // Construcción de ítems de quiz (preguntas MC y señales) y motor de examen.
-import { barajar, muestra } from './data.js';
+import { barajar, muestra, preguntasParaExamen, preguntasParaPractica, senalesTodas } from './data.js';
 
 const LETRAS = ['A', 'B', 'C', 'D'];
 
-function fuenteDeSenal(senal) {
-  return senal.fuente?.pagina
-    ? `Señal "${senal.nombre}" — Manual CABA 2023, pág. ${senal.fuente.pagina}`
-    : `Señal "${senal.nombre}" — fuente complementaria indicada en el catálogo`;
+// Opciones que remiten a las otras ("Ambas (a y b)", "Ninguna de las dos"):
+// quedan en su índice y se barajan solo las demás, así "a y b" sigue
+// apuntando a A y B. Lista explícita porque una regex también atrapa
+// opciones que no remiten a nada ("ambas manos", "De ninguna manera").
+export const OPCION_REFERENCIAL = {
+  q020: 2, q024: 2, q027: 2, q028: 2, q036: 2, q037: 2, q038: 2, q115: 2,
+  q127: 1, q132: 1,
+};
+
+// Orden de presentación de las opciones como permutación de índices.
+function ordenDeOpciones(id, cantidad) {
+  const indices = [...Array(cantidad).keys()];
+  const fija = OPCION_REFERENCIAL[id];
+  if (fija === undefined) return barajar(indices);
+  const libres = barajar(indices.filter(i => i !== fija));
+  libres.splice(fija, 0, fija);
+  return libres;
+}
+
+// El material mezcla "Blanco" con "Rojo.", "no" con "Sí." y "SI" con "No":
+// esas diferencias delatan la correcta. Se unifican solo al mostrar.
+export function presentarOpcion(texto) {
+  let t = String(texto).trim().replace(/^(SI|NO)\b/, m => m[0] + m[1].toLowerCase());
+  t = t.charAt(0).toLocaleUpperCase('es') + t.slice(1);
+  t = t.replace(/\s*[;,:]$/, '');
+  return /[.?!…]$/.test(t) ? t : `${t}.`;
 }
 
 // ---- Ítems ----
 
-// Pregunta MC del banco -> ítem normalizado.
+// Pregunta MC del banco -> ítem normalizado. Las notas internas y la fuente
+// quedan en el JSON por trazabilidad, pero no llegan a la interfaz: las
+// fuentes se citan solo en el pie de página.
 export function itemDePregunta(q) {
-  const correcta = q.correcta !== null ? q.correcta : q.correctaSugerida;
+  const original = q.correcta !== null ? q.correcta : q.correctaSugerida;
+  const orden = ordenDeOpciones(q.id, q.opciones.length);
   return {
     tipo: 'pregunta',
     id: q.id,
     enunciado: q.texto,
-    opciones: q.opciones,
-    correcta,
+    opciones: orden.map(i => q.opciones[i]),
+    correcta: orden.indexOf(original),
     sugerida: q.correcta === null,
-    notas: q.notas || null,
-    fuente: `Pregunta ${q.numeroFuente} — ${q.fuente}`,
   };
 }
 
@@ -36,19 +59,24 @@ export function itemDeSenal(senal, todas, modo = 'nombre') {
     return {
       tipo: 'senal',
       id: senal.id,
+      modo,
+      categoria: senal.categoria,
       enunciado: '¿A qué tipo de señal pertenece? (fijate en su forma)',
       img: senal.img,
       alt: 'Señal de tránsito a identificar por su tipo',
       opciones,
       correcta: opciones.indexOf(correctaTxt),
       respuestaLarga: `${senal.categoria} — ${senal.nombre}`,
-      notas: senal.descripcion || null,
-      fuente: fuenteDeSenal(senal),
+      explicacion: senal.descripcion || null,
     };
   }
+  // La subcategoría sola no alcanza: las señales que vienen solo de la app
+  // comparten una de procedencia en las cuatro categorías, y mezclarlas deja
+  // adivinar la respuesta por el color o la forma.
   const mismas = todas.filter(s => s.id !== senal.id && s.nombre !== senal.nombre);
-  const familia = mismas.filter(s => s.subcategoria === senal.subcategoria);
-  const resto = mismas.filter(s => s.subcategoria !== senal.subcategoria && s.categoria === senal.categoria);
+  const mismaCategoria = mismas.filter(s => s.categoria === senal.categoria);
+  const familia = mismaCategoria.filter(s => s.subcategoria === senal.subcategoria);
+  const resto = mismaCategoria.filter(s => s.subcategoria !== senal.subcategoria);
   const otras = mismas.filter(s => s.categoria !== senal.categoria);
   const pool = [];
   const vistos = new Set([senal.nombre]);
@@ -63,14 +91,36 @@ export function itemDeSenal(senal, todas, modo = 'nombre') {
   return {
     tipo: 'senal',
     id: senal.id,
+    modo: 'nombre',
+    categoria: senal.categoria,
     enunciado: '¿Qué indica esta señal?',
     img: senal.img,
     alt: 'Señal de tránsito a identificar',
     opciones,
     correcta: opciones.indexOf(senal.nombre),
-    notas: senal.descripcion || null,
-    fuente: fuenteDeSenal(senal),
+    explicacion: senal.descripcion || null,
   };
+}
+
+// Texto explicativo que acompaña la corrección. Las sesiones guardadas antes
+// de separar la explicación traen la descripción de la señal en `notas`; en
+// las preguntas ese campo eran notas internas y no se muestra.
+export function explicacionDe(item) {
+  if (item.explicacion !== undefined) return item.explicacion;
+  return item.tipo === 'senal' ? item.notas || null : null;
+}
+
+// Transitorias con forma de rombo (revisadas imagen por imagen): en blanco y
+// negro son iguales a las preventivas, así que en "¿qué tipo de señal es?"
+// no tienen una única respuesta posible por la forma.
+export const TRANSITORIAS_ROMBO = new Set([
+  'estrechamiento-en-una-sola-mano-2', 'personas-trabajando', 'app-estrechamiento-mano-izquierda',
+  'app-equipo-pesado', 'app-trabajo-en-banquina', 'app-camino-delineado', 'app-banderillero',
+]);
+
+export function senalesParaPractica(todas, { categorias, modo = 'nombre', bn = false }) {
+  const sinForma = modo === 'categoria' && bn;
+  return todas.filter(s => categorias.includes(s.categoria) && !(sinForma && TRANSITORIAS_ROMBO.has(s.id)));
 }
 
 // ---- Sesión de quiz ----
@@ -124,17 +174,126 @@ export function resultado(sesion) {
   };
 }
 
+// Aciertos por tipo de ítem y, en las señales, por categoría (de la que más
+// cuesta a la que menos). Las sesiones viejas no traen la categoría.
+export function desgloseResultado(r) {
+  const preguntas = { ok: 0, total: 0 };
+  const senales = { ok: 0, total: 0 };
+  const porCategoria = new Map();
+  for (const { item, acierto } of r.detalle) {
+    const grupos = item.tipo === 'senal' ? [senales] : [preguntas];
+    if (item.tipo === 'senal' && item.categoria) {
+      if (!porCategoria.has(item.categoria)) porCategoria.set(item.categoria, { categoria: item.categoria, ok: 0, total: 0 });
+      grupos.push(porCategoria.get(item.categoria));
+    }
+    for (const g of grupos) { g.total++; if (acierto) g.ok++; }
+  }
+  const categorias = [...porCategoria.values()]
+    .sort((a, b) => a.ok / a.total - b.ok / b.total || a.categoria.localeCompare(b.categoria, 'es'));
+  return { preguntas, senales, categorias };
+}
+
 export function letra(i) {
   return LETRAS[i] ?? String(i + 1);
 }
 
 // ---- Armado de exámenes ----
+
+// Preguntas repetidas que el banco no marca con duplicadaDe (verificadas por
+// texto normalizado). "equivalente": misma pregunta y misma respuesta con
+// otra redacción u orden; "mismoEnunciado": mismo enunciado con otra
+// respuesta correcta. En la práctica aparecen todas; un simulacro toma como
+// máximo una de cada grupo.
+export const GRUPOS_PREGUNTAS = [
+  { tipo: 'equivalente', ids: ['q008', 'q087'] },
+  { tipo: 'equivalente', ids: ['q104', 'q106'] },
+  { tipo: 'equivalente', ids: ['q029', 'q081'] },
+  { tipo: 'equivalente', ids: ['q038', 'q115'] },
+  { tipo: 'mismoEnunciado', ids: ['q088', 'q095'] },
+  { tipo: 'mismoEnunciado', ids: ['q120', 'q121', 'q122'] },
+];
+const GRUPO_DE = new Map(GRUPOS_PREGUNTAS.flatMap((g, i) => g.ids.map(id => [id, i])));
+
+function muestraUnaPorGrupo(preguntas, n) {
+  const elegidas = [];
+  const grupos = new Set();
+  for (const q of barajar(preguntas)) {
+    if (elegidas.length >= n) break;
+    const grupo = GRUPO_DE.get(q.id);
+    if (grupo !== undefined) {
+      if (grupos.has(grupo)) continue;
+      grupos.add(grupo);
+    }
+    elegidas.push(q);
+  }
+  return elegidas;
+}
+
 // Formato del examen real: 50 preguntas y después 20 señales.
 // Con mezclado=true, las señales quedan entreveradas entre las preguntas.
 export function armarExamenCompleto(preguntas, senales, todasSenales, opts = {}) {
   const nP = opts.nPreguntas ?? 50;
   const nS = opts.nSenales ?? 20;
-  const itemsP = muestra(preguntas, Math.min(nP, preguntas.length)).map(itemDePregunta);
+  const itemsP = muestraUnaPorGrupo(preguntas, nP).map(itemDePregunta);
   const itemsS = muestra(senales, Math.min(nS, senales.length)).map(s => itemDeSenal(s, todasSenales));
   return opts.mezclado ? barajar([...itemsP, ...itemsS]) : [...itemsP, ...itemsS];
+}
+
+// ---- Tandas nuevas y repeticiones ----
+// `armado` guarda cómo se eligió una tanda para poder pedir otra igual con
+// ítems nuevos: { tipo: 'examen', mezclado } | { tipo: 'preguntas', n }
+// | { tipo: 'senales', n, modo, bn, categorias?, ids? }.
+export function nuevaTanda(datos, armado) {
+  const todas = senalesTodas(datos);
+  if (armado.tipo === 'examen') {
+    return armarExamenCompleto(preguntasParaExamen(datos), todas, todas, { mezclado: !!armado.mezclado });
+  }
+  if (armado.tipo === 'preguntas') {
+    return muestra(preguntasParaPractica(datos), armado.n).map(itemDePregunta);
+  }
+  const base = armado.ids ? todas.filter(s => armado.ids.includes(s.id)) : todas;
+  const categorias = armado.categorias ?? [...new Set(base.map(s => s.categoria))];
+  const pool = senalesParaPractica(base, { categorias, modo: armado.modo, bn: armado.bn });
+  return muestra(pool, Math.min(armado.n, pool.length)).map(s => itemDeSenal(s, todas, armado.modo));
+}
+
+function modoDeItem(item) {
+  return item.modo ?? (item.respuestaLarga ? 'categoria' : 'nombre');
+}
+
+// Sesiones guardadas antes de que existiera `armado`: se deduce de los ítems.
+export function armadoDe(opts, items) {
+  if (opts.armado) return opts.armado;
+  if (opts.tipo === 'examen') {
+    const nS = items.filter(i => i.tipo === 'senal').length;
+    return { tipo: 'examen', mezclado: !items.slice(items.length - nS).every(i => i.tipo === 'senal') };
+  }
+  if (opts.tipo === 'preguntas') return { tipo: 'preguntas', n: items.length };
+  if (opts.tipo === 'senales') return { tipo: 'senales', n: items.length, modo: modoDeItem(items[0]), bn: !!opts.bn };
+  return null;
+}
+
+// Mismos ítems (por id) armados de nuevo: cambian el orden de las opciones y
+// los distractores de las señales. Sin banco (sesión retomada que no pudo
+// descargarlo) se repiten los ítems guardados tal cual.
+export function rearmarItems(datos, items) {
+  if (!datos) return items.slice();
+  const preguntas = new Map(datos.preguntas.preguntas.map(q => [q.id, q]));
+  const todas = senalesTodas(datos);
+  const senales = new Map(todas.map(s => [s.id, s]));
+  return items.map(item => {
+    if (item.tipo === 'pregunta') {
+      const q = preguntas.get(item.id);
+      return q ? itemDePregunta(q) : item;
+    }
+    const s = senales.get(item.id);
+    return s ? itemDeSenal(s, todas, modoDeItem(item)) : item;
+  });
+}
+
+// Repaso de errores: guarda la sesión de origen con su armado ya resuelto;
+// deducido de los ítems errados, "Otra tanda" saldría del tamaño del repaso.
+export function opcionesRepaso(base, armado) {
+  const origen = armado ? { ...base, armado } : base;
+  return { ...origen, feedback: true, tipo: 'errores', titulo: base.titulo + ' — repaso de errores', origen };
 }
