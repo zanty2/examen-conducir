@@ -336,7 +336,13 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
 
   function cargar(reintento = false) {
     if (reintento) v.querySelector('#teo-contenido').replaceChildren(carga);
-    cargarTeoria().then(mostrarContenido).catch(err => mostrarError(err, reintento));
+    cargarTeoria().then(datos => {
+      mostrarContenido(datos);
+      // el botón Reintentar desapareció: el foco pasa a la pestaña activa
+      // salvo que la persona ya lo haya llevado a otro lado
+      const sinFoco = !document.activeElement || document.activeElement === document.body;
+      if (reintento && sinFoco) v.querySelector('#teo-contenido [role="tab"][aria-selected="true"]')?.focus();
+    }).catch(err => mostrarError(err, reintento));
   }
   cargar();
 
