@@ -60,6 +60,7 @@ export function itemDeSenal(senal, todas, modo = 'nombre') {
       tipo: 'senal',
       id: senal.id,
       modo,
+      categoria: senal.categoria,
       enunciado: '¿A qué tipo de señal pertenece? (fijate en su forma)',
       img: senal.img,
       alt: 'Señal de tránsito a identificar por su tipo',
@@ -91,6 +92,7 @@ export function itemDeSenal(senal, todas, modo = 'nombre') {
     tipo: 'senal',
     id: senal.id,
     modo: 'nombre',
+    categoria: senal.categoria,
     enunciado: '¿Qué indica esta señal?',
     img: senal.img,
     alt: 'Señal de tránsito a identificar',
@@ -170,6 +172,25 @@ export function resultado(sesion) {
     porcentaje: sesion.items.length ? Math.round((ok / sesion.items.length) * 100) : 0,
     detalle,
   };
+}
+
+// Aciertos por tipo de ítem y, en las señales, por categoría (de la que más
+// cuesta a la que menos). Las sesiones viejas no traen la categoría.
+export function desgloseResultado(r) {
+  const preguntas = { ok: 0, total: 0 };
+  const senales = { ok: 0, total: 0 };
+  const porCategoria = new Map();
+  for (const { item, acierto } of r.detalle) {
+    const grupos = item.tipo === 'senal' ? [senales] : [preguntas];
+    if (item.tipo === 'senal' && item.categoria) {
+      if (!porCategoria.has(item.categoria)) porCategoria.set(item.categoria, { categoria: item.categoria, ok: 0, total: 0 });
+      grupos.push(porCategoria.get(item.categoria));
+    }
+    for (const g of grupos) { g.total++; if (acierto) g.ok++; }
+  }
+  const categorias = [...porCategoria.values()]
+    .sort((a, b) => a.ok / a.total - b.ok / b.total || a.categoria.localeCompare(b.categoria, 'es'));
+  return { preguntas, senales, categorias };
 }
 
 export function letra(i) {

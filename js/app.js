@@ -4,7 +4,7 @@
 import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
 import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar } from './data.js';
-import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, armadoDe, rearmarItems } from './quiz.js';
+import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, armadoDe, rearmarItems, desgloseResultado } from './quiz.js';
 import { leerRuta } from './ruta.js';
 import { borrarSesion, cargarParking, cargarResumen, cargarSesion, guardarResultadoQuiz, guardarSesion, sesionSinTerminar } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
@@ -334,7 +334,7 @@ function renderPregunta(sesion, opts) {
           const marcada = sesion.marcadas[i];
           const actual = i === sesion.actual;
           const estadoTxt = `${respondida ? 'respondido' : 'pendiente'}${marcada ? ', marcado' : ''}`;
-          return `<button type="button" data-ir-item="${i}" class="${respondida ? 'respondido' : ''} ${marcada ? 'marcado' : ''}" ${actual ? 'aria-current="step"' : ''} aria-label="Ítem ${i + 1}, ${estadoTxt}">${marcada ? '⚑' : respondida ? '✓' : ''}<span>${i + 1}</span></button>`;
+          return `<button type="button" data-ir-item="${i}" class="${respondida ? 'respondido' : ''} ${marcada ? 'marcado' : ''}" ${actual ? 'aria-current="step"' : ''} aria-label="Ítem ${i + 1}, ${estadoTxt}">${respondida ? '<span aria-hidden="true">✓</span>' : ''}<span>${i + 1}</span></button>`;
         }).join('')}
       </div>
     </details>` : ''}
@@ -405,6 +405,7 @@ function renderPregunta(sesion, opts) {
     e.currentTarget.textContent = marcada ? '⚑ Marcado para revisar' : '⚐ Marcar para revisar';
     const mapa = v.querySelector(`[data-ir-item="${sesion.actual}"]`);
     mapa?.classList.toggle('marcado', marcada);
+    mapa?.setAttribute('aria-label', `Ítem ${n}, ${sesion.respuestas[sesion.actual] !== null ? 'respondido' : 'pendiente'}${marcada ? ', marcado' : ''}`);
     guardarSesion(sesion, opts);
   });
   v.querySelector('#entregar')?.addEventListener('click', () => renderRevisionEntrega(sesion, opts));
@@ -450,42 +451,64 @@ function renderRevisionEntrega(sesion, opts) {
 
 function renderResultado(sesion, opts) {
   const r = resultado(sesion);
+  const desglose = desgloseResultado(r);
   // Un repaso de errores recuerda la sesión de la que salió, para ofrecer
   // otra tanda de ese mismo tipo.
   const base = opts.origen ?? opts;
   const armadoNuevo = armadoDe(base, sesion.items);
   borrarSesion();
-  guardarResultadoQuiz(opts.tipo || opts.titulo, r.porcentaje);
+  // Los repasos de errores no cuentan como sesiones completadas en la portada.
+  if (opts.tipo !== 'errores') guardarResultadoQuiz(opts.tipo || opts.titulo, r.porcentaje);
   const clase = r.porcentaje >= 80 ? 'ok' : r.porcentaje >= 60 ? 'regular' : 'mal';
+  const conIndice = r.detalle.map((d, i) => ({ ...d, n: i + 1 }));
+  const errores = conIndice.filter(d => !d.acierto);
+  const aciertos = conIndice.filter(d => d.acierto);
+  const tarjeta = d => `
+        <div class="item-revision ${d.acierto ? 'ok' : 'mal'}">
+          <p><strong>${d.n}.</strong> ${escapar(d.item.enunciado)} ${d.acierto ? '✔' : '✘'}</p>
+          ${d.item.img ? `<img src="${escapar(d.item.img)}" alt="${escapar(d.item.alt || '')}" loading="lazy">` : ''}
+          ${d.respuesta === null ? '<p class="resp-mal">Sin responder</p>'
+            : d.acierto ? `<p class="resp-ok">${letra(d.respuesta)} — ${escapar(textoOpcion(d.item, d.respuesta))}</p>`
+            : `<p><span class="resp-mal">${letra(d.respuesta)} — ${escapar(textoOpcion(d.item, d.respuesta))}</span></p>`}
+          ${!d.acierto ? `<p class="resp-ok">Correcta: ${letra(d.item.correcta)} — ${escapar(d.item.respuestaLarga || textoOpcion(d.item, d.item.correcta))}</p>` : ''}
+          ${explicacionDe(d.item) ? `<p class="nota-fuente">${escapar(explicacionDe(d.item))}</p>` : ''}
+        </div>`;
+  const { preguntas: dP, senales: dS, categorias } = desglose;
   const v = el(`<section class="${opts.bn ? 'bn' : ''}">
     <div class="panel">
       <div class="resultado-encabezado">
         <h1>Resultado — ${escapar(opts.titulo)}</h1>
         <p class="resultado-nota ${clase}">${r.porcentaje}%</p>
         <p>${r.correctas} de ${r.total} correctas</p>
+        ${dP.total && dS.total ? `<p class="resultado-desglose">Preguntas ${dP.ok}/${dP.total} · Señales ${dS.ok}/${dS.total}</p>` : ''}
+        ${categorias.length > 1 ? `<p class="resultado-categorias">Señales por categoría: ${categorias.map(c => `${escapar(c.categoria)} ${c.ok}/${c.total}`).join(' · ')}</p>` : ''}
         <p class="nota-fuente">El criterio de aprobación depende de tu municipio; consultalo antes de rendir.</p>
       </div>
       <div class="acciones" style="justify-content:center">
         ${armadoNuevo ? `<button class="btn" id="nueva">${base.tipo === 'examen' ? 'Nuevo examen' : 'Otra tanda'}</button>` : ''}
         ${opts.tipo !== 'examen' ? '<button class="btn secundario" id="repetir">Repetir estas</button>' : ''}
-        ${r.detalle.some(d => !d.acierto) ? '<button class="btn secundario" id="errores">Repasar solo mis errores</button>' : ''}
+        ${errores.length ? '<button class="btn secundario" id="errores">Repasar solo mis errores</button>' : ''}
         <a class="btn secundario" href="#/">Inicio</a>
       </div>
     </div>
     <h2>Revisión</h2>
-    <div class="resumen-revision">
-      ${r.detalle.map((d, i) => `
-        <div class="item-revision ${d.acierto ? 'ok' : 'mal'}">
-          <p><strong>${i + 1}.</strong> ${escapar(d.item.enunciado)} ${d.acierto ? '✔' : '✘'}</p>
-          ${d.item.img ? `<img src="${escapar(d.item.img)}" alt="${escapar(d.item.alt || '')}">` : ''}
-          ${d.respuesta === null ? '<p class="resp-mal">Sin responder</p>'
-            : d.acierto ? `<p class="resp-ok">${letra(d.respuesta)} — ${escapar(textoOpcion(d.item, d.respuesta))}</p>`
-            : `<p><span class="resp-mal">${letra(d.respuesta)} — ${escapar(textoOpcion(d.item, d.respuesta))}</span></p>`}
-          ${!d.acierto ? `<p class="resp-ok">Correcta: ${letra(d.item.correcta)} — ${escapar(d.item.respuestaLarga || textoOpcion(d.item, d.item.correcta))}</p>` : ''}
-          ${explicacionDe(d.item) ? `<p class="nota-fuente">${escapar(explicacionDe(d.item))}</p>` : ''}
-        </div>`).join('')}
-    </div>
+    ${errores.length && aciertos.length ? `<div class="revision-filtro" role="group" aria-label="Qué mostrar en la revisión">
+      <button type="button" class="btn secundario btn-chico" data-filtro="errores" aria-pressed="true">Solo errores (${errores.length})</button>
+      <button type="button" class="btn secundario btn-chico" data-filtro="todo" aria-pressed="false">Todo (${r.total})</button>
+    </div>` : ''}
+    ${errores.length ? `<div class="resumen-revision">${errores.map(tarjeta).join('')}</div>` : '<p class="feedback ok">Sin errores.</p>'}
+    ${aciertos.length ? `<details class="revision-aciertos" ${errores.length ? 'hidden' : ''}>
+      <summary>Respuestas correctas (${aciertos.length})</summary>
+      <div class="resumen-revision">${aciertos.map(tarjeta).join('')}</div>
+    </details>` : ''}
   </section>`);
+  const detallesAciertos = v.querySelector('.revision-aciertos');
+  v.querySelectorAll('[data-filtro]').forEach(b => b.addEventListener('click', () => {
+    const todo = b.dataset.filtro === 'todo';
+    v.querySelectorAll('[data-filtro]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    detallesAciertos.hidden = !todo;
+    if (todo) detallesAciertos.open = true;
+  }));
   v.querySelector('#nueva')?.addEventListener('click', async () => {
     if (await asegurarDatos()) iniciarQuiz(nuevaTanda(datos, armadoNuevo), { ...base, armado: armadoNuevo });
   });

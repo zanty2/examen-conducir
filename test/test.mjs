@@ -2,7 +2,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems } from '../js/quiz.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, desgloseResultado } from '../js/quiz.js';
 import { armarRuta, leerRuta } from '../js/ruta.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
 
@@ -232,6 +232,27 @@ console.log('— Sesión y resultado —');
   check(s2.actual === s2.items.length - 1, 'navegación acotada al último ítem');
   const resumen = resumenSesion(s2);
   check(resumen.respondidas === 1 && resumen.pendientes === 9 && resumen.marcadas === 1, 'resumen de sesión coherente');
+}
+
+console.log('— Resultado por tipo y categoría —');
+{
+  const ex = armarExamenCompleto(usables, soloApp, soloApp);
+  const s = crearSesion(ex);
+  // Acierta las preguntas y las señales reglamentarias; erra el resto.
+  ex.forEach((it, i) => {
+    s.actual = i;
+    const bien = it.tipo === 'pregunta' || it.categoria === 'Reglamentarias';
+    responder(s, bien ? it.correcta : (it.correcta + 1) % it.opciones.length);
+  });
+  const r = resultado(s);
+  const d = desgloseResultado(r);
+  check(d.preguntas.ok === 50 && d.preguntas.total === 50, 'desglose: preguntas 50/50');
+  check(d.senales.total === 20 && d.senales.ok === ex.filter(i => i.categoria === 'Reglamentarias').length, 'desglose: señales por aciertos');
+  check(d.categorias.reduce((n, c) => n + c.total, 0) === 20, 'desglose: las categorías suman las 20 señales');
+  check(d.categorias.every((c, i, arr) => i === 0 || arr[i - 1].ok / arr[i - 1].total <= c.ok / c.total), 'desglose: primero la categoría que más cuesta');
+  check(ex.every(i => i.tipo !== 'senal' || i.categoria), 'cada señal del examen lleva su categoría');
+  const viejo = desgloseResultado({ detalle: [{ item: { tipo: 'senal' }, acierto: true }] });
+  check(viejo.senales.ok === 1 && viejo.categorias.length === 0, 'sesiones viejas sin categoría: solo el total de señales');
 }
 
 console.log('— Sesión guardada —');
