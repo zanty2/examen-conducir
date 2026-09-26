@@ -67,7 +67,7 @@ python3 -m http.server 8742 --directory .
 ```
 
 Abrir <http://localhost:8742>. No usar `file://`: la aplicación carga JSON. Al cambiar el CSS o
-un JS de entrada, subir el `?v=N` de `index.html` (hoy `v=35`).
+un JS de entrada, subir el `?v=N` de `index.html` (hoy `v=36`).
 
 ## Pruebas
 

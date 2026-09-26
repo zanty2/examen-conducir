@@ -46,7 +46,7 @@ mejoras del 26-09-2026 se trabajó en la rama `etapa-1`.
 Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni dependencias.
 
 - `index.html` — armazón, navegación, pie con las fuentes y carga de recursos. Cache-busting
-  `?v=N` (hoy `v=35`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
+  `?v=N` (hoy `v=36`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
   un JS de entrada**, porque si no el navegador sigue sirviendo la versión vieja. Incluye una
   vigilancia de 12 s: si la app no arrancó (`window.__appLista`), el spinner se reemplaza por un
   aviso con Reintentar.
