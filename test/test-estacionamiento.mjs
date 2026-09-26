@@ -55,6 +55,16 @@ function probarFisica() {
   for (let t = 0; t < 1.5; t += dt) integrar(est, { atras: true, der: true }, dt);
   check(est.rumbo < 0, 'marcha atrás invierte el sentido de giro');
 
+  // sin autocentrado: el volante queda donde se lo deja aunque el auto ruede
+  est = crearEstado({ x: 0, y: 0, rumbo: 0 });
+  for (let t = 0; t < 0.3; t += dt) integrar(est, { der: true }, dt);
+  const deltaSuelto = est.delta;
+  for (let t = 0; t < 3; t += dt) integrar(est, { atras: true }, dt);
+  check(deltaSuelto > 0.3 && est.delta === deltaSuelto && est.v < -1,
+    `marcha atrás sin tocar el volante conserva el giro (${deltaSuelto.toFixed(2)} → ${est.delta.toFixed(2)} rad)`);
+  for (let t = 0; t < 1; t += dt) integrar(est, { atras: true, enderezar: true }, dt);
+  check(est.delta === 0, 'el volante se endereza a pedido');
+
   // colisiones OBB
   const A = esquinasRect({ cx: 0, cy: 0, largo: 4, ancho: 2, ang: 0 });
   const B = esquinasRect({ cx: 3, cy: 0, largo: 4, ancho: 2, ang: 0 });

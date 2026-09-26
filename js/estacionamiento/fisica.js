@@ -43,8 +43,8 @@ export function integrar(est, ent, dt, cfg = CONFIG) {
   if (ent.enderezar) {
     objetivo = 0;
     ritmo = f.velVolanteCentrar;
-  } else if (objetivo === null && Math.abs(est.v) > 0.25) {
-    objetivo = 0;                 // autocentrado suave al rodar sin girar
+  } else if (objetivo === null && f.autocentrado > 0 && Math.abs(est.v) > 0.25) {
+    objetivo = 0;                 // autocentrado al rodar sin girar
     ritmo = f.autocentrado;
   }
   if (objetivo !== null) est.delta = acercar(est.delta, objetivo, ritmo * dt);
