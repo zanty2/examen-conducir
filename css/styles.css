@@ -1680,6 +1680,9 @@ html:not(:has(body.sim-practica)) { scroll-padding-top: 5rem; }
   .btn-flecha { width: 48px; min-width: 48px; }
   .teo-stepper-acciones { gap: .25rem; padding: .4rem; }
   .teo-stepper-acciones .btn-flecha { width: 44px; min-width: 44px; }
+  /* a 320 px "▶︎ Practicar" y "▶︎ Paso N" entran juntos entre las flechas */
+  .teo-practicar,
+  .teo-practicar-paso { gap: .2rem; padding-inline: .3rem; font-size: .82rem; }
 }
 
 @media (orientation: landscape) and (max-height: 520px) {

@@ -130,7 +130,7 @@ function probarEscenarios() {
 
 const ALINEAR_DESDE = 2 * Math.PI / 180;
 
-// `paso` (1…n): arranca como "Practicar este paso", desde la pose con la
+// `paso` (1…n): arranca como "▶︎ Paso N", desde la pose con la
 // que empieza ese paso y con la guía en esa fase.
 // `centrar`: en el último paso ("centrate en el espacio") corrige el ángulo
 // con tramos cortos y un poco de volante, como haría una persona. Sin eso
@@ -299,7 +299,7 @@ function probarPracticarPaso() {
   const teoria = readFileSync(new URL('../js/estacionamiento/teoria.js', import.meta.url), 'utf8');
   check(/data-practicar-paso/.test(teoria) && /practicarPaso\.setAttribute\('href', enlacePracticarPaso\(tipo, sufijoSentido, indice\)\)/.test(teoria)
     && /&modo=guiado\$\{sufijoSentido\}&iniciar=1&paso=\$\{indice \+ 1\}/.test(teoria),
-    '"Practicar este paso" sigue al paso visible, en guiado y con el sentido');
+    '"▶︎ Paso N" sigue al paso visible, en guiado y con el sentido');
 }
 
 /* ------------ fotogramas teóricos producidos por el simulador ------------ */
@@ -1022,7 +1022,7 @@ function probarAccesibilidad() {
     && ['sim-res-nota', 'sim-res-resumen', 'sim-res-recomendacion', 'sim-res-diagnostico'].every(id => sim.includes(`id="${id}"`)),
   'el diálogo se describe con la nota, el resumen, el aviso de que un paso suelto no cuenta y la recomendación (o el diagnóstico)');
   check(GUARDA_REPETIR_MS === 400 && /#sim-repetir'\)\?\.addEventListener\('click', \(\) => \{\s*[^]*?if \(performance\.now\(\) - abiertoEn < GUARDA_REPETIR_MS\) return;/.test(sim),
-    '"Repetir maniobra" ignora los clics de los primeros 400 ms (Espacio sostenido)');
+    '"↺ Repetir" ignora los clics de los primeros 400 ms (Espacio sostenido)');
   check(/const enLista = focos\.includes\(document\.activeElement\);/.test(sim), 'Mayús+Tab desde el título sigue dentro del diálogo');
 }
 

@@ -359,8 +359,8 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
   function mostrarError(err, reintento) {
     if (!v.isConnected) return;
     const aviso = el(`<div class="estado-error" role="alert">
-      <p><strong>No pudimos cargar la guía.</strong> Revisá tu conexión y tocá Reintentar.</p>
-      <p><button type="button" class="btn">Reintentar</button></p>
+      <p><strong>No pudimos cargar la guía.</strong> Revisá tu conexión.</p>
+      <p><button type="button" class="btn"><span aria-hidden="true">↺</span> Reintentar</button></p>
       <details><summary>Detalle técnico</summary><p>${escapar(err?.message || String(err))}</p></details>
     </div>`);
     const boton = aviso.querySelector('button');
