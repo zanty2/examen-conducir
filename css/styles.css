@@ -664,6 +664,24 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .guardar-senales progress { display: block; width: min(260px, 100%); margin: .45rem auto 0; accent-color: var(--azul); }
 .guardar-senales p:not(:empty) { margin-top: .35rem; }
 
+/* ===== Sin conexión: aviso ===== */
+.aviso-conexion {
+  align-self: center;
+  margin: .5rem 1rem 0;
+  padding: .2rem .8rem;
+  border: 1px solid var(--aviso-borde);
+  border-radius: 999px;
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+  font-size: .82rem;
+  font-weight: 650;
+  text-align: center;
+}
+/* vacío (con conexión) no ocupa lugar, pero sigue en el árbol para anunciar el cambio */
+.aviso-conexion:empty { margin: 0; padding: 0; border: 0; }
+body.sim-fs .aviso-conexion,
+body.sim-practica .aviso-conexion { display: none; }
+
 /* ===== Móvil ===== */
 @media (max-width: 560px) {
   .site-header { padding: .55rem .7rem; padding-top: calc(.55rem + env(safe-area-inset-top)); }

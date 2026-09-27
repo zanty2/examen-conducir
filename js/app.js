@@ -1111,8 +1111,25 @@ async function iniciarGuardarSenales() {
   });
 }
 
+// Aviso discreto mientras no hay conexión, entre el encabezado y el
+// contenido. Con conexión queda vacío (y sin ocupar lugar), así el cambio se
+// anuncia al aparecer.
+function iniciarAvisoConexion() {
+  const aviso = document.createElement('p');
+  aviso.className = 'aviso-conexion';
+  aviso.setAttribute('role', 'status');
+  document.getElementById('contenido')?.before(aviso);
+  const actualizar = () => {
+    aviso.textContent = navigator.onLine === false ? 'Sin conexión: podés seguir con lo que ya está guardado.' : '';
+  };
+  window.addEventListener('online', actualizar);
+  window.addEventListener('offline', actualizar);
+  actualizar();
+}
+
 iniciarTema();
 window.__appLista = true; // lo mira el aviso de carga de index.html
 navegar();
 registrarServiceWorker();
 iniciarGuardarSenales();
+iniciarAvisoConexion();

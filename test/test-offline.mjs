@@ -476,11 +476,19 @@ function probarGuardarSenales() {
   }
 }
 
-// ------------------------------------------------ encabezado en iOS
+// ------------------------------------- aviso de conexión y encabezado en iOS
 
-function probarEncabezado() {
-  console.log('— Encabezado bajo la barra de estado —');
+function probarAvisoYEncabezado() {
+  console.log('— Aviso "Sin conexión" y encabezado bajo la barra de estado —');
+  const app = leer('js/app.js');
   const css = leer('css/styles.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const aviso = funcion(app, 'iniciarAvisoConexion') || '';
+  check(/setAttribute\('role', 'status'\)/.test(aviso), 'js/app.js', 'el aviso es una región de estado');
+  check(/addEventListener\('online'/.test(aviso) && /addEventListener\('offline'/.test(aviso) && /navigator\.onLine === false/.test(aviso), 'js/app.js', 'sigue los eventos online/offline');
+  check(/getElementById\('contenido'\)\?\.before\(aviso\)/.test(aviso), 'js/app.js', 'va entre el encabezado y el contenido (no tapa nada)');
+  check(/\niniciarAvisoConexion\(\);/.test(app), 'js/app.js', 'la app lo inicia');
+  check(/\.aviso-conexion:empty\s*\{[^}]*padding:\s*0[^}]*border:\s*0/.test(css), 'css/styles.css', 'con conexión, el aviso vacío no ocupa lugar');
+  check(/body\.sim-fs \.aviso-conexion,\s*body\.sim-practica \.aviso-conexion\s*\{\s*display:\s*none/.test(css), 'css/styles.css', 'el aviso no aparece en la práctica ni en la pantalla completa del simulador');
   const reglas = [...css.matchAll(/(^|\n)\s*\.site-header\s*\{([^}]*)\}/g)].map(m => m[2]);
   const conPadding = reglas.filter(r => /(^|[;\s])padding(-top)?\s*:/.test(r));
   check(conPadding.length >= 3, 'css/styles.css', 'se encontraron las reglas de padding del encabezado', `${conPadding.length}`);
@@ -500,7 +508,7 @@ export async function probar() {
   await probarServiceWorkerSimulado();
   await probarPersistencia();
   probarGuardarSenales();
-  probarEncabezado();
+  probarAvisoYEncabezado();
   return fallos;
 }
 
