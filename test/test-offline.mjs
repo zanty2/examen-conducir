@@ -392,6 +392,53 @@ async function probarServiceWorkerSimulado() {
   }
 }
 
+// ------------------------------------------------ almacenamiento persistente
+
+async function probarPersistencia() {
+  console.log('— Almacenamiento persistente —');
+  const archivo = 'js/progreso.js';
+  const previoLs = globalThis.localStorage;
+  const previoNav = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const guardados = new Map();
+  let bloqueado = false;
+  globalThis.localStorage = {
+    getItem: k => (guardados.has(k) ? guardados.get(k) : null),
+    setItem: (k, v) => { if (bloqueado) throw new Error('lleno'); guardados.set(k, String(v)); },
+    removeItem: k => { guardados.delete(k); },
+  };
+  const llamadas = { persisted: 0, persist: 0 };
+  const conStorage = storage => Object.defineProperty(globalThis, 'navigator', { value: { storage }, configurable: true, writable: true });
+  try {
+    // Sin soporte: no rompe.
+    conStorage(undefined);
+    const sinSoporte = await import('../js/progreso.js?persistencia-sin-soporte');
+    sinSoporte.guardarResultadoQuiz('preguntas', 80);
+    check(guardados.has('examen-conducir:resumen'), archivo, 'sin navigator.storage, el resultado se guarda igual');
+
+    conStorage({
+      persisted: () => { llamadas.persisted++; return Promise.resolve(false); },
+      persist: () => { llamadas.persist++; return Promise.resolve(true); },
+    });
+    bloqueado = true;
+    const p1 = await import('../js/progreso.js?persistencia-bloqueado');
+    p1.guardarResultadoQuiz('preguntas', 80);
+    await new Promise(r => setImmediate(r));
+    check(llamadas.persisted === 0 && llamadas.persist === 0, archivo, 'si no se pudo guardar, no pide persistencia');
+    bloqueado = false;
+    const p2 = await import('../js/progreso.js?persistencia');
+    p2.guardarResultadoParking('paralelo', 70);
+    await new Promise(r => setImmediate(r));
+    check(llamadas.persist === 1, archivo, 'con progreso guardado, pide navigator.storage.persist()');
+    p2.guardarResultadoQuiz('examen', 90);
+    await new Promise(r => setImmediate(r));
+    check(llamadas.persist === 1 && llamadas.persisted === 1, archivo, 'lo pide una sola vez por visita');
+  } finally {
+    globalThis.localStorage = previoLs;
+    if (previoNav) Object.defineProperty(globalThis, 'navigator', previoNav);
+    else delete globalThis.navigator;
+  }
+}
+
 export async function probar() {
   fallos = 0;
   probarVercel();
@@ -399,6 +446,7 @@ export async function probar() {
   probarManifest();
   probarServiceWorker();
   await probarServiceWorkerSimulado();
+  await probarPersistencia();
   return fallos;
 }
 

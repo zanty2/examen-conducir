@@ -37,6 +37,21 @@ function escribir(clave, valor) {
   }
 }
 
+// Con progreso guardado, se le pide al navegador que no borre el
+// almacenamiento del sitio cuando le falte espacio. Una vez por visita; si
+// no lo concede (o no lo soporta), todo sigue igual.
+let persistenciaPedida = false;
+export function pedirPersistencia() {
+  if (persistenciaPedida) return;
+  persistenciaPedida = true;
+  try {
+    const almacenamiento = typeof navigator === 'undefined' ? null : navigator.storage;
+    if (!almacenamiento || typeof almacenamiento.persist !== 'function') return;
+    const yaEs = typeof almacenamiento.persisted === 'function' ? almacenamiento.persisted() : Promise.resolve(false);
+    yaEs.then(ya => ya || almacenamiento.persist()).catch(() => { /* sin permiso: queda como estaba */ });
+  } catch { /* sin soporte */ }
+}
+
 export function guardarSesion(sesion, opts) {
   return escribir(CLAVE_SESION, { sesion, opts, actualizado: Date.now() });
 }
@@ -101,11 +116,12 @@ export function guardarResultadoQuiz(tipo, porcentaje) {
   const previo = leer(CLAVE_RESUMEN, { version: VERSION, intentos: 0, mejores: {} });
   const examenes = Array.isArray(previo.examenes) ? previo.examenes.filter(Number.isFinite) : [];
   if (tipo === 'examen') examenes.push(porcentaje);
-  escribir(CLAVE_RESUMEN, {
+  const guardado = escribir(CLAVE_RESUMEN, {
     intentos: (previo.intentos || 0) + 1,
     mejores: { ...(previo.mejores || {}), [tipo]: Math.max(previo.mejores?.[tipo] || 0, porcentaje) },
     examenes: examenes.slice(-MAX_EXAMENES),
   });
+  if (guardado) pedirPersistencia();
 }
 
 // Portada: una sola línea con el progreso propio, nunca con totales del banco.
@@ -170,10 +186,11 @@ export function guardarResultadoParking(tipo, nota, modo = 'guiado', usoAyudas =
   } else {
     porModo.guiado = Math.max(porModo.guiado ?? 0, nota);
   }
-  escribir(CLAVE_PARKING, {
+  const guardado = escribir(CLAVE_PARKING, {
     ...previo,
     intentos: { ...(previo.intentos || {}), [tipo]: (previo.intentos?.[tipo] || 0) + 1 },
     mejores: { ...(previo.mejores || {}), [tipo]: Math.max(previo.mejores?.[tipo] || 0, nota) },
     mejoresPorModo: { ...(previo.mejoresPorModo || {}), [tipo]: porModo },
   });
+  if (guardado) pedirPersistencia();
 }
