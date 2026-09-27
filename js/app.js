@@ -185,21 +185,26 @@ function conectarDescartar(v, vista) {
 
 // ---------- vistas ----------
 
+// Línea de progreso de la portada: una sola y solo con datos propios; sin
+// nada practicado, no se muestra. La portada no espera el banco: hasta que
+// llega, no cuenta lo que queda para repasar (lo completa precargarDatos).
+function lineaProgreso(resumen = cargarResumen()) {
+  const progreso = partesProgreso(resumen, datos ? contarParaRepasar(leerHistorial(), datos) : 0);
+  const hayUltimo = !!resultadoParaMostrar(resultadoEnMemoria, resultadoGuardadoOk);
+  return progreso.length || hayUltimo
+    ? `<p class="home-progreso">${progreso.length ? `Tu progreso: ${progreso.join(' · ')}${hayUltimo ? ' · ' : ''}` : ''}${hayUltimo ? '<a href="#/resultado">Ver tu último resultado</a>' : ''}</p>`
+    : '';
+}
+
 function vistaInicio() {
   const resumen = cargarResumen();
   const parking = cargarParking();
   const nombresParking = { paralelo: 'Paralelo', oblicuo: 'Oblicuo', perpendicular: 'Perpendicular' };
-  // Una sola línea y solo con datos propios; sin nada practicado, no se muestra.
-  const progreso = partesProgreso(resumen, contarParaRepasar(leerHistorial(), datos));
-  const hayUltimo = !!resultadoParaMostrar(resultadoEnMemoria, resultadoGuardadoOk);
-  const lineaProgreso = progreso.length || hayUltimo
-    ? `<p class="home-progreso">${progreso.length ? `Tu progreso: ${progreso.join(' · ')}${hayUltimo ? ' · ' : ''}` : ''}${hayUltimo ? '<a href="#/resultado">Ver tu último resultado</a>' : ''}</p>`
-    : '';
   const v = el(`<section data-titulo-pestana="Prepará tu examen de conducir">
     <div class="home-intro">
       <h1>Prepará tu examen de conducir</h1>
       <p class="subtitulo">Elegí una actividad o empezá por la guía de estacionamiento.</p>
-      ${lineaProgreso}
+      ${lineaProgreso(resumen)}
     </div>
     ${tarjetaContinuar()}
     <article class="home-featured">
@@ -949,7 +954,9 @@ async function navegar() {
     return;
   }
 
-  const necesitaDatos = !['/estacionamiento', '/simulador'].includes(ruta);
+  // La portada y el estacionamiento no usan el banco: se dibujan sin esperarlo.
+  const vista = rutas[ruta] || vistaInicio;
+  const necesitaDatos = ![vistaInicio, vistaEstacionamiento, vistaSimulador].includes(vista);
   if (necesitaDatos && !datos) {
     try {
       datos = await cargarDatos();
@@ -959,8 +966,25 @@ async function navegar() {
     }
     if (turno !== turnoNavegacion) return;
   }
-  const vista = rutas[ruta] || vistaInicio;
   render(vista(params));
+  if (vista === vistaInicio && !datos) precargarDatos(turno);
+}
+
+// Desde la portada, el banco se baja en segundo plano: la práctica que se
+// elija abre sin esperar y la línea de progreso suma lo que queda para
+// repasar. Si falla, la portada sigue igual y la próxima pantalla reintenta.
+function precargarDatos(turno) {
+  cargarDatos().then(d => {
+    datos = d;
+    const intro = turno === turnoNavegacion && app.querySelector('.home-intro');
+    if (!intro) return;
+    const html = lineaProgreso();
+    const vieja = intro.querySelector('.home-progreso');
+    const nueva = html ? el(html) : null;
+    if (!nueva || (vieja && vieja.textContent === nueva.textContent)) return;
+    if (vieja) vieja.replaceWith(nueva);
+    else intro.querySelector('.subtitulo').after(nueva);
+  }).catch(() => { /* sin conexión: la portada no lo necesita */ });
 }
 
 window.addEventListener('hashchange', navegar);

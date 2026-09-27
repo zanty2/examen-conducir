@@ -1,4 +1,5 @@
-// Sin conexión, instalable y compartir: cabeceras de Vercel.
+// Sin conexión, instalable y compartir: cabeceras de Vercel y portada que no
+// espera el banco.
 //
 // Lo corre `node test/test.mjs` (que también frena el deploy de Vercel), y se
 // puede correr solo con `node test/test-offline.mjs`.
@@ -62,9 +63,38 @@ function probarVercel() {
   check(!todas.includes('content-security-policy'), 'vercel.json', 'sin CSP (sin report-uri nadie se enteraría de lo que bloquea)');
 }
 
+// ------------------------------------------------------ portada sin datos
+
+// Cuerpo de una función de nivel superior (hasta la próxima que empieza en columna 0).
+function funcion(fuente, nombre) {
+  const m = fuente.match(new RegExp(`\\n(?:async )?function ${nombre}\\(`));
+  if (!m) return null;
+  const fin = fuente.slice(m.index + 1).search(/\n(?:async )?function |\nconst |\nlet |\nwindow\./);
+  return fuente.slice(m.index + 1, fin < 0 ? undefined : m.index + 1 + fin);
+}
+
+function probarPortadaSinDatos() {
+  console.log('— Portada sin esperar el banco —');
+  const app = leer('js/app.js');
+  const navegar = funcion(app, 'navegar') || '';
+  const inicio = funcion(app, 'vistaInicio') || '';
+  const linea = funcion(app, 'lineaProgreso') || '';
+  const precarga = funcion(app, 'precargarDatos') || '';
+  const excluidas = (navegar.match(/necesitaDatos = !\[([^\]]*)\]\.includes\(vista\)/) || [, ''])[1].split(',').map(x => x.trim());
+  check(['vistaInicio', 'vistaEstacionamiento', 'vistaSimulador'].every(v => excluidas.includes(v)), 'js/app.js',
+    'la portada (y cualquier ruta desconocida, que cae en ella) y el estacionamiento no esperan cargarDatos()', `excluidas: ${excluidas.join(', ')}`);
+  check(/if \(vista === vistaInicio && !datos\) precargarDatos\(turno\)/.test(navegar), 'js/app.js', 'desde la portada, el banco se precarga en segundo plano');
+  check(/cargarDatos\(\)\.then\([^]*\.catch\(/.test(precarga) && !/await/.test(precarga), 'js/app.js', 'la precarga no bloquea y atrapa el error');
+  check(/turno === turnoNavegacion/.test(precarga), 'js/app.js', 'la precarga solo toca la portada si no se navegó a otra pantalla');
+  check(!/\brender\(/.test(precarga), 'js/app.js', 'la precarga no vuelve a dibujar la portada (no le roba el foco)');
+  check(/datos \? contarParaRepasar\(/.test(linea), 'js/app.js', 'sin banco, la línea de progreso no cuenta lo que queda para repasar');
+  check(!/contarParaRepasar|cargarDatos|asegurarDatos/.test(inicio) && /lineaProgreso\(/.test(inicio), 'js/app.js', 'vistaInicio no usa el banco directamente');
+}
+
 export function probar() {
   fallos = 0;
   probarVercel();
+  probarPortadaSinDatos();
   return fallos;
 }
 
