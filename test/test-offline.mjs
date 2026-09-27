@@ -572,7 +572,8 @@ function probarAvisoYEncabezado() {
   check(/body\.sim-fs \.aviso-conexion,\s*body\.sim-practica \.aviso-conexion\s*\{\s*display:\s*none/.test(css), 'css/styles.css', 'el aviso no aparece en la práctica ni en la pantalla completa del simulador');
   const reglas = [...css.matchAll(/(^|\n)\s*\.site-header\s*\{([^}]*)\}/g)].map(m => m[2]);
   const conPadding = reglas.filter(r => /(^|[;\s])padding(-top)?\s*:/.test(r));
-  check(conPadding.length >= 3, 'css/styles.css', 'se encontraron las reglas de padding del encabezado', `${conPadding.length}`);
+  // la base y la de la barra inferior (≤ 700 px); la de ≤ 560 px quedaba pisada y se borró
+  check(conPadding.length >= 2, 'css/styles.css', 'se encontraron las reglas de padding del encabezado', `${conPadding.length}`);
   for (const r of conPadding) {
     const ultimo = [...r.matchAll(/(?:^|[;\s])(padding(?:-top)?)\s*:\s*([^;]+)/g)].pop();
     check(ultimo && ultimo[1] === 'padding-top' && /env\(safe-area-inset-top\)/.test(ultimo[2]), 'css/styles.css',

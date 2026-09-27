@@ -936,11 +936,13 @@ console.log('— Imagen de la señal: lugar, precarga y reintento —');
   check(alto('.img-senal-quiz', 200) && alto('.item-revision img', 90), 'la imagen del quiz y la de la revisión tienen el alto reservado');
   check(alto('.senal-img-error-quiz', 200) && alto('.senal-img-error-revision', 90),
     'el aviso de imagen que no cargó ocupa el mismo lugar que la imagen');
-  // En el catálogo: el alto de la imagen de la tarjeta como mínimo, porque el
-  // texto (dos líneas), Reintentar (44 px) y el relleno no entraban en 78 px.
-  check(alto('.tarjeta-senal img', 96) && /(?:^|[;\s])min-height: 96px/.test(regla('.senal-img-error-cat'))
-    && !/(?:^|[;\s])height:/.test(regla('.senal-img-error-cat')),
-    'en el catálogo, el aviso de imagen que no cargó mide al menos lo que la imagen (96 px) y no corta el botón');
+  // En el catálogo: al menos el alto de la imagen de la tarjeta (el de la
+  // última regla, la del catálogo compacto), y 96 px porque el texto (dos
+  // líneas), Reintentar (44 px) y el relleno no entran en 78 px.
+  const altoTarjeta = Number(([...css.matchAll(/(?:^|\n)\.tarjeta-senal img \{[^}]*?(?:^|[;\s])height: (\d+)px/g)].pop() || [])[1]);
+  const minimoAviso = Number((regla('.senal-img-error-cat').match(/(?:^|[;\s])min-height: (\d+)px/) || [])[1]);
+  check(altoTarjeta > 0 && minimoAviso >= Math.max(altoTarjeta, 96) && !/(?:^|[;\s])height:/.test(regla('.senal-img-error-cat')),
+    'en el catálogo, el aviso de imagen que no cargó mide al menos lo que la imagen y no corta el botón', `imagen ${altoTarjeta} px, aviso ${minimoAviso} px`);
 }
 
 console.log('— Bordes de los controles y barras fijas —');
@@ -1106,6 +1108,29 @@ const modulos = readdirSync(join(raiz, 'js'), { recursive: true }).filter(f => f
 for (const f of modulos) {
   const fuente = readFileSync(join(raiz, 'js', f), 'utf8');
   check(!/(\?\?|\|\||&&)=/.test(fuente), `js/${f}: sin asignación lógica (ES2021)`);
+}
+
+// Los dos bloques del tema oscuro (el que sigue al sistema y el del botón)
+// son iguales a propósito (styles.css, arriba de todo): no se unifican,
+// porque el primer pintado no puede depender de JS. Tienen que declarar lo
+// mismo con los mismos valores.
+console.log('— Los dos bloques del tema oscuro —');
+{
+  const css = readFileSync(join(raiz, 'css/styles.css'), 'utf8').replace(/\/\*[^]*?\*\//g, '');
+  const declaraciones = cuerpo => new Map(cuerpo.split(';').map(d => d.trim()).filter(Boolean)
+    .map(d => [d.slice(0, d.indexOf(':')).trim(), d.slice(d.indexOf(':') + 1).trim().replace(/\s+/g, ' ')]));
+  const delSistema = declaraciones((css.match(/@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-tema="claro"\]\) \{([^}]*)\}/) || [])[1] || '');
+  const delBoton = declaraciones((css.match(/(?:^|\n):root\[data-tema="oscuro"\] \{([^}]*)\}/) || [])[1] || '');
+  const variables = m => [...m.keys()].filter(k => k.startsWith('--'));
+  check(variables(delSistema).length >= 20 && variables(delBoton).length >= 20, 'se encontraron los dos bloques oscuros con sus variables');
+  const soloSistema = [...delSistema.keys()].filter(k => !delBoton.has(k));
+  const soloBoton = [...delBoton.keys()].filter(k => !delSistema.has(k));
+  check(!soloSistema.length && !soloBoton.length, `los dos bloques oscuros definen las mismas variables${soloSistema.length ? ` — solo en el del sistema: ${soloSistema.join(', ')}` : ''}${soloBoton.length ? ` — solo en el del botón: ${soloBoton.join(', ')}` : ''}`);
+  const distintos = [...delSistema.keys()].filter(k => delBoton.has(k) && delBoton.get(k) !== delSistema.get(k));
+  check(!distintos.length, `los dos bloques oscuros dan los mismos valores${distintos.length ? ` — difieren: ${distintos.join(', ')}` : ''}`);
+  const light = declaraciones((css.match(/(?:^|\n):root \{([^}]*)\}/) || [])[1] || '');
+  const sinClaro = variables(delSistema).filter(k => !light.has(k));
+  check(!sinClaro.length, `toda variable del tema oscuro existe también en el claro${sinClaro.length ? ` — faltan: ${sinClaro.join(', ')}` : ''}`);
 }
 
 // Cada módulo tiene que compilar como módulo ES: una declaración repetida
