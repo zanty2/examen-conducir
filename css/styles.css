@@ -462,6 +462,9 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .bn .img-senal-quiz, .bn .img-senal-cat {
   filter: grayscale(1) contrast(1.05) brightness(var(--senal-brillo));
 }
+/* <picture> con el WebP y el PNG de respaldo: la caja es la de la imagen */
+.senal-img { display: block; }
+.senal-img > img { display: block; }
 
 .lista-opciones { list-style: none; padding: 0; margin: 0; display: grid; gap: .55rem; }
 .opcion {

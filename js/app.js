@@ -3,7 +3,7 @@
 // el contenido en data/*.json.
 import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
-import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar, buscarSenales } from './data.js';
+import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar, buscarSenales, rutaImagenWebp } from './data.js';
 import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from './quiz.js';
 import { contarParaRepasar, contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from './ruta.js';
@@ -174,6 +174,14 @@ function repasarErrores(base, armado, avisarDespuesDe) {
 function rearmarUno(item) {
   const nuevo = datos ? rearmarItems(datos, [item])[0] : item;
   return nuevo === item ? rebarajarItem(item) : nuevo;
+}
+
+// ---------- imágenes de las señales ----------
+
+// WebP con el PNG de respaldo (contrato WebP): <picture> elige solo.
+function imagenSenal(ruta, { clase, alt = '', perezosa = false }) {
+  const webp = rutaImagenWebp(ruta);
+  return `<picture class="senal-img">${webp ? `<source type="image/webp" srcset="${escapar(webp)}">` : ''}<img class="${clase}" src="${escapar(ruta)}" alt="${escapar(alt)}"${perezosa ? ' loading="lazy"' : ''}></picture>`;
 }
 
 function conectarDescartar(v, vista) {
@@ -486,7 +494,7 @@ function renderPregunta(sesion, opts) {
     </div>
     <div class="panel">
       <h1 class="enunciado${esMayusculas(item.enunciado) ? ' mayus' : ''}">${escapar(item.enunciado)}</h1>
-      ${item.img ? `<img class="img-senal-quiz" src="${escapar(item.img)}" alt="${escapar(item.alt || '')}">` : ''}
+      ${item.img ? imagenSenal(item.img, { clase: 'img-senal-quiz', alt: item.alt || '' }) : ''}
       <ul class="lista-opciones" role="list">
         ${item.opciones.map((_, i) => `<li><button type="button" class="opcion ${elegida === i ? 'elegida' : ''}" data-i="${i}" aria-pressed="${elegida === i}" aria-keyshortcuts="${i + 1} ${letra(i)}"><span class="letra" aria-hidden="true">${letra(i)}</span><span class="opcion-texto">${escapar(textoOpcion(item, i))}</span></button></li>`).join('')}
       </ul>
@@ -710,7 +718,7 @@ function renderResultado(sesion, opts) {
   const tarjeta = d => `
         <div class="item-revision ${d.acierto ? 'ok' : 'mal'}">
           <p><strong>${d.n}.</strong> ${escapar(d.item.enunciado)} ${d.acierto ? '✔' : '✘'}</p>
-          ${d.item.img ? `<img src="${escapar(d.item.img)}" alt="${escapar(nombreDeSenal(d.item) || d.item.alt || '')}" loading="lazy">` : ''}
+          ${d.item.img ? imagenSenal(d.item.img, { clase: 'img-senal-revision', alt: nombreDeSenal(d.item) || d.item.alt || '', perezosa: true }) : ''}
           ${d.respuesta === null ? '<p class="resp-mal">Sin responder</p>'
             : d.acierto ? `<p class="resp-ok">${letra(d.respuesta)} — ${escapar(textoOpcion(d.item, d.respuesta))}</p>`
             : `<p><span class="resp-mal">${letra(d.respuesta)} — ${escapar(textoOpcion(d.item, d.respuesta))}</span></p>`}
@@ -883,7 +891,7 @@ function vistaCatalogo(params = new URLSearchParams()) {
     }
     grilla.replaceChildren(...visibles.map(s => el(`
       <figure class="tarjeta-senal">
-        <img class="img-senal-cat" src="${escapar(s.img)}" alt="" loading="lazy">
+        ${imagenSenal(s.img, { clase: 'img-senal-cat', perezosa: true })}
         <figcaption>${escapar(s.nombre)}
           <span class="cat">${escapar(s.categoria)}</span>
           ${s.descripcion ? `<details class="senal-detalle"><summary>Ver explicación</summary><span class="desc">${escapar(s.descripcion)}</span></details>` : ''}

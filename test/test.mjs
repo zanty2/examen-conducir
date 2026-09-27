@@ -1,10 +1,10 @@
 // Pruebas de integridad de datos y lógica de quiz (node web/test/test.mjs)
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from '../js/quiz.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from '../js/ruta.js';
-import { preguntasParaPractica, buscarSenales } from '../js/data.js';
+import { preguntasParaPractica, buscarSenales, rutaImagenWebp } from '../js/data.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -468,7 +468,7 @@ console.log('— Accesibilidad del quiz —');
   check(!/Marcado para revisar/.test(quiz) && /id="marcar" aria-pressed/.test(quiz), 'marcar para revisar: nombre estable con aria-pressed');
   const inicio = fuenteApp.slice(fuenteApp.indexOf('function iniciarQuiz('), fuenteApp.indexOf('const pendiente = avisarDespuesDe'));
   check(/class="estado-vacio"><h1>/.test(inicio), 'sin ítems para practicar, la pantalla tiene h1: recibe el foco y cambia el título');
-  check(!/alt="\$\{escapar\(nombreDeSenal/.test(quiz) && /alt="\$\{escapar\(nombreDeSenal\(d\.item\)/.test(fuenteApp), 'el nombre de la señal va en el alt de la revisión, no de la pregunta');
+  check(!/alt(?:="\$\{escapar\(|: )nombreDeSenal/.test(quiz) && /imagenSenal\(d\.item\.img, \{[^}]*alt: nombreDeSenal\(d\.item\)/.test(fuenteApp), 'el nombre de la señal va en el alt de la revisión, no de la pregunta');
 }
 
 console.log('— Caché de los módulos —');
@@ -753,6 +753,52 @@ console.log('— Carga de datos —');
   const c = await cargarDatos();
   check(a === b && b === c && a.preguntas === preguntas && pedidos === 2, `reintentar vuelve a pedir y después usa una sola descarga (${pedidos} pedidos)`);
   globalThis.fetch = fetchOriginal;
+}
+
+console.log('— Señales en WebP —');
+{
+  // Contrato WebP: cada imagen visible X.png tiene al lado X.webp, no vacío,
+  // más liviano y con las mismas medidas (la señal no cambia de aspecto).
+  const medidasPng = b => [b.readUInt32BE(16), b.readUInt32BE(20)];
+  const medidasWebp = b => {
+    if (b.toString('ascii', 0, 4) !== 'RIFF' || b.toString('ascii', 8, 12) !== 'WEBP') return null;
+    const tipo = b.toString('ascii', 12, 16);
+    if (tipo === 'VP8L') { const bits = b.readUInt32LE(21); return [(bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1]; }
+    if (tipo === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+    if (tipo === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+    return null;
+  };
+  let pesoPng = 0;
+  let pesoWebp = 0;
+  for (const s of soloApp) {
+    const webp = rutaImagenWebp(s.img);
+    check(webp === s.img.replace(/\.png$/, '.webp'), `${s.id}: el WebP va junto al PNG, con el mismo nombre`);
+    const abs = webp && join(raiz, webp);
+    if (!abs || !existsSync(abs)) { check(false, `${s.id}: existe ${webp}`); continue; }
+    const png = readFileSync(join(raiz, s.img));
+    const b = readFileSync(abs);
+    check(b.length > 0 && b.length < png.length, `${s.id}: el WebP pesa menos que el PNG (${b.length} contra ${png.length} bytes)`);
+    check(String(medidasWebp(b)) === String(medidasPng(png)), `${s.id}: el WebP mide lo mismo que el PNG (${medidasWebp(b)} contra ${medidasPng(png)})`);
+    pesoPng += png.length;
+    pesoWebp += b.length;
+  }
+  check(pesoWebp < pesoPng * 0.5, `las señales visibles bajan a menos de la mitad (${Math.round(pesoPng / 1024)} → ${Math.round(pesoWebp / 1024)} KB)`);
+  check(senales.senales.every(s => /\.png$/.test(s.img)), 'senales.json sigue apuntando a los PNG');
+  check(rutaImagenWebp('img/senales/pare.png') === 'img/senales/pare.webp' && rutaImagenWebp('img/volante.svg') === null && rutaImagenWebp(undefined) === null,
+    'rutaImagenWebp: solo para los .png');
+  // Todas las señales se pintan con <picture> (quiz, revisión y catálogo).
+  const fuenteApp = readFileSync(join(raiz, 'js/app.js'), 'utf8');
+  const imagen = fuenteApp.slice(fuenteApp.indexOf('function imagenSenal('), fuenteApp.indexOf('\n}\n', fuenteApp.indexOf('function imagenSenal(')));
+  check(/<picture class="senal-img">\$\{webp \? `<source type="image\/webp" srcset="\$\{escapar\(webp\)\}">` : ''\}<img [^`]*src="\$\{escapar\(ruta\)\}"/.test(imagen),
+    'imagenSenal pinta <picture><source type="image/webp" srcset="…X.webp"><img src="…X.png"></picture>');
+  check((fuenteApp.match(/<img\s+[\w-]+=/g) || []).length === 1, 'app.js no pinta señales con un <img> suelto');
+  for (const clase of ['img-senal-quiz', 'img-senal-revision', 'img-senal-cat']) {
+    check(new RegExp(`imagenSenal\\([^)]*clase: '${clase}'`).test(fuenteApp), `la señal de ${clase.replace('img-senal-', '')} usa imagenSenal`);
+  }
+  // Volante del encabezado: se muestra a 24 px; la versión chica mide 96 px.
+  const volanteChico = join(raiz, 'img/volante-96.png');
+  check(existsSync(volanteChico) && String(medidasPng(readFileSync(volanteChico))) === '96,96'
+    && statSync(volanteChico).size < statSync(join(raiz, 'img/volante.png')).size / 3, 'img/volante-96.png: 96 × 96 y liviano');
 }
 
 console.log('— Búsqueda del catálogo —');
