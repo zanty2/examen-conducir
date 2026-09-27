@@ -758,9 +758,32 @@ console.log('— Historial y qué practicar —');
     check(ok, 'recomendado hoy: lo fallado, después lo nunca visto y al final lo que toca antes');
     ok = true;
     for (let rep = 0; rep < 20; rep++) {
-      ok = ok && igual(primeros(2, t0 + 3 * DIA), ['q002', 'q003']) && igual(primeros(3, t0 + 3 * DIA), ['q002', 'q003', 'q001']);
+      const tres = primeros(3, t0 + 3 * DIA);
+      ok = ok && igual(primeros(2, t0 + 3 * DIA), ['q002', 'q003']) && tres.has('q002') && tres.has('q003') && (tres.has('q004') !== tres.has('q005'))
+        && igual(primeros(5, t0 + 3 * DIA), ['q001', 'q002', 'q003', 'q004', 'q005']) && primeros(4, t0 + 3 * DIA).has('q001');
     }
-    check(ok, 'dos días después: lo vencido (caja 1 primero, después las altas) antes que lo nunca visto');
+    check(ok, 'dos días después: lo fallado primero; después lo vencido de las cajas altas (la más baja antes) y lo nunca visto, uno y uno');
+
+    // Un historial migrado grande (todo acertado hace días, así que todo vence
+    // junto) no deja afuera lo nunca visto: repasos y nuevas entran uno y uno.
+    {
+      const ahora = new Date(2026, 8, 20, 18).getTime();
+      const ids = Array.from({ length: 138 }, (_, i) => `x${String(i + 1).padStart(3, '0')}`);
+      const items = {};
+      ids.slice(0, 100).forEach((id, i) => { items[id] = { vistas: 1, fallos: 0, ultimoFallo: 0, ultimaVista: ahora - 5 * DIA + i }; });
+      ids.slice(100, 105).forEach(id => { items[id] = { vistas: 2, fallos: 1, ultimoFallo: ahora - 5 * DIA, ultimaVista: ahora - 5 * DIA }; });
+      const hm = normalizarHistorial({ version: 1, items });
+      const poolGrande = ids.map(id => ({ id }));
+      let bien = true;
+      for (let rep = 0; rep < 20; rep++) {
+        const veinte = elegirPorEnfoque(poolGrande, 20, { enfoque: 'recomendado', historial: hm, tipo: 'pregunta', ahora }).map(q => ids.indexOf(q.id));
+        const fallidas = veinte.filter(i => i >= 100 && i < 105).length;
+        const nuevas = veinte.filter(i => i >= 105).length;
+        const repasos = veinte.filter(i => i < 100);
+        bien = bien && veinte.length === 20 && fallidas === 5 && nuevas === 7 && repasos.length === 8 && repasos.every(i => i < 8);
+      }
+      check(bien, 'recomendado con un historial migrado grande: las 5 falladas, 8 repasos (los más viejos) y 7 nunca vistas');
+    }
     check(nuevaTanda(datos, { tipo: 'preguntas', n: 5, enfoque: 'recomendado' }, eleccion(hr, 'recomendado', t0 + DIA + 1))
       .some(i => i.id === 'q002'), 'la tanda recomendada usa el reloj que se le pasa');
 

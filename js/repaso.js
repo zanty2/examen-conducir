@@ -1,5 +1,6 @@
-// Historial por ítem para elegir qué practicar: recomendado (primero lo que
-// toca repasar, después lo nunca visto y al final el resto), solo lo
+// Historial por ítem para elegir qué practicar: recomendado (primero lo
+// fallado, después lo que toca repasar y lo nunca visto, uno y uno, y al
+// final el resto), solo lo
 // fallado, solo lo nunca visto o al azar. "Lo que toca" sale de una
 // repetición espaciada liviana, con cajas de Leitner. La lógica es pura; leer
 // y guardar toleran un almacenamiento bloqueado, lleno o con datos corruptos.
@@ -178,11 +179,22 @@ export function contarParaRepasar(historial, datos) {
     + contarPorEstado(senales, { historial, tipo: 'senal', modo: 'categoria' }).pendiente;
 }
 
+// Uno y uno: a[0], b[0], a[1], b[1]… y después lo que sobre de la más larga.
+function intercalar(a, b) {
+  const juntos = [];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if (i < a.length) juntos.push(a[i]);
+    if (i < b.length) juntos.push(b[i]);
+  }
+  return juntos;
+}
+
 // Registros crudos (preguntas del banco o señales) -> los n que se practican.
-// Recomendado: primero lo que ya toca repasar (lo fallado, en la caja 1,
-// antes que lo que viene de cajas más altas), después lo nunca visto y al
-// final lo que todavía no toca, lo más próximo primero. `ahora` se puede fijar
-// para probarlo con un reloj simulado.
+// Recomendado: primero lo fallado (caja 1); después, uno y uno, lo que toca
+// repasar de las cajas más altas y lo nunca visto, así una pila de repasos
+// vencidos (un historial migrado, unos días sin practicar) no deja afuera lo
+// nuevo; al final lo que todavía no toca, lo más próximo primero. `ahora` se
+// puede fijar para probarlo con un reloj simulado.
 export function elegirPorEnfoque(pool, n, { enfoque = 'azar', historial = null, tipo, modo, ahora = Date.now() } = {}) {
   if (!historial || !ENFOQUES.includes(enfoque) || enfoque === 'azar') return barajar(pool).slice(0, n);
   const conEstado = pool.map(r => {
@@ -202,7 +214,10 @@ export function elegirPorEnfoque(pool, n, { enfoque = 'azar', historial = null, 
     // fecha: desempata lo que se vio hace más tiempo.
     const porProxima = (a, b) => entrada(a).proxima - entrada(b).proxima || entrada(a).ultimaVista - entrada(b).ultimaVista;
     const porCaja = (a, b) => entrada(a).caja - entrada(b).caja || porProxima(a, b);
-    orden = [...vencidas.unicas.sort(porCaja), ...en('nueva'), ...resto.unicas.sort(porProxima), ...vencidas.repetidas, ...resto.repetidas];
+    const aTiempo = vencidas.unicas.sort(porCaja);
+    const fallado = aTiempo.filter(x => entrada(x).caja === 1);
+    const repasos = aTiempo.filter(x => entrada(x).caja > 1);
+    orden = [...fallado, ...intercalar(repasos, en('nueva')), ...resto.unicas.sort(porProxima), ...vencidas.repetidas, ...resto.repetidas];
   }
   return barajar(orden.slice(0, n).map(x => x.r));
 }
