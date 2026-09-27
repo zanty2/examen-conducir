@@ -776,14 +776,6 @@ body.sim-practica .aviso-conexion { display: none; }
 .teo-error p { margin: .2rem 0; }
 .teo-error-titulo { font-weight: 700; color: var(--tinta); }
 
-.teo-aviso {
-  margin-top: 1rem;
-  font-size: .82rem;
-  color: var(--tinta-suave);
-  border-top: 1px solid var(--borde);
-  padding-top: .7rem;
-}
-
 /* ===== Estacionamiento: simulador ===== */
 .btn-chico { padding: .4rem .7rem; font-size: .86rem; }
 
@@ -1112,7 +1104,7 @@ main:has(.teo-pagina) { max-width: 1180px; }
   font-weight: 800;
   cursor: pointer;
 }
-.teo-indicadores button[aria-current="step"] { background: var(--btn-fondo); color: var(--btn-texto); border-color: var(--btn-fondo); }
+.teo-indicadores button[aria-current="step"] { background: var(--btn-fondo); color: var(--btn-texto); border-color: var(--btn-fondo); font-weight: 900; }
 .teo-indicadores button:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 .teo-paso {
   display: grid;
@@ -1158,6 +1150,9 @@ main:has(.teo-pagina) { max-width: 1180px; }
 .teo-instruccion { max-width: 58ch; font-size: 1.02rem; line-height: 1.65; }
 .teo-chips { display: flex; gap: .5rem; flex-wrap: wrap; }
 .teo-chip { margin: 0; min-height: 28px; padding: .28rem .62rem; }
+/* el volante del HUD en lugar de la palabra "Volante:" */
+.teo-chip-volante { display: inline-flex; align-items: center; gap: .3rem; }
+.teo-chip-volante img { width: 18px; height: 18px; flex: 0 0 auto; }
 .teo-referencia {
   margin-top: .5rem !important;
   padding: 1rem 1.1rem;
@@ -1183,19 +1178,20 @@ main:has(.teo-pagina) { max-width: 1180px; }
   align-items: center;
   justify-content: center;
 }
-/* con lugar, las dos prácticas van juntas entre las flechas */
+/* "▶ Practicar" y "▶ Paso N" van juntos entre las flechas */
 .teo-stepper-acciones { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; }
 .teo-stepper-acciones [data-paso-anterior] { grid-column: 1; justify-self: start; }
 .teo-practicar { grid-column: 2; justify-self: end; width: min(100%, 260px); }
 .teo-practicar-paso { grid-column: 3; justify-self: start; width: min(100%, 260px); }
 .teo-stepper-acciones [data-paso-siguiente] { grid-column: 4; justify-self: end; }
-/* en el celular las flechas y "Practicar ahora" quedan como estaban y
-   "Practicar este paso" ocupa una segunda fila completa */
+/* en el paso 1 "▶ Paso 1" no se muestra (es lo mismo que Practicar) */
+.teo-stepper-acciones:has(> .teo-practicar-paso[hidden]) .teo-practicar { grid-column: 2 / 4; justify-self: center; }
+/* en el celular también en una sola fila: botones más compactos */
 @media (max-width: 700px) {
-  .teo-stepper-acciones { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .teo-practicar { justify-self: center; width: min(100%, 280px); }
-  .teo-stepper-acciones [data-paso-siguiente] { grid-column: 3; }
-  .teo-practicar-paso { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; width: auto; }
+  .teo-stepper-acciones { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: .4rem; padding: .5rem; }
+  .teo-stepper-acciones .btn-flecha { width: 48px; min-width: 48px; }
+  .teo-practicar,
+  .teo-practicar-paso { width: auto; min-width: 0; justify-self: stretch; gap: .3rem; padding-inline: .45rem; font-size: .9rem; white-space: nowrap; }
 }
 .teo-apoyos { display: grid; gap: .55rem; }
 
@@ -1676,6 +1672,8 @@ html:not(:has(body.sim-practica)) { scroll-padding-top: 5rem; }
   .teo-cuerpo { padding: .55rem; }
   .teo-paso { padding: .75rem; }
   .btn-flecha { width: 48px; min-width: 48px; }
+  .teo-stepper-acciones { gap: .25rem; padding: .4rem; }
+  .teo-stepper-acciones .btn-flecha { width: 44px; min-width: 44px; }
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
