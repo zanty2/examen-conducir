@@ -779,6 +779,7 @@ function probarRecorridoIntento() {
   check(/1 contacto, marcado con una cruz\.$/.test(resumenRecorrido(propio, ideal, 1).texto)
     && /2 contactos, marcados con una cruz\.$/.test(resumenRecorrido(propio, ideal, 2).texto), 'y los contactos, en singular o plural');
   check(resumenRecorrido(ideal, ideal).desvio < 1e-9, 'el ideal contra sí mismo no se aparta');
+  check(r.cifra === '0,3 m del ideal', `bajo el dibujo se ve solo la cifra (${r.cifra})`);
 
   // la cruz va en la esquina del auto que tocó
   const autoA = esc.refs.autoA;

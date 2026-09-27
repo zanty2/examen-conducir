@@ -239,7 +239,7 @@ export function recorteVertical(esc, cfg = CONFIG) {
 // el texto completo, que queda oculto a la vista).
 const CRITERIOS_CORTOS = { dentro: 'Dentro', alineado: 'Alineado', distancia: 'Distancia', detenido: 'Detenido' };
 
-// Tiempo en que "Repetir maniobra" ignora los clics al abrir el resultado:
+// Tiempo en que "↺ Repetir" ignora los clics al abrir el resultado:
 // el Espacio con el que se frenó puede seguir apretado.
 export const GUARDA_REPETIR_MS = 400;
 
@@ -655,32 +655,31 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     if (!final) {
       return { res, describe: 'sim-res-diagnostico', html: `<h2 id="sim-res-titulo" tabindex="-1">Qué corregir ahora</h2>
         <p class="sim-diagnostico" id="sim-res-diagnostico">${escapar(diagnostico())}</p>
-        <div class="acciones"><button type="button" class="btn" id="sim-seguir">Seguir practicando</button></div>` };
+        <div class="acciones"><button type="button" class="btn" id="sim-seguir"><span aria-hidden="true">▶︎</span> Seguir</button></div>` };
     }
     const resumen = resumenIntento(stats);
     const invitaLibre = guiado && !desdePaso && res.nota >= 80;
     const trazo = recorridoResultado();
-    const textoTrazo = resumenRecorrido(trazo.propio, trazo.ideal, marcasContacto.length).texto;
+    const { texto: textoTrazo, cifra: cifraTrazo } = resumenRecorrido(trazo.propio, trazo.ideal, marcasContacto.length);
     // desde un paso, el lector anuncia también que la nota no cuenta
     return { res, describe: `sim-res-nota sim-res-resumen${desdePaso ? ' sim-res-paso' : ''} sim-res-recomendacion`, html: `<h2 id="sim-res-titulo" tabindex="-1">${escapar(resumen.titulo)}</h2>
       <p class="sim-nota" id="sim-res-nota">${res.nota}<span>/100</span></p>
       <p class="sim-resumen-intento" id="sim-res-resumen">${escapar(resumen.linea)}</p>
-      ${desdePaso ? `<p class="sim-nota-paso" id="sim-res-paso">Practicaste desde el paso ${desdePaso}: este intento no cuenta como mejor nota.</p>` : ''}
-      <h3>Para el próximo intento</h3>
-      <p class="sim-recomendacion-principal" id="sim-res-recomendacion">${escapar(res.recomendaciones[0])}</p>
+      ${desdePaso ? `<p class="sim-nota-paso" id="sim-res-paso">Desde el paso ${desdePaso}: no cuenta como mejor nota.</p>` : ''}
+      <p class="sim-recomendacion-principal" id="sim-res-recomendacion"><span aria-hidden="true">💡</span> ${escapar(res.recomendaciones[0])}</p>
       <figure class="sim-recorrido">
         <canvas aria-hidden="true"></canvas>
         <figcaption>
           <span class="sim-recorrido-leyenda" aria-hidden="true"><span><i class="propio"></i>Tu recorrido</span><span><i class="ideal"></i>Ideal</span>${marcasContacto.length ? '<span><i class="contacto">✕</i>Contacto</span>' : ''}</span>
-          <span class="sim-recorrido-resumen">${escapar(textoTrazo)}</span>
+          <span class="sim-recorrido-resumen"><span aria-hidden="true">↔︎ ${escapar(cifraTrazo)}</span><span class="visualmente-oculto">${escapar(textoTrazo)}</span></span>
         </figcaption>
       </figure>
-      <details><summary>Ver puntaje por aspecto</summary><ul class="sim-aspectos">${res.aspectos.map(a => `<li><span class="sim-aspecto-nombre">${escapar(a.nombre)}</span><span class="sim-barra"><span style="width:${Math.round(a.puntos / a.max * 100)}%"></span></span><span class="sim-aspecto-puntos">${a.puntos}/${a.max}</span><small>${escapar(a.detalle)}</small></li>`).join('')}</ul></details>
+      <details><summary>Puntaje por aspecto</summary><ul class="sim-aspectos">${res.aspectos.map(a => `<li><span class="sim-aspecto-nombre">${escapar(a.nombre)}</span><span class="sim-barra"><span style="width:${Math.round(a.puntos / a.max * 100)}%"></span></span><span class="sim-aspecto-puntos">${a.puntos}/${a.max}</span><small>${escapar(a.detalle)}</small></li>`).join('')}</ul></details>
       <div class="acciones">
         ${invitaLibre ? `<a class="btn" href="${enlaceSelector(esc.id, false, espejoActivo)}&iniciar=1">Probalo sin ayuda</a>` : ''}
-        <button type="button" class="btn${invitaLibre ? ' secundario' : ''}" id="sim-repetir">${desdePaso ? `Repetir desde el paso ${desdePaso}` : 'Repetir maniobra'}</button>
+        <button type="button" class="btn${invitaLibre ? ' secundario' : ''}" id="sim-repetir"><span aria-hidden="true">↺</span> ${desdePaso ? `Repetir paso ${desdePaso}` : 'Repetir'}</button>
         ${desdePaso ? `<a class="btn secundario" href="${enlaceSelector(esc.id, true, espejoActivo)}&iniciar=1">Maniobra completa</a>` : ''}
-        <a class="btn secundario" href="#/simulador?sentido=${espejoActivo ? 'izq' : 'der'}">Elegir otra práctica</a>
+        <a class="btn secundario" href="#/simulador?sentido=${espejoActivo ? 'izq' : 'der'}">Cambiar práctica</a>
       </div>` };
   }
 
