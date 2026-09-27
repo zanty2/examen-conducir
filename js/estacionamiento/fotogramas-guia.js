@@ -50,6 +50,12 @@ function estadoFinalCentrado(esc, est, cfg) {
 // se toma justo cuando se cumple el objetivo de ese paso; el último se toma
 // cuando el contrato de evaluación confirma la maniobra completa.
 export function generarFotogramasGuia(esc, cfg = CONFIG, factorVelocidad = 0.6) {
+  return recorrerGuia(esc, cfg, factorVelocidad, -1);
+}
+
+// Con `detenerEnFase` >= 0, al llegar a esa fase frena sin tocar el volante
+// hasta quedar quieto y devuelve esa pose en lugar de los fotogramas.
+function recorrerGuia(esc, cfg, factorVelocidad, detenerEnFase) {
   const est = crearEstado(esc.inicio);
   const obstaculos = obstaculosColision(esc).map(esquinasRect);
   const fotogramas = new Array(esc.guia.length);
@@ -70,7 +76,10 @@ export function generarFotogramasGuia(esc, cfg = CONFIG, factorVelocidad = 0.6) 
 
     const receta = esc.guia[fase].receta;
     let entrada;
-    if (receta.final) {
+    if (fase === detenerEnFase) {
+      if (est.v === 0) return { fase, est: { ...est } };
+      entrada = { freno: true };
+    } else if (receta.final) {
       quieto = maniobraCompleta(est, esc, cfg) ? quieto + dt : 0;
       if (quieto >= cfg.evaluacion.msDetenidoParaCerrar / 1000) {
         // La explicación final muestra el resultado pedagógico ideal: centrado,
@@ -127,11 +136,20 @@ export function fotogramasGuia(esc) {
   return cache.get(esc);
 }
 
-// Pose con la que empieza el paso `paso` (1…n) para practicarlo suelto: el
-// fotograma del paso anterior (el auto quieto, con el volante como quedó).
-// El paso 1 es el inicio del escenario.
+// Pose con la que empieza el paso `paso` (1…n) para practicarlo suelto: la
+// del fotograma del paso anterior después de frenar hasta quedar quieto, con
+// el volante como quedó. El fotograma se captura en movimiento: tomarlo tal
+// cual con v = 0 le quitaría al auto lo que sigue girando mientras frena (en
+// el paralelo, el paso 6 arrancaba a −6° en vez de −2°). El paso 1 es el
+// inicio del escenario.
+const posesPorPaso = new WeakMap();
+
 export function poseInicialPaso(esc, paso = 1) {
   const n = Math.max(1, Math.min(esc.guia.length, Math.round(Number(paso)) || 1));
   if (n === 1) return { fase: 0, est: crearEstado(esc.inicio) };
-  return { fase: n - 1, est: { ...fotogramasGuia(esc)[n - 2].est, v: 0 } };
+  if (!posesPorPaso.has(esc)) posesPorPaso.set(esc, []);
+  const poses = posesPorPaso.get(esc);
+  if (!poses[n]) poses[n] = recorrerGuia(esc, CONFIG, 0.6, n - 1);
+  const pose = poses[n];
+  return { fase: pose.fase, est: { ...pose.est } };
 }

@@ -132,7 +132,10 @@ const ALINEAR_DESDE = 2 * Math.PI / 180;
 
 // `paso` (1…n): arranca como "Practicar este paso", desde la pose con la
 // que empieza ese paso y con la guía en esa fase.
-function conducirSegunGuia(esc, factorVel = 1, paso = 1) {
+// `centrar`: en el último paso ("centrate en el espacio") corrige el ángulo
+// con tramos cortos y un poco de volante, como haría una persona. Sin eso
+// aplica las recetas tal cual; solo se usa donde la suite lo declara.
+function conducirSegunGuia(esc, factorVel = 1, paso = 1, centrar = false) {
   const inicio = poseInicialPaso(esc, paso);
   const est = { ...inicio.est };
   const stats = { colisiones: 0, cambiosSentido: 0, cambiosVolante: 0, segundos: 0, primerSentido: 0 };
@@ -162,10 +165,8 @@ function conducirSegunGuia(esc, factorVel = 1, paso = 1) {
       const haciaAdentro = alineado ? { avanzar: true, enderezar: true } : { atras: true, enderezar: true };
       const haciaAfuera = alineado ? { atras: true, enderezar: true } : { avanzar: true, enderezar: true };
       if (Math.abs(est.v) > 0.5) ent = { freno: true, enderezar: true };
-      else if (Math.abs(g.difAngulo) > ALINEAR_DESDE) {
-        // quien arranca quieto en un paso intermedio no tiene el giro que el
-        // auto en movimiento sigue haciendo al frenar: primero se alinea
-        // ("centrate" incluye quedar derecho) con un tramo corto y despacio
+      else if (centrar && Math.abs(g.difAngulo) > ALINEAR_DESDE) {
+        // primero queda derecho con un tramo corto y despacio
         ent = { ...(g.desvioLong < 0 ? haciaAdentro : haciaAfuera) };
         delete ent.enderezar;
         const sentido = ent.avanzar ? 1 : -1;
@@ -230,6 +231,12 @@ function probarAutopiloto() {
 
 /* ---------------- practicar un paso suelto desde la teoría ---------------- */
 
+// Quien arranca quieto en la línea amarilla y gira a fondo sin moverse
+// empieza el arco antes que el recorrido continuo del fotograma y termina a
+// −3,7°, con una esquina 5–7 cm fuera del margen: ahí "centrate" pide un
+// retoque de volante. Es la única práctica por paso que lo necesita.
+const CENTRAR_CON_VOLANTE = { paralelo: [3] };
+
 function probarPracticarPaso() {
   console.log('— Practicar un paso —');
   let pasos = 0;
@@ -241,14 +248,26 @@ function probarPracticarPaso() {
       pasos++;
       const inicio = poseInicialPaso(esc, n);
       if (n > 1) {
-        check(inicio.fase === n - 1 && inicio.est.v === 0 && inicio.est.x === fotogramas[n - 2].est.x
-          && inicio.est.y === fotogramas[n - 2].est.y && inicio.est.rumbo === fotogramas[n - 2].est.rumbo,
-        `${esc.id} paso ${n}: arranca quieto en el fotograma del paso ${n - 1}`);
+        // el fotograma del paso anterior, después de frenar sin tocar el volante
+        const foto = fotogramas[n - 2].est;
+        const auto = esquinasAuto(inicio.est);
+        check(inicio.fase === n - 1 && inicio.est.v === 0 && inicio.est.delta === foto.delta
+          && Math.hypot(inicio.est.x - foto.x, inicio.est.y - foto.y) < 0.5
+          && Math.abs(difAngulo(inicio.est.rumbo, foto.rumbo)) < 5 * Math.PI / 180
+          && esc.guia[n - 2].hecho(inicio.est, CONFIG) && !obstaculosColision(esc).map(esquinasRect).some(o => chocanOBB(auto, o)),
+        `${esc.id} paso ${n}: arranca quieto donde frena el fotograma del paso ${n - 1}, con el volante como quedó`);
       }
+      const centrar = (CENTRAR_CON_VOLANTE[esc.id] || []).includes(n);
       for (const factor of [1, 0.6]) {
-        const { est, stats, guiaCoherente } = conducirSegunGuia(esc, factor, n);
-        const res = evaluar(est, esc, stats);
         const et = `${esc.id} desde el paso ${n} (vel ×${factor})`;
+        const literal = conducirSegunGuia(esc, factor, n);
+        const literalOk = evaluar(literal.est, esc, literal.stats).completada;
+        // la lista de excepciones es exacta: si un paso deja de necesitarla
+        // (o empieza a necesitarla), la suite lo marca
+        check(literalOk !== centrar,
+          `${et}: ${centrar ? 'figura en CENTRAR_CON_VOLANTE pero las recetas tal cual ya completan' : 'las recetas tal cual completan la maniobra'}`);
+        const { est, stats, guiaCoherente } = centrar ? conducirSegunGuia(esc, factor, n, true) : literal;
+        const res = evaluar(est, esc, stats);
         check(stats.colisiones === 0, `${et}: el autopiloto no choca (hubo ${stats.colisiones})`);
         check(res.completada, `${et}: el autopiloto completa la maniobra`);
         check(guiaCoherente, `${et}: la guía lo acompaña sin desfasarse`);
