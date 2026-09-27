@@ -154,6 +154,9 @@ function probarManifest() {
   const oscuro = (css.match(/:root\[data-tema="oscuro"\] \{[^}]*?--superficie:\s*(#[0-9a-f]{6})/i) || [])[1];
   check(temaMeta.some(t => t[2] === 'light' && t[1] === token('superficie')) && temaMeta.some(t => t[2] === 'dark' && t[1] === oscuro),
     'index.html', 'theme-color claro y oscuro iguales al encabezado de cada tema', temaMeta.map(t => `${t[2]} ${t[1]}`).join(', '));
+  const aplicarTema = funcion(leer('js/tema.js'), 'aplicar') || '';
+  check(/getPropertyValue\('--superficie'\)/.test(aplicarTema) && /meta\[name="theme-color"\]/.test(aplicarTema) && /setAttribute\('content'/.test(aplicarTema),
+    'js/tema.js', 'al aplicar un tema (también el elegido con el botón), theme-color toma el --superficie vigente');
 }
 
 // -------------------------------------------------------- service worker
