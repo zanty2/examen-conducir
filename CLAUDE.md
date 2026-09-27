@@ -31,6 +31,31 @@ y la etapa 4 (sin conexión, imágenes livianas, repetición espaciada y simulad
 - En pantalla completa se bloquea la orientación **horizontal** donde el navegador lo permite.
 - **Página simple** (27-09-2026): poco texto, sin distracciones; preferir íconos que se entiendan solos
   antes que explicaciones largas. Cualquier agregado tiene que justificar el lugar que ocupa.
+  Uso principal: celular Android. **Un concepto, un ícono en todo el sitio**; el ícono acompaña a una
+  palabra corta y solo la reemplaza en controles universales (✕, ←, →, ⋯). **Todo control que quede solo
+  con ícono lleva nombre accesible** (`aria-label` o `<span class="visualmente-oculto">`) que empieza por
+  lo que se ve; cada emoji o glifo decorativo va con `aria-hidden="true"`; nada depende solo del color;
+  objetivos táctiles de 44 px o más. Glifos de texto para que Android no los pinte como emoji de color:
+  ✓ ✗ (U+2713/U+2717, nunca ✔ ✘) y ▶︎ con U+FE0E. Vocabulario (no agregar otro ícono para lo mismo):
+
+  | Concepto | Ícono | Nombre accesible |
+  |---|---|---|
+  | Preguntas · Señales · Examen | 📝 · 🚸 · 🎓 | «Preguntas» · «Señales» · «Examen» (palabra visible u oculta) |
+  | Catálogo · Estacionar | 📖 · 🅿️ | «Catálogo» · «Estacionar» (🅿️ nunca dentro de un h1 que titula la pestaña) |
+  | Empezar / Continuar / Practicar / Seguir | ▶︎ | la palabra visible |
+  | Repetir / Reiniciar / Reintentar | ↺ (nunca ↻ ni 🔁) | la palabra visible |
+  | Volver / Anterior / ir a la guía | ← | «Volver», «Anterior» (aria-label si va sola), «Guía» |
+  | Siguiente / página o paso siguiente | → | «Siguiente», «Página siguiente», «Paso siguiente» |
+  | Lado de la maniobra | → / ← (y ⇄ en el botón del juego) | «Derecha» / «Izquierda» |
+  | Correcta / incorrecta | ✓ / ✗ | oculto «Correcta:» / «Tu respuesta:» cuando va solo |
+  | Marcar para revisar | ⚐ / ⚑ | «Marcar» (con `aria-pressed`) / «Ir a marcada» |
+  | Mejor intento de estacionamiento | 🏆 | oculto «Mejores intentos:» / «Mejor intento:» |
+  | Tiempo del simulacro · tendencia | ⏱ · 📈 | oculto «Tiempo:» · «Últimos simulacros:» |
+  | Pista / consejo · Recomendado | 💡 · ⭐ | «Pista» · «Recomendado» (en la recomendación del resultado, 💡 es decorativo) |
+  | Información / explicación plegada | ⓘ | «Información» · «Explicación» |
+  | Errores frecuentes · Más opciones | ⚠️ · ⋯ | «Errores frecuentes» · «Más» + oculto « opciones» |
+  | Pantalla completa | ⛶ Ampliar / ✕ | «Ampliar» / oculto «Reducir» (y `title`) |
+  | Volante · Teclado | `img/volante-96.png` · ⌨️ | oculto «Volante:» · «Teclado» |
 - **Lo legal y el municipio, al mínimo** (27-09-2026): todo vive plegado en "ⓘ Información" del pie
   (aviso de uso educativo y municipio, fuentes, referencias aproximadas del simulador) y solo se ve si
   se toca. No se agregan avisos legales ni del municipio en otras pantallas, ni se trabaja en redacción
@@ -168,9 +193,10 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   - `simulador.js`: `pasoPedido()` lee `paso=N` (1…n, solo en guiado; fuera de rango se ignora) y el
     intento arranca desde `poseInicialPaso(esc, N)` con la guía en esa fase (`paso=1` es la maniobra
     completa); el título dice "· desde el paso N",
-    el intento **no cuenta como mejor nota** y el resultado ofrece "Repetir desde el paso N" y "Maniobra
-    completa". "Ver este paso en la guía" vuelve a la teoría en ese paso. En la teoría, "Practicar este paso"
-    (`[data-practicar-paso]`) se actualiza con el paso activo; a 700 px o menos baja a una segunda fila.
+    el intento **no cuenta como mejor nota** y el resultado ofrece "↺ Repetir paso N" y "Maniobra
+    completa". "← Guía" de la barra del juego vuelve a la teoría en el paso actual (en guiado). En la
+    teoría, "▶︎ Paso N" (`[data-practicar-paso]`) se actualiza con el paso activo y va junto a "▶︎ Practicar"
+    entre las flechas (en el paso 1 se oculta), también a 320 px.
     Celular en vertical (`CONSULTA_VERTICAL`, la misma consulta que el CSS: `(max-width: 700px) and
     (orientation: portrait)`): coach compacto, checklist en una fila de cuatro marcas, cámara recortada a
     donde pasa algo y el HUD en una franja libre arriba del dibujo (`RESERVA_HUD_REM`), para que la escena y
@@ -178,14 +204,15 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
     `:not(.sim-fs-activa)`). Resultado: "Tu recorrido contra el ideal" (`crearGrabadorRecorrido` de
     `evaluacion.js`, eje trasero cada 0,1 s, hasta 900 puntos, sin puntos con el auto quieto; `puntoDeContacto`
     marca cada contacto con una cruz; `resumenRecorrido` da el texto para el lector). Avisos por una región
-    viva (`crearEscritorAnuncios`: dos avisos en la misma vuelta se leen los dos) y "Repetir maniobra" ignora
+    viva (`crearEscritorAnuncios`: dos avisos en la misma vuelta se leen los dos) y "↺ Repetir" ignora
     los clics los primeros `GUARDA_REPETIR_MS` (el Espacio del freno puede seguir apretado).
     `crearMandos(espejo)` traduce izquierda/derecha según el sentido; `duracionCartel(texto)`
     da a los carteles de pantalla completa entre 5 y 12 s según el largo. El cartel del paso reaparece si el
     auto queda quieto fuera del espacio y se puede fijar tocándolo. `presentarChecklist()` muestra 0 de 4 mientras
     el auto no está dentro del espacio (solo presentación). HUD, coach y checklist se refrescan cada 125 ms y
     solo escriben lo que cambió. El resultado muestra "N movimientos · T s · K contactos"; el selector,
-    "Mejor intento: Guiado · Libre", y con 80 o más en guiado se ofrece "Probalo sin ayuda".
+    "🏆 Guiado · Libre" (oculto «Mejor intento:», `textoMejores`), y con 80 o más en guiado se ofrece
+    "Probalo sin ayuda".
   - `fotogramas-guia.js`: cada fotograma guarda `recorrido`, el eje trasero desde el inicio hasta esa pose;
     la teoría lo dibuja con el token `--sim-guia` (el trazo del paso). `poseInicialPaso(esc, n)` es la pose del
     paso anterior después de frenar hasta quedar quieto (tomar el fotograma con v = 0 dejaba el auto torcido).
