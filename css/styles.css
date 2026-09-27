@@ -1083,6 +1083,7 @@ main:has(.teo-pagina) { max-width: 1180px; }
 .teo-apoyos summary {
   display: flex;
   align-items: center;
+  gap: .35rem;
   padding: .65rem .8rem;
   cursor: pointer;
   font-weight: 750;
@@ -1165,7 +1166,7 @@ main:has(.teo-pagina) { max-width: 1180px; }
 .teo-chip { margin: 0; min-height: 28px; padding: .28rem .62rem; }
 /* el volante del HUD en lugar de la palabra "Volante:" */
 .teo-chip-volante { display: inline-flex; align-items: center; gap: .3rem; }
-.teo-chip-volante img { width: 18px; height: 18px; flex: 0 0 auto; }
+.teo-chip-volante img { width: 18px; height: 18px; flex: 0 0 auto; filter: var(--invertir-logo); }
 .teo-referencia {
   margin-top: .5rem !important;
   padding: 1rem 1.1rem;
@@ -1226,6 +1227,8 @@ main:has(.teo-pagina) { max-width: 1180px; }
   cursor: pointer;
   background: var(--superficie);
 }
+/* el nombre de la maniobra (y la línea 🏆, si hay) centrado con el radio de 44 px */
+.sim-selector-card { align-items: center; }
 .sim-selector-card:has(input:checked), .sim-modos label:has(input:checked) { border-color: var(--azul); background: var(--elegida-fondo); }
 /* solo el hijo directo: los span de la nota (el guion de "sin intentos") siguen en línea */
 .sim-selector-card > span, .sim-selector-card em,
@@ -1805,6 +1808,9 @@ html:not(:has(body.sim-practica)) { scroll-padding-top: 5rem; }
 
 @media (max-width: 390px) {
     .teo-indicadores { gap: .2rem; }
+  /* a 320 px los seis pasos del paralelo no entran en una fila de 44 px:
+     el que sobra baja a otra fila en vez de quedar cortado */
+  .teo-indicadores { flex-wrap: wrap; overflow-x: visible; row-gap: .35rem; }
   .sim-coach-acciones { grid-template-columns: 1fr; }
   .sim-coach-acciones .btn.texto { grid-column: auto; }
   /* celular en vertical, modo libre: "💡 Pista" y "Evaluar" ocupan
