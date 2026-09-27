@@ -28,6 +28,8 @@ const PRECACHE = [
   'data/estacionamiento.json',
   'data/preguntas.json',
   'data/senales.json',
+  'img/iconos/apple-touch-icon.png',
+  'img/iconos/favicon-32.png',
   'img/iconos/icono-192.png',
   'img/iconos/icono-512.png',
   'img/iconos/icono-maskable-512.png',

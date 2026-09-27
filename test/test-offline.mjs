@@ -1,5 +1,6 @@
 // Sin conexión, instalable y compartir: cabeceras de Vercel, portada que no
-// espera el banco, manifest de la app instalable y service worker (sw.js).
+// espera el banco, manifest de la app instalable, service worker (sw.js),
+// aviso de conexión y vista previa al compartir (Open Graph, íconos, robots).
 //
 // Lo corre `node test/test.mjs` (que también frena el deploy de Vercel), y se
 // puede correr solo con `node test/test-offline.mjs`.
@@ -499,6 +500,56 @@ function probarAvisoYEncabezado() {
   }
 }
 
+// -------------------------------------------------- compartir y buscadores
+
+const SITIO = 'https://examen-conducir.vercel.app/';
+
+function probarCompartir() {
+  console.log('— Vista previa al compartir, íconos y buscadores —');
+  const html = leer('index.html');
+  const cabeza = (html.match(/<head>[\s\S]*?<\/head>/) || [''])[0];
+  const meta = (atributo, nombre) => (cabeza.match(new RegExp(`<meta ${atributo}="${nombre.replace(/[.:]/g, '\\$&')}" content="([^"]*)">`)) || [])[1];
+  const TITULO = 'Prepará tu examen de conducir';
+  check((cabeza.match(/<title>([^<]*)<\/title>/) || [])[1] === TITULO, 'index.html', `el <title> estático es "${TITULO}"`);
+  const descripcion = meta('name', 'description') || '';
+  check(/preguntas/i.test(descripcion) && /señales/i.test(descripcion) && /simulacro/i.test(descripcion) && /simulador de estacionamiento/i.test(descripcion) && descripcion.length <= 160,
+    'index.html', 'description breve con preguntas, señales, simulacro y simulador de estacionamiento', descripcion);
+  check((cabeza.match(/<link rel="canonical" href="([^"]*)">/) || [])[1] === SITIO, 'index.html', 'canonical a la URL de producción');
+  check(meta('property', 'og:title') === TITULO && meta('name', 'twitter:title') === TITULO, 'index.html', 'og:title y twitter:title');
+  check(meta('property', 'og:url') === SITIO && meta('property', 'og:type') === 'website' && meta('property', 'og:locale') === 'es_AR', 'index.html', 'og:url, og:type y og:locale');
+  const desc = meta('property', 'og:description') || '';
+  check(desc && meta('name', 'twitter:description') === desc && /simulador de estacionamiento/.test(desc), 'index.html', 'og:description y twitter:description iguales y con el simulador');
+  check(meta('name', 'twitter:card') === 'summary_large_image', 'index.html', 'twitter:card summary_large_image');
+  const imagen = meta('property', 'og:image') || '';
+  check(imagen.startsWith(SITIO) && meta('name', 'twitter:image') === imagen, 'index.html', 'og:image absoluta en el sitio (y la misma para twitter)', imagen);
+  if (imagen.startsWith(SITIO)) {
+    const local = imagen.slice(SITIO.length);
+    pngDeTamano(local, 1200, 630, 'index.html', 'imagen para compartir');
+    check(meta('property', 'og:image:width') === '1200' && meta('property', 'og:image:height') === '630', 'index.html', 'og:image declara 1200×630');
+    check((meta('property', 'og:image:alt') || '').length > 10, 'index.html', 'og:image:alt describe la imagen');
+  }
+  const apple = cabeza.match(/<link rel="apple-touch-icon" href="([^"]*)" sizes="180x180">/);
+  check(apple, 'index.html', 'apple-touch-icon de 180');
+  if (apple) pngDeTamano(apple[1], 180, 180, 'index.html', 'apple-touch-icon');
+  const favicon = cabeza.match(/<link rel="icon" href="([^"]*)" type="image\/png" sizes="32x32">/);
+  check(favicon && favicon[1].startsWith('img/iconos/'), 'index.html', 'favicon PNG de la misma familia que los íconos (img/iconos/)');
+  if (favicon) pngDeTamano(favicon[1], 32, 32, 'index.html', 'favicon');
+  check(!/<link rel="icon" href="data:/.test(cabeza), 'index.html', 'sin el favicon SVG rojo anterior');
+  // Nada que mande datos a terceros: ni scripts, ni estilos, ni íconos de otro sitio.
+  for (const m of html.matchAll(/<(?:script|link|img|iframe)\b[^>]*\b(?:src|href)="(https?:)?\/\/([^"/]+)[^"]*"/g)) {
+    const rel = (m[0].match(/rel="([^"]*)"/) || [])[1] || '';
+    check(/\b(?:canonical|license|external)\b/.test(rel) || /<a\b/.test(m[0]), 'index.html', 'no carga nada de otros sitios', m[0].slice(0, 120));
+  }
+  // robots.txt y sitemap.xml de una URL.
+  const robots = existsSync(join(raiz, 'robots.txt')) ? leer('robots.txt') : '';
+  check(/^User-agent: \*$/m.test(robots) && !/^Disallow: \/\s*$/m.test(robots), 'robots.txt', 'permite indexar el sitio');
+  check(robots.includes(`Sitemap: ${SITIO}sitemap.xml`), 'robots.txt', 'apunta al sitemap absoluto');
+  const sitemap = existsSync(join(raiz, 'sitemap.xml')) ? leer('sitemap.xml') : '';
+  const locs = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]);
+  check(/^<\?xml version="1\.0" encoding="UTF-8"\?>/.test(sitemap) && /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/.test(sitemap), 'sitemap.xml', 'sitemap XML válido');
+  check(locs.length === 1 && locs[0] === SITIO, 'sitemap.xml', 'una sola URL: la portada', locs.join(', '));
+}
+
 export async function probar() {
   fallos = 0;
   probarVercel();
@@ -509,6 +560,7 @@ export async function probar() {
   await probarPersistencia();
   probarGuardarSenales();
   probarAvisoYEncabezado();
+  probarCompartir();
   return fallos;
 }
 
