@@ -11,7 +11,13 @@ import { estadoEnObjetivo, holguraMinima, maniobraCompleta } from './evaluacion.
 
 const cache = new WeakMap();
 
-function capturar(esc, paso, est, cfg, completada = false) {
+// Un punto del recorrido del eje trasero (con el rumbo, para saber qué
+// ocupa la carrocería en ese instante).
+const punto = est => ({ x: est.x, y: est.y, rumbo: est.rumbo });
+
+// `recorrido`: el eje trasero desde el inicio hasta esta pose. Cada
+// fotograma se lleva su propia copia, que termina exactamente en la pose.
+function capturar(esc, paso, est, cfg, recorrido, completada = false) {
   const detenido = { ...est, v: 0 };
   return {
     paso,
@@ -20,6 +26,7 @@ function capturar(esc, paso, est, cfg, completada = false) {
     sentidoPrediccion: esc.guia[paso].receta.atras ? -1 : 1,
     completada,
     holgura: holguraMinima(detenido, esc, cfg),
+    recorrido: [...recorrido, punto(detenido)],
   };
 }
 
@@ -50,10 +57,14 @@ export function generarFotogramasGuia(esc, cfg = CONFIG, factorVelocidad = 0.6) 
   const velocidadTope = cfg.fisica.vMaxAdelante * factorVelocidad;
   let fase = 0;
   let quieto = 0;
+  // el eje trasero cada ~0,1 s: alcanza para dibujar curvas suaves
+  const recorrido = [punto(est)];
+  const pasosPorPunto = Math.max(1, Math.round(0.1 / dt));
+  let pasos = 0;
 
   for (let t = 0; t < 90; t += dt) {
     while (fase < esc.guia.length - 1 && esc.guia[fase].hecho(est, cfg)) {
-      fotogramas[fase] = capturar(esc, fase, est, cfg);
+      fotogramas[fase] = capturar(esc, fase, est, cfg, recorrido);
       fase++;
     }
 
@@ -67,7 +78,7 @@ export function generarFotogramasGuia(esc, cfg = CONFIG, factorVelocidad = 0.6) 
         // escenario, no una geometría paralela dibujada a mano.
         const centrado = estadoFinalCentrado(esc, est, cfg);
         fotogramas[fase] = capturar(esc, fase,
-          maniobraCompleta(centrado, esc, cfg) ? centrado : est, cfg, true);
+          maniobraCompleta(centrado, esc, cfg) ? centrado : est, cfg, recorrido, true);
         break;
       }
 
@@ -100,6 +111,7 @@ export function generarFotogramasGuia(esc, cfg = CONFIG, factorVelocidad = 0.6) 
       Object.assign(est, previo, { v: 0 });
       throw new Error(`La guía de ${esc.id} produjo una posición inválida en el paso ${fase + 1}.`);
     }
+    if (++pasos % pasosPorPunto === 0) recorrido.push(punto(est));
   }
 
   if (fotogramas.filter(Boolean).length !== esc.guia.length) {
@@ -114,3 +126,4 @@ export function fotogramasGuia(esc) {
   if (!cache.has(esc)) cache.set(esc, generarFotogramasGuia(esc));
   return cache.get(esc);
 }
+

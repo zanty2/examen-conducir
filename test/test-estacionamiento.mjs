@@ -243,7 +243,32 @@ function probarFotogramasGuia() {
 
     const final = fotogramas.at(-1).est;
     check(maniobraCompleta(final, esc), `${esc.id}: el último fotograma es una maniobra válida`);
+
+    // el trazo de cada fotograma: el eje trasero desde el inicio hasta la pose
+    fotogramas.forEach((fotograma, i) => {
+      const r = fotograma.recorrido || [];
+      const etiqueta = `${esc.id} paso ${i + 1}`;
+      check(r.length >= 2 && r[0].x === esc.inicio.x && r[0].y === esc.inicio.y,
+        `${etiqueta}: el recorrido arranca en la pose inicial (${r.length} puntos)`);
+      const ultimo = r.at(-1) || {};
+      check(ultimo.x === fotograma.est.x && ultimo.y === fotograma.est.y, `${etiqueta}: el recorrido termina en el eje trasero del fotograma`);
+      check(r.every(pt => [pt.x, pt.y, pt.rumbo].every(Number.isFinite) && pt.x >= 0 && pt.y >= 0 && pt.x <= esc.mundo.ancho && pt.y <= esc.mundo.alto),
+        `${etiqueta}: puntos del recorrido finitos y dentro del escenario`);
+      if (i > 0) {
+        const previo = fotogramas[i - 1].recorrido;
+        const comun = previo.slice(0, -1);
+        check(r.length >= previo.length && comun.every((pt, j) => pt.x === r[j].x && pt.y === r[j].y),
+          `${etiqueta}: el recorrido sigue al del paso anterior`);
+      }
+      const saltos = r.slice(1, -1).map((pt, j) => Math.hypot(pt.x - r[j].x, pt.y - r[j].y));
+      check(saltos.every(d => d <= 0.35), `${etiqueta}: puntos cada ~0,1 s (salto máximo ${Math.max(0, ...saltos).toFixed(2)} m)`);
+    });
+    check(fotogramas.at(-1).recorrido.length < 900, `${esc.id}: el recorrido ideal es liviano (${fotogramas.at(-1).recorrido.length} puntos)`);
   }
+  const fuenteTeoria = readFileSync(new URL('../js/estacionamiento/teoria.js', import.meta.url), 'utf8');
+  check(/trazos: \[\{ puntos: fotograma\.recorrido, token: 'sim-guia' \}\]/.test(fuenteTeoria)
+    && /<i class="recorrido" aria-hidden="true"><\/i>Recorrido del eje trasero/.test(fuenteTeoria),
+    'la teoría dibuja el recorrido en --sim-guia y la leyenda lo nombra');
 
   const paralelo = generarFotogramasGuia(ESCENARIOS.paralelo);
   check(paralelo[0].holgura >= 0.5 && paralelo[0].holgura <= 0.9,
@@ -352,6 +377,15 @@ function contraste(a, b) {
   return (claro + 0.05) / (oscuro + 0.05);
 }
 
+// Color resultante de pintar `capa` (rgba o #rrggbb) sobre `fondo` (#rrggbb).
+function componer(capa, fondo) {
+  const m = /^rgba\(\s*(\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\s*\)$/.exec(capa ?? '');
+  if (!m || !/^#[0-9a-f]{6}$/i.test(fondo ?? '')) return capa;
+  const a = Number(m[4]);
+  const base = [1, 3, 5].map(i => parseInt(fondo.slice(i, i + 2), 16));
+  return '#' + base.map((c, i) => Math.round(Number(m[i + 1]) * a + c * (1 - a)).toString(16).padStart(2, '0')).join('');
+}
+
 function probarContrastes() {
   console.log('— Contraste de la escena —');
   const temas = leerTemas();
@@ -375,6 +409,9 @@ function probarContrastes() {
     minimo('contorno de los otros autos', sobreCalzada('sim-ajeno-borde'));
     minimo('contorno de la silueta guía', sobreCalzada('sim-guia'));
     minimo('auto propio', sobreCalzada('sim-auto'));
+    // el recorrido de los fotogramas cruza la calzada y el espacio marcado
+    minimo('recorrido del eje trasero sobre la calzada', sobreCalzada('sim-guia'));
+    minimo('recorrido del eje trasero sobre el espacio', contraste(t['sim-guia'], componer(t['sim-objetivo-fondo'], t['sim-calzada'])));
     // el anillo de foco se dibuja sobre la página y, en pantalla completa,
     // sobre la calzada (botones flotantes)
     for (const fondo of ['fondo', 'tarjeta', 'superficie', 'sim-calzada']) {

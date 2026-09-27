@@ -43,6 +43,7 @@ export function crearPintor(canvas, mundo) {
     // Con DPR 3, en pantalla completa eran ~3,4 MP por cuadro: 2 alcanza
     // para líneas nítidas y alivia a los teléfonos de gama baja.
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    pintor.dpr = dpr;
     const aspecto = mundo.alto / mundo.ancho;
     if (pintor.ajustarAlto) {
       // Pantalla completa: el lienzo ocupa todo el contenedor; la escena se
@@ -183,8 +184,25 @@ function lineaDiscontinua(ctx, e, l, patron, color, grosor, ribete = null) {
   ctx.restore();
 }
 
+// Un recorrido del eje trasero (puntos en metros). Opaco: el contraste
+// contra la calzada es el del token, que la suite comprueba en los dos temas.
+function trazarRecorrido(ctx, e, puntos, color, grosor, patron) {
+  if (!puntos || puntos.length < 2) return;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = grosor;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.setLineDash(patron);
+  ctx.beginPath();
+  puntos.forEach((pt, i) => i ? ctx.lineTo(pt.x * e, pt.y * e) : ctx.moveTo(pt.x * e, pt.y * e));
+  ctx.stroke();
+  ctx.restore();
+}
+
 // opts: { est, guiaDibujo, ayudas, prediccion, sentidoPrediccion,
-//         distancias, completada, marcaVisible }
+//         distancias, completada, marcaVisible,
+//         trazos: [{ puntos, token, discontinuo }] }
 export function pintarEscena(p, esc, opts) {
   const { ctx, escala: e, canvas } = p;
   const pal = paletaActual();
@@ -258,6 +276,13 @@ export function pintarEscena(p, esc, opts) {
     dibujarAuto(ctx, e, { x: o.cx, y: o.cy, rumbo: o.ang }, {
       cuerpo: pal['sim-ajeno'], detalle: pal['sim-ajeno-detalle'], borde: pal['sim-ajeno-borde'],
     });
+  }
+
+  // recorridos del eje trasero, debajo de las referencias y del auto
+  const dpr = p.dpr || 1;
+  for (const t of opts.trazos || []) {
+    trazarRecorrido(ctx, e, t.puntos, pal[t.token] || pal['sim-guia'], Math.max(0.09 * e, 2.5 * dpr),
+      t.discontinuo ? [0.4 * e, 0.28 * e] : []);
   }
 
   // --- ayudas visuales ---

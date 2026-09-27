@@ -169,6 +169,8 @@ function crearGestorPreviews(raiz) {
         sentidoPrediccion: fotograma.sentidoPrediccion,
         distancias: [],
         completada: fotograma.completada,
+        // por dónde pasó el eje trasero desde el inicio hasta este paso
+        trazos: [{ puntos: fotograma.recorrido, token: 'sim-guia' }],
       });
     } catch (err) {
       const lienzo = preview.querySelector('.teo-sim-preview-lienzo');
@@ -248,6 +250,7 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
         <span><i class="ajeno" aria-hidden="true"></i>Otros autos</span>
         <span><i class="objetivo" aria-hidden="true"></i>Espacio</span>
         <span><i class="marca" aria-hidden="true"></i>Referencia, cuando aparezca</span>
+        <span><i class="recorrido" aria-hidden="true"></i>Recorrido del eje trasero</span>
       </div>
       ${datos.tipos.map(t => `
         <div class="panel teo-cuerpo" id="teo-panel-${t.id}" role="tabpanel"
