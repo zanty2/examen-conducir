@@ -118,7 +118,7 @@ En esta etapa se realizó el análisis; todavía no se tocaron archivos.
 - Se incorporó el recorrido “1 · Aprender / 2 · Practicar / 3 · Corregir”. **[retirado el 30-08: ver §13]**
 - Las otras actividades se agruparon bajo “Más formas de practicar”.
 - La portada puede ofrecer continuar o descartar una sesión guardada.
-- Puede mostrar intentos completados y mejores resultados de estacionamiento.
+- Puede mostrar intentos completados y mejores resultados de estacionamiento. **[el conteo de sesiones completadas (`textoSesiones`) se retiró en la simplificación de la portada]**
 
 **Motivo:** transformar la portada en una guía de decisión y continuidad, no solo en un menú.
 

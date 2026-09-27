@@ -86,15 +86,15 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   sumar. La suite lo comprueba; en un iPhone real conviene mirarlo después de tocar estas reglas.
 - `css/styles.css` — sistema visual, tokens de tema (`--foco`, `--sim-*`), responsive, teoría y simulador.
 - `js/app.js` — vistas principales, router, resultado (errores primero, desglose, "Nuevo examen" /
-  "Otra tanda" / "Repetir estas", "Recuperaste X de Y"), catálogo y aviso antes de pisar una sesión a medias.
+  "Otra tanda" / "↺ Repetir" / "Repasar errores", "Recuperaste X de Y"), catálogo y aviso antes de pisar una sesión a medias.
   El quiz vive en `#/continuar` (recargar lo retoma; abre la sesión guardada aunque venga de otra pestaña)
   y el resultado en `#/resultado`, que reemplaza al quiz en el historial (`history.replaceState`). Sin
   almacenamiento, la sesión y el resultado quedan en memoria durante la visita. La portada suma, solo con
-  datos propios, una línea de progreso (mejor examen, cuánto queda para repasar, "Ver tu último resultado").
+  datos propios, una línea de progreso (mejor examen, cuánto queda para repasar, "Último resultado →").
   La portada, la teoría y el simulador **no esperan el banco**: se dibujan enseguida y, desde la portada,
   `precargarDatos()` baja los JSON en segundo plano (si fallan, la portada sigue igual y la próxima pantalla
   reintenta). Sin conexión aparece un aviso discreto (`.aviso-conexion`, `role="status"`, oculto en el simulador).
-  El pie ofrece "Guardar las señales para estudiar sin conexión" (`iniciarGuardarSenales`): solo con el service
+  El pie ofrece "Guardar señales sin conexión (≈ N MB)" (`iniciarGuardarSenales`, 0,6 MB en WebP y 1,9 en PNG): solo con el service
   worker controlando la página, baja las 137 visibles en el formato que pinta la interfaz (`soportaWebp()`) y
   cuenta lo que de verdad quedó en la caché.
 - `js/ruta.js` — rutas hash con parámetros: `tipo`, `paso`, `sentido` (teoría); `ejercicio`, `modo`,
@@ -113,7 +113,7 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
 - `js/repaso.js` — historial por ítem (lógica pura), clave `examen-conducir:historial`: vistas, fallos,
   último fallo y última vista por `q001`, `senal:<id>` o `forma:<id>`. Las equivalentes de `GRUPOS_PREGUNTAS`
   comparten estado. Alimenta el fieldset "Qué practicar" (`ENFOQUES`: recomendado, fallos, nuevas, azar) y
-  "Repasar mis errores (N)". El reintento del final de la tanda no recupera el fallo. Sin almacenamiento, al azar.
+  "Repasar errores (N)". El reintento del final de la tanda no recupera el fallo. Sin almacenamiento, al azar.
   Repetición espaciada con cajas de Leitner (`caja` 1-5 y `proxima`, campos agregados sin cambiar la versión 1):
   al acertar sube de caja y vuelve a tocar a los `INTERVALOS_DIAS` 0/1/2/4/7 días **de calendario** (desde las 0:00
   locales); al fallar vuelve a la caja 1. Una entrada sin caja la deduce (fallada la última vez → 1, acertada → 2).
@@ -150,7 +150,7 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
     otro orden; el porcentaje y la revisión miden el primer intento. El examen nunca relanza.
   - `versionDatos()` / `actualizarSesion()`: la sesión guarda el `version` de `preguntas.json` y
     `senales.json`; al continuar con otra versión, los ítems corregidos se rearman y los que ya no están se quitan.
-  - `marcarTiempo()` / `textoDuracion()`: el simulacro mide tiempo activo ("Tardaste X min"), sin límite ni
+  - `marcarTiempo()` / `textoDuracion()`: el simulacro mide tiempo activo (el resultado muestra "⏱ 23 min", con "Tiempo:" oculto para lectores de pantalla), sin límite ni
     cuenta regresiva; el porcentaje va en color neutro (no hay umbral oficial confirmado).
   - `accionDeTecla()`: atajos opcionales del quiz (1-4/A-D, Enter, ←/→, M), sin repetición de tecla.
 - `data/` — preguntas (135 crudas / 133 utilizables), señales (321 almacenadas / 137 visibles) y
@@ -217,7 +217,7 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   Por lo mismo, la respuesta tardía de esa página **no se guarda**: un `index.html` nuevo junto a módulos viejos
   sería la mezcla que se quiere evitar.
 - **Imágenes** (`img/`): **caché primero** (`examen-conducir-imagenes-v<VERSION_IMAGENES>`). Cada señal queda
-  guardada la primera vez que se ve o con "Guardar las señales…" del pie. Si falta la copia se pide con
+  guardada la primera vez que se ve o con "Guardar señales sin conexión" del pie. Si falta la copia se pide con
   `cache: 'no-cache'`: `vercel.json` deja `img/` un día (y una semana más de `stale-while-revalidate`) en la caché
   HTTP, y sin eso el service worker nuevo guardaría la imagen vieja aunque se haya subido `VERSION_IMAGENES`.
 - Solo GET del mismo origen, sin `Range`, y respuestas 200; la copia se guarda sin `?v` ni `#`.
@@ -314,7 +314,7 @@ Para volver a encenderlo: restaurar `sw.js` desde git (`git show <commit>:sw.js`
 - Simulador en un celular en vertical (360 × 640): escena y seis controles sin desplazar la página, en las tres
   maniobras (el alto se estimó sin navegador: perpendicular ≈ 560 px, oblicuo ≈ 528, paralelo ≈ 469).
 - Sin conexión, en un navegador real: abrir una vez con conexión, cortar la red (modo avión o DevTools) y recargar
-  portada, práctica, teoría y simulador; "Guardar las señales" y el aviso "Sin conexión".
+  portada, práctica, teoría y simulador; "Guardar señales sin conexión" y el aviso "Sin conexión".
 
 ## Ejecutar y desplegar
 
