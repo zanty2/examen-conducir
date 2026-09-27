@@ -157,6 +157,24 @@ export function duracionCartel(texto) {
   return Math.min(12000, Math.max(5000, 2500 + 90 * String(texto).length));
 }
 
+// Los avisos para el lector de pantalla pasan por una sola región viva. El
+// mismo texto no se repite antes de `ventanaMs` (un choque sostenido o el
+// cartel que reaparece no deben saturar); uno distinto sale enseguida.
+export function crearAnunciador(escribir, ventanaMs = 5000) {
+  let ultimo = null, momento = -Infinity;
+  return function anunciar(texto, ahora = Date.now()) {
+    if (texto === ultimo && ahora - momento < ventanaMs) return false;
+    ultimo = texto;
+    momento = ahora;
+    escribir(texto);
+    return true;
+  };
+}
+
+// Tiempo en que "Repetir maniobra" ignora los clics al abrir el resultado:
+// el Espacio con el que se frenó puede seguir apretado.
+export const GUARDA_REPETIR_MS = 400;
+
 // "Mejor intento: Guiado 92 · Libre —" (HTML). Vacío si no hay ninguno.
 export function textoMejores({ guiado, libre, libreConAyudas }) {
   if (guiado === null && libre === null) return '';
@@ -174,7 +192,7 @@ export function presentarChecklist(criterios) {
     const ok = c.ok && !espera;
     const detalle = ok ? '' : espera ? 'se evalúa dentro del espacio' : (c.detalle || '');
     return {
-      id, ok, espera, texto: c.texto, detalle,
+      id, ok, espera, texto: c.texto, detalle, estado: ok ? 'listo' : 'pendiente',
       etiqueta: `${c.texto}: ${ok ? 'listo' : 'pendiente'}${detalle ? `, ${detalle}` : ''}`,
     };
   });
@@ -244,14 +262,15 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
              aria-label="Área de práctica de estacionamiento. Enfocá esta zona para manejar con el teclado.">
           <canvas class="sim-canvas" aria-hidden="true"></canvas>
           <div class="sim-carteles">
-            <div class="sim-aviso-paso" id="sim-aviso-paso" role="status" hidden><button type="button" id="sim-aviso-fijar"
+            <div class="sim-aviso-paso" id="sim-aviso-paso" hidden><button type="button" id="sim-aviso-fijar"
                  aria-pressed="false" aria-describedby="sim-aviso-ayuda" title="Tocá para dejarlo fijo hasta el próximo paso"></button></div>
-            <div class="sim-toast" id="sim-toast" role="status" hidden></div>
+            <div class="sim-toast" id="sim-toast" aria-hidden="true" hidden></div>
           </div>
         </div>
         <p class="visualmente-oculto" id="sim-ayuda-teclado">Flechas o WASD para manejar, espacio para frenar, E para enderezar y R para reiniciar.</p>
         <p class="visualmente-oculto" id="sim-estado-texto"></p>
         <p class="visualmente-oculto" id="sim-aviso-ayuda">Pulsalo para dejar el cartel fijo hasta el próximo paso; si ya está fijo, lo cierra.</p>
+        <p class="visualmente-oculto" id="sim-anuncio" aria-live="polite"></p>
         <div class="sim-tactil" role="group" aria-label="Controles del auto">
           <button type="button" class="sim-boton" data-entrada="izq" aria-label="Izq. (girar el volante a la izquierda)" aria-pressed="false"><span aria-hidden="true">↶</span><small aria-hidden="true">Izq.</small></button>
           <button type="button" class="sim-boton" data-entrada="enderezar" aria-label="Recto (enderezar el volante)" aria-pressed="false"><span aria-hidden="true">↥</span><small aria-hidden="true">Recto</small></button>
@@ -270,7 +289,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
         <div class="sim-checklist-wrap">
           <h3>Para completar</h3>
           <ul class="sim-checklist">
-            ${['dentro', 'alineado', 'distancia', 'detenido'].map(id => `<li data-criterio="${id}"><span aria-hidden="true">○</span><span data-criterio-texto></span><small></small></li>`).join('')}
+            ${['dentro', 'alineado', 'distancia', 'detenido'].map(id => `<li data-criterio="${id}"><span aria-hidden="true">○</span><span data-criterio-texto></span><span class="visualmente-oculto" data-criterio-estado></span><small></small></li>`).join('')}
           </ul>
           <p class="sim-checklist-nota" id="sim-checklist-nota" hidden>Los otros tres se evalúan cuando estés dentro del espacio.</p>
         </div>
@@ -332,6 +351,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     if (pasoNuevo) fijarAviso(false);
     btnAvisoFijar.textContent = texto;
     elAvisoPaso.hidden = false;
+    anunciar(texto);
     clearTimeout(avisoPasoTimer);
     if (!avisoFijo) avisoPasoTimer = setTimeout(ocultarAviso, duracionCartel(texto));
   }
@@ -343,6 +363,15 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     fijarAviso(true);
   });
   const elToast = v.querySelector('#sim-toast');
+  // Los carteles son visuales; lo que dicen se lee desde #sim-anuncio.
+  // Vaciar y escribir en otro turno hace que un texto repetido se vuelva a leer.
+  const elAnuncio = v.querySelector('#sim-anuncio');
+  let anuncioTimer = null;
+  const anunciar = crearAnunciador(texto => {
+    clearTimeout(anuncioTimer);
+    elAnuncio.textContent = '';
+    anuncioTimer = setTimeout(() => { elAnuncio.textContent = texto; }, 60);
+  });
   const elVel = v.querySelector('#sim-vel');
   const elMarcha = v.querySelector('#sim-marcha');
   const elVolante = v.querySelector('#sim-volante-icono');
@@ -357,6 +386,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
   const filasChecklist = [...v.querySelectorAll('[data-criterio]')].map(li => ({
     li, id: li.dataset.criterio, marca: li.querySelector('[aria-hidden]'),
     texto: li.querySelector('[data-criterio-texto]'), detalle: li.querySelector('small'),
+    estado: li.querySelector('[data-criterio-estado]'),
   }));
 
   let est, stats, guia, quieto, terminada, pausada, tiempo, faseInicio = faseInicial;
@@ -431,6 +461,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
   }
 
   function toast(texto, ms = 3400) {
+    anunciar(texto);
     elToast.textContent = texto;
     elToast.hidden = false;
     clearTimeout(toastTimer);
@@ -486,7 +517,8 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
       escribirTexto(fila.marca, item.ok ? '✓' : '○');
       escribirTexto(fila.texto, item.texto);
       escribirTexto(fila.detalle, item.espera ? '' : item.detalle);
-      escribirAtributo(fila.li, 'aria-label', item.etiqueta);
+      // un aria-label sobre un <li> no se lee: el estado va como texto oculto
+      escribirTexto(fila.estado, `, ${item.estado}`);
     }
     if (elChecklistNota.hidden === checklist.enEspera) elChecklistNota.hidden = !checklist.enEspera;
     escribirTexto(elEstadoTexto, `${checklist.listos} de ${checklist.total} objetivos listos. ${diagnostico()}`);
@@ -547,18 +579,18 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
   function contenidoEvaluacion(final) {
     const res = evaluar(est, esc, stats, cfg);
     if (!final) {
-      return { res, html: `<h2 id="sim-res-titulo">Qué corregir ahora</h2>
-        <p class="sim-diagnostico">${escapar(diagnostico())}</p>
+      return { res, describe: 'sim-res-diagnostico', html: `<h2 id="sim-res-titulo" tabindex="-1">Qué corregir ahora</h2>
+        <p class="sim-diagnostico" id="sim-res-diagnostico">${escapar(diagnostico())}</p>
         <div class="acciones"><button type="button" class="btn" id="sim-seguir">Seguir practicando</button></div>` };
     }
     const resumen = resumenIntento(stats);
     const invitaLibre = guiado && !desdePaso && res.nota >= 80;
-    return { res, html: `<h2 id="sim-res-titulo">${escapar(resumen.titulo)}</h2>
-      <p class="sim-nota">${res.nota}<span>/100</span></p>
-      <p class="sim-resumen-intento">${escapar(resumen.linea)}</p>
+    return { res, describe: 'sim-res-nota sim-res-resumen sim-res-recomendacion', html: `<h2 id="sim-res-titulo" tabindex="-1">${escapar(resumen.titulo)}</h2>
+      <p class="sim-nota" id="sim-res-nota">${res.nota}<span>/100</span></p>
+      <p class="sim-resumen-intento" id="sim-res-resumen">${escapar(resumen.linea)}</p>
       ${desdePaso ? `<p class="sim-nota-paso">Practicaste desde el paso ${desdePaso}: este intento no cuenta como mejor nota.</p>` : ''}
       <h3>Para el próximo intento</h3>
-      <p class="sim-recomendacion-principal">${escapar(res.recomendaciones[0])}</p>
+      <p class="sim-recomendacion-principal" id="sim-res-recomendacion">${escapar(res.recomendaciones[0])}</p>
       <details><summary>Ver puntaje por aspecto</summary><ul class="sim-aspectos">${res.aspectos.map(a => `<li><span class="sim-aspecto-nombre">${escapar(a.nombre)}</span><span class="sim-barra"><span style="width:${Math.round(a.puntos / a.max * 100)}%"></span></span><span class="sim-aspecto-puntos">${a.puntos}/${a.max}</span><small>${escapar(a.detalle)}</small></li>`).join('')}</ul></details>
       <div class="acciones">
         ${invitaLibre ? `<a class="btn" href="${enlaceSelector(esc.id, false, espejoActivo)}&iniciar=1">Probalo sin ayuda</a>` : ''}
@@ -574,8 +606,10 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     pausada = true;
     liberarEntradas();
     focoAnterior = document.activeElement;
-    const { res, html } = contenidoEvaluacion(final);
+    const { res, html, describe } = contenidoEvaluacion(final);
     panelResultado.innerHTML = html;
+    panelResultado.setAttribute('aria-describedby', describe);
+    const abiertoEn = performance.now();
     overlay.hidden = false;
     layout.inert = true;
     topbar.inert = true;
@@ -584,8 +618,16 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
       resultadoGuardado = true;
     }
     panelResultado.querySelector('#sim-seguir')?.addEventListener('click', () => cerrarEvaluacion());
-    panelResultado.querySelector('#sim-repetir')?.addEventListener('click', () => { reiniciar(); wrap.focus(); });
-    (panelResultado.querySelector('.acciones .btn') || panelResultado.querySelector('button'))?.focus();
+    panelResultado.querySelector('#sim-repetir')?.addEventListener('click', () => {
+      // al soltar el Espacio sostenido no se pierde la nota recién obtenida
+      if (performance.now() - abiertoEn < GUARDA_REPETIR_MS) return;
+      reiniciar();
+      wrap.focus();
+    });
+    // el foco va al título: el lector dice el título y la descripción (nota,
+    // resumen y recomendación, o el diagnóstico) y ninguna tecla sostenida
+    // activa un botón
+    panelResultado.querySelector('#sim-res-titulo').focus();
   }
 
   function cerrarEvaluacion(restaurarFoco = true) {
@@ -717,7 +759,9 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     const focos = [...panelResultado.querySelectorAll('a[href], button:not(:disabled), summary, [tabindex]:not([tabindex="-1"])')];
     if (!focos.length) return;
     const primero = focos[0], ultimo = focos[focos.length - 1];
-    if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus(); }
+    // desde el título (foco inicial, fuera de la lista) también se queda adentro
+    const enLista = focos.includes(document.activeElement);
+    if (e.shiftKey && (document.activeElement === primero || !enLista)) { e.preventDefault(); ultimo.focus(); }
     else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
   }
   document.addEventListener('keydown', onModalKeydown);
@@ -767,6 +811,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
       document.removeEventListener('keydown', onModalKeydown);
       document.body.classList.remove('sim-practica', 'sim-fs');
       clearTimeout(toastTimer);
+      clearTimeout(anuncioTimer);
       liberarEntradas();
     },
   };

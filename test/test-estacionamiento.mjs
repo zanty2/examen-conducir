@@ -18,7 +18,9 @@ import { crearGuia } from '../js/estacionamiento/guia.js';
 import { cantidadPasosIlustrados, chip } from '../js/estacionamiento/teoria.js';
 import { generarFotogramasGuia, poseInicialPaso } from '../js/estacionamiento/fotogramas-guia.js';
 import { crearPintor } from '../js/estacionamiento/dibujo.js';
-import { crearMandos, duracionCartel, presentarChecklist, textoMejores, pasoPedido } from '../js/estacionamiento/simulador.js';
+import {
+  crearMandos, duracionCartel, presentarChecklist, textoMejores, pasoPedido, crearAnunciador, GUARDA_REPETIR_MS,
+} from '../js/estacionamiento/simulador.js';
 import { cargarParking, guardarResultadoParking, mejoresParkingPorModo } from '../js/progreso.js';
 
 let fallos = 0;
@@ -757,6 +759,41 @@ function probarAccesibilidad() {
   }
   check(reglas.some(r => /^\.sim-checklist li small$/.test(r.sel) && /font-size:\s*\.75rem/.test(r.cuerpo)),
     'el detalle de la checklist no hereda el achique de <small> (en el celular daba .64rem)');
+
+  // avisos: una región viva fija, fuera de los carteles, que no satura
+  check(/<p class="visualmente-oculto" id="sim-anuncio" aria-live="polite"><\/p>/.test(sim)
+    && !/class="sim-carteles">[^]*?id="sim-anuncio"[^]*?<\/div>\s*<\/div>\s*<\/div>/.test(sim),
+  'hay una región viva oculta y fija para los avisos, fuera de los carteles');
+  check(/id="sim-toast" aria-hidden="true"/.test(sim) && !/id="sim-aviso-paso"[^>]*role=/.test(sim) && !/id="sim-toast"[^>]*role=/.test(sim),
+    'los carteles visuales no son regiones vivas (el del choque, aria-hidden; el del paso conserva su botón)');
+  check(/function toast\([^)]*\) \{\s*anunciar\(texto\);/.test(sim) && /function avisarPaso\([^]*?anunciar\(texto\);[^]*?\n  \}/.test(sim),
+    'toast() y avisarPaso() escriben en la región viva');
+  const escritos = [];
+  const anunciar = crearAnunciador(t => escritos.push(t), 5000);
+  anunciar('Tocaste otro auto.', 0);
+  anunciar('Tocaste otro auto.', 1200);
+  anunciar('Paso 2 de 6 · Retrocedé.', 1300);
+  anunciar('Tocaste otro auto.', 6000);
+  check(escritos.join(' | ') === 'Tocaste otro auto. | Paso 2 de 6 · Retrocedé. | Tocaste otro auto.',
+    `el mismo aviso no se repite antes de 5 s; uno distinto sale enseguida (${escritos.join(' | ')})`);
+
+  // checklist: el estado se lee como texto, no como aria-label de un <li>
+  check(/<span class="visualmente-oculto" data-criterio-estado><\/span>/.test(sim)
+    && /escribirTexto\(fila\.estado, `, \$\{item\.estado\}`\)/.test(sim) && !/fila\.li, 'aria-label'/.test(sim),
+  'cada criterio dice "listo" o "pendiente" con texto oculto');
+  const vista = presentarChecklist(criteriosManiobra(crearEstado(ESCENARIOS.paralelo.inicio), ESCENARIOS.paralelo, {}));
+  check(vista.items.every(i => i.estado === (i.ok ? 'listo' : 'pendiente')), 'el estado de cada criterio sale de presentarChecklist');
+
+  // resultado: foco en el título, descripción y Espacio sostenido
+  check(/<h2 id="sim-res-titulo" tabindex="-1">/.test(sim) && /panelResultado\.querySelector\('#sim-res-titulo'\)\.focus\(\)/.test(sim),
+    'al abrir el resultado el foco va al título');
+  check(/describe: 'sim-res-nota sim-res-resumen sim-res-recomendacion'/.test(sim) && /describe: 'sim-res-diagnostico'/.test(sim)
+    && /panelResultado\.setAttribute\('aria-describedby', describe\)/.test(sim)
+    && ['sim-res-nota', 'sim-res-resumen', 'sim-res-recomendacion', 'sim-res-diagnostico'].every(id => sim.includes(`id="${id}"`)),
+  'el diálogo se describe con la nota, el resumen y la recomendación (o el diagnóstico)');
+  check(GUARDA_REPETIR_MS === 400 && /#sim-repetir'\)\?\.addEventListener\('click', \(\) => \{\s*[^]*?if \(performance\.now\(\) - abiertoEn < GUARDA_REPETIR_MS\) return;/.test(sim),
+    '"Repetir maniobra" ignora los clics de los primeros 400 ms (Espacio sostenido)');
+  check(/const enLista = focos\.includes\(document\.activeElement\);/.test(sim), 'Mayús+Tab desde el título sigue dentro del diálogo');
 }
 
 /* ------------------ mejor intento guiado y libre ------------------ */
