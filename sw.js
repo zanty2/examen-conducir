@@ -1,9 +1,9 @@
 // Service worker: la práctica sigue funcionando sin conexión.
 //
 // - Código y datos (navegación, JS, CSS, JSON): RED PRIMERO. Si la red
-//   responde, se usa y se actualiza la copia; si falla, se usa la copia
-//   guardada. Así no hay que versionar nada para publicar: con conexión,
-//   siempre llega lo último.
+//   responde, se usa y se actualiza la copia; si falla o da un error del
+//   servidor (5xx), se usa la copia guardada. Así no hay que versionar nada
+//   para publicar: con conexión, siempre llega lo último.
 // - Solo la navegación tiene tope (TOPE_RED_MS). Si la página sale de la
 //   copia, el resto de esa carga también: los imports entre módulos no llevan
 //   ?v y mezclar un módulo nuevo con uno viejo rompe el enlace de exports.
@@ -131,7 +131,8 @@ function redPrimero(event) {
     const espera = navegacion ? setTimeout(() => { copiaO(null); }, TOPE_RED_MS) : null;
     red.then(res => {
       clearTimeout(espera);
-      responder(res, false);
+      if (res.status >= 500) copiaO(res); // caída del servidor: mejor la copia
+      else responder(res, false);
     }, () => {
       clearTimeout(espera);
       copiaO(Response.error());

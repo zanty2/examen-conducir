@@ -393,6 +393,14 @@ async function probarServiceWorkerSimulado() {
   soltar(respuesta('progreso nuevo'));
   check((await e.respondio).cuerpo === 'progreso nuevo', archivo, 'el módulo lento llega de la red');
   await e.terminar();
+  // Error del servidor: la copia si hay; si no, la respuesta tal cual.
+  sw.ponerRed(() => Promise.resolve(respuesta('caído', { status: 503 })));
+  e = await evento('fetch', { request: pedido('data/preguntas.json'), clientId: 'normal' });
+  check((await e.respondio).cuerpo.startsWith('precache'), archivo, 'con un 503 y copia guardada, responde la copia');
+  await e.terminar();
+  check(almacen.get(armazon).get(`${origen}/data/preguntas.json`).cuerpo.startsWith('precache'), archivo, 'un 503 no pisa la copia');
+  e = await evento('fetch', { request: pedido('js/sin-copia.js'), clientId: 'normal' });
+  check((await e.respondio).status === 503, archivo, 'con un 503 y sin copia, la respuesta llega tal cual');
   // Un 404 no se guarda.
   sw.ponerRed(() => Promise.resolve(respuesta('no está', { status: 404 })));
   e = await evento('fetch', { request: pedido('js/nuevo.js') });
