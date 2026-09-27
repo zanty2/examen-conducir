@@ -893,8 +893,13 @@ console.log('— Imagen de la señal: lugar, precarga y reintento —');
   const regla = selector => (css.match(new RegExp(`(?:^|\\n)${selector.replace(/[.*]/g, '\\$&')} \\{([^}]*)\\}`)) || [])[1] || '';
   const alto = (selector, px) => new RegExp(`(?:^|[;\\s])height: ${px}px`).test(regla(selector)); // no vale max-height
   check(alto('.img-senal-quiz', 200) && alto('.item-revision img', 90), 'la imagen del quiz y la de la revisión tienen el alto reservado');
-  check(alto('.senal-img-error-quiz', 200) && alto('.senal-img-error-revision', 90) && alto('.senal-img-error-cat', 78),
+  check(alto('.senal-img-error-quiz', 200) && alto('.senal-img-error-revision', 90),
     'el aviso de imagen que no cargó ocupa el mismo lugar que la imagen');
+  // En el catálogo: el alto de la imagen de la tarjeta como mínimo, porque el
+  // texto (dos líneas), Reintentar (44 px) y el relleno no entraban en 78 px.
+  check(alto('.tarjeta-senal img', 96) && /(?:^|[;\s])min-height: 96px/.test(regla('.senal-img-error-cat'))
+    && !/(?:^|[;\s])height:/.test(regla('.senal-img-error-cat')),
+    'en el catálogo, el aviso de imagen que no cargó mide al menos lo que la imagen (96 px) y no corta el botón');
 }
 
 console.log('— Bordes de los controles y barras fijas —');

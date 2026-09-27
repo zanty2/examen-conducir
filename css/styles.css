@@ -485,7 +485,9 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 }
 .senal-img-error-quiz { width: min(240px, 70%); height: 200px; margin: 0 auto 1rem; }
 .senal-img-error-revision { width: min(240px, 100%); height: 90px; margin: .4rem 0; }
-.senal-img-error-cat { width: 100%; height: 78px; font-size: .75rem; }
+/* en el catálogo, el alto de la imagen de la tarjeta (96 px): entran dos
+   líneas de texto y Reintentar (44 px); si el texto crece, crece con él */
+.senal-img-error-cat { width: 100%; min-height: 96px; font-size: .75rem; }
 
 .lista-opciones { list-style: none; padding: 0; margin: 0; display: grid; gap: .55rem; }
 .opcion {
