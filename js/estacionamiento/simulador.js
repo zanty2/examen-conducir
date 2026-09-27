@@ -5,7 +5,7 @@ import { el, escapar } from '../dom.js';
 import { cargarParking, guardarResultadoParking, mejoresParkingPorModo } from '../progreso.js';
 import { CONFIG } from './config.js';
 import {
-  integrar, esquinasAuto, esquinasRect, distanciaOBB,
+  crearEstado, integrar, esquinasAuto, esquinasRect, distanciaOBB,
 } from './fisica.js';
 import { ESCENARIOS, ORDEN_ESCENARIOS, obstaculosColision } from './escenarios.js';
 import {
@@ -14,7 +14,7 @@ import {
 } from './evaluacion.js';
 import { crearGuia } from './guia.js';
 import { crearPintor, pintarEscena } from './dibujo.js';
-import { poseInicialPaso } from './fotogramas-guia.js';
+import { fotogramasGuia, poseInicialPaso } from './fotogramas-guia.js';
 
 let instancia = null;
 
@@ -171,6 +171,50 @@ export function crearAnunciador(escribir, ventanaMs = 5000) {
   };
 }
 
+// Celular en vertical: la misma consulta que el bloque compacto del CSS.
+export const CONSULTA_VERTICAL = '(max-width: 700px) and (orientation: portrait)';
+
+// Cámara del celular en vertical: la parte del mundo donde pasa algo. Entran
+// completos los otros autos, el espacio, el auto al arrancar y en todo el
+// recorrido ideal, la línea amarilla y la flecha de sentido; de cada vereda,
+// el cordón y 0,6 m. Arriba queda lugar para el HUD que va sobre el lienzo
+// sin tapar la flecha. Solo se aplica al simulador, nunca a los fotogramas.
+const MARGEN_RECORTE = 0.4;
+const VEREDA_VISIBLE = 0.6;
+const LUGAR_HUD = 1.8;
+const recortes = new WeakMap();
+export function recorteVertical(esc, cfg = CONFIG) {
+  if (recortes.has(esc)) return recortes.get(esc);
+  const s = esc.decorado.sentido;
+  const pts = [
+    ...esc.obstaculos.filter(o => o.tipo === 'auto').flatMap(esquinasRect),
+    ...esquinasRect(esc.objetivo),
+    ...esquinasAuto(crearEstado(esc.inicio), cfg),
+    ...fotogramasGuia(esc).at(-1).recorrido.flatMap(pt => esquinasAuto(pt, cfg)),
+    { x: s.x, y: s.y - 0.4 }, { x: s.x + 2.5, y: s.y + 0.4 },
+  ];
+  if (esc.marca) pts.push({ x: esc.marca.x, y: esc.marca.y1 }, { x: esc.marca.x, y: esc.marca.y2 });
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+  let y0 = Math.min(...ys) - MARGEN_RECORTE, y1 = Math.max(...ys) + MARGEN_RECORTE;
+  for (const v of esc.veredas) {
+    if (v.cy < esc.mundo.alto / 2) y0 = Math.min(y0, v.cy + v.ancho / 2 - VEREDA_VISIBLE);
+    else y1 = Math.max(y1, v.cy - v.ancho / 2 + VEREDA_VISIBLE);
+  }
+  y0 = Math.min(y0, s.y - 0.4 - LUGAR_HUD);
+  const recorte = {
+    x0: Math.max(0, Math.min(...xs) - MARGEN_RECORTE),
+    x1: Math.min(esc.mundo.ancho, Math.max(...xs) + MARGEN_RECORTE),
+    y0: Math.max(0, y0),
+    y1: Math.min(esc.mundo.alto, y1),
+  };
+  recortes.set(esc, recorte);
+  return recorte;
+}
+
+// Rótulos cortos de la checklist compacta (el nombre accesible sigue siendo
+// el texto completo, que queda oculto a la vista).
+const CRITERIOS_CORTOS = { dentro: 'Dentro', alineado: 'Alineado', distancia: 'Distancia', detenido: 'Detenido' };
+
 // Tiempo en que "Repetir maniobra" ignora los clics al abrir el resultado:
 // el Espacio con el que se frenó puede seguir apretado.
 export const GUARDA_REPETIR_MS = 400;
@@ -289,7 +333,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
         <div class="sim-checklist-wrap">
           <h3>Para completar</h3>
           <ul class="sim-checklist">
-            ${['dentro', 'alineado', 'distancia', 'detenido'].map(id => `<li data-criterio="${id}"><span aria-hidden="true">○</span><span data-criterio-texto></span><span class="visualmente-oculto" data-criterio-estado></span><small></small></li>`).join('')}
+            ${['dentro', 'alineado', 'distancia', 'detenido'].map(id => `<li data-criterio="${id}"><span aria-hidden="true" data-criterio-marca>○</span><span data-criterio-texto></span><span aria-hidden="true" data-criterio-corto>${CRITERIOS_CORTOS[id]}</span><span class="visualmente-oculto" data-criterio-estado></span><small></small></li>`).join('')}
           </ul>
           <p class="sim-checklist-nota" id="sim-checklist-nota" hidden>Los otros tres se evalúan cuando estés dentro del espacio.</p>
         </div>
@@ -384,7 +428,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
   const obst = obstaculosColision(esc);
   const obstPts = obst.map(esquinasRect);
   const filasChecklist = [...v.querySelectorAll('[data-criterio]')].map(li => ({
-    li, id: li.dataset.criterio, marca: li.querySelector('[aria-hidden]'),
+    li, id: li.dataset.criterio, marca: li.querySelector('[data-criterio-marca]'),
     texto: li.querySelector('[data-criterio-texto]'), detalle: li.querySelector('small'),
     estado: li.querySelector('[data-criterio-estado]'),
   }));
@@ -673,6 +717,9 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
   const btnFs = v.querySelector('#sim-fs');
   async function entrarFs() {
     fsActiva = true;
+    // antes de los await: los resize del cambio de pantalla ya miden como
+    // pantalla completa (y sin la cámara recortada del celular en vertical)
+    pintor.ajustarAlto = true;
     document.body.classList.add('sim-fs');
     v.classList.add('sim-fs-activa');
     btnFs.innerHTML = TEXTO_REDUCIR;
@@ -680,7 +727,6 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     try { await screen.orientation.lock('landscape'); } catch { /* no soportado */ }
     quietoFuera = 0;
     avisarPaso(textoPasoActual(), true);
-    pintor.ajustarAlto = true;
     pintor.redimensionar();
     wrap.focus();
   }
@@ -694,7 +740,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     ocultarAviso();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     pintor.ajustarAlto = false;
-    pintor.redimensionar();
+    aplicarCamara();
   }
   function onFsChange() { if (!document.fullscreenElement && fsActiva) salirFs(); }
   document.addEventListener('fullscreenchange', onFsChange);
@@ -769,6 +815,14 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
   // -------- dibujo y lazo principal --------
   const pintor = crearPintor(canvas, esc.mundo);
   pintor.espejo = espejoActivo;
+  // en el celular en vertical, la cámara recortada (se revisa en cada resize,
+  // que también llega al girar el teléfono)
+  function aplicarCamara() {
+    const vertical = typeof window.matchMedia === 'function' && window.matchMedia(CONSULTA_VERTICAL).matches;
+    pintor.recorte = vertical ? recorteVertical(esc) : null;
+    pintor.redimensionar();
+  }
+  aplicarCamara();
   const paso = cfg.fisica.pasoDt;
   let acumulado = 0, tAnterior = performance.now(), raf = 0, ultimoRefresco = -Infinity;
 
@@ -796,7 +850,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     raf = requestAnimationFrame(frame);
   }
 
-  const onResize = () => pintor.redimensionar();
+  const onResize = () => aplicarCamara();
   window.addEventListener('resize', onResize);
 
   instancia = {
@@ -817,7 +871,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
   };
 
   reiniciar();
-  setTimeout(() => pintor.redimensionar(), 0);
+  setTimeout(aplicarCamara, 0);
   requestAnimationFrame(() => { tAnterior = performance.now(); raf = requestAnimationFrame(frame); });
   return v;
 }

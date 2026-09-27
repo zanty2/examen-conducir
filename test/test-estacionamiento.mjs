@@ -17,9 +17,10 @@ import {
 import { crearGuia } from '../js/estacionamiento/guia.js';
 import { cantidadPasosIlustrados, chip } from '../js/estacionamiento/teoria.js';
 import { generarFotogramasGuia, poseInicialPaso } from '../js/estacionamiento/fotogramas-guia.js';
-import { crearPintor } from '../js/estacionamiento/dibujo.js';
+import { crearPintor, encuadre, tamanoRotulo } from '../js/estacionamiento/dibujo.js';
 import {
   crearMandos, duracionCartel, presentarChecklist, textoMejores, pasoPedido, crearAnunciador, GUARDA_REPETIR_MS,
+  CONSULTA_VERTICAL, recorteVertical,
 } from '../js/estacionamiento/simulador.js';
 import { cargarParking, guardarResultadoParking, mejoresParkingPorModo } from '../js/progreso.js';
 
@@ -712,6 +713,110 @@ function probarSimuladorLiviano() {
   }
 }
 
+/* ------------------ simulador en el celular en vertical ------------------ */
+
+// Bloque @media completo (con sus reglas anidadas) a partir de su consulta.
+function bloqueMedia(css, consulta) {
+  const i = css.indexOf(`@media ${consulta} {`);
+  if (i < 0) return '';
+  let nivel = 0;
+  for (let j = css.indexOf('{', i); j < css.length; j++) {
+    if (css[j] === '{') nivel++;
+    else if (css[j] === '}' && --nivel === 0) return css.slice(css.indexOf('{', i) + 1, j);
+  }
+  return '';
+}
+
+function probarCelularVertical() {
+  console.log('— Simulador en el celular en vertical —');
+  const ventana = globalThis.window;
+  try {
+    for (const dpr of [1, 2]) {
+      globalThis.window = { devicePixelRatio: dpr };
+      for (const esc of Object.values(ESCENARIOS)) {
+        const r = recorteVertical(esc);
+        const canvas = { getContext: () => ({}), clientWidth: 347, style: {}, parentElement: { clientWidth: 347, clientHeight: 600 } };
+        const pintor = crearPintor(canvas, esc.mundo);
+        const escalaMundo = pintor.escala;
+        check(pintor.recorte === null, `${esc.id}: el pintor arranca sin recorte (la teoría lo usa así)`);
+        check(encuadre(pintor, crearEstado(esc.inicio)).e === escalaMundo, `${esc.id}: sin recorte, el encuadre es el mundo entero`);
+        pintor.recorte = r;
+        pintor.redimensionar();
+        const alto = parseFloat(canvas.style.height);
+        check(alto <= 245 && pintor.escala > escalaMundo * 1.15,
+          `${esc.id} (dpr ${dpr}): el recorte agranda la escena (${(pintor.escala / escalaMundo).toFixed(2)}×) y el lienzo mide ${alto.toFixed(0)} px de alto a 347 px de ancho`);
+        const obstaculos = esc.obstaculos.filter(o => o.tipo === 'auto');
+        const recorrido = generarFotogramasGuia(esc).at(-1).recorrido;
+        for (const espejo of [false, true]) {
+          pintor.espejo = espejo;
+          const et = `${esc.id} ${espejo ? '←' : '→'} (dpr ${dpr})`;
+          // un punto del mundo en píxeles del lienzo, con el espejo como en pintarEscena
+          const enLienzo = (f, pt) => ({
+            x: f.offX + (espejo ? esc.mundo.ancho - pt.x : pt.x) * f.e,
+            y: f.offY + pt.y * f.e,
+          });
+          const adentro = (f, pts) => pts.every(pt => {
+            const q = enLienzo(f, pt);
+            return q.x >= -0.5 && q.y >= -0.5 && q.x <= canvas.width + 0.5 && q.y <= canvas.height + 0.5;
+          });
+          const f = encuadre(pintor, crearEstado(esc.inicio));
+          check(obstaculos.every(o => adentro(f, esquinasRect(o))), `${et}: la cámara no esconde ningún auto estacionado`);
+          check(esc.veredas.every(v => {
+            const borde = v.cy < esc.mundo.alto / 2 ? v.cy + v.ancho / 2 : v.cy - v.ancho / 2;
+            return adentro(f, [{ x: r.x0, y: borde }, { x: r.x1, y: borde }]);
+          }), `${et}: los dos cordones quedan a la vista`);
+          check(adentro(f, esquinasRect(esc.objetivo)) && adentro(f, esquinasAuto(crearEstado(esc.inicio))),
+            `${et}: se ven el espacio y el auto al arrancar`);
+          check(recorrido.every(pt => adentro(f, esquinasAuto(pt))), `${et}: el auto se ve en todo el recorrido ideal`);
+          // si el auto sale del recorte, el encuadre se abre para mostrarlo
+          const esquina = { x: 0.1 + CONFIG.auto.voladizoTras, y: esc.mundo.alto / 2, rumbo: 0, v: 0, delta: 0 };
+          const abierto = encuadre(pintor, esquina);
+          check(adentro(abierto, esquinasAuto(esquina)) && obstaculos.every(o => adentro(abierto, esquinasRect(o))),
+            `${et}: con el auto contra el borde del mundo, el encuadre lo incluye sin perder los autos`);
+        }
+      }
+    }
+  } finally {
+    globalThis.window = ventana;
+    if (ventana === undefined) delete globalThis.window;
+  }
+
+  // los rótulos de distancia nunca bajan de 12 px CSS
+  check(tamanoRotulo(10, 1) === 12 && tamanoRotulo(10, 2) === 24 && tamanoRotulo(40, 1) === 0.62 * 40,
+    'rótulos del lienzo: 0,62 m de alto con un piso de 12 px CSS');
+  const dibujo = readFileSync(new URL('../js/estacionamiento/dibujo.js', import.meta.url), 'utf8');
+  check(/const tam = tamanoRotulo\(e, dpr\);\s*ctx\.font = `600 \$\{tam\}px/.test(dibujo), 'los rótulos de distancia usan el piso de tamaño');
+
+  const sim = readFileSync(new URL('../js/estacionamiento/simulador.js', import.meta.url), 'utf8');
+  const teoria = readFileSync(new URL('../js/estacionamiento/teoria.js', import.meta.url), 'utf8');
+  check(!/recorte/.test(teoria), 'la teoría no usa la cámara recortada: los fotogramas muestran el mundo entero');
+  check(/pintor\.recorte = vertical \? recorteVertical\(esc\) : null;/.test(sim) && /matchMedia\(CONSULTA_VERTICAL\)/.test(sim),
+    'el simulador recorta solo en el celular en vertical');
+  check(/async function entrarFs\(\) \{\s*fsActiva = true;[^]*?pintor\.ajustarAlto = true;[^]*?await /.test(sim),
+    'al entrar en pantalla completa, ajustarAlto se fija antes de los await');
+  check(/if \(!r \|\| p\.ajustarAlto\) return \{ e: p\.escala, offX: p\.offX, offY: p\.offY \};/.test(dibujo),
+    'en pantalla completa el recorte no se aplica: el modo juego no cambia');
+
+  const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
+  const bloque = bloqueMedia(css, CONSULTA_VERTICAL);
+  const reglas = [...bloque.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, cuerpo]) => ({ sel: sel.replace(/\/\*[^]*?\*\//g, '').trim(), cuerpo }));
+  check(reglas.length > 10, `el CSS tiene el bloque del celular en vertical con la misma consulta que el simulador (${reglas.length} reglas)`);
+  check(reglas.every(r => r.sel.split(',').every(parte => parte.trim().startsWith('.sim-practica-pantalla:not(.sim-fs-activa) '))),
+    'todas las reglas del celular en vertical excluyen el modo juego');
+  const regla = sel => reglas.find(r => r.sel === `.sim-practica-pantalla:not(.sim-fs-activa) ${sel}`)?.cuerpo || '';
+  check(/grid-area:\s*stage/.test(regla('.sim-layout > .sim-hud-datos')) && /pointer-events:\s*none/.test(regla('.sim-layout > .sim-hud-datos')),
+    'el HUD va sobre la esquina del lienzo sin tapar toques');
+  check(/grid-template-columns:\s*repeat\(4,/.test(regla('.sim-checklist')), 'la checklist va en una fila de cuatro marcas');
+  check(/display:\s*inline/.test(regla('.sim-checklist [data-criterio-corto]'))
+    && reglas.some(r => r.sel.includes('.sim-checklist [data-criterio-texto]') && /clip-path:\s*inset\(50%\)/.test(r.cuerpo)),
+  'se ve el rótulo corto y el nombre completo queda para el lector de pantalla');
+  check(/grid-column:\s*1;/.test(regla('.sim-coach-primarias')) && /grid-column:\s*2;/.test(regla('.sim-coach-mas')),
+    '"Repetir paso" y "Más opciones" en una línea');
+  check(/<span aria-hidden="true" data-criterio-corto>/.test(sim), 'el rótulo corto de cada criterio es solo visual');
+  check(/\.sim-selector-card,\s*\.sim-modos label \{[^}]*border-color:\s*var\(--borde-control, var\(--borde\)\);/.test(css),
+    'las tarjetas del selector usan --borde-control (con --borde de respaldo)');
+}
+
 /* --------------- accesibilidad del simulador y la teoría --------------- */
 
 function probarAccesibilidad() {
@@ -753,7 +858,9 @@ function probarAccesibilidad() {
   const reglas = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, cuerpo]) => ({ sel: sel.trim(), cuerpo }));
   const etiquetas = /\.sim-boton small|\.sim-checklist li|\.sim-dato\b|\.sim-paso-num|\.teo-chip\b/;
   for (const { sel, cuerpo } of reglas) {
-    if (!etiquetas.test(sel) || /sim-fs-activa/.test(sel)) continue;
+    // el modo juego tiene sus propios tamaños; el celular en vertical
+    // (:not(.sim-fs-activa)) sí respeta el mínimo
+    if (!etiquetas.test(sel) || /(?<!:not\()\.sim-fs-activa/.test(sel)) continue;
     const tam = cuerpo.match(/font-size:\s*([\d.]+)rem/);
     if (tam) check(Number(tam[1]) >= 0.75, `${sel}: etiqueta de al menos .75rem (${tam[1]}rem)`);
   }
@@ -865,6 +972,7 @@ export function probar() {
   probarEvaluacion();
   probarMejoresPorModo();
   probarSimuladorLiviano();
+  probarCelularVertical();
   probarAccesibilidad();
   return fallos;
 }
