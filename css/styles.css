@@ -657,6 +657,11 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 }
 .site-footer p { max-width: 760px; margin: 0 auto; }
 
+/* ===== Sin conexión: guardar las señales (pie) ===== */
+.guardar-senales { margin-top: .6rem; }
+.guardar-senales progress { display: block; width: min(260px, 100%); margin: .45rem auto 0; accent-color: var(--azul); }
+.guardar-senales p:not(:empty) { margin-top: .35rem; }
+
 /* ===== Móvil ===== */
 @media (max-width: 560px) {
   .site-header { padding: .55rem .7rem; }

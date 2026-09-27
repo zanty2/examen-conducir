@@ -439,6 +439,43 @@ async function probarPersistencia() {
   }
 }
 
+// ------------------------------------------- guardar las señales (opt-in)
+
+function probarGuardarSenales() {
+  console.log('— Guardar las señales para estudiar sin conexión —');
+  const html = leer('index.html');
+  const app = leer('js/app.js');
+  const pie = (html.match(/<footer[\s\S]*?<\/footer>/) || [''])[0];
+  const caja = (pie.match(/<div class="guardar-senales" data-guardar-senales hidden>[\s\S]*?<\/div>/) || [''])[0];
+  check(caja, 'index.html', 'la opción vive en el pie y arranca oculta (opt-in, solo con service worker)');
+  check(/<button[^>]*type="button"[^>]*>Guardar las señales para estudiar sin conexión<\/button>/.test(caja), 'index.html', 'botón "Guardar las señales para estudiar sin conexión"');
+  check(/<progress[^>]*aria-label="[^"]+"[^>]*hidden/.test(caja) && /role="status"/.test(caja), 'index.html', 'progreso con nombre accesible y estado anunciado');
+  const inicio = funcion(app, 'iniciarGuardarSenales') || '';
+  const bajar = funcion(app, 'bajarSenal') || '';
+  check(/senalesTodas\(datos\)/.test(inicio), 'js/app.js', 'guarda solo las señales visibles (senalesTodas, 137), no toda la carpeta');
+  check(/addEventListener\('click'/.test(inicio) && !/\n  (?:bajarSenal|fetch)\(/.test(inicio), 'js/app.js', 'no descarga nada hasta que se toca el botón');
+  check(/navigator\.serviceWorker\.controller/.test(inicio) && /controllerchange/.test(inicio), 'js/app.js', 'se ofrece solo cuando el service worker controla la página');
+  check(/'caches' in window/.test(inicio) && /'serviceWorker' in navigator/.test(inicio), 'js/app.js', 'sin service worker o sin caché, la opción no aparece');
+  check(/pedirPersistencia\(\)/.test(inicio), 'js/app.js', 'pide almacenamiento persistente al guardar las señales');
+  check(/formato === 'webp' \? \[s\.img\.replace\(\/\\\.png\$\/, '\.webp'\), s\.img\] : \[s\.img\]/.test(bajar),
+    'js/app.js', 'contrato WebP: guarda X.webp junto a X.png (X.png si el navegador no muestra WebP o si falta el .webp)');
+  check(/Guardando \$\{senales\.length\} señales/.test(inicio) && /barra\.value\+\+/.test(inicio), 'js/app.js', 'muestra el progreso');
+  // Tamaño aproximado que muestra el botón contra los archivos reales.
+  const mb = app.match(/const MB_SENALES = \{ webp: ([\d.]+), png: ([\d.]+) \};/);
+  check(mb, 'js/app.js', 'declara el tamaño aproximado por formato (MB_SENALES)');
+  if (mb) {
+    const visibles = JSON.parse(leer('data/senales.json')).senales.filter(s => s.verificacion === 'app-examen-de-reglas' || !!s.nombreApp);
+    const peso = rutas => rutas.reduce((n, r) => n + statSync(join(raiz, r)).size, 0) / 1048576;
+    const png = peso(visibles.map(s => s.img));
+    check(Math.abs(Number(mb[2]) - png) / png <= 0.25, 'js/app.js', 'el tamaño aproximado en PNG está a menos de 25 % del real', `dice ${mb[2]} MB, pesan ${png.toFixed(2)} MB`);
+    const webps = visibles.map(s => s.img.replace(/\.png$/, '.webp'));
+    if (webps.every(r => existsSync(join(raiz, r)))) {
+      const webp = peso(webps);
+      check(Math.abs(Number(mb[1]) - webp) / webp <= 0.5, 'js/app.js', 'el tamaño aproximado en WebP está a menos de 50 % del real', `dice ${mb[1]} MB, pesan ${webp.toFixed(2)} MB`);
+    }
+  }
+}
+
 export async function probar() {
   fallos = 0;
   probarVercel();
@@ -447,6 +484,7 @@ export async function probar() {
   probarServiceWorker();
   await probarServiceWorkerSimulado();
   await probarPersistencia();
+  probarGuardarSenales();
   return fallos;
 }
 

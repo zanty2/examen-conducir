@@ -7,7 +7,7 @@ import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, ba
 import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from './quiz.js';
 import { contarParaRepasar, contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from './ruta.js';
-import { borrarSesion, cargarParking, cargarResumen, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, resultadoParaMostrar, sesionParaContinuar, sesionSinTerminar, tendenciaExamenes, textoSesiones } from './progreso.js';
+import { borrarSesion, cargarParking, cargarResumen, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, pedirPersistencia, resultadoParaMostrar, sesionParaContinuar, sesionSinTerminar, tendenciaExamenes, textoSesiones } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
 import { limpiarSimulador, vistaSimulador } from './estacionamiento/simulador.js';
 
@@ -1025,7 +1025,94 @@ function registrarServiceWorker() {
   else window.addEventListener('load', registrar, { once: true });
 }
 
+// Opción del pie: guardar de una vez las señales visibles (las 137 de la app,
+// no las 321 de la carpeta) para estudiarlas sin conexión. Se piden a través
+// del service worker, que las guarda (caché primero para img/). Se guarda lo
+// que pinta la interfaz: X.webp junto a cada X.png o, si el navegador no
+// muestra WebP, X.png. Tamaño aproximado del total, según el formato
+// (test-offline lo compara con los archivos).
+const MB_SENALES = { webp: 0.6, png: 1.9 };
+const SIMULTANEAS = 4;
+
+function textoMB(mb) {
+  return `${mb.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0MB`;
+}
+
+function soportaWebp() {
+  return new Promise(resolver => {
+    const img = new Image();
+    img.onload = () => resolver(img.width === 1);
+    img.onerror = () => resolver(false);
+    img.src = 'data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA';
+  });
+}
+
+// Bytes de la imagen, o null si no llegó. Si todavía no está el .webp, el .png.
+async function bajarSenal(s, formato) {
+  const rutas = formato === 'webp' ? [s.img.replace(/\.png$/, '.webp'), s.img] : [s.img];
+  for (const ruta of rutas) {
+    try {
+      const res = await fetch(ruta);
+      if (res.ok) return (await res.blob()).size;
+    } catch { /* sin conexión: se prueba la siguiente o se cuenta como faltante */ }
+  }
+  return null;
+}
+
+async function iniciarGuardarSenales() {
+  const caja = document.querySelector('[data-guardar-senales]');
+  if (!caja || !('serviceWorker' in navigator) || !('caches' in window)) return;
+  const boton = caja.querySelector('button');
+  const barra = caja.querySelector('progress');
+  const estado = caja.querySelector('[role="status"]');
+  const formato = await soportaWebp() ? 'webp' : 'png';
+  boton.textContent = `Guardar las señales para estudiar sin conexión (≈\u00a0${textoMB(MB_SENALES[formato])})`;
+  // Solo cuando el service worker controla la página: si no, no quedarían guardadas.
+  const mostrar = () => { caja.hidden = !navigator.serviceWorker.controller; };
+  mostrar();
+  navigator.serviceWorker.addEventListener('controllerchange', mostrar);
+
+  boton.addEventListener('click', async () => {
+    boton.disabled = true;
+    estado.textContent = 'Preparando la lista de señales…';
+    try {
+      if (!datos) datos = await cargarDatos();
+    } catch {
+      estado.textContent = 'No se pudo: revisá tu conexión y probá de nuevo.';
+      boton.disabled = false;
+      return;
+    }
+    pedirPersistencia();
+    const senales = senalesTodas(datos);
+    let siguiente = 0;
+    let guardadas = 0;
+    let bytes = 0;
+    barra.max = senales.length;
+    barra.value = 0;
+    barra.hidden = false;
+    estado.textContent = `Guardando ${senales.length} señales…`;
+    const trabajar = async () => {
+      while (siguiente < senales.length) {
+        const tamano = await bajarSenal(senales[siguiente++], formato);
+        if (tamano !== null) {
+          guardadas++;
+          bytes += tamano;
+        }
+        barra.value++;
+      }
+    };
+    await Promise.all(Array.from({ length: SIMULTANEAS }, trabajar));
+    barra.hidden = true;
+    boton.disabled = false;
+    const peso = textoMB(Math.max(0.1, bytes / 1048576));
+    estado.textContent = guardadas === senales.length
+      ? `Listo: ${guardadas} señales guardadas (${peso}). Ya podés practicarlas sin conexión.`
+      : `Se guardaron ${guardadas} de ${senales.length}. Revisá tu conexión y tocá de nuevo para completar.`;
+  });
+}
+
 iniciarTema();
 window.__appLista = true; // lo mira el aviso de carga de index.html
 navegar();
 registrarServiceWorker();
+iniciarGuardarSenales();
