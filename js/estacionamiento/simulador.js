@@ -660,10 +660,11 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     const invitaLibre = guiado && !desdePaso && res.nota >= 80;
     const trazo = recorridoResultado();
     const textoTrazo = resumenRecorrido(trazo.propio, trazo.ideal, marcasContacto.length).texto;
-    return { res, describe: 'sim-res-nota sim-res-resumen sim-res-recomendacion', html: `<h2 id="sim-res-titulo" tabindex="-1">${escapar(resumen.titulo)}</h2>
+    // desde un paso, el lector anuncia también que la nota no cuenta
+    return { res, describe: `sim-res-nota sim-res-resumen${desdePaso ? ' sim-res-paso' : ''} sim-res-recomendacion`, html: `<h2 id="sim-res-titulo" tabindex="-1">${escapar(resumen.titulo)}</h2>
       <p class="sim-nota" id="sim-res-nota">${res.nota}<span>/100</span></p>
       <p class="sim-resumen-intento" id="sim-res-resumen">${escapar(resumen.linea)}</p>
-      ${desdePaso ? `<p class="sim-nota-paso">Practicaste desde el paso ${desdePaso}: este intento no cuenta como mejor nota.</p>` : ''}
+      ${desdePaso ? `<p class="sim-nota-paso" id="sim-res-paso">Practicaste desde el paso ${desdePaso}: este intento no cuenta como mejor nota.</p>` : ''}
       <h3>Para el próximo intento</h3>
       <p class="sim-recomendacion-principal" id="sim-res-recomendacion">${escapar(res.recomendaciones[0])}</p>
       <figure class="sim-recorrido">

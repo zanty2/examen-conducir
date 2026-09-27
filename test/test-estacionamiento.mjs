@@ -1011,10 +1011,11 @@ function probarAccesibilidad() {
   // resultado: foco en el título, descripción y Espacio sostenido
   check(/<h2 id="sim-res-titulo" tabindex="-1">/.test(sim) && /panelResultado\.querySelector\('#sim-res-titulo'\)\.focus\(\)/.test(sim),
     'al abrir el resultado el foco va al título');
-  check(/describe: 'sim-res-nota sim-res-resumen sim-res-recomendacion'/.test(sim) && /describe: 'sim-res-diagnostico'/.test(sim)
+  check(/describe: `sim-res-nota sim-res-resumen\$\{desdePaso \? ' sim-res-paso' : ''\} sim-res-recomendacion`/.test(sim)
+    && /<p class="sim-nota-paso" id="sim-res-paso">/.test(sim) && /describe: 'sim-res-diagnostico'/.test(sim)
     && /panelResultado\.setAttribute\('aria-describedby', describe\)/.test(sim)
     && ['sim-res-nota', 'sim-res-resumen', 'sim-res-recomendacion', 'sim-res-diagnostico'].every(id => sim.includes(`id="${id}"`)),
-  'el diálogo se describe con la nota, el resumen y la recomendación (o el diagnóstico)');
+  'el diálogo se describe con la nota, el resumen, el aviso de que un paso suelto no cuenta y la recomendación (o el diagnóstico)');
   check(GUARDA_REPETIR_MS === 400 && /#sim-repetir'\)\?\.addEventListener\('click', \(\) => \{\s*[^]*?if \(performance\.now\(\) - abiertoEn < GUARDA_REPETIR_MS\) return;/.test(sim),
     '"Repetir maniobra" ignora los clics de los primeros 400 ms (Espacio sostenido)');
   check(/const enLista = focos\.includes\(document\.activeElement\);/.test(sim), 'Mayús+Tab desde el título sigue dentro del diálogo');
