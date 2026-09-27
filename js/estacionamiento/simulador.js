@@ -316,7 +316,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
         <button type="button" class="btn secundario btn-chico sim-solo-fs" id="sim-reset"
                 title="Reiniciar el intento"><span aria-hidden="true">↺</span> Reiniciar</button>
         <button type="button" class="btn secundario btn-chico" id="sim-sentido" aria-pressed="${espejo}"
-                title="Cambiar el lado de la maniobra">⇄ <span id="sim-sentido-flecha" aria-hidden="true">${espejo ? '←' : '→'}</span><span class="visualmente-oculto">Cambiar el lado de la maniobra</span></button>
+                title="Cambiar el lado de la maniobra"><span aria-hidden="true">⇄</span> <span id="sim-sentido-flecha" aria-hidden="true">${espejo ? '←' : '→'}</span><span class="visualmente-oculto">Cambiar el lado de la maniobra</span></button>
         <button type="button" class="btn secundario btn-chico" id="sim-fs">${TEXTO_AMPLIAR}</button>
       </div>
     </div>

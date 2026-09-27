@@ -1118,7 +1118,7 @@ check(/class="sim-carteles">\s*<div class="sim-aviso-paso"[^]*?id="sim-toast"[^]
 check(!fuenteSimulador.includes('href="#/estacionamiento?'),
   'los enlaces a la guía conservan el sentido de la práctica');
 check(/addEventListener\('change'[^]*?#sim-selector-guia'\)\.href = enlaceGuia\(/.test(fuenteSimulador),
-  'en el selector, "Volver a la guía" sigue el ejercicio y el sentido elegidos en pantalla');
+  'en el selector, "← Guía" sigue el ejercicio y el sentido elegidos en pantalla');
 check(!fuenteTeoria.includes('<summary>Referencias visuales</summary>'),
   'la guía no repite las referencias de cada paso');
 check(!fuenteTeoria.includes('Resultado real del paso en el mismo simulador'),

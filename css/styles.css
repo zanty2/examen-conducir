@@ -1191,13 +1191,13 @@ main:has(.teo-pagina) { max-width: 1180px; }
   align-items: center;
   justify-content: center;
 }
-/* "▶ Practicar" y "▶ Paso N" van juntos entre las flechas */
+/* "▶︎ Practicar" y "▶︎ Paso N" van juntos entre las flechas */
 .teo-stepper-acciones { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; }
 .teo-stepper-acciones [data-paso-anterior] { grid-column: 1; justify-self: start; }
 .teo-practicar { grid-column: 2; justify-self: end; width: min(100%, 260px); }
 .teo-practicar-paso { grid-column: 3; justify-self: start; width: min(100%, 260px); }
 .teo-stepper-acciones [data-paso-siguiente] { grid-column: 4; justify-self: end; }
-/* en el paso 1 "▶ Paso 1" no se muestra (es lo mismo que Practicar) */
+/* en el paso 1 "▶︎ Paso 1" no se muestra (es lo mismo que Practicar) */
 .teo-stepper-acciones:has(> .teo-practicar-paso[hidden]) .teo-practicar { grid-column: 2 / 4; justify-self: center; }
 /* en el celular también en una sola fila: botones más compactos */
 @media (max-width: 700px) {
