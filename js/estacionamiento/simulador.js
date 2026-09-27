@@ -171,6 +171,28 @@ export function crearAnunciador(escribir, ventanaMs = 5000) {
   };
 }
 
+// Escribe en la región viva: la vacía y escribe en otro turno para que un
+// texto repetido se vuelva a leer. Lo que llega dentro de esa espera se
+// junta en un solo anuncio en vez de pisar lo anterior (un cambio de paso y
+// un aviso en la misma vuelta de física se leen los dos).
+export function crearEscritorAnuncios(elemento, esperaMs = 60, programar = setTimeout, cancelar = clearTimeout) {
+  let pendientes = [];
+  let timer = null;
+  function escribir(texto) {
+    cancelar(timer);
+    pendientes.push(texto);
+    elemento.textContent = '';
+    timer = programar(() => {
+      elemento.textContent = pendientes
+        .map((t, i) => (i < pendientes.length - 1 && !/[.!?…]$/.test(t) ? `${t}.` : t)).join(' ');
+      pendientes = [];
+      timer = null;
+    }, esperaMs);
+  }
+  escribir.cancelar = () => { cancelar(timer); timer = null; pendientes = []; };
+  return escribir;
+}
+
 // Celular en vertical: la misma consulta que el bloque compacto del CSS.
 export const CONSULTA_VERTICAL = '(max-width: 700px) and (orientation: portrait)';
 
@@ -411,14 +433,8 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
   });
   const elToast = v.querySelector('#sim-toast');
   // Los carteles son visuales; lo que dicen se lee desde #sim-anuncio.
-  // Vaciar y escribir en otro turno hace que un texto repetido se vuelva a leer.
-  const elAnuncio = v.querySelector('#sim-anuncio');
-  let anuncioTimer = null;
-  const anunciar = crearAnunciador(texto => {
-    clearTimeout(anuncioTimer);
-    elAnuncio.textContent = '';
-    anuncioTimer = setTimeout(() => { elAnuncio.textContent = texto; }, 60);
-  });
+  const escritorAnuncios = crearEscritorAnuncios(v.querySelector('#sim-anuncio'));
+  const anunciar = crearAnunciador(escritorAnuncios);
   const elVel = v.querySelector('#sim-vel');
   const elMarcha = v.querySelector('#sim-marcha');
   const elVolante = v.querySelector('#sim-volante-icono');
@@ -920,7 +936,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
       document.removeEventListener('keydown', onModalKeydown);
       document.body.classList.remove('sim-practica', 'sim-fs');
       clearTimeout(toastTimer);
-      clearTimeout(anuncioTimer);
+      escritorAnuncios.cancelar();
       liberarEntradas();
     },
   };

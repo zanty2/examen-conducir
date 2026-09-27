@@ -19,7 +19,7 @@ import { cantidadPasosIlustrados, chip } from '../js/estacionamiento/teoria.js';
 import { generarFotogramasGuia, poseInicialPaso } from '../js/estacionamiento/fotogramas-guia.js';
 import { crearPintor, encuadre, tamanoRotulo } from '../js/estacionamiento/dibujo.js';
 import {
-  crearMandos, duracionCartel, presentarChecklist, textoMejores, pasoPedido, crearAnunciador, GUARDA_REPETIR_MS,
+  crearMandos, duracionCartel, presentarChecklist, textoMejores, pasoPedido, crearAnunciador, crearEscritorAnuncios, GUARDA_REPETIR_MS,
   CONSULTA_VERTICAL, recorteVertical, RESERVA_HUD_REM,
 } from '../js/estacionamiento/simulador.js';
 import { cargarParking, guardarResultadoParking, mejoresParkingPorModo } from '../js/progreso.js';
@@ -978,6 +978,21 @@ function probarAccesibilidad() {
   anunciar('Tocaste otro auto.', 6000);
   check(escritos.join(' | ') === 'Tocaste otro auto. | Paso 2 de 6 · Retrocedé. | Tocaste otro auto.',
     `el mismo aviso no se repite antes de 5 s; uno distinto sale enseguida (${escritos.join(' | ')})`);
+  // dos avisos en la misma vuelta (cambio de paso + toast) se leen los dos
+  const region = { textContent: 'viejo' };
+  const timers = [];
+  const escribirRegion = crearEscritorAnuncios(region, 60, fn => { timers.push(fn); return timers.length; }, () => {});
+  escribirRegion('Paso 3 de 6 · Girá a fondo');
+  escribirRegion('Empezaste a girar demasiado pronto.');
+  check(region.textContent === '', 'la región viva se vacía antes de escribir');
+  timers.at(-1)();
+  check(region.textContent === 'Paso 3 de 6 · Girá a fondo. Empezaste a girar demasiado pronto.',
+    `los avisos que llegan juntos se juntan en vez de pisarse (${region.textContent})`);
+  escribirRegion('Tocaste otro auto.');
+  timers.at(-1)();
+  check(region.textContent === 'Tocaste otro auto.', 'el siguiente anuncio ya no arrastra los anteriores');
+  check(/const anunciar = crearAnunciador\(escritorAnuncios\);/.test(sim) && /escritorAnuncios\.cancelar\(\);/.test(sim),
+    'el simulador usa el escritor que junta avisos y lo cancela al salir');
 
   // checklist: el estado se lee como texto, no como aria-label de un <li>
   check(/<span class="visualmente-oculto" data-criterio-estado><\/span>/.test(sim)
