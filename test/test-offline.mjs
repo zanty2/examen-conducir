@@ -205,9 +205,29 @@ function listaPrecache(sw) {
   return m ? [...m[1].matchAll(/'([^']*)'/g)].map(x => x[1]) : null;
 }
 
+// Interruptor de apagado (ver CLAUDE.md): un sw.js sin PRECACHE que borra
+// las cachés y se desregistra. Con él publicado no se exigen las estrategias.
+const esApagado = sw => !/const PRECACHE = \[/.test(sw) && /registration\.unregister\(\)/.test(sw);
+
+function probarApagado(sw) {
+  console.log('— Service worker: interruptor de apagado —');
+  try {
+    new Script(sw, { filename: 'sw.js' });
+  } catch (err) {
+    check(false, 'sw.js', 'es un script válido', err.message);
+  }
+  check(/skipWaiting\(\)/.test(sw), 'sw.js', 'el apagado se activa sin esperar');
+  check(/caches\.delete\(/.test(sw) && /startsWith\('examen-conducir-'\)|startsWith\(PREFIJO\)/.test(sw), 'sw.js', 'el apagado borra las cachés del sitio');
+  check(!/addEventListener\('fetch'/.test(sw), 'sw.js', 'el apagado no intercepta pedidos');
+}
+
 function probarServiceWorker() {
-  console.log('— Service worker —');
   const sw = leer('sw.js');
+  if (esApagado(sw)) {
+    probarApagado(sw);
+    return;
+  }
+  console.log('— Service worker —');
   const lista = listaPrecache(sw);
   check(lista, 'sw.js', 'declara la lista PRECACHE');
   if (lista) {
@@ -320,6 +340,7 @@ function entornoSw() {
 }
 
 async function probarServiceWorkerSimulado() {
+  if (esApagado(leer('sw.js'))) return;
   console.log('— Service worker: estrategias (simulado) —');
   const sw = entornoSw();
   const { almacen, respuesta, evento, pedido, esperas, origen } = sw;
