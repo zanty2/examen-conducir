@@ -42,6 +42,10 @@ export function crearPintor(canvas, mundo) {
   // y0, y1 } en metros) o null para el mundo entero. Solo la usa el
   // simulador en el celular en vertical; la teoría nunca la pone.
   pintor.recorte = null;
+  // Con recorte: alto (px CSS) de una franja de todo el ancho arriba de la
+  // ventana, para el HUD que va sobre el lienzo. Muestra lo que haya por
+  // encima (la vereda) y nunca tapa nada de la ventana.
+  pintor.reservaArriba = 0;
 
   pintor.redimensionar = () => {
     // Con DPR 3, en pantalla completa eran ~3,4 MP por cuadro: 2 alcanza
@@ -69,7 +73,7 @@ export function crearPintor(canvas, mundo) {
       const altoVista = r ? r.y1 - r.y0 : mundo.alto;
       canvas.style.width = '';
       const anchoCss = canvas.clientWidth;
-      const altoCss = anchoCss * altoVista / anchoVista;
+      const altoCss = anchoCss * altoVista / anchoVista + (r ? pintor.reservaArriba : 0);
       canvas.style.height = altoCss + 'px';
       canvas.width = Math.round(anchoCss * dpr);
       canvas.height = Math.round(altoCss * dpr);
@@ -106,14 +110,15 @@ export function encuadre(p, est = null) {
     x0 = Math.max(0, x0); x1 = Math.min(MA, x1);
     y0 = Math.max(0, y0); y1 = Math.min(MH, y1);
   }
-  const { width: w, height: h } = p.canvas;
+  const reserva = (p.reservaArriba || 0) * (p.dpr || 1);
+  const w = p.canvas.width, h = p.canvas.height - reserva;
   const e = Math.min(w / (x1 - x0), h / (y1 - y0));
   // con la escena espejada, lo que queda a la izquierda es el final del mundo
   const izquierda = p.espejo ? MA - x1 : x0;
   return {
     e,
     offX: (w - (x1 - x0) * e) / 2 - izquierda * e,
-    offY: (h - (y1 - y0) * e) / 2 - y0 * e,
+    offY: reserva + (h - (y1 - y0) * e) / 2 - y0 * e,
   };
 }
 

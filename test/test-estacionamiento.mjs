@@ -20,7 +20,7 @@ import { generarFotogramasGuia, poseInicialPaso } from '../js/estacionamiento/fo
 import { crearPintor, encuadre, tamanoRotulo } from '../js/estacionamiento/dibujo.js';
 import {
   crearMandos, duracionCartel, presentarChecklist, textoMejores, pasoPedido, crearAnunciador, GUARDA_REPETIR_MS,
-  CONSULTA_VERTICAL, recorteVertical,
+  CONSULTA_VERTICAL, recorteVertical, RESERVA_HUD_REM,
 } from '../js/estacionamiento/simulador.js';
 import { cargarParking, guardarResultadoParking, mejoresParkingPorModo } from '../js/progreso.js';
 
@@ -817,9 +817,11 @@ function probarCelularVertical() {
         check(pintor.recorte === null, `${esc.id}: el pintor arranca sin recorte (la teoría lo usa así)`);
         check(encuadre(pintor, crearEstado(esc.inicio)).e === escalaMundo, `${esc.id}: sin recorte, el encuadre es el mundo entero`);
         pintor.recorte = r;
+        pintor.reservaArriba = RESERVA_HUD_REM * 16;
         pintor.redimensionar();
         const alto = parseFloat(canvas.style.height);
-        check(alto <= 245 && pintor.escala > escalaMundo * 1.15,
+        const franja = pintor.reservaArriba * dpr;
+        check(alto <= 262 && pintor.escala > escalaMundo * 1.15,
           `${esc.id} (dpr ${dpr}): el recorte agranda la escena (${(pintor.escala / escalaMundo).toFixed(2)}×) y el lienzo mide ${alto.toFixed(0)} px de alto a 347 px de ancho`);
         const obstaculos = esc.obstaculos.filter(o => o.tipo === 'auto');
         const recorrido = generarFotogramasGuia(esc).at(-1).recorrido;
@@ -844,6 +846,15 @@ function probarCelularVertical() {
           check(adentro(f, esquinasRect(esc.objetivo)) && adentro(f, esquinasAuto(crearEstado(esc.inicio))),
             `${et}: se ven el espacio y el auto al arrancar`);
           check(recorrido.every(pt => adentro(f, esquinasAuto(pt))), `${et}: el auto se ve en todo el recorrido ideal`);
+          // la franja del HUD (todo el ancho, aunque el texto del volante sea
+          // el más largo) no tapa autos, espacio, recorrido, flecha ni cordones
+          const bajoFranja = pts => pts.every(pt => enLienzo(f, pt).y >= franja - 0.5);
+          const s = esc.decorado.sentido;
+          check(bajoFranja(obstaculos.flatMap(esquinasRect)) && bajoFranja(esquinasRect(esc.objetivo))
+            && bajoFranja(esquinasAuto(crearEstado(esc.inicio))) && bajoFranja(recorrido.flatMap(pt => esquinasAuto(pt)))
+            && bajoFranja([{ x: s.x, y: s.y - 0.4 }])
+            && bajoFranja(esc.veredas.filter(v => v.cy < esc.mundo.alto / 2).map(v => ({ x: r.x0, y: v.cy + v.ancho / 2 - 0.15 }))),
+          `${et}: la franja del HUD no tapa nada de la escena ni el cordón de arriba`);
           // si el auto sale del recorte, el encuadre se abre para mostrarlo
           const esquina = { x: 0.1 + CONFIG.auto.voladizoTras, y: esc.mundo.alto / 2, rumbo: 0, v: 0, delta: 0 };
           const abierto = encuadre(pintor, esquina);
@@ -881,7 +892,7 @@ function probarCelularVertical() {
     'todas las reglas del celular en vertical excluyen el modo juego');
   const regla = sel => reglas.find(r => r.sel === `.sim-practica-pantalla:not(.sim-fs-activa) ${sel}`)?.cuerpo || '';
   check(/grid-area:\s*stage/.test(regla('.sim-layout > .sim-hud-datos')) && /pointer-events:\s*none/.test(regla('.sim-layout > .sim-hud-datos')),
-    'el HUD va sobre la esquina del lienzo sin tapar toques');
+    'el HUD va sobre la franja de arriba del lienzo sin tapar toques');
   check(/grid-template-columns:\s*repeat\(4,/.test(regla('.sim-checklist')), 'la checklist va en una fila de cuatro marcas');
   check(/display:\s*inline/.test(regla('.sim-checklist [data-criterio-corto]'))
     && reglas.some(r => r.sel.includes('.sim-checklist [data-criterio-texto]') && /clip-path:\s*inset\(50%\)/.test(r.cuerpo)),

@@ -1707,9 +1707,9 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 
 /* Simulador en el celular en vertical, fuera del modo juego: coach compacto
    (paso + instrucción), checklist en una fila de cuatro marcas, "Repetir
-   paso" y "Más opciones" en una línea y el HUD sobre una esquina del lienzo,
-   para que la escena y los seis controles entren sin desplazar la página
-   (~560 px en 360×640). simulador.js aplica con la misma consulta
+   paso" y "Más opciones" en una línea y el HUD sobre el lienzo, en una
+   franja de arriba que el dibujo deja libre (RESERVA_HUD_REM), para que la
+   escena y los seis controles entren sin desplazar la página. simulador.js aplica con la misma consulta
    (CONSULTA_VERTICAL) la cámara recortada. La pantalla completa no cambia:
    todo va bajo :not(.sim-fs-activa). */
 @media (max-width: 700px) and (orientation: portrait) {
@@ -1718,7 +1718,8 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
       "coach"
       "stage";
   }
-  /* el HUD comparte el área de la escena: arriba a la izquierda del lienzo */
+  /* el HUD comparte el área de la escena: arriba a la izquierda del lienzo,
+     sobre la franja que el dibujo reserva (2rem; si crece, subir la reserva) */
   .sim-practica-pantalla:not(.sim-fs-activa) .sim-layout > .sim-hud-datos {
     grid-area: stage;
     align-self: start;

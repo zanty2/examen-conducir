@@ -176,12 +176,16 @@ export const CONSULTA_VERTICAL = '(max-width: 700px) and (orientation: portrait)
 
 // Cámara del celular en vertical: la parte del mundo donde pasa algo. Entran
 // completos los otros autos, el espacio, el auto al arrancar y en todo el
-// recorrido ideal, la línea amarilla y la flecha de sentido; de cada vereda,
-// el cordón y 0,6 m. Arriba queda lugar para el HUD que va sobre el lienzo
-// sin tapar la flecha. Solo se aplica al simulador, nunca a los fotogramas.
+// recorrido ideal, la línea amarilla y la flecha de sentido; de la vereda de
+// abajo, el cordón y 0,6 m. El HUD va sobre el lienzo, en una franja propia
+// de todo el ancho (RESERVA_HUD_REM, ver crearPintor) que queda arriba de
+// esta ventana y muestra la vereda de arriba: bajo la franja alcanza con el
+// cordón y 0,2 m. Solo se aplica al simulador, nunca a los fotogramas.
 const MARGEN_RECORTE = 0.4;
 const VEREDA_VISIBLE = 0.6;
-const LUGAR_HUD = 1.8;
+const VEREDA_BAJO_HUD = 0.2;
+// Alto de esa franja: el HUD compacto mide ~1,8rem con su margen.
+export const RESERVA_HUD_REM = 2;
 const recortes = new WeakMap();
 export function recorteVertical(esc, cfg = CONFIG) {
   if (recortes.has(esc)) return recortes.get(esc);
@@ -197,10 +201,9 @@ export function recorteVertical(esc, cfg = CONFIG) {
   const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
   let y0 = Math.min(...ys) - MARGEN_RECORTE, y1 = Math.max(...ys) + MARGEN_RECORTE;
   for (const v of esc.veredas) {
-    if (v.cy < esc.mundo.alto / 2) y0 = Math.min(y0, v.cy + v.ancho / 2 - VEREDA_VISIBLE);
+    if (v.cy < esc.mundo.alto / 2) y0 = Math.min(y0, v.cy + v.ancho / 2 - VEREDA_BAJO_HUD);
     else y1 = Math.max(y1, v.cy - v.ancho / 2 + VEREDA_VISIBLE);
   }
-  y0 = Math.min(y0, s.y - 0.4 - LUGAR_HUD);
   const recorte = {
     x0: Math.max(0, Math.min(...xs) - MARGEN_RECORTE),
     x1: Math.min(esc.mundo.ancho, Math.max(...xs) + MARGEN_RECORTE),
@@ -870,6 +873,8 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
   function aplicarCamara() {
     const vertical = typeof window.matchMedia === 'function' && window.matchMedia(CONSULTA_VERTICAL).matches;
     pintor.recorte = vertical ? recorteVertical(esc) : null;
+    const raiz = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    pintor.reservaArriba = vertical ? RESERVA_HUD_REM * raiz : 0;
     pintor.redimensionar();
   }
   aplicarCamara();
