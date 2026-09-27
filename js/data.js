@@ -75,6 +75,13 @@ export function rutaImagenWebp(ruta) {
   return /\.png$/i.test(ruta || '') ? ruta.replace(/\.png$/i, '.webp') : null;
 }
 
+// Imágenes a precargar de una sesión: desde el ítem actual, sin repetir y en
+// el formato que va a elegir <picture> (WebP si el navegador lo decodifica).
+export function rutasParaPrecargar(items, desde = 0, webp = false) {
+  const orden = [...items.slice(desde), ...items.slice(0, desde)];
+  return [...new Set(orden.map(i => i.img).filter(Boolean).map(r => (webp && rutaImagenWebp(r)) || r))];
+}
+
 function normalizarBusqueda(s) {
   return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }

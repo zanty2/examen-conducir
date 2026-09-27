@@ -3,7 +3,7 @@
 // el contenido en data/*.json.
 import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
-import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar, buscarSenales, rutaImagenWebp } from './data.js';
+import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar, buscarSenales, rutaImagenWebp, rutasParaPrecargar } from './data.js';
 import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from './quiz.js';
 import { contarParaRepasar, contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from './ruta.js';
@@ -178,10 +178,91 @@ function rearmarUno(item) {
 
 // ---------- imágenes de las señales ----------
 
-// WebP con el PNG de respaldo (contrato WebP): <picture> elige solo.
+// WebP con el PNG de respaldo (contrato WebP): <picture> elige solo. El
+// decodificado asíncrono no frena el dibujo de la vista.
 function imagenSenal(ruta, { clase, alt = '', perezosa = false }) {
   const webp = rutaImagenWebp(ruta);
-  return `<picture class="senal-img">${webp ? `<source type="image/webp" srcset="${escapar(webp)}">` : ''}<img class="${clase}" src="${escapar(ruta)}" alt="${escapar(alt)}"${perezosa ? ' loading="lazy"' : ''}></picture>`;
+  return `<picture class="senal-img">${webp ? `<source type="image/webp" srcset="${escapar(webp)}">` : ''}<img class="${clase}" src="${escapar(ruta)}" alt="${escapar(alt)}" decoding="async"${perezosa ? ' loading="lazy"' : ''}></picture>`;
+}
+
+let webpSoportado = null;
+function soportaWebp() {
+  if (!webpSoportado) {
+    webpSoportado = new Promise(resolver => {
+      const prueba = new Image();
+      prueba.onload = () => resolver(prueba.width > 0);
+      prueba.onerror = () => resolver(false);
+      prueba.src = 'data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==';
+    });
+  }
+  return webpSoportado;
+}
+
+// Precarga de todas las imágenes de la sesión (desde el ítem actual), en el
+// formato que va a elegir <picture>: avanzar no espera la descarga. Se
+// guardan las referencias para que el navegador no las descarte.
+const precargadas = new Map();
+async function precargarImagenes(items, desde = 0) {
+  if (!items.some(i => i.img)) return;
+  for (const url of rutasParaPrecargar(items, desde, await soportaWebp())) {
+    if (precargadas.has(url)) continue;
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    precargadas.set(url, img);
+  }
+}
+
+// Si la imagen de una señal no carga, primero se prueba el PNG (por si falla
+// solo el WebP); si tampoco, queda un aviso del mismo tamaño con Reintentar.
+// Escucha en captura porque el error de una imagen no burbujea.
+function vigilarImagenes(contenedor) {
+  contenedor.addEventListener('error', e => {
+    const img = e.target;
+    const marco = img.parentElement;
+    if (img.tagName !== 'IMG' || !marco?.classList.contains('senal-img')) return;
+    const webp = marco.querySelector('source');
+    if (webp) {
+      webp.remove(); // el <img> vuelve a elegir, ahora el PNG
+      return;
+    }
+    const opciones = { clase: img.className, alt: img.getAttribute('alt') || '', perezosa: img.loading === 'lazy' };
+    const ruta = img.getAttribute('src');
+    const aviso = el(`<div class="senal-img-error ${escapar(opciones.clase.replace('img-senal-', 'senal-img-error-'))}">
+      <span>No se pudo cargar la imagen</span>
+      <button type="button" class="btn secundario btn-chico">Reintentar</button>
+    </div>`);
+    const texto = aviso.querySelector('span');
+    const boton = aviso.querySelector('button');
+    // Se prueba antes de volver a dibujarla: si sigue sin cargar, el aviso
+    // y el foco en Reintentar quedan donde estaban (aria-disabled y no
+    // disabled, que en algunos navegadores le saca el foco al botón).
+    let probando = false;
+    boton.addEventListener('click', async () => {
+      if (probando) return;
+      probando = true;
+      boton.setAttribute('aria-disabled', 'true');
+      texto.textContent = 'Cargando la imagen…';
+      const candidatas = [(await soportaWebp()) && rutaImagenWebp(ruta), ruta].filter(Boolean);
+      const probar = i => {
+        const prueba = new Image();
+        prueba.onload = () => {
+          const teniaFoco = aviso.contains(document.activeElement);
+          aviso.replaceWith(el(imagenSenal(ruta, opciones)));
+          if (teniaFoco) app.querySelector('h1')?.focus({ preventScroll: true });
+        };
+        prueba.onerror = () => {
+          if (i + 1 < candidatas.length) return probar(i + 1);
+          texto.textContent = 'No se pudo cargar la imagen';
+          boton.removeAttribute('aria-disabled');
+          probando = false;
+        };
+        prueba.src = candidatas[i];
+      };
+      probar(0);
+    });
+    marco.replaceWith(aviso);
+  }, true);
 }
 
 function conectarDescartar(v, vista) {
@@ -534,8 +615,10 @@ function renderPregunta(sesion, opts) {
   const veredicto = v.querySelector('.quiz-veredicto');
   const montadoEn = performance.now();
 
-  const siguienteItem = sesion.items[sesion.actual + 1];
-  if (siguienteItem?.img) new Image().src = siguienteItem.img; // precarga: sin espera al avanzar
+  // Al empezar (o retomar) un examen o una práctica de señales se precargan
+  // todas sus imágenes; en los ítems siguientes ya están pedidas.
+  precargarImagenes(sesion.items, sesion.actual);
+  vigilarImagenes(v);
 
   // Además del color, cada opción corregida lleva su rótulo (sirve también
   // con colores forzados). La línea corta repite el resultado en la barra
@@ -757,6 +840,7 @@ function renderResultado(sesion, opts) {
       <div class="resumen-revision">${aciertos.map(tarjeta).join('')}</div>
     </details>` : ''}
   </section>`);
+  vigilarImagenes(v);
   const detallesAciertos = v.querySelector('.revision-aciertos');
   v.querySelectorAll('[data-filtro]').forEach(b => b.addEventListener('click', () => {
     const todo = b.dataset.filtro === 'todo';
@@ -827,6 +911,7 @@ function vistaCatalogo(params = new URLSearchParams()) {
   </section>`);
 
   const grilla = v.querySelector('#grilla');
+  vigilarImagenes(grilla);
   const contador = v.querySelector('#contador');
   const fCat = v.querySelector('#f-cat');
   const fQ = v.querySelector('#f-q');

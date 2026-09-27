@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from '../js/quiz.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from '../js/ruta.js';
-import { preguntasParaPractica, buscarSenales, rutaImagenWebp } from '../js/data.js';
+import { preguntasParaPractica, buscarSenales, rutaImagenWebp, rutasParaPrecargar } from '../js/data.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -799,6 +799,34 @@ console.log('— Señales en WebP —');
   const volanteChico = join(raiz, 'img/volante-96.png');
   check(existsSync(volanteChico) && String(medidasPng(readFileSync(volanteChico))) === '96,96'
     && statSync(volanteChico).size < statSync(join(raiz, 'img/volante.png')).size / 3, 'img/volante-96.png: 96 × 96 y liviano');
+}
+
+console.log('— Imagen de la señal: lugar, precarga y reintento —');
+{
+  const items = [{ img: 'img/senales/a.png' }, { tipo: 'pregunta' }, { img: 'img/senales/b.png' }, { img: 'img/senales/a.png' }, { img: 'img/senales/c.png' }];
+  check(rutasParaPrecargar(items).join() === 'img/senales/a.png,img/senales/b.png,img/senales/c.png', 'se precargan todas las imágenes de la sesión, sin repetir');
+  check(rutasParaPrecargar(items, 2, true).join() === 'img/senales/b.webp,img/senales/a.webp,img/senales/c.webp',
+    'la precarga empieza por el ítem actual y pide el WebP si el navegador lo decodifica');
+  check(rutasParaPrecargar([{ tipo: 'pregunta' }]).length === 0, 'una práctica de preguntas no precarga nada');
+  check(rutasParaPrecargar(nuevaTanda({ preguntas, senales }, { tipo: 'examen' }), 0, true).length === 20, 'un examen precarga sus 20 señales');
+  const fuenteApp = readFileSync(join(raiz, 'js/app.js'), 'utf8');
+  const cuerpo = nombre => fuenteApp.slice(fuenteApp.indexOf(`function ${nombre}(`), fuenteApp.indexOf('\n}\n', fuenteApp.indexOf(`function ${nombre}(`)));
+  check(/decoding="async"/.test(cuerpo('imagenSenal')), 'las señales se decodifican sin frenar el dibujo (decoding="async")');
+  check(/precargarImagenes\(sesion\.items, sesion\.actual\)/.test(cuerpo('renderPregunta')) && !/new Image\(\)\.src = siguienteItem/.test(fuenteApp),
+    'al empezar o retomar un examen o una práctica se precarga toda la sesión (y no el PNG del siguiente)');
+  for (const vista of ['renderPregunta', 'renderResultado', 'vistaCatalogo']) {
+    check(/vigilarImagenes\(/.test(cuerpo(vista)), `${vista}: si una señal no carga, se ofrece reintentar`);
+  }
+  const vigilar = cuerpo('vigilarImagenes');
+  check(/addEventListener\('error', [^]*, true\)/.test(vigilar) && /querySelector\('source'\)[^]*\.remove\(\)/.test(vigilar),
+    'un error de imagen se escucha en captura y primero se prueba el PNG');
+  check(/No se pudo cargar la imagen/.test(vigilar) && />Reintentar</.test(vigilar), 'aviso "No se pudo cargar la imagen" con Reintentar');
+  const css = readFileSync(join(raiz, 'css/styles.css'), 'utf8');
+  const regla = selector => (css.match(new RegExp(`(?:^|\\n)${selector.replace(/[.*]/g, '\\$&')} \\{([^}]*)\\}`)) || [])[1] || '';
+  const alto = (selector, px) => new RegExp(`(?:^|[;\\s])height: ${px}px`).test(regla(selector)); // no vale max-height
+  check(alto('.img-senal-quiz', 200) && alto('.item-revision img', 90), 'la imagen del quiz y la de la revisión tienen el alto reservado');
+  check(alto('.senal-img-error-quiz', 200) && alto('.senal-img-error-revision', 90) && alto('.senal-img-error-cat', 78),
+    'el aviso de imagen que no cargó ocupa el mismo lugar que la imagen');
 }
 
 console.log('— Búsqueda del catálogo —');

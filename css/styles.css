@@ -465,6 +465,24 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 /* <picture> con el WebP y el PNG de respaldo: la caja es la de la imagen */
 .senal-img { display: block; }
 .senal-img > img { display: block; }
+/* si la imagen no carga, el aviso ocupa el mismo lugar */
+.senal-img-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  padding: .3rem;
+  border: 1px dashed var(--borde);
+  border-radius: 8px;
+  color: var(--tinta-suave);
+  font-size: .85rem;
+  line-height: 1.25;
+  text-align: center;
+}
+.senal-img-error-quiz { width: min(240px, 70%); height: 200px; margin: 0 auto 1rem; }
+.senal-img-error-revision { width: min(240px, 100%); height: 90px; margin: .4rem 0; }
+.senal-img-error-cat { width: 100%; height: 78px; font-size: .75rem; }
 
 .lista-opciones { list-style: none; padding: 0; margin: 0; display: grid; gap: .55rem; }
 .opcion {
@@ -552,8 +570,12 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 }
 .item-revision.ok { border-left-color: var(--ok); }
 .item-revision.mal { border-left-color: var(--mal); }
+/* alto reservado: la tarjeta no crece cuando llega la imagen */
 .item-revision img {
-  max-height: 90px;
+  height: 90px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
   display: block;
   margin: .4rem 0;
   background: var(--senal-fondo);
@@ -1647,7 +1669,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   /* que el foco del teclado no quede debajo de la barra fija */
   .opcion { scroll-margin-bottom: calc(63px + 5rem + env(safe-area-inset-bottom)); }
   .quiz-veredicto:not(:empty) { display: block; flex: 1 0 100%; font-size: .95rem; }
-  .img-senal-quiz { height: 160px; }
+  .img-senal-quiz, .senal-img-error-quiz { height: 160px; }
   .catalogo-resumen { align-items: stretch; flex-direction: column; }
 }
 
