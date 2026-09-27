@@ -226,6 +226,9 @@ function probarPortada() {
     (texto.match(new RegExp(`.*(?:${recorrido.source}).*`)) || [''])[0].trim());
   check(!/home-featured-roadmap/.test(leer('css/styles.css')), 'css/styles.css',
     'no vuelve el estilo del recorrido Aprender/Practicar/Corregir (.home-featured-roadmap)');
+  check(/<h1>Prepará tu examen de conducir<\/h1>/.test(texto), 'js/app.js',
+    'el título de la portada es "Prepará tu examen de conducir" (decisión del dueño, 26-09-2026)',
+    (texto.match(/<h1>.*?<\/h1>/) || [''])[0]);
   const html = leer('index.html').replace(/<footer[\s\S]*?<\/footer>/, '');
   check(!/pr[aá]ctica para el examen\s*·/i.test(html), 'index.html', 'el armazón no agrega el rótulo de la portada');
 }

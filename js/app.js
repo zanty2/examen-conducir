@@ -21,7 +21,7 @@ function render(nodo, titulo = null) {
   app.replaceChildren(nodo);
   const foco = nodo.querySelector('h1');
   if (foco) {
-    document.title = titulo || `${foco.textContent.trim()} — Práctica de examen de conducir`;
+    document.title = titulo || nodo.dataset?.tituloPestana || `${foco.textContent.trim()} — Práctica de examen de conducir`;
     foco.setAttribute('tabindex', '-1');
     foco.focus({ preventScroll: true });
   }
@@ -195,9 +195,9 @@ function vistaInicio() {
   const lineaProgreso = progreso.length || hayUltimo
     ? `<p class="home-progreso">${progreso.length ? `Tu progreso: ${progreso.join(' · ')}${hayUltimo ? ' · ' : ''}` : ''}${hayUltimo ? '<a href="#/resultado">Ver tu último resultado</a>' : ''}</p>`
     : '';
-  const v = el(`<section>
+  const v = el(`<section data-titulo-pestana="Prepará tu examen de conducir">
     <div class="home-intro">
-      <h1>Practicá con un recorrido más claro</h1>
+      <h1>Prepará tu examen de conducir</h1>
       <p class="subtitulo">Elegí una actividad o empezá por la guía de estacionamiento.</p>
       ${lineaProgreso}
     </div>

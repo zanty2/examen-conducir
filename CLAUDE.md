@@ -18,6 +18,7 @@ mejoras del 26-09-2026 se trabajó en la rama `etapa-1` y la etapa 2 (práctica 
 
 - Solo se muestran las **137 señales de la app municipal** ("Examen de reglas de tránsito").
   El resto del manual CABA queda oculto en `data/senales.json` (filtro `esDeLaApp`).
+- Título de la portada: **"Prepará tu examen de conducir"** (también es el título de la pestaña en la portada).
 - Portada **sin** el rótulo "PRÁCTICA PARA EL EXAMEN · CABA", **sin** los conteos
   "133 preguntas y 137 señales disponibles" y **sin** las tarjetas Aprender/Practicar/Corregir.
 - Filtros del catálogo **no pegajosos** (no acompañan el scroll).
@@ -46,7 +47,7 @@ mejoras del 26-09-2026 se trabajó en la rama `etapa-1` y la etapa 2 (práctica 
 Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni dependencias.
 
 - `index.html` — armazón, navegación, pie con las fuentes y carga de recursos. Cache-busting
-  `?v=N` (hoy `v=36`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
+  `?v=N` (hoy `v=37`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
   un JS de entrada**, porque si no el navegador sigue sirviendo la versión vieja. El `?v` renueva solo
   esos dos archivos: los módulos que importa `app.js` se piden sin versión y dependen de que se
   revaliden en cada carga (`vercel.json` declara `Cache-Control: public, max-age=0, must-revalidate`
