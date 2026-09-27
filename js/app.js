@@ -7,7 +7,7 @@ import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, ba
 import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from './quiz.js';
 import { contarParaRepasar, contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from './ruta.js';
-import { borrarSesion, cargarParking, cargarResumen, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, pedirPersistencia, resultadoParaMostrar, sesionParaContinuar, sesionSinTerminar, tendenciaExamenes, textoSesiones } from './progreso.js';
+import { borrarSesion, cargarParking, cargarResumen, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, pedirPersistencia, resultadoParaMostrar, sesionParaContinuar, sesionSinTerminar, tendenciaExamenes } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
 import { limpiarSimulador, vistaSimulador } from './estacionamiento/simulador.js';
 
@@ -45,19 +45,18 @@ function marcarNav(ruta) {
 
 function vistaError(err) {
   const v = el(`<div class="estado-error" role="alert">
-    <p><strong>No pudimos cargar las preguntas y las señales.</strong></p>
-    <p>Revisá tu conexión y tocá Reintentar.</p>
+    <p><strong>No pudimos cargar las preguntas y las señales.</strong> Revisá tu conexión.</p>
     ${location.protocol === 'file:' ? '<p>Abriste el archivo directamente (file://): serví la carpeta con un servidor local, por ejemplo <code>python3 -m http.server</code>.</p>' : ''}
-    <p><button class="btn" type="button">Reintentar</button></p>
+    <p><button class="btn" type="button"><span aria-hidden="true">↺</span> Reintentar</button></p>
     <details class="detalle-tecnico"><summary>Detalle técnico</summary><p>${escapar(err?.message || String(err))}</p></details>
   </div>`);
   v.querySelector('button').addEventListener('click', () => navegar());
   return v;
 }
 
-// "Salir; queda guardado" solo si el último guardado funcionó.
+// "Salir" a secas si el último guardado funcionó; si no, lo avisa.
 let guardadoOk = true;
-const textoSalir = () => (guardadoOk ? 'Salir; queda guardado' : 'Salir (no se pudo guardar)');
+const textoSalir = () => (guardadoOk ? 'Salir' : 'Salir (no se pudo guardar)');
 
 // Respaldo en memoria por si el almacenamiento está bloqueado o lleno: el
 // quiz (#/continuar) y el resultado (#/resultado) siguen teniendo su ruta
@@ -114,18 +113,27 @@ async function asegurarDatos({ mostrarError = true } = {}) {
   return location.hash === hash; // si mientras tanto se fue a otra pantalla, no se la pisa
 }
 
-// Tarjeta para retomar la sesión (la misma que abre #/continuar): portada y configuraciones.
+// El mismo emoji de la barra para cada tipo de sesión; un repaso de errores
+// toma el de la sesión de la que salió.
+const EMOJI_TIPO = { preguntas: '📝', senales: '🚸', examen: '🎓' };
+function emojiDeSesion(opts) {
+  const emoji = EMOJI_TIPO[opts?.tipo === 'errores' ? opts.origen?.tipo : opts?.tipo];
+  return emoji ? `<span aria-hidden="true">${emoji}</span> ` : '';
+}
+
+// Tarjeta para retomar la sesión (la misma que abre #/continuar): portada y
+// configuraciones. La insignia aparece solo si no se pudo guardar.
 function tarjetaContinuar() {
   const activa = sesionParaContinuar(sesionEnMemoria, guardadoOk);
   if (!activa) return '';
   const estado = resumenSesion(activa.sesion);
   const soloEnMemoria = activa === sesionEnMemoria && !guardadoOk; // no se pudo guardar: dura lo que la visita
   return `<aside class="continuar-card" aria-label="${soloEnMemoria ? 'Sesión sin guardar' : 'Sesión guardada'}">
-      <div><span class="badge pregunta">${soloEnMemoria ? 'Sin guardar: solo durante esta visita' : 'Guardado automáticamente'}</span>
-        <h2>Continuá ${escapar(activa.opts?.titulo || 'tu práctica').toLowerCase()}</h2>
-        <p>${estado.respondidas} de ${estado.total} respondidas · ítem ${activa.sesion.actual + 1}</p>
+      <div>${soloEnMemoria ? '<span class="badge pregunta">Sin guardar: solo durante esta visita</span>' : ''}
+        <h2>${emojiDeSesion(activa.opts)}${escapar(activa.opts?.titulo || 'Práctica')}</h2>
+        <p>${estado.respondidas}/${estado.total} respondidas</p>
       </div>
-      <div class="acciones"><a class="btn" href="#/continuar">Continuar donde estaba</a><button class="btn secundario" type="button" data-descartar-sesion>Descartar</button></div>
+      <div class="acciones"><a class="btn" href="#/continuar"><span aria-hidden="true">▶︎</span> Continuar</a><button class="btn secundario" type="button" data-descartar-sesion>Descartar</button></div>
     </aside>`;
 }
 
@@ -140,17 +148,17 @@ function fieldsetEnfoque(historial) {
   if (!historial || !Object.keys(historial.items).length) return '';
   return `<fieldset>
           <legend>Qué practicar</legend>
-          <label><input type="radio" name="enfoque" value="recomendado" checked> Recomendado (primero lo que toca repasar y lo que no viste)</label>
-          <label><input type="radio" name="enfoque" value="fallos"> <span data-enfoque="fallos">Solo las que fallé</span></label>
-          <label><input type="radio" name="enfoque" value="nuevas"> <span data-enfoque="nuevas">Nunca vistas</span></label>
+          <label><input type="radio" name="enfoque" value="recomendado" checked> <span aria-hidden="true">⭐</span> Recomendado</label>
+          <label><input type="radio" name="enfoque" value="fallos"> <span data-enfoque="fallos">Falladas</span></label>
+          <label><input type="radio" name="enfoque" value="nuevas"> <span data-enfoque="nuevas">Nuevas</span></label>
           <label><input type="radio" name="enfoque" value="azar"> Al azar</label>
         </fieldset>`;
 }
 
 // Cuentas del historial en la selección actual: rótulos, opciones sin
-// ítems deshabilitadas y el acceso "Repasar mis errores (N)".
+// ítems deshabilitadas y el acceso "Repasar errores (N)".
 function actualizarEnfoque(form, cuenta) {
-  for (const [valor, texto, n] of [['fallos', 'Solo las que fallé', cuenta.pendiente], ['nuevas', 'Nunca vistas', cuenta.nueva]]) {
+  for (const [valor, texto, n] of [['fallos', 'Falladas', cuenta.pendiente], ['nuevas', 'Nuevas', cuenta.nueva]]) {
     const input = form.querySelector(`input[name="enfoque"][value="${valor}"]`);
     if (!input) continue;
     form.querySelector(`[data-enfoque="${valor}"]`).textContent = `${texto} (${n})`;
@@ -158,11 +166,11 @@ function actualizarEnfoque(form, cuenta) {
     if (!n && input.checked) form.querySelector('input[name="enfoque"][value="recomendado"]').checked = true;
   }
   const repasar = form.querySelector('#repasar-errores');
-  repasar.textContent = `Repasar mis errores (${cuenta.pendiente})`;
+  repasar.textContent = `Repasar errores (${cuenta.pendiente})`;
   repasar.hidden = !cuenta.pendiente;
 }
 
-// "Repasar mis errores": todo lo fallado sin recuperar de la selección, como
+// "Repasar errores": todo lo fallado sin recuperar de la selección, como
 // repaso (no suma sesiones); "Otra tanda" vuelve a la configuración elegida.
 function repasarErrores(base, armado, avisarDespuesDe) {
   const items = nuevaTanda(datos, { ...armado, enfoque: 'fallos', n: 1000 }, eleccion(leerHistorial(), 'fallos'));
@@ -281,7 +289,7 @@ function lineaProgreso(resumen = cargarResumen()) {
   const progreso = partesProgreso(resumen, datos ? contarParaRepasar(leerHistorial(), datos) : 0);
   const hayUltimo = !!resultadoParaMostrar(resultadoEnMemoria, resultadoGuardadoOk);
   return progreso.length || hayUltimo
-    ? `<p class="home-progreso">${progreso.length ? `<span data-progreso>Tu progreso: ${progreso.join(' · ')}${hayUltimo ? ' · ' : ''}</span>` : ''}${hayUltimo ? '<a href="#/resultado">Ver tu último resultado</a>' : ''}</p>`
+    ? `<p class="home-progreso">${progreso.length ? `<span data-progreso>${progreso.join(' · ')}${hayUltimo ? ' · ' : ''}</span>` : ''}${hayUltimo ? '<a href="#/resultado">Último resultado <span aria-hidden="true">→</span></a>' : ''}</p>`
     : '';
 }
 
@@ -292,44 +300,36 @@ function vistaInicio() {
   const v = el(`<section data-titulo-pestana="Prepará tu examen de conducir">
     <div class="home-intro">
       <h1>Prepará tu examen de conducir</h1>
-      <p class="subtitulo">Elegí una actividad o empezá por la guía de estacionamiento.</p>
       ${lineaProgreso(resumen)}
     </div>
     ${tarjetaContinuar()}
     <article class="home-featured">
       <div>
-        <h2>Aprendé a estacionar paso a paso</h2>
-        <p>Una sola indicación por vez, referencias visuales claras y práctica guiada con ayuda durante la maniobra.</p>
-        ${Object.keys(parking.mejores || {}).length ? `<p class="home-meta">Mejores intentos: ${Object.entries(parking.mejores).map(([id, nota]) => `${nombresParking[id] || escapar(id)} ${nota}/100`).join(' · ')}</p>` : ''}
+        <h2><span aria-hidden="true">🅿️</span> Aprendé a estacionar</h2>
+        ${Object.keys(parking.mejores || {}).length ? `<p class="home-meta"><span aria-hidden="true">🏆</span> <span class="visualmente-oculto">Mejores intentos: </span>${Object.entries(parking.mejores).map(([id, nota]) => `${nombresParking[id] || escapar(id)} ${nota}`).join(' · ')}</p>` : ''}
         <div class="acciones">
-          <a class="btn" href="#/estacionamiento">Empezar la guía</a>
-          <a class="btn secundario" href="#/simulador?ejercicio=paralelo&modo=guiado">Ir al simulador</a>
+          <a class="btn" href="#/estacionamiento">Guía</a>
+          <a class="btn secundario" href="#/simulador?ejercicio=paralelo&modo=guiado">Simulador</a>
         </div>
       </div>
     </article>
-    <div class="home-section-title">
-      <div><h2>Más formas de practicar</h2>${resumen.intentos ? `<p>${textoSesiones(resumen.intentos)}</p>` : ''}</div>
-    </div>
+    <h2 class="visualmente-oculto">Más formas de practicar</h2>
     <div class="grid-modos">
       <a class="tarjeta-modo" href="#/preguntas">
         <span class="icono" aria-hidden="true">📝</span>
-        <h2>Práctica de preguntas</h2>
-        <p>Multiple choice con corrección inmediata.</p>
+        <h2>Preguntas</h2>
       </a>
       <a class="tarjeta-modo" href="#/senales">
         <span class="icono" aria-hidden="true">🚸</span>
-        <h2>Práctica de señales</h2>
-        <p>Identificá señales a color o en blanco y negro (solo por su forma).</p>
+        <h2>Señales</h2>
       </a>
       <a class="tarjeta-modo" href="#/examen">
         <span class="icono" aria-hidden="true">🎓</span>
-        <h2>Examen completo</h2>
-        <p>Como el examen real: 50 preguntas + 20 señales, corrección al final.</p>
+        <h2>Examen</h2>
       </a>
       <a class="tarjeta-modo" href="#/catalogo">
         <span class="icono" aria-hidden="true">📖</span>
-        <h2>Catálogo de señales</h2>
-        <p>Todas las señales por categoría, con modo blanco y negro.</p>
+        <h2>Catálogo</h2>
       </a>
     </div>
   </section>`);
@@ -343,23 +343,21 @@ function vistaConfigPreguntas() {
   const historial = leerHistorial();
   const v = el(`<section>
     <h1>Práctica de preguntas</h1>
-    <p class="subtitulo">Corrección inmediata después de cada respuesta.</p>
     ${tarjetaContinuar()}
     <form class="panel" id="cfg">
       <div class="opciones-config">
         <fieldset>
-          <legend>Cantidad de preguntas</legend>
-          <label><input type="radio" name="n" value="10" checked> 10 preguntas</label>
-          <label><input type="radio" name="n" value="25"> 25 preguntas</label>
-          <label><input type="radio" name="n" value="50"> 50 preguntas</label>
+          <legend>Cantidad</legend>
+          <label><input type="radio" name="n" value="10" checked> 10</label>
+          <label><input type="radio" name="n" value="25"> 25</label>
+          <label><input type="radio" name="n" value="50"> 50</label>
           <label><input type="radio" name="n" value="${total}"> Todas (${total})</label>
         </fieldset>
         ${fieldsetEnfoque(historial)}
       </div>
       <div class="acciones">
-        <button class="btn" type="submit">Empezar</button>
+        <button class="btn" type="submit"><span aria-hidden="true">▶︎</span> Empezar</button>
         <button class="btn secundario" type="button" id="repasar-errores" hidden></button>
-        <a class="btn secundario" href="#/">Volver</a>
       </div>
     </form>
   </section>`);
@@ -384,24 +382,22 @@ function vistaConfigPreguntas() {
 }
 
 function vistaConfigSenales() {
-  const total = senalesTodas(datos).length;
   const historial = leerHistorial();
   const v = el(`<section>
     <h1>Práctica de señales</h1>
-    <p class="subtitulo">Elegí cómo practicar. El modo blanco y negro sirve para reconocer el tipo de señal solo por su forma.</p>
     ${tarjetaContinuar()}
     <form class="panel" id="cfg">
       <div class="opciones-config">
         <fieldset>
           <legend>Cantidad</legend>
-          <label><input type="radio" name="n" value="10" checked> 10 señales</label>
-          <label><input type="radio" name="n" value="20"> 20 señales</label>
-          <label><input type="radio" name="n" value="40"> 40 señales</label>
+          <label><input type="radio" name="n" value="10" checked> 10</label>
+          <label><input type="radio" name="n" value="20"> 20</label>
+          <label><input type="radio" name="n" value="40"> 40</label>
         </fieldset>
         <fieldset>
-          <legend>Tipo de pregunta</legend>
-          <label><input type="radio" name="modo" value="nombre" checked> ¿Qué indica la señal?</label>
-          <label><input type="radio" name="modo" value="categoria"> ¿Qué tipo de señal es? (por forma)</label>
+          <legend>Pregunta</legend>
+          <label><input type="radio" name="modo" value="nombre" checked> ¿Qué indica?</label>
+          <label><input type="radio" name="modo" value="categoria"> ¿Qué tipo es? (forma)</label>
         </fieldset>
         <fieldset>
           <legend>Colores</legend>
@@ -409,16 +405,15 @@ function vistaConfigSenales() {
           <label><input type="radio" name="color" value="bn"> Blanco y negro</label>
         </fieldset>
         <fieldset>
-          <legend>Categorías (${total} señales)</legend>
+          <legend>Categorías</legend>
           ${categoriasSenales(datos).map(c => `<label><input type="checkbox" name="cat" value="${escapar(c)}" checked> ${escapar(c)}</label>`).join('')}
         </fieldset>
         ${fieldsetEnfoque(historial)}
       </div>
       <p class="aviso-sugerida" id="cfg-aviso" role="alert" hidden></p>
       <div class="acciones">
-        <button class="btn" type="submit">Empezar</button>
+        <button class="btn" type="submit"><span aria-hidden="true">▶︎</span> Empezar</button>
         <button class="btn secundario" type="button" id="repasar-errores" hidden></button>
-        <a class="btn secundario" href="#/">Volver</a>
       </div>
     </form>
   </section>`);
@@ -457,18 +452,17 @@ function vistaConfigSenales() {
 function vistaConfigExamen() {
   const resumen = cargarResumen();
   const tendencia = tendenciaExamenes(resumen);
-  const nExamenes = resumen.examenes?.length || 0;
   const v = el(`<section>
     <h1>Examen completo</h1>
-    <p class="subtitulo">70 ítems sin corrección hasta el final, como el examen real: 50 preguntas y 20 señales.</p>
-    ${tendencia ? `<p class="home-meta">${nExamenes === 1 ? 'Tu último simulacro' : 'Tus últimos simulacros'}: ${tendencia}</p>` : ''}
+    <p class="subtitulo"><span aria-hidden="true">📝</span> 50 preguntas + <span aria-hidden="true">🚸</span> 20 señales · corrección al final</p>
+    ${tendencia ? `<p class="home-meta"><span aria-hidden="true">📈</span> <span class="visualmente-oculto">Últimos simulacros: </span>${tendencia}</p>` : ''}
     ${tarjetaContinuar()}
     <form class="panel" id="cfg">
       <div class="opciones-config">
         <fieldset>
           <legend>Orden</legend>
-          <label><input type="radio" name="orden" value="final" checked> Como el examen real: 50 preguntas y las 20 señales al final</label>
-          <label><input type="radio" name="orden" value="mezclado"> Señales entreveradas entre las preguntas</label>
+          <label><input type="radio" name="orden" value="final" checked> Señales al final (como el real)</label>
+          <label><input type="radio" name="orden" value="mezclado"> Mezcladas</label>
         </fieldset>
         <fieldset>
           <legend>Señales</legend>
@@ -477,8 +471,7 @@ function vistaConfigExamen() {
         </fieldset>
       </div>
       <div class="acciones">
-        <button class="btn" type="submit">Empezar examen</button>
-        <a class="btn secundario" href="#/">Volver</a>
+        <button class="btn" type="submit"><span aria-hidden="true">▶︎</span> Empezar</button>
       </div>
     </form>
   </section>`);
@@ -503,10 +496,15 @@ function vistaConfigExamen() {
 function iniciarQuiz(items, opts, avisarDespuesDe = null) {
   if (!items.length) {
     const enfoque = opts.tipo === 'errores' ? 'fallos' : opts.armado?.enfoque;
-    const texto = enfoque === 'fallos' ? 'No te quedan errores para repasar en esta selección.'
-      : enfoque === 'nuevas' ? 'Ya viste todo lo de esta selección.' : 'No hay contenido disponible para esta selección.';
+    const volver = `<p><a class="btn" href="${escapar(opts.volver)}"><span aria-hidden="true">←</span> Volver</a></p>`;
     // Con h1, render() anuncia la pantalla nueva: el botón que tenía el foco ya no está.
-    render(el(`<div class="estado-vacio"><h1>Nada para practicar</h1><p>${texto}</p><p><a class="btn" href="${escapar(opts.volver)}">Volver</a></p></div>`));
+    if (enfoque === 'fallos') {
+      render(el(`<div class="estado-vacio"><h1><span aria-hidden="true">✓</span> Sin errores para repasar</h1>${volver}</div>`),
+        'Sin errores para repasar — Práctica de examen de conducir');
+      return;
+    }
+    const texto = enfoque === 'nuevas' ? 'Ya viste todo lo de esta selección.' : 'No hay contenido disponible para esta selección.';
+    render(el(`<div class="estado-vacio"><h1>Nada para practicar</h1><p>${texto}</p>${volver}</div>`));
     return;
   }
   const pendiente = avisarDespuesDe ? sesionSinTerminar(sesionParaContinuar(sesionEnMemoria, guardadoOk)) : null;
@@ -515,7 +513,7 @@ function iniciarQuiz(items, opts, avisarDespuesDe = null) {
     const aviso = el(`<div class="aviso-sugerida aviso-pendiente" role="alert">
       <p>Tenés «${escapar(pendiente.opts.titulo)}» sin terminar (${estado.respondidas}/${estado.total}).</p>
       <div class="acciones">
-        <a class="btn" href="#/continuar">Continuar ese</a>
+        <a class="btn" href="#/continuar"><span aria-hidden="true">▶︎</span> Continuar</a>
         <button class="btn secundario" type="button">Descartarlo y empezar</button>
       </div>
     </div>`);
@@ -550,15 +548,15 @@ async function revisarVersion(guardado) {
   }
   if (!sesion.items.length) {
     descartarSesion();
-    render(el(`<div class="estado-vacio"><h1>Esta sesión ya no está disponible</h1><p>El contenido que tenía se actualizó. Empezá una nueva.</p><p><a class="btn" href="${escapar(opts.volver)}">Volver</a></p></div>`));
+    render(el(`<div class="estado-vacio"><h1>Esta sesión ya no está disponible</h1><p>El contenido se actualizó.</p><p><a class="btn" href="${escapar(opts.volver)}"><span aria-hidden="true">←</span> Volver</a></p></div>`));
     return;
   }
   guardar(sesion, opts);
   renderPregunta(sesion, opts);
   const partes = [];
-  if (cambiados) partes.push(cambiados === 1 ? 'un ítem cambió y quedó sin responder' : `${cambiados} ítems cambiaron y quedaron sin responder`);
-  if (quitados) partes.push(quitados === 1 ? 'se quitó un ítem que ya no está' : `se quitaron ${quitados} ítems que ya no están`);
-  app.querySelector('.panel')?.before(el(`<p class="aviso-sugerida" role="status">Se actualizó el contenido de esta sesión: ${partes.join('; ')}.</p>`));
+  if (cambiados) partes.push(`${cambiados} sin responder`);
+  if (quitados) partes.push(quitados === 1 ? '1 quitado' : `${quitados} quitados`);
+  app.querySelector('.panel')?.before(el(`<p class="aviso-sugerida" role="status">Contenido actualizado: ${partes.join(', ')}.</p>`));
 }
 
 function renderPregunta(sesion, opts) {
@@ -574,9 +572,9 @@ function renderPregunta(sesion, opts) {
   const tituloPestana = t => `Ítem ${n} de ${t} — ${opts.titulo}`;
   const v = el(`<section class="${opts.bn ? 'bn' : ''}">
     <div class="quiz-progreso">
-      <span>Ítem ${n} de ${total}</span>
+      <span class="quiz-contador">${n} / ${total}</span>
       <div class="barra" role="progressbar" aria-valuenow="${n}" aria-valuemin="1" aria-valuemax="${total}" aria-valuetext="Ítem ${n} de ${total}" aria-label="Progreso"><div style="width:${(n / total) * 100}%"></div></div>
-      <span class="badge ${item.tipo === 'senal' ? 'senal' : 'pregunta'}">${item.tipo === 'senal' ? 'Señal' : 'Pregunta'}</span>
+      <span class="badge ${item.tipo === 'senal' ? 'senal' : 'pregunta'}"><span aria-hidden="true">${item.tipo === 'senal' ? '🚸' : '📝'}</span><span class="visualmente-oculto">${item.tipo === 'senal' ? 'Señal' : 'Pregunta'}</span></span>
     </div>
     <div class="panel">
       <h1 class="enunciado${esMayusculas(item.enunciado) ? ' mayus' : ''}">${escapar(item.enunciado)}</h1>
@@ -586,12 +584,11 @@ function renderPregunta(sesion, opts) {
       </ul>
       <div id="feedback" role="status"></div>
       ${examen ? `<div class="examen-herramientas">
-        <button type="button" class="btn texto" id="marcar" aria-pressed="${marcada}" aria-keyshortcuts="M"><span class="glifo-marca" aria-hidden="true">${marcada ? '⚑' : '⚐'}</span> Marcar para revisar</button>
-        <span id="estado-examen">${estado.respondidas} respondidas · ${estado.pendientes} pendientes</span>
+        <button type="button" class="btn texto" id="marcar" aria-pressed="${marcada}" aria-keyshortcuts="M"><span class="glifo-marca" aria-hidden="true">${marcada ? '⚑' : '⚐'}</span> Marcar</button>
       </div>` : ''}
       <div class="acciones quiz-acciones" ${!examen && elegida === null ? 'hidden' : ''}>
         <p class="quiz-veredicto" aria-hidden="true"></p>
-        ${examen ? '<button class="btn secundario" id="anterior" aria-keyshortcuts="ArrowLeft">← Anterior</button>' : ''}
+        ${examen ? '<button class="btn secundario btn-flecha" id="anterior" aria-label="Anterior" title="Anterior" aria-keyshortcuts="ArrowLeft"><span aria-hidden="true">←</span></button>' : ''}
         <button class="btn" id="siguiente" aria-keyshortcuts="Enter ArrowRight">${esUltima ? (examen ? 'Revisar y entregar' : 'Ver resultado') : 'Siguiente →'}</button>
       </div>
       <div class="acciones quiz-salida">
@@ -600,7 +597,7 @@ function renderPregunta(sesion, opts) {
       </div>
     </div>
     ${examen ? `<details class="mapa-examen" ${total <= 30 ? 'open' : ''}>
-      <summary>Ver mapa del examen (${estado.respondidas}/${total})</summary>
+      <summary>Mapa (${estado.respondidas}/${total})</summary>
       <div class="mapa-examen-grid" role="group" aria-label="Mapa de ítems">
         ${sesion.items.map((_, i) => {
           const respondida = sesion.respuestas[i] !== null;
@@ -638,12 +635,17 @@ function renderPregunta(sesion, opts) {
       botones[indice].classList.add('incorrecta');
       botones[indice].querySelector('.opcion-texto').append(el('<span class="pastilla-resultado mal">✗ Tu respuesta</span>'));
     }
-    veredicto.textContent = ok ? '✔ Correcta' : `✘ Incorrecta · era la ${letra(item.correcta)}`;
+    veredicto.textContent = ok ? '✓ Correcta' : `✗ Incorrecta · era la ${letra(item.correcta)}`;
     veredicto.classList.add(ok ? 'ok' : 'mal');
+    // La oración queda para el lector (las pastillas y la barra ya lo dicen a
+    // la vista). En "tipo por forma" se ve el nombre de la señal, que no está
+    // entre las opciones; si la oración ya lo nombra, no se lee dos veces.
+    const nombreVisible = item.respuestaLarga ? nombreDeSenal(item) : '';
     fb.replaceChildren(el(`<div class="feedback ${ok ? 'ok' : 'mal'}">
-      <p>${ok ? '✔ ¡Correcta!' : `✘ Incorrecta. La respuesta es: ${letra(item.correcta)} — ${escapar(item.respuestaLarga || textoOpcion(item, item.correcta))}`}</p>
+      <p class="visualmente-oculto">${ok ? '✓ ¡Correcta!' : `✗ Incorrecta. La respuesta es: ${letra(item.correcta)} — ${escapar(item.respuestaLarga || textoOpcion(item, item.correcta))}`}</p>
+      ${nombreVisible ? `<p${ok ? '' : ' aria-hidden="true"'}>${escapar(nombreVisible)}</p>` : ''}
       ${explicacionDe(item) ? `<p class="explicacion-respuesta">${escapar(explicacionDe(item))}</p>` : ''}
-      ${relanzado ? '<p class="explicacion-respuesta">Te la volvemos a preguntar al final de la tanda.</p>' : ''}
+      ${relanzado ? '<p class="explicacion-respuesta"><span aria-hidden="true">↺</span> Vuelve al final de la tanda.</p>' : ''}
     </div>`));
   }
 
@@ -658,7 +660,7 @@ function renderPregunta(sesion, opts) {
     const relanzado = relanzarFallado(sesion, opts, rearmarUno);
     guardar(sesion, opts);
     if (relanzado) {
-      v.querySelector('.quiz-progreso span').textContent = `Ítem ${n} de ${sesion.items.length}`;
+      v.querySelector('.quiz-contador').textContent = `${n} / ${sesion.items.length}`;
       document.title = tituloPestana(sesion.items.length);
       const barraProgreso = v.querySelector('.barra');
       barraProgreso.setAttribute('aria-valuemax', String(sesion.items.length));
@@ -675,9 +677,7 @@ function renderPregunta(sesion, opts) {
       b.setAttribute('aria-pressed', 'true');
       const mapa = v.querySelector(`[data-ir-item="${sesion.actual}"]`);
       if (mapa) { mapa.classList.add('respondido'); mapa.innerHTML = `<span aria-hidden="true">✓</span><span>${n}</span>`; mapa.setAttribute('aria-label', `${n}, respondido${sesion.marcadas[sesion.actual] ? ', marcado' : ''}`); }
-      const ahora = resumenSesion(sesion);
-      v.querySelector('#estado-examen').textContent = `${ahora.respondidas} respondidas · ${ahora.pendientes} pendientes`;
-      v.querySelector('.mapa-examen summary').textContent = `Ver mapa del examen (${ahora.respondidas}/${total})`;
+      v.querySelector('.mapa-examen summary').textContent = `Mapa (${resumenSesion(sesion).respondidas}/${total})`;
     }
     if (barra.hidden) {
       barra.hidden = false;
@@ -750,20 +750,18 @@ function renderRevisionEntrega(sesion, opts) {
   const primeraPendiente = sesion.respuestas.findIndex(r => r === null);
   const primeraMarcada = (sesion.marcadas || []).findIndex(Boolean);
   const v = el(`<section>
-    <span class="eyebrow">Antes de entregar</span>
     <h1>Revisá tu examen</h1>
-    <p class="subtitulo">Todavía podés cambiar respuestas o completar pendientes.</p>
     <div class="panel revision-entrega">
       <div class="revision-resumen">
         <div><strong>${estado.respondidas}</strong><span>respondidas</span></div>
         <div><strong>${estado.pendientes}</strong><span>pendientes</span></div>
         <div><strong>${estado.marcadas}</strong><span>marcadas</span></div>
       </div>
-      ${estado.pendientes ? '<p class="aviso-sugerida">Si entregás ahora, los ítems pendientes cuentan como incorrectos.</p>' : '<p class="feedback ok">Todo respondido. Podés entregar cuando quieras.</p>'}
+      ${estado.pendientes ? '<p class="aviso-sugerida">Las pendientes cuentan como incorrectas.</p>' : '<p class="feedback ok"><span aria-hidden="true">✓</span> Todo respondido</p>'}
       <div class="acciones">
-        ${primeraPendiente >= 0 ? '<button class="btn" id="ir-pendiente">Responder primera pendiente</button>' : ''}
-        ${primeraMarcada >= 0 ? '<button class="btn secundario" id="ir-marcada">Revisar marcada</button>' : ''}
-        <button class="btn secundario" id="volver-item">Volver al examen</button>
+        ${primeraPendiente >= 0 ? '<button class="btn" id="ir-pendiente">Ir a pendiente</button>' : ''}
+        ${primeraMarcada >= 0 ? '<button class="btn secundario" id="ir-marcada"><span aria-hidden="true">⚑</span> Ir a marcada</button>' : ''}
+        <button class="btn secundario" id="volver-item"><span aria-hidden="true">←</span> Volver</button>
         <button class="btn peligro" id="confirmar-entrega">Entregar examen</button>
       </div>
     </div>
@@ -803,14 +801,16 @@ function renderResultado(sesion, opts) {
   const conIndice = r.detalle.map((d, i) => ({ ...d, n: i + 1 }));
   const errores = conIndice.filter(d => !d.acierto);
   const aciertos = conIndice.filter(d => d.acierto);
+  // ✓ y ✗ marcan cada línea además del color.
+  const correcta = '<span aria-hidden="true">✓</span> <span class="visualmente-oculto">Correcta: </span>';
   const tarjeta = d => `
         <div class="item-revision ${d.acierto ? 'ok' : 'mal'}">
-          <p><strong>${d.n}.</strong> ${escapar(d.item.enunciado)} ${d.acierto ? '✔' : '✘'}</p>
+          <p><strong>${d.n}.</strong> ${escapar(d.item.enunciado)} ${d.acierto ? '<span aria-hidden="true">✓</span><span class="visualmente-oculto">Correcta</span>' : '<span aria-hidden="true">✗</span><span class="visualmente-oculto">Incorrecta</span>'}</p>
           ${d.item.img ? imagenSenal(d.item.img, { clase: 'img-senal-revision', alt: nombreDeSenal(d.item) || d.item.alt || '', perezosa: true }) : ''}
           ${d.respuesta === null ? '<p class="resp-mal">Sin responder</p>'
-            : d.acierto ? `<p class="resp-ok">${letra(d.respuesta)} — ${escapar(textoOpcion(d.item, d.respuesta))}</p>`
-            : `<p><span class="resp-mal">${letra(d.respuesta)} — ${escapar(textoOpcion(d.item, d.respuesta))}</span></p>`}
-          ${!d.acierto ? `<p class="resp-ok">Correcta: ${letra(d.item.correcta)} — ${escapar(d.item.respuestaLarga || textoOpcion(d.item, d.item.correcta))}</p>` : ''}
+            : d.acierto ? `<p class="resp-ok">${correcta}${letra(d.respuesta)} — ${escapar(textoOpcion(d.item, d.respuesta))}</p>`
+            : `<p><span class="resp-mal-glifo" aria-hidden="true">✗</span> <span class="visualmente-oculto">Tu respuesta: </span><span class="resp-mal">${letra(d.respuesta)} — ${escapar(textoOpcion(d.item, d.respuesta))}</span></p>`}
+          ${!d.acierto ? `<p class="resp-ok">${correcta}${letra(d.item.correcta)} — ${escapar(d.item.respuestaLarga || textoOpcion(d.item, d.item.correcta))}</p>` : ''}
           ${explicacionDe(d.item) ? `<p class="nota-fuente">${escapar(explicacionDe(d.item))}</p>` : ''}
         </div>`;
   const { preguntas: dP, senales: dS, categorias } = desglose;
@@ -820,38 +820,27 @@ function renderResultado(sesion, opts) {
         <h1>Resultado — ${escapar(opts.titulo)}</h1>
         <p class="resultado-nota">${r.porcentaje}%</p>
         <p>${r.correctas} de ${r.total} correctas</p>
-        ${!opts.feedback && textoDuracion(sesion.tiempo?.ms) ? `<p class="resultado-tiempo">${textoDuracion(sesion.tiempo.ms)}</p>` : ''}
+        ${!opts.feedback && textoDuracion(sesion.tiempo?.ms) ? `<p class="resultado-tiempo"><span aria-hidden="true">⏱</span> <span class="visualmente-oculto">Tiempo: </span>${textoDuracion(sesion.tiempo.ms)}</p>` : ''}
         ${r.recuperadas.total ? `<p class="resultado-recuperadas">Recuperaste ${r.recuperadas.ok} de ${r.recuperadas.total}</p>` : ''}
-        ${dP.total && dS.total ? `<p class="resultado-desglose">Preguntas ${dP.ok}/${dP.total} · Señales ${dS.ok}/${dS.total}</p>` : ''}
-        ${categorias.length > 1 ? `<p class="resultado-categorias">Señales por categoría: ${categorias.map(c => `${escapar(c.categoria)} ${c.ok}/${c.total}`).join(' · ')}</p>` : ''}
+        ${dP.total && dS.total ? `<p class="resultado-desglose"><span aria-hidden="true">📝</span> <span class="visualmente-oculto">Preguntas </span>${dP.ok}/${dP.total} · <span aria-hidden="true">🚸</span> <span class="visualmente-oculto">Señales </span>${dS.ok}/${dS.total}</p>` : ''}
+        ${categorias.length > 1 ? `<p class="resultado-categorias"><span class="visualmente-oculto">Señales por categoría: </span>${categorias.map(c => `${escapar(c.categoria)} ${c.ok}/${c.total}`).join(' · ')}</p>` : ''}
       </div>
       <div class="acciones" style="justify-content:center">
         ${armadoNuevo ? `<button class="btn" id="nueva">${base.tipo === 'examen' ? 'Nuevo examen' : 'Otra tanda'}</button>` : ''}
-        ${opts.tipo !== 'examen' ? '<button class="btn secundario" id="repetir">Repetir estas</button>' : ''}
-        ${errores.length ? '<button class="btn secundario" id="errores">Repasar solo mis errores</button>' : ''}
+        ${opts.tipo !== 'examen' ? '<button class="btn secundario" id="repetir"><span aria-hidden="true">↺</span> Repetir</button>' : ''}
+        ${errores.length ? '<button class="btn secundario" id="errores">Repasar errores</button>' : ''}
         <a class="btn secundario" href="#/">Inicio</a>
       </div>
       <p class="aviso-sugerida" id="aviso-carga" role="alert" hidden></p>
     </div>
     <h2>Revisión</h2>
-    ${errores.length && aciertos.length ? `<div class="revision-filtro" role="group" aria-label="Qué mostrar en la revisión">
-      <button type="button" class="btn secundario btn-chico" data-filtro="errores" aria-pressed="true">Solo errores (${errores.length})</button>
-      <button type="button" class="btn secundario btn-chico" data-filtro="todo" aria-pressed="false">Todo (${r.total})</button>
-    </div>` : ''}
     ${errores.length ? `<div class="resumen-revision">${errores.map(tarjeta).join('')}</div>` : '<p class="feedback ok">Sin errores.</p>'}
-    ${aciertos.length ? `<details class="revision-aciertos" ${errores.length ? 'hidden' : ''}>
-      <summary>Respuestas correctas (${aciertos.length})</summary>
+    ${aciertos.length ? `<details class="revision-aciertos" ${errores.length ? '' : 'open'}>
+      <summary><span aria-hidden="true">✓</span>&nbsp;Correctas (${aciertos.length})</summary>
       <div class="resumen-revision">${aciertos.map(tarjeta).join('')}</div>
     </details>` : ''}
   </section>`);
   vigilarImagenes(v);
-  const detallesAciertos = v.querySelector('.revision-aciertos');
-  v.querySelectorAll('[data-filtro]').forEach(b => b.addEventListener('click', () => {
-    const todo = b.dataset.filtro === 'todo';
-    v.querySelectorAll('[data-filtro]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    detallesAciertos.hidden = !todo;
-    if (todo) detallesAciertos.open = true;
-  }));
   // La sesión ya se borró: si el banco no carga, el resultado queda en
   // pantalla. Repetir y repasar siguen con los ítems guardados. Si mientras
   // tanto hay otra sesión a medias, se avisa antes de pisarla.
@@ -884,7 +873,7 @@ function renderResultado(sesion, opts) {
 // ---------- catálogo ----------
 
 // Filtros y página viven en el hash (con replaceState, que no dispara el
-// router): "Practicar estos resultados" y su "Salir" vuelven a la misma
+// router): "🚸 Practicar" y su "Salir" vuelven a la misma
 // búsqueda. El link del nav abre el catálogo sin filtros.
 function vistaCatalogo(params = new URLSearchParams()) {
   const senales = senalesTodas(datos);
@@ -895,7 +884,6 @@ function vistaCatalogo(params = new URLSearchParams()) {
   let esperaContador = null;
   const v = el(`<section>
     <h1>Catálogo de señales</h1>
-    <p class="subtitulo">Buscá por nombre, categoría o explicación. La lista se muestra en páginas cortas para que sea más fácil recorrerla.</p>
     <div class="controles-catalogo">
       <label class="visualmente-oculto" for="f-cat">Filtrar por categoría</label>
       <select id="f-cat" aria-label="Filtrar por categoría">
@@ -905,7 +893,7 @@ function vistaCatalogo(params = new URLSearchParams()) {
       <input type="search" id="f-q" placeholder="Buscar señal…" aria-label="Buscar señal por nombre">
       <label class="toggle-bn"><input type="checkbox" id="f-bn"> Blanco y negro</label>
     </div>
-    <div class="catalogo-resumen"><p class="contador-resultados" id="contador" role="status" tabindex="-1"></p><button class="btn secundario btn-chico" type="button" id="practicar-filtro">Practicar estos resultados</button></div>
+    <div class="catalogo-resumen"><p class="contador-resultados" id="contador" role="status" tabindex="-1"></p><button class="btn secundario btn-chico" type="button" id="practicar-filtro" aria-label="Practicar estas señales"><span aria-hidden="true">🚸</span> Practicar</button></div>
     <div class="grid-senales" id="grilla"></div>
     <nav class="paginacion" aria-label="Páginas del catálogo">
       <button class="btn secundario btn-flecha" id="pag-ant" aria-label="Página anterior" title="Página anterior"><span aria-hidden="true">←</span></button>
@@ -959,9 +947,9 @@ function vistaCatalogo(params = new URLSearchParams()) {
     const visibles = filtradas.slice(inicio, inicio + POR_PAGINA);
     guardarEnHash();
     anunciar(visibles.length
-      ? `Mostrando ${inicio + 1}–${inicio + visibles.length} de ${filtradas.length} señales`
+      ? `${inicio + 1}–${inicio + visibles.length} de ${filtradas.length}`
       : texto ? `No hay señales que coincidan con «${texto}»${fCat.value ? ` en ${fCat.value}` : ''}.` : 'No hay señales con ese filtro.', inmediato);
-    pagEstado.textContent = `Página ${pagina} de ${paginas}`;
+    pagEstado.innerHTML = `<span class="visualmente-oculto">Página </span>${pagina} / ${paginas}`;
     pagAnt.disabled = pagina === 1;
     pagSig.disabled = pagina === paginas || !filtradas.length;
     v.querySelector('.paginacion').hidden = !filtradas.length;
@@ -983,7 +971,7 @@ function vistaCatalogo(params = new URLSearchParams()) {
         ${imagenSenal(s.img, { clase: 'img-senal-cat', perezosa: true })}
         <figcaption>${escapar(s.nombre)}
           <span class="cat">${escapar(s.categoria)}</span>
-          ${s.descripcion ? `<details class="senal-detalle"><summary>Ver explicación</summary><span class="desc">${escapar(s.descripcion)}</span></details>` : ''}
+          ${s.descripcion ? `<details class="senal-detalle"><summary><span aria-hidden="true">ⓘ</span>&nbsp;Explicación</summary><span class="desc">${escapar(s.descripcion)}</span></details>` : ''}
         </figcaption>
       </figure>`)));
   }
@@ -1075,10 +1063,10 @@ function precargarDatos(turno) {
     const nueva = html ? el(html) : null;
     if (!nueva || (vieja && vieja.textContent === nueva.textContent)) return;
     if (!vieja) {
-      intro.querySelector('.subtitulo').after(nueva);
+      intro.querySelector('h1').after(nueva);
       return;
     }
-    // Solo cambia el tramo "Tu progreso: …": el enlace "Ver tu último
+    // Solo cambia el tramo de datos ([data-progreso]): el enlace "Último
     // resultado" sigue siendo el mismo nodo y no pierde el foco.
     const tramo = nueva.querySelector('[data-progreso]');
     const previo = vieja.querySelector('[data-progreso]');
@@ -1177,7 +1165,7 @@ async function iniciarGuardarSenales() {
   const barra = caja.querySelector('progress');
   const estado = caja.querySelector('[role="status"]');
   const formato = await soportaWebp() ? 'webp' : 'png';
-  boton.textContent = `Guardar las señales para estudiar sin conexión (≈\u00a0${textoMB(MB_SENALES[formato])})`;
+  boton.textContent = `Guardar señales sin conexión (≈\u00a0${textoMB(MB_SENALES[formato])})`;
   // Solo cuando el service worker controla la página: si no, no quedarían guardadas.
   const mostrar = () => { caja.hidden = !navigator.serviceWorker.controller; };
   mostrar();
@@ -1185,7 +1173,7 @@ async function iniciarGuardarSenales() {
 
   boton.addEventListener('click', async () => {
     boton.disabled = true;
-    estado.textContent = 'Preparando la lista de señales…';
+    estado.textContent = 'Preparando…';
     try {
       if (!datos) datos = await cargarDatos();
     } catch {
@@ -1214,9 +1202,9 @@ async function iniciarGuardarSenales() {
     boton.disabled = false;
     const peso = textoMB(Math.max(0.1, guardadas.bytes / 1048576));
     estado.textContent = guardadas.cantidad === senales.length
-      ? `Listo: ${guardadas.cantidad} señales guardadas (${peso}). Ya podés practicarlas sin conexión.`
+      ? `Listo: ${guardadas.cantidad} señales guardadas (${peso}).`
       : bajadas.length === senales.length
-        ? `Se guardaron ${guardadas.cantidad} de ${senales.length}: el navegador no dejó guardar el resto (puede faltar espacio o estar en navegación privada).`
+        ? `Se guardaron ${guardadas.cantidad} de ${senales.length}: falta espacio o es navegación privada.`
         : `Se guardaron ${guardadas.cantidad} de ${senales.length}. Revisá tu conexión y tocá de nuevo para completar.`;
   });
 }
@@ -1230,7 +1218,7 @@ function iniciarAvisoConexion() {
   aviso.setAttribute('role', 'status');
   document.getElementById('contenido')?.before(aviso);
   const actualizar = () => {
-    aviso.textContent = navigator.onLine === false ? 'Sin conexión: podés seguir con lo que ya está guardado.' : '';
+    aviso.textContent = navigator.onLine === false ? 'Sin conexión' : '';
   };
   window.addEventListener('online', actualizar);
   window.addEventListener('offline', actualizar);

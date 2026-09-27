@@ -248,7 +248,13 @@ body {
   font-weight: 600;
   font-size: .95rem;
 }
-.nav-icon { display: none; }
+.nav-icon { margin-right: .35rem; }
+/* entre el celular y el escritorio ancho, la barra con íconos sigue en una línea */
+@media (min-width: 701px) and (max-width: 900px) {
+  .site-header nav { gap: .1rem; }
+  .site-header nav a { padding-inline: .45rem; }
+  .nav-icon { margin-right: .2rem; }
+}
 .site-header nav a:hover,
 .site-header nav a:focus-visible { background: var(--fondo); color: var(--tinta); }
 .site-header nav a[aria-current="page"] { background: var(--btn-fondo); color: var(--btn-texto); }
@@ -323,7 +329,7 @@ main:focus { outline: none; }
 /* ===== Tarjetas / home ===== */
 .grid-modos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 1rem;
   margin-top: 1rem;
 }
@@ -337,6 +343,9 @@ main:focus { outline: none; }
   color: inherit;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   gap: .35rem;
   transition: transform .12s ease, box-shadow .12s ease;
 }
@@ -344,9 +353,17 @@ main:focus { outline: none; }
   transform: translateY(-2px);
   box-shadow: var(--sombra-alta);
 }
-.tarjeta-modo .icono { font-size: 1.8rem; }
+.tarjeta-modo .icono { font-size: 2rem; line-height: 1.2; }
 .tarjeta-modo h2 { margin: 0; font-size: 1.08rem; }
-.tarjeta-modo p { margin: 0; color: var(--tinta-suave); font-size: .92rem; }
+/* en el celular (también acostado), grilla de 2 × 2: por debajo de 680 px
+   auto-fit pondría 3 + 1; desde ahí entran las 4 en una fila */
+@media (max-width: 679px) {
+  .grid-modos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .grid-modos { gap: .7rem; }
+  .tarjeta-modo { padding: .9rem .6rem; }
+}
 
 .panel {
   background: var(--tarjeta);
@@ -596,11 +613,10 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .item-revision p { margin: .25rem 0; }
 .item-revision .resp-ok { color: var(--ok); font-weight: 700; }
 .item-revision .resp-mal { color: var(--mal); text-decoration: line-through; }
+.item-revision .resp-mal-glifo { color: var(--mal); font-weight: 700; }
 .resultado-desglose { font-weight: 700; margin: .2rem 0; }
 .resultado-recuperadas { font-weight: 700; margin: .2rem 0; }
 .resultado-categorias { color: var(--tinta-suave); font-size: .9rem; margin: .2rem 0; }
-.revision-filtro { display: flex; flex-wrap: wrap; gap: .5rem; margin: .4rem 0 .2rem; }
-.revision-filtro .btn[aria-pressed="true"] { background: var(--btn-fondo); color: var(--btn-texto); }
 .revision-aciertos { margin-top: 1rem; }
 .revision-aciertos summary { display: flex; align-items: center; cursor: pointer; font-weight: 700; }
 /* con display flex el <summary> pierde el triángulo nativo */
@@ -1011,9 +1027,6 @@ body.sim-fs .site-footer { display: none; }
 }
 .home-featured h2 { margin: 0 0 .45rem; font-size: clamp(1.45rem, 3vw, 2rem); }
 .home-featured p { max-width: 60ch; color: var(--tinta-suave); }
-.home-section-title { display: flex; justify-content: space-between; align-items: end; margin-bottom: .8rem; }
-.home-section-title h2, .home-section-title p { margin: 0; }
-.home-section-title p { color: var(--tinta-suave); margin-top: .2rem; }
 @media (max-width: 700px) {
   .home-featured { grid-template-columns: 1fr; }
 }
@@ -1578,7 +1591,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
     text-align: center;
     line-height: 1.05;
   }
-  .site-header nav .nav-icon { display: block; font-size: 1.05rem; line-height: 1; }
+  .site-header nav .nav-icon { display: block; margin-right: 0; font-size: 1.05rem; line-height: 1; }
   .site-header nav a[aria-current="page"] { border-top: 3px solid var(--azul); background: var(--elegida-fondo); color: var(--azul); }
 
   .continuar-card { align-items: stretch; flex-direction: column; }
@@ -1631,7 +1644,8 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
     background: var(--superficie);
     box-shadow: var(--sombra-alta);
   }
-  .quiz-acciones .btn { flex: 1 1 0; min-width: 0; padding-inline: .6rem; }
+  .quiz-acciones .btn:not(.btn-flecha) { flex: 1 1 0; min-width: 0; padding-inline: .6rem; }
+  .quiz-acciones .btn-flecha { flex: 0 0 auto; }
   /* que el foco del teclado no quede debajo de la barra de acción; la
      navegación de abajo ya la reserva el scroll-padding del html */
   .opcion { scroll-margin-bottom: 5rem; }
