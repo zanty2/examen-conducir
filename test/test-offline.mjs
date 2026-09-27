@@ -525,6 +525,38 @@ function probarGuardarSenales() {
   }
 }
 
+// El mensaje final cuenta lo que quedó en la caché, no lo que se bajó: con el
+// almacenamiento lleno, fetch responde 200 pero el service worker no guarda.
+async function probarSenalesEnCache() {
+  const app = leer('js/app.js');
+  const inicio = funcion(app, 'iniciarGuardarSenales') || '';
+  const fuente = funcion(app, 'contarGuardadas');
+  check(fuente, 'js/app.js', 'declara contarGuardadas()');
+  if (!fuente) return;
+  check(/await contarGuardadas\(bajadas\)/.test(inicio) && /guardadas\.cantidad === senales\.length/.test(inicio) && /Listo: \$\{guardadas\.cantidad\} señales guardadas/.test(inicio),
+    'js/app.js', 'el mensaje final usa lo que quedó en la caché');
+  const enCache = new Set();
+  let consultas = 0;
+  let alRato = () => {};
+  const contexto = createContext({
+    Promise,
+    caches: { match: (ruta, opts) => { consultas++; return Promise.resolve(opts && opts.ignoreSearch && enCache.has(ruta) ? {} : undefined); } },
+    setTimeout: f => { alRato(); f(); },
+  });
+  const contar = runInContext(`(${fuente.replace(/^async function contarGuardadas/, 'async function')})`, contexto);
+  const bajadas = [{ ruta: 'img/senales/a.webp', bytes: 10 }, { ruta: 'img/senales/b.webp', bytes: 20 }, { ruta: 'img/senales/c.png', bytes: 30 }];
+  let r = await contar(bajadas);
+  check(r.cantidad === 0 && r.bytes === 0, 'js/app.js', 'sin nada en la caché (almacenamiento lleno), cuenta 0 aunque se hayan bajado', JSON.stringify(r));
+  enCache.add('img/senales/a.webp');
+  enCache.add('img/senales/c.png');
+  consultas = 0;
+  r = await contar(bajadas);
+  check(r.cantidad === 2 && r.bytes === 40 && consultas === 4, 'js/app.js', 'cuenta solo las guardadas y vuelve a mirar una vez las que faltan', JSON.stringify({ ...r, consultas }));
+  alRato = () => enCache.add('img/senales/b.webp');
+  r = await contar(bajadas);
+  check(r.cantidad === 3 && r.bytes === 60, 'js/app.js', 'la copia que el service worker termina de guardar al rato también cuenta', JSON.stringify(r));
+}
+
 // ------------------------------------- aviso de conexión y encabezado en iOS
 
 function probarAvisoYEncabezado() {
@@ -607,6 +639,7 @@ export async function probar() {
   await probarServiceWorkerSimulado();
   await probarPersistencia();
   probarGuardarSenales();
+  await probarSenalesEnCache();
   probarAvisoYEncabezado();
   probarCompartir();
   return fallos;

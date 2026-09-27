@@ -1056,16 +1056,35 @@ function soportaWebp() {
   });
 }
 
-// Bytes de la imagen, o null si no llegó. Si todavía no está el .webp, el .png.
+// { ruta, bytes } de la imagen, o null si no llegó. Si todavía no está el
+// .webp, el .png.
 async function bajarSenal(s, formato) {
   const rutas = formato === 'webp' ? [s.img.replace(/\.png$/, '.webp'), s.img] : [s.img];
   for (const ruta of rutas) {
     try {
       const res = await fetch(ruta);
-      if (res.ok) return (await res.blob()).size;
+      if (res.ok) return { ruta, bytes: (await res.blob()).size };
     } catch { /* sin conexión: se prueba la siguiente o se cuenta como faltante */ }
   }
   return null;
+}
+
+// Las bajadas que de verdad quedaron en la caché: con el almacenamiento lleno
+// (o en navegación privada) fetch responde bien, pero el service worker no
+// logra guardar la copia. Lo que falta se mira una vez más al rato, por si el
+// service worker todavía la estaba guardando.
+async function contarGuardadas(bajadas) {
+  const faltantes = async lista => {
+    const hallada = await Promise.all(lista.map(b => caches.match(b.ruta, { ignoreSearch: true }).catch(() => null)));
+    return lista.filter((b, i) => !hallada[i]);
+  };
+  let faltan = await faltantes(bajadas);
+  if (faltan.length) {
+    await new Promise(resolver => setTimeout(resolver, 1000));
+    faltan = await faltantes(faltan);
+  }
+  const guardadas = bajadas.filter(b => !faltan.includes(b));
+  return { cantidad: guardadas.length, bytes: guardadas.reduce((n, b) => n + b.bytes, 0) };
 }
 
 async function iniciarGuardarSenales() {
@@ -1094,29 +1113,28 @@ async function iniciarGuardarSenales() {
     pedirPersistencia();
     const senales = senalesTodas(datos);
     let siguiente = 0;
-    let guardadas = 0;
-    let bytes = 0;
+    const bajadas = [];
     barra.max = senales.length;
     barra.value = 0;
     barra.hidden = false;
     estado.textContent = `Guardando ${senales.length} señales…`;
     const trabajar = async () => {
       while (siguiente < senales.length) {
-        const tamano = await bajarSenal(senales[siguiente++], formato);
-        if (tamano !== null) {
-          guardadas++;
-          bytes += tamano;
-        }
+        const bajada = await bajarSenal(senales[siguiente++], formato);
+        if (bajada) bajadas.push(bajada);
         barra.value++;
       }
     };
     await Promise.all(Array.from({ length: SIMULTANEAS }, trabajar));
+    const guardadas = await contarGuardadas(bajadas);
     barra.hidden = true;
     boton.disabled = false;
-    const peso = textoMB(Math.max(0.1, bytes / 1048576));
-    estado.textContent = guardadas === senales.length
-      ? `Listo: ${guardadas} señales guardadas (${peso}). Ya podés practicarlas sin conexión.`
-      : `Se guardaron ${guardadas} de ${senales.length}. Revisá tu conexión y tocá de nuevo para completar.`;
+    const peso = textoMB(Math.max(0.1, guardadas.bytes / 1048576));
+    estado.textContent = guardadas.cantidad === senales.length
+      ? `Listo: ${guardadas.cantidad} señales guardadas (${peso}). Ya podés practicarlas sin conexión.`
+      : bajadas.length === senales.length
+        ? `Se guardaron ${guardadas.cantidad} de ${senales.length}: el navegador no dejó guardar el resto (puede faltar espacio o estar en navegación privada).`
+        : `Se guardaron ${guardadas.cantidad} de ${senales.length}. Revisá tu conexión y tocá de nuevo para completar.`;
   });
 }
 
