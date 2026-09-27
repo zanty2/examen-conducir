@@ -148,17 +148,17 @@ function fieldsetEnfoque(historial) {
   if (!historial || !Object.keys(historial.items).length) return '';
   return `<fieldset>
           <legend>Qué practicar</legend>
-          <label><input type="radio" name="enfoque" value="recomendado" checked> Recomendado (primero lo que toca repasar y lo que no viste)</label>
-          <label><input type="radio" name="enfoque" value="fallos"> <span data-enfoque="fallos">Solo las que fallé</span></label>
-          <label><input type="radio" name="enfoque" value="nuevas"> <span data-enfoque="nuevas">Nunca vistas</span></label>
+          <label><input type="radio" name="enfoque" value="recomendado" checked> <span aria-hidden="true">⭐</span> Recomendado</label>
+          <label><input type="radio" name="enfoque" value="fallos"> <span data-enfoque="fallos">Falladas</span></label>
+          <label><input type="radio" name="enfoque" value="nuevas"> <span data-enfoque="nuevas">Nuevas</span></label>
           <label><input type="radio" name="enfoque" value="azar"> Al azar</label>
         </fieldset>`;
 }
 
 // Cuentas del historial en la selección actual: rótulos, opciones sin
-// ítems deshabilitadas y el acceso "Repasar mis errores (N)".
+// ítems deshabilitadas y el acceso "Repasar errores (N)".
 function actualizarEnfoque(form, cuenta) {
-  for (const [valor, texto, n] of [['fallos', 'Solo las que fallé', cuenta.pendiente], ['nuevas', 'Nunca vistas', cuenta.nueva]]) {
+  for (const [valor, texto, n] of [['fallos', 'Falladas', cuenta.pendiente], ['nuevas', 'Nuevas', cuenta.nueva]]) {
     const input = form.querySelector(`input[name="enfoque"][value="${valor}"]`);
     if (!input) continue;
     form.querySelector(`[data-enfoque="${valor}"]`).textContent = `${texto} (${n})`;
@@ -166,11 +166,11 @@ function actualizarEnfoque(form, cuenta) {
     if (!n && input.checked) form.querySelector('input[name="enfoque"][value="recomendado"]').checked = true;
   }
   const repasar = form.querySelector('#repasar-errores');
-  repasar.textContent = `Repasar mis errores (${cuenta.pendiente})`;
+  repasar.textContent = `Repasar errores (${cuenta.pendiente})`;
   repasar.hidden = !cuenta.pendiente;
 }
 
-// "Repasar mis errores": todo lo fallado sin recuperar de la selección, como
+// "Repasar errores": todo lo fallado sin recuperar de la selección, como
 // repaso (no suma sesiones); "Otra tanda" vuelve a la configuración elegida.
 function repasarErrores(base, armado, avisarDespuesDe) {
   const items = nuevaTanda(datos, { ...armado, enfoque: 'fallos', n: 1000 }, eleccion(leerHistorial(), 'fallos'));
@@ -343,23 +343,21 @@ function vistaConfigPreguntas() {
   const historial = leerHistorial();
   const v = el(`<section>
     <h1>Práctica de preguntas</h1>
-    <p class="subtitulo">Corrección inmediata después de cada respuesta.</p>
     ${tarjetaContinuar()}
     <form class="panel" id="cfg">
       <div class="opciones-config">
         <fieldset>
-          <legend>Cantidad de preguntas</legend>
-          <label><input type="radio" name="n" value="10" checked> 10 preguntas</label>
-          <label><input type="radio" name="n" value="25"> 25 preguntas</label>
-          <label><input type="radio" name="n" value="50"> 50 preguntas</label>
+          <legend>Cantidad</legend>
+          <label><input type="radio" name="n" value="10" checked> 10</label>
+          <label><input type="radio" name="n" value="25"> 25</label>
+          <label><input type="radio" name="n" value="50"> 50</label>
           <label><input type="radio" name="n" value="${total}"> Todas (${total})</label>
         </fieldset>
         ${fieldsetEnfoque(historial)}
       </div>
       <div class="acciones">
-        <button class="btn" type="submit">Empezar</button>
+        <button class="btn" type="submit"><span aria-hidden="true">▶︎</span> Empezar</button>
         <button class="btn secundario" type="button" id="repasar-errores" hidden></button>
-        <a class="btn secundario" href="#/">Volver</a>
       </div>
     </form>
   </section>`);
@@ -384,24 +382,22 @@ function vistaConfigPreguntas() {
 }
 
 function vistaConfigSenales() {
-  const total = senalesTodas(datos).length;
   const historial = leerHistorial();
   const v = el(`<section>
     <h1>Práctica de señales</h1>
-    <p class="subtitulo">Elegí cómo practicar. El modo blanco y negro sirve para reconocer el tipo de señal solo por su forma.</p>
     ${tarjetaContinuar()}
     <form class="panel" id="cfg">
       <div class="opciones-config">
         <fieldset>
           <legend>Cantidad</legend>
-          <label><input type="radio" name="n" value="10" checked> 10 señales</label>
-          <label><input type="radio" name="n" value="20"> 20 señales</label>
-          <label><input type="radio" name="n" value="40"> 40 señales</label>
+          <label><input type="radio" name="n" value="10" checked> 10</label>
+          <label><input type="radio" name="n" value="20"> 20</label>
+          <label><input type="radio" name="n" value="40"> 40</label>
         </fieldset>
         <fieldset>
-          <legend>Tipo de pregunta</legend>
-          <label><input type="radio" name="modo" value="nombre" checked> ¿Qué indica la señal?</label>
-          <label><input type="radio" name="modo" value="categoria"> ¿Qué tipo de señal es? (por forma)</label>
+          <legend>Pregunta</legend>
+          <label><input type="radio" name="modo" value="nombre" checked> ¿Qué indica?</label>
+          <label><input type="radio" name="modo" value="categoria"> ¿Qué tipo es? (forma)</label>
         </fieldset>
         <fieldset>
           <legend>Colores</legend>
@@ -409,16 +405,15 @@ function vistaConfigSenales() {
           <label><input type="radio" name="color" value="bn"> Blanco y negro</label>
         </fieldset>
         <fieldset>
-          <legend>Categorías (${total} señales)</legend>
+          <legend>Categorías</legend>
           ${categoriasSenales(datos).map(c => `<label><input type="checkbox" name="cat" value="${escapar(c)}" checked> ${escapar(c)}</label>`).join('')}
         </fieldset>
         ${fieldsetEnfoque(historial)}
       </div>
       <p class="aviso-sugerida" id="cfg-aviso" role="alert" hidden></p>
       <div class="acciones">
-        <button class="btn" type="submit">Empezar</button>
+        <button class="btn" type="submit"><span aria-hidden="true">▶︎</span> Empezar</button>
         <button class="btn secundario" type="button" id="repasar-errores" hidden></button>
-        <a class="btn secundario" href="#/">Volver</a>
       </div>
     </form>
   </section>`);
@@ -457,18 +452,17 @@ function vistaConfigSenales() {
 function vistaConfigExamen() {
   const resumen = cargarResumen();
   const tendencia = tendenciaExamenes(resumen);
-  const nExamenes = resumen.examenes?.length || 0;
   const v = el(`<section>
     <h1>Examen completo</h1>
-    <p class="subtitulo">70 ítems sin corrección hasta el final, como el examen real: 50 preguntas y 20 señales.</p>
-    ${tendencia ? `<p class="home-meta">${nExamenes === 1 ? 'Tu último simulacro' : 'Tus últimos simulacros'}: ${tendencia}</p>` : ''}
+    <p class="subtitulo"><span aria-hidden="true">📝</span> 50 preguntas + <span aria-hidden="true">🚸</span> 20 señales · corrección al final</p>
+    ${tendencia ? `<p class="home-meta"><span aria-hidden="true">📈</span> <span class="visualmente-oculto">Últimos simulacros: </span>${tendencia}</p>` : ''}
     ${tarjetaContinuar()}
     <form class="panel" id="cfg">
       <div class="opciones-config">
         <fieldset>
           <legend>Orden</legend>
-          <label><input type="radio" name="orden" value="final" checked> Como el examen real: 50 preguntas y las 20 señales al final</label>
-          <label><input type="radio" name="orden" value="mezclado"> Señales entreveradas entre las preguntas</label>
+          <label><input type="radio" name="orden" value="final" checked> Señales al final (como el real)</label>
+          <label><input type="radio" name="orden" value="mezclado"> Mezcladas</label>
         </fieldset>
         <fieldset>
           <legend>Señales</legend>
@@ -477,8 +471,7 @@ function vistaConfigExamen() {
         </fieldset>
       </div>
       <div class="acciones">
-        <button class="btn" type="submit">Empezar examen</button>
-        <a class="btn secundario" href="#/">Volver</a>
+        <button class="btn" type="submit"><span aria-hidden="true">▶︎</span> Empezar</button>
       </div>
     </form>
   </section>`);
