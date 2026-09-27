@@ -36,7 +36,7 @@ const PRECACHE = [
   'img/iconos/icono-192.png',
   'img/iconos/icono-512.png',
   'img/iconos/icono-maskable-512.png',
-  'img/volante.png',
+  'img/volante-96.png',
   'js/app.js',
   'js/data.js',
   'js/dom.js',

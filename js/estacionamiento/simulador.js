@@ -324,7 +324,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
       <div class="sim-hud-datos">
         <span class="sim-dato"><span id="sim-vel">0</span> km/h</span>
         <span class="sim-dato">Marcha <strong id="sim-marcha">N</strong></span>
-        <span class="sim-dato sim-volante" title="Posición del volante"><img src="img/volante.png?v=2" alt="" id="sim-volante-icono"><span id="sim-volante-estado"> recto</span></span>
+        <span class="sim-dato sim-volante" title="Posición del volante"><img src="img/volante-96.png" alt="" id="sim-volante-icono"><span id="sim-volante-estado"> recto</span></span>
       </div>
       <div class="sim-stage">
         <div class="sim-lienzo-wrap" tabindex="0" role="application" aria-describedby="sim-ayuda-teclado sim-estado-texto"

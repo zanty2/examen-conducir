@@ -427,7 +427,7 @@ async function probarServiceWorkerSimulado() {
   sw.ponerRed(() => Promise.resolve(respuesta('señal cambiada')));
   e = await evento('fetch', { request: pedido('img/senales/pare.webp') });
   check((await e.respondio).cuerpo === 'señal' && sw.pedidos.length === 1, archivo, 'una señal guardada sale de la caché sin pedir a la red');
-  e = await evento('fetch', { request: pedido('img/volante.png?v=2') });
+  e = await evento('fetch', { request: pedido('img/volante-96.png?v=2') });
   check((await e.respondio).cuerpo.startsWith('precache'), archivo, 'el volante precargado se encuentra aunque lleve ?v');
 
   // Lo que no se intercepta.
