@@ -899,6 +899,14 @@ function probarCelularVertical() {
   'se ve el rótulo corto y el nombre completo queda para el lector de pantalla');
   check(/grid-column:\s*1;/.test(regla('.sim-coach-primarias')) && /grid-column:\s*2;/.test(regla('.sim-coach-mas')),
     '"Repetir paso" y "Más opciones" en una línea');
+  // a 390 px o menos, en libre, las dos acciones van solas en su fila y
+  // "Más opciones" abajo (la regla del vertical es más específica que la
+  // de una columna del bloque de 390 px, así que hay que decirlo ahí)
+  const angosto = bloqueMedia(css, '(max-width: 390px)');
+  check(/\.sim-practica-pantalla:not\(\.sim-fs-activa\) \.sim-coach-primarias:not\(\.una-accion\) \{ grid-column: 1 \/ -1; \}/.test(angosto)
+    && /\.sim-coach-primarias:not\(\.una-accion\) \+ \.sim-coach-mas \{ grid-column: 1 \/ -1; \}/.test(angosto)
+    && css.indexOf('@media (max-width: 390px)') > css.indexOf(`@media ${CONSULTA_VERTICAL}`),
+  'a 390 px o menos, en libre, "Más opciones" baja a su propia fila');
   check(/<span aria-hidden="true" data-criterio-corto>/.test(sim), 'el rótulo corto de cada criterio es solo visual');
   check(/\.sim-selector-card,\s*\.sim-modos label \{[^}]*border-color:\s*var\(--borde-control, var\(--borde\)\);/.test(css),
     'las tarjetas del selector usan --borde-control (con --borde de respaldo)');

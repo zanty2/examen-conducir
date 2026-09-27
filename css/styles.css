@@ -1798,6 +1798,11 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
     .teo-indicadores { gap: .2rem; }
   .sim-coach-acciones { grid-template-columns: 1fr; }
   .sim-coach-acciones .btn.texto { grid-column: auto; }
+  /* celular en vertical, modo libre: "Pedir una pista" y "Evaluar" ocupan
+     la fila entera y "Más opciones" baja a la siguiente (tres en una línea
+     no entran a 320 px) */
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-primarias:not(.una-accion) { grid-column: 1 / -1; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-primarias:not(.una-accion) + .sim-coach-mas { grid-column: 1 / -1; }
   .revision-resumen { gap: .35rem; }
   .revision-resumen div { padding: .7rem .25rem; }
 }
