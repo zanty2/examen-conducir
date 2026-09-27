@@ -355,9 +355,13 @@ main:focus { outline: none; }
 }
 .tarjeta-modo .icono { font-size: 2rem; line-height: 1.2; }
 .tarjeta-modo h2 { margin: 0; font-size: 1.08rem; }
-/* en el celular, grilla de 2 × 2 */
+/* en el celular (también acostado), grilla de 2 × 2: por debajo de 680 px
+   auto-fit pondría 3 + 1; desde ahí entran las 4 en una fila */
+@media (max-width: 679px) {
+  .grid-modos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 560px) {
-  .grid-modos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+  .grid-modos { gap: .7rem; }
   .tarjeta-modo { padding: .9rem .6rem; }
 }
 
