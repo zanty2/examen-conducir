@@ -43,7 +43,7 @@ estacionamiento con teoría por pasos y simulador 2D.
   `paralelo` | `oblicuo` | `perpendicular`; `modo`: `guiado` | `libre`; `sentido`: `der` | `izq`
   (escena espejada); `iniciar=1` salta el selector; `paso=N` (solo en guiado, 1…6 en el paralelo y 1…4 en
   los otros) arranca desde la pose con la que empieza ese paso. Ese intento no cuenta como mejor nota;
-  `paso=1` o un número fuera de rango practican la maniobra completa. Lo usa "Practicar este paso" de la teoría.
+  `paso=1` o un número fuera de rango practican la maniobra completa. Lo usa "▶︎ Paso N" de la teoría.
 
 ## Módulos
 
@@ -77,7 +77,7 @@ estacionamiento con teoría por pasos y simulador 2D.
     contactos con autos y cordón) y el aspecto "Distancia a los otros autos" mide solo contra los autos;
   - la guía vuelve atrás cuando el alumno sale a realinearse (`deVueltaAlCarril` en cada escenario);
   - el progreso guarda el mejor intento por modo (`mejoresPorModo[tipo] = { guiado, libre, libreConAyudas }`,
-    junto a `mejores`); el selector dice "Mejor intento: Guiado · Libre" y con 80 o más en guiado el
+    junto a `mejores`); el selector dice "🏆 Guiado · Libre" (oculto «Mejor intento:») y con 80 o más en guiado el
     resultado ofrece "Probalo sin ayuda";
   - HUD, coach y checklist se refrescan a ~8 Hz y solo escriben lo que cambió; el lienzo usa
     `devicePixelRatio` con tope 2;
@@ -87,7 +87,7 @@ estacionamiento con teoría por pasos y simulador 2D.
   - cada fotograma de la teoría dibuja el recorrido del eje trasero hasta ese paso (`recorrido` en
     `fotogramas-guia.js`, color `--sim-guia`), y el resultado del simulador muestra tu recorrido contra el
     ideal, con una cruz en cada contacto (`crearGrabadorRecorrido`, `resumenRecorrido`);
-  - "Practicar este paso" (teoría) y "Ver este paso en la guía" (simulador), con `poseInicialPaso`;
+  - "▶︎ Paso N" (teoría) y "← Guía" del juego, que en guiado cae en el paso actual, con `poseInicialPaso`;
   - en el celular en vertical (`CONSULTA_VERTICAL`) la escena y los seis controles entran sin desplazar
     la página: coach compacto, checklist en una fila y el HUD en una franja arriba del dibujo. La pantalla
     completa no cambia;
@@ -107,7 +107,7 @@ python3 -m http.server 8742 --directory .
 ```
 
 Abrir <http://localhost:8742>. No usar `file://`: la aplicación carga JSON. Al cambiar el CSS o
-un JS de entrada, subir el `?v=N` de `index.html` (hoy `v=38`). El `?v` no alcanza a los módulos que
+un JS de entrada, subir el `?v=N` de `index.html` (hoy `v=40`). El `?v` no alcanza a los módulos que
 importa `js/app.js` (se piden sin versión): en producción los revalida el `Cache-Control` de
 `vercel.json`, pero este servidor no lo manda, así que después de cambiar de rama hay que recargar sin
 caché (Cmd+Shift+R) o el navegador puede mezclar módulos viejos y nuevos. En `localhost` el service

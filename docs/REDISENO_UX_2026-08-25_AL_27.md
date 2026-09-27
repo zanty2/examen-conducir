@@ -118,7 +118,7 @@ En esta etapa se realizó el análisis; todavía no se tocaron archivos.
 - Se incorporó el recorrido “1 · Aprender / 2 · Practicar / 3 · Corregir”. **[retirado el 30-08: ver §13]**
 - Las otras actividades se agruparon bajo “Más formas de practicar”.
 - La portada puede ofrecer continuar o descartar una sesión guardada.
-- Puede mostrar intentos completados y mejores resultados de estacionamiento.
+- Puede mostrar intentos completados y mejores resultados de estacionamiento. **[el conteo de sesiones completadas (`textoSesiones`) se retiró en la simplificación de la portada]**
 
 **Motivo:** transformar la portada en una guía de decisión y continuidad, no solo en un menú.
 
@@ -940,3 +940,29 @@ ni los textos de la teoría; no se agregó analítica.
 - Al integrar se quitó una `soportaWebp` declarada dos veces en `app.js` (un SyntaxError que dejaba sin
   cargar la app) y la suite compila cada módulo con `node --check` (`068ff64`).
 - Falta la revisión manual en navegador y en un teléfono real (sin conexión, vertical y WebP).
+
+### 13.8 Pasada de simplificación — 27 de septiembre (rama `simplificacion`)
+
+Pedido del dueño: página lo más simple posible, poco texto y más íconos que se entiendan solos, pensando
+en el celular Android. Se trabajó en dos ramas paralelas, `simp-marco` y `simp-parking`, integradas en
+`simplificacion` con merges `--no-ff` (`fb643d6` y `916d365`), un commit que empareja el vocabulario entre
+las dos (`82d6a91`) y la caché `?v=40`.
+
+- **Marco, portada, configuraciones, quiz, resultado y catálogo** (`simp-marco`): marca corta, emoji de la
+  barra también en escritorio, avisos de una línea, tarjetas de ícono y una palabra, «▶︎ Empezar»,
+  contador corto, ✓/✗ en la revisión y el resultado (también con texto oculto), ⏱ y 📈, «🚸 Practicar» e
+  «ⓘ Explicación» en el catálogo.
+- **Teoría y simulador de estacionamiento** (`simp-parking`): «▶︎ Practicar» y «▶︎ Paso N» juntos entre
+  las flechas, chip del volante con la imagen del HUD, «⚠️ Errores frecuentes», selector con «🏆 Guiado ·
+  Libre», «← Guía» como única puerta a la teoría desde el juego (cae en el paso actual), «↺ Repetir
+  paso», «💡 Pista», «⋯ Más» y resultado con «▶︎ Seguir», «↺ Repetir» y «↔︎» para el recorrido. El aviso
+  de referencias aproximadas ya no se repite en la teoría (vive en «ⓘ Información»).
+- **Vocabulario**: un concepto, un ícono en todo el sitio; la tabla está en [`CLAUDE.md`](../CLAUDE.md),
+  en «Página simple». Todo control que queda solo con ícono lleva nombre accesible y los glifos van con
+  `aria-hidden`.
+- **Sin cambios**: enunciados, opciones, respuestas, explicaciones, señales, instrucción del coach, «Qué
+  mirar», la checklist de cuatro criterios, los textos de los pasos, los toasts de choque y `data/*.json`.
+  La introducción de cada maniobra sigue visible (TE-9 descartado: enseña).
+- La segunda frase del aviso de la teoría («En la vía pública, seguí la señalización y las indicaciones
+  del examinador.») pasó al párrafo de «ⓘ Información», para que la indicación de seguridad no se pierda.
+- Falta la revisión manual en un teléfono Android real (barra entre 701 y 780 px, glifos ✓ ✗ ▶︎).

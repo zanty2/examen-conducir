@@ -107,8 +107,8 @@ function probarPortadaSinDatos() {
   check(/cargarDatos\(\)\.then\([^]*\.catch\(/.test(precarga) && !/await/.test(precarga), 'js/app.js', 'la precarga no bloquea y atrapa el error');
   check(/turno === turnoNavegacion/.test(precarga), 'js/app.js', 'la precarga solo toca la portada si no se navegó a otra pantalla');
   check(!/\brender\(/.test(precarga), 'js/app.js', 'la precarga no vuelve a dibujar la portada (no le roba el foco)');
-  check(/<span data-progreso>Tu progreso: /.test(linea) && !/vieja\.replaceWith\(/.test(precarga) && /previo\.replaceWith\(tramo\)/.test(precarga) && /vieja\.prepend\(tramo\)/.test(precarga),
-    'js/app.js', 'la precarga cambia solo el tramo "Tu progreso: …": el enlace "Ver tu último resultado" no se recrea ni pierde el foco');
+  check(/<span data-progreso>/.test(linea) && !/vieja\.replaceWith\(/.test(precarga) && /previo\.replaceWith\(tramo\)/.test(precarga) && /vieja\.prepend\(tramo\)/.test(precarga),
+    'js/app.js', 'la precarga cambia solo el tramo de datos ([data-progreso]): el enlace "Último resultado" no se recrea ni pierde el foco');
   check(/datos \? contarParaRepasar\(/.test(linea), 'js/app.js', 'sin banco, la línea de progreso no cuenta lo que queda para repasar');
   check(!/contarParaRepasar|cargarDatos|asegurarDatos/.test(inicio) && /lineaProgreso\(/.test(inicio), 'js/app.js', 'vistaInicio no usa el banco directamente');
 }
@@ -518,13 +518,13 @@ async function probarPersistencia() {
 // ------------------------------------------- guardar las señales (opt-in)
 
 function probarGuardarSenales() {
-  console.log('— Guardar las señales para estudiar sin conexión —');
+  console.log('— Guardar señales sin conexión —');
   const html = leer('index.html');
   const app = leer('js/app.js');
   const pie = (html.match(/<footer[\s\S]*?<\/footer>/) || [''])[0];
   const caja = (pie.match(/<div class="guardar-senales" data-guardar-senales hidden>[\s\S]*?<\/div>/) || [''])[0];
   check(caja, 'index.html', 'la opción vive en el pie y arranca oculta (opt-in, solo con service worker)');
-  check(/<button[^>]*type="button"[^>]*>Guardar las señales para estudiar sin conexión<\/button>/.test(caja), 'index.html', 'botón "Guardar las señales para estudiar sin conexión"');
+  check(/<button[^>]*type="button"[^>]*>Guardar señales sin conexión<\/button>/.test(caja), 'index.html', 'botón "Guardar señales sin conexión"');
   check(/<progress[^>]*aria-label="[^"]+"[^>]*hidden/.test(caja) && /role="status"/.test(caja), 'index.html', 'progreso con nombre accesible y estado anunciado');
   const inicio = funcion(app, 'iniciarGuardarSenales') || '';
   const bajar = funcion(app, 'bajarSenal') || '';

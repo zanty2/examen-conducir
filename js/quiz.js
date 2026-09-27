@@ -253,7 +253,7 @@ export function marcarTiempo(sesion, ahora = Date.now(), { reanudar = false } = 
 export function textoDuracion(ms) {
   if (!Number.isFinite(ms) || ms <= 0) return '';
   const min = Math.round(ms / 60000);
-  return min < 1 ? 'Tardaste menos de 1 min' : `Tardaste ${min} min`;
+  return min < 1 ? 'menos de 1 min' : `${min} min`;
 }
 
 // Enunciados del banco escritos en MAYÚSCULAS (más del 80 % de las letras):

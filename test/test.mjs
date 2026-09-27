@@ -433,8 +433,8 @@ console.log('— Tiempo del simulacro —');
   check(s.tiempo.ms === 15 * min, 'al retomar otro día no se cuenta la pausa');
   const rota = { tiempo: { ms: 'x', marca: null } };
   check(marcarTiempo(rota, 5) === 0, 'un tiempo guardado ilegible vuelve a empezar');
-  check(textoDuracion(23 * min + 10000) === 'Tardaste 23 min' && textoDuracion(20000) === 'Tardaste menos de 1 min' && textoDuracion(undefined) === '',
-    'texto del tiempo: "Tardaste X min"');
+  check(textoDuracion(23 * min + 10000) === '23 min' && textoDuracion(20000) === 'menos de 1 min' && textoDuracion(undefined) === '',
+    'texto del tiempo: "23 min" (el resultado le antepone ⏱)');
   const fuenteApp = readFileSync(join(raiz, 'js/app.js'), 'utf8');
   const css = readFileSync(join(raiz, 'css/styles.css'), 'utf8');
   check(!/porcentaje\s*>=\s*(80|60)/.test(fuenteApp) && !/\.resultado-nota\.(ok|regular|mal)/.test(css),
@@ -572,7 +572,6 @@ console.log('— Sesión guardada —');
   check(partes.join(' · ') === 'Mejor examen 84\u00a0% · 12 para repasar', 'línea de progreso: mejor examen y para repasar');
   check(!partes.some(t => /\/|133|137|disponibles|Viste/.test(t)), 'la línea de progreso no muestra totales del banco');
   check(progreso.partesProgreso({ mejores: { preguntas: 90 } }, 0).length === 0, 'sin examen ni errores, no hay línea');
-  check(progreso.textoSesiones(1) === '1 sesión completada.' && progreso.textoSesiones(3) === '3 sesiones completadas.', 'el contador de sesiones se pluraliza');
   check(progreso.tendenciaExamenes({ examenes: [] }) === '' && progreso.tendenciaExamenes({}) === '', 'sin simulacros no hay tendencia');
   // #/continuar con dos pestañas: la guardada (de la otra) gana, salvo que esta no haya podido guardar.
   const deEstaPestana = { sesion: crearSesion(items.slice(0, 2)), opts: { feedback: true, titulo: 'Práctica de preguntas', tipo: 'preguntas' } };
@@ -1119,7 +1118,7 @@ check(/class="sim-carteles">\s*<div class="sim-aviso-paso"[^]*?id="sim-toast"[^]
 check(!fuenteSimulador.includes('href="#/estacionamiento?'),
   'los enlaces a la guía conservan el sentido de la práctica');
 check(/addEventListener\('change'[^]*?#sim-selector-guia'\)\.href = enlaceGuia\(/.test(fuenteSimulador),
-  'en el selector, "Volver a la guía" sigue el ejercicio y el sentido elegidos en pantalla');
+  'en el selector, "← Guía" sigue el ejercicio y el sentido elegidos en pantalla');
 check(!fuenteTeoria.includes('<summary>Referencias visuales</summary>'),
   'la guía no repite las referencias de cada paso');
 check(!fuenteTeoria.includes('Resultado real del paso en el mismo simulador'),

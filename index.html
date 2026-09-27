@@ -27,7 +27,7 @@
 <meta name="twitter:title" content="Prepará tu examen de conducir">
 <meta name="twitter:description" content="Preguntas, señales de tránsito, simulacro de examen y simulador de estacionamiento.">
 <meta name="twitter:image" content="https://examen-conducir.vercel.app/img/compartir.png">
-<link rel="stylesheet" href="css/styles.css?v=39">
+<link rel="stylesheet" href="css/styles.css?v=40">
 <link rel="icon" href="img/iconos/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="img/iconos/apple-touch-icon.png" sizes="180x180">
 <script>
@@ -44,7 +44,7 @@
 <header class="site-header">
   <a href="#/" class="brand">
     <img class="brand-icon" src="img/volante-96.png" width="24" height="24" alt="">
-    <span>Práctica de Examen de Conducir</span>
+    <span>Examen de conducir</span>
   </a>
   <nav aria-label="Secciones">
     <a href="#/preguntas"><span class="nav-icon" aria-hidden="true">📝</span><span>Preguntas</span></a>
@@ -67,17 +67,17 @@
 
 <main id="contenido" tabindex="-1">
   <div id="app">
-    <noscript><div class="estado-error"><p><strong>Esta práctica necesita JavaScript.</strong></p><p>Activalo en la configuración del navegador y recargá la página.</p></div><style>.estado-carga { display: none; }</style></noscript>
+    <noscript><div class="estado-error"><p><strong>Activá JavaScript</strong> y recargá la página.</p></div><style>.estado-carga { display: none; }</style></noscript>
     <div class="estado-carga" role="status">
       <div class="spinner" aria-hidden="true"></div>
-      <p>Cargando contenido…</p>
+      <p>Cargando…</p>
     </div>
   </div>
 </main>
 
 <footer class="site-footer">
   <div class="guardar-senales" data-guardar-senales hidden>
-    <button class="btn secundario btn-chico" type="button">Guardar las señales para estudiar sin conexión</button>
+    <button class="btn secundario btn-chico" type="button">Guardar señales sin conexión</button>
     <progress max="137" value="0" aria-label="Señales guardadas" hidden></progress>
     <p role="status"></p>
   </div>
@@ -89,11 +89,11 @@
     <a href="https://buenosaires.gob.ar" rel="external">GCBA</a> (imágenes bajo
     <a href="https://creativecommons.org/licenses/by/2.5/ar/" rel="license external">CC BY 2.5 AR</a>)
     y de la app <em>Examen de reglas de tránsito</em>.</p>
-    <p>Las referencias del simulador son aproximadas y varían según el vehículo y el espacio.</p>
+    <p>Las referencias del simulador son aproximadas y varían según el vehículo y el espacio. En la vía pública, seguí la señalización y las indicaciones del examinador.</p>
   </details>
 </footer>
 
-<script type="module" src="js/app.js?v=39"></script>
+<script type="module" src="js/app.js?v=40"></script>
 <script>
   // Si a los 12 s la aplicación no arrancó (un módulo que no cargó o un
   // navegador sin soporte), el spinner se reemplaza por un aviso.
@@ -103,9 +103,8 @@
     var aviso = document.createElement('div');
     aviso.className = 'estado-error';
     aviso.setAttribute('role', 'alert');
-    aviso.innerHTML = '<p><strong>La página no terminó de cargar.</strong></p>'
-      + '<p>Revisá tu conexión y tocá Reintentar.</p>'
-      + '<p><button class="btn" type="button">Reintentar</button></p>';
+    aviso.innerHTML = '<p><strong>La página no terminó de cargar.</strong> Revisá tu conexión.</p>'
+      + '<p><button class="btn" type="button"><span aria-hidden="true">↺</span> Reintentar</button></p>';
     aviso.querySelector('button').addEventListener('click', function () { location.reload(); });
     carga.parentNode.replaceChild(aviso, carga);
   }, 12000);
