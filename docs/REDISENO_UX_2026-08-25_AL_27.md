@@ -963,6 +963,6 @@ las dos (`82d6a91`) y la caché `?v=40`.
 - **Sin cambios**: enunciados, opciones, respuestas, explicaciones, señales, instrucción del coach, «Qué
   mirar», la checklist de cuatro criterios, los textos de los pasos, los toasts de choque y `data/*.json`.
   La introducción de cada maniobra sigue visible (TE-9 descartado: enseña).
-- Pendiente del dueño: la segunda frase del aviso de la teoría («En la vía pública, seguí la
-  señalización…») ya no se ve; si se quiere conservar, iría al párrafo de «ⓘ Información».
+- La segunda frase del aviso de la teoría («En la vía pública, seguí la señalización y las indicaciones
+  del examinador.») pasó al párrafo de «ⓘ Información», para que la indicación de seguridad no se pierda.
 - Falta la revisión manual en un teléfono Android real (barra entre 701 y 780 px, glifos ✓ ✗ ▶︎).
