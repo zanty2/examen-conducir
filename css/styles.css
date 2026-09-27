@@ -211,6 +211,8 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: .7rem 1rem;
+  /* instalada en iOS, la barra de estado (black-translucent) queda encima */
+  padding-top: calc(.7rem + env(safe-area-inset-top));
   background: var(--superficie);
   border-bottom: 1px solid var(--borde);
   position: sticky;
@@ -664,7 +666,7 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 
 /* ===== Móvil ===== */
 @media (max-width: 560px) {
-  .site-header { padding: .55rem .7rem; }
+  .site-header { padding: .55rem .7rem; padding-top: calc(.55rem + env(safe-area-inset-top)); }
   .brand span:last-child { font-size: .92rem; }
   /* el botón de tema acompaña al logo en la primera fila */
   .brand { order: 1; flex: 1; min-width: 0; }
@@ -1555,7 +1557,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 
 @media (max-width: 700px) {
   body:not(.sim-practica) { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
-  .site-header { flex-wrap: nowrap; min-height: 58px; padding: .45rem .65rem; }
+  .site-header { flex-wrap: nowrap; min-height: 58px; padding: .45rem .65rem; padding-top: calc(.45rem + env(safe-area-inset-top)); }
   .brand { order: 1; }
   .brand span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .btn-tema { order: 2; width: 44px; height: 44px; }

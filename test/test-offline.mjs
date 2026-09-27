@@ -476,6 +476,21 @@ function probarGuardarSenales() {
   }
 }
 
+// ------------------------------------------------ encabezado en iOS
+
+function probarEncabezado() {
+  console.log('— Encabezado bajo la barra de estado —');
+  const css = leer('css/styles.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const reglas = [...css.matchAll(/(^|\n)\s*\.site-header\s*\{([^}]*)\}/g)].map(m => m[2]);
+  const conPadding = reglas.filter(r => /(^|[;\s])padding(-top)?\s*:/.test(r));
+  check(conPadding.length >= 3, 'css/styles.css', 'se encontraron las reglas de padding del encabezado', `${conPadding.length}`);
+  for (const r of conPadding) {
+    const ultimo = [...r.matchAll(/(?:^|[;\s])(padding(?:-top)?)\s*:\s*([^;]+)/g)].pop();
+    check(ultimo && ultimo[1] === 'padding-top' && /env\(safe-area-inset-top\)/.test(ultimo[2]), 'css/styles.css',
+      'cada padding del encabezado suma env(safe-area-inset-top) arriba', r.trim().replace(/\s+/g, ' ').slice(0, 120));
+  }
+}
+
 export async function probar() {
   fallos = 0;
   probarVercel();
@@ -485,6 +500,7 @@ export async function probar() {
   await probarServiceWorkerSimulado();
   await probarPersistencia();
   probarGuardarSenales();
+  probarEncabezado();
   return fallos;
 }
 
