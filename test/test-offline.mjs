@@ -1,10 +1,10 @@
-// Sin conexión, instalable y compartir: cabeceras de Vercel y portada que no
-// espera el banco.
+// Sin conexión, instalable y compartir: cabeceras de Vercel, portada que no
+// espera el banco y manifest de la app instalable.
 //
 // Lo corre `node test/test.mjs` (que también frena el deploy de Vercel), y se
 // puede correr solo con `node test/test-offline.mjs`.
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 
@@ -18,6 +18,21 @@ function check(cond, archivo, regla, detalle = '') {
 }
 
 const leer = ruta => readFileSync(join(raiz, ruta), 'utf8');
+
+// Ancho y alto de un PNG (cabecera IHDR), o null si no es un PNG.
+function tamanoPng(ruta) {
+  const b = readFileSync(join(raiz, ruta));
+  if (b.length < 24 || b.toString('latin1', 1, 4) !== 'PNG' || b.toString('latin1', 12, 16) !== 'IHDR') return null;
+  return { ancho: b.readUInt32BE(16), alto: b.readUInt32BE(20) };
+}
+
+function pngDeTamano(ruta, ancho, alto, archivo, regla) {
+  const ok = existsSync(join(raiz, ruta));
+  check(ok, archivo, `${regla}: el archivo existe`, ruta);
+  if (!ok) return;
+  const t = tamanoPng(ruta);
+  check(t && t.ancho === ancho && t.alto === alto, archivo, `${regla}: PNG de ${ancho}×${alto}`, t ? `${ruta} mide ${t.ancho}×${t.alto}` : `${ruta} no es PNG`);
+}
 
 // ------------------------------------------------------------- vercel.json
 
@@ -91,10 +106,54 @@ function probarPortadaSinDatos() {
   check(!/contarParaRepasar|cargarDatos|asegurarDatos/.test(inicio) && /lineaProgreso\(/.test(inicio), 'js/app.js', 'vistaInicio no usa el banco directamente');
 }
 
+// ------------------------------------------------------------- manifest
+
+function probarManifest() {
+  console.log('— Manifest de la app instalable —');
+  let m;
+  try {
+    m = JSON.parse(leer('manifest.webmanifest'));
+  } catch (err) {
+    check(false, 'manifest.webmanifest', 'existe y es JSON válido', err.message);
+    return;
+  }
+  check(m.name === 'Prepará tu examen de conducir', 'manifest.webmanifest', 'name es el título de la portada');
+  check(typeof m.short_name === 'string' && m.short_name.length > 0 && m.short_name.length <= 12, 'manifest.webmanifest', 'short_name corto (≤ 12)', m.short_name);
+  check(m.lang === 'es-AR', 'manifest.webmanifest', 'lang es-AR');
+  check(m.start_url === './#/' && m.scope === './', 'manifest.webmanifest', 'start_url "./#/" y scope "./"');
+  check(m.display === 'standalone', 'manifest.webmanifest', 'display standalone');
+  const css = leer('css/styles.css');
+  const token = nombre => (css.match(new RegExp(`:root \\{[^}]*?--${nombre}:\\s*(#[0-9a-f]{6})`, 'i')) || [])[1];
+  check(m.background_color === token('fondo'), 'manifest.webmanifest', 'background_color es el --fondo claro', `${m.background_color} vs ${token('fondo')}`);
+  check(m.theme_color === token('superficie'), 'manifest.webmanifest', 'theme_color es el del encabezado (--superficie claro)', `${m.theme_color} vs ${token('superficie')}`);
+  const iconos = Array.isArray(m.icons) ? m.icons : [];
+  for (const i of iconos) {
+    const [ancho, alto] = String(i.sizes).split('x').map(Number);
+    check(i.type === 'image/png', 'manifest.webmanifest', 'los íconos son PNG', i.src);
+    pngDeTamano(i.src, ancho, alto, 'manifest.webmanifest', `ícono ${i.src} (${i.purpose || 'any'})`);
+  }
+  const hay = (lado, uso) => iconos.some(i => i.sizes === `${lado}x${lado}` && (i.purpose || 'any').split(' ').includes(uso));
+  check(hay(192, 'any') && hay(512, 'any'), 'manifest.webmanifest', 'íconos de 192 y 512');
+  check(iconos.some(i => (i.purpose || '').split(' ').includes('maskable')), 'manifest.webmanifest', 'un ícono maskable');
+  const atajos = (m.shortcuts || []).map(a => a.url);
+  check(atajos.includes('./#/examen') && atajos.includes('./#/estacionamiento'), 'manifest.webmanifest', 'accesos directos al examen y al estacionamiento', atajos.join(', '));
+  for (const a of m.shortcuts || []) {
+    check(a.name && a.url.startsWith('./'), 'manifest.webmanifest', 'cada acceso directo tiene nombre y queda dentro del scope', a.url);
+    for (const i of a.icons || []) check(existsSync(join(raiz, i.src)), 'manifest.webmanifest', 'el ícono del acceso directo existe', i.src);
+  }
+  const html = leer('index.html');
+  check(/<link rel="manifest" href="manifest\.webmanifest">/.test(html), 'index.html', 'enlaza el manifest');
+  const temaMeta = [...html.matchAll(/<meta name="theme-color" content="(#[0-9a-f]{6})" media="\(prefers-color-scheme: (light|dark)\)">/gi)];
+  const oscuro = (css.match(/:root\[data-tema="oscuro"\] \{[^}]*?--superficie:\s*(#[0-9a-f]{6})/i) || [])[1];
+  check(temaMeta.some(t => t[2] === 'light' && t[1] === token('superficie')) && temaMeta.some(t => t[2] === 'dark' && t[1] === oscuro),
+    'index.html', 'theme-color claro y oscuro iguales al encabezado de cada tema', temaMeta.map(t => `${t[2]} ${t[1]}`).join(', '));
+}
+
 export function probar() {
   fallos = 0;
   probarVercel();
   probarPortadaSinDatos();
+  probarManifest();
   return fallos;
 }
 
