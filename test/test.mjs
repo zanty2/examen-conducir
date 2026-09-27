@@ -2,6 +2,7 @@
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from '../js/quiz.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from '../js/ruta.js';
 import { preguntasParaPractica, buscarSenales, rutaImagenWebp, rutasParaPrecargar } from '../js/data.js';
@@ -1105,6 +1106,15 @@ const modulos = readdirSync(join(raiz, 'js'), { recursive: true }).filter(f => f
 for (const f of modulos) {
   const fuente = readFileSync(join(raiz, 'js', f), 'utf8');
   check(!/(\?\?|\|\||&&)=/.test(fuente), `js/${f}: sin asignación lógica (ES2021)`);
+}
+
+// Cada módulo tiene que compilar como módulo ES: una declaración repetida
+// (p. ej. dos ramas que agregan la misma función) deja sin cargar toda la app
+// y ninguna otra prueba importa app.js.
+console.log('— Sintaxis de los módulos —');
+for (const f of modulos) {
+  const r = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: readFileSync(join(raiz, 'js', f)), encoding: 'utf8' });
+  check(r.status === 0, `js/${f}: compila como módulo ES${r.status === 0 ? '' : ` — ${(r.stderr.match(/SyntaxError[^\n]*/) || [r.stderr.trim()])[0]}`}`);
 }
 
 const fallosEstacionamiento = (await import('./test-estacionamiento.mjs')).probar();

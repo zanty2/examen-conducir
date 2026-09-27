@@ -1131,22 +1131,13 @@ function registrarServiceWorker() {
 // no las 321 de la carpeta) para estudiarlas sin conexión. Se piden a través
 // del service worker, que las guarda (caché primero para img/). Se guarda lo
 // que pinta la interfaz: X.webp junto a cada X.png o, si el navegador no
-// muestra WebP, X.png. Tamaño aproximado del total, según el formato
+// muestra WebP, X.png (soportaWebp, la misma prueba que usa la precarga). Tamaño aproximado del total, según el formato
 // (test-offline lo compara con los archivos).
 const MB_SENALES = { webp: 0.6, png: 1.9 };
 const SIMULTANEAS = 4;
 
 function textoMB(mb) {
   return `${mb.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0MB`;
-}
-
-function soportaWebp() {
-  return new Promise(resolver => {
-    const img = new Image();
-    img.onload = () => resolver(img.width === 1);
-    img.onerror = () => resolver(false);
-    img.src = 'data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA';
-  });
 }
 
 // { ruta, bytes } de la imagen, o null si no llegó. Si todavía no está el
