@@ -1669,8 +1669,9 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
     box-shadow: var(--sombra-alta);
   }
   .quiz-acciones .btn { flex: 1 1 0; min-width: 0; padding-inline: .6rem; }
-  /* que el foco del teclado no quede debajo de la barra fija */
-  .opcion { scroll-margin-bottom: calc(63px + 5rem + env(safe-area-inset-bottom)); }
+  /* que el foco del teclado no quede debajo de la barra de acción; la
+     navegación de abajo ya la reserva el scroll-padding del html */
+  .opcion { scroll-margin-bottom: 5rem; }
   .quiz-veredicto:not(:empty) { display: block; flex: 1 0 100%; font-size: .95rem; }
   .img-senal-quiz, .senal-img-error-quiz { height: 160px; }
   .catalogo-resumen { align-items: stretch; flex-direction: column; }
@@ -1700,8 +1701,8 @@ html:not(:has(body.sim-practica)) { scroll-padding-top: 5rem; }
   body:not(.sim-practica) { padding-bottom: 0; }
   body:not(.sim-practica) .site-header { flex-wrap: wrap; }
   body:not(.sim-practica) .site-header nav { position: static; padding-bottom: 0; box-shadow: none; }
-  /* la barra de acción del quiz sigue a mano, ahora contra el borde de abajo */
-  html:not(:has(body.sim-practica)) { scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+  /* la barra de acción del quiz sigue a mano, ahora contra el borde de abajo;
+     el lugar para el foco lo reservan las opciones, no el html */
   .quiz-acciones { bottom: calc(.5rem + env(safe-area-inset-bottom)); }
   .opcion { scroll-margin-bottom: calc(5rem + env(safe-area-inset-bottom)); }
 }

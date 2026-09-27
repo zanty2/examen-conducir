@@ -946,6 +946,12 @@ console.log('— Bordes de los controles y barras fijas —');
     'el bloque de pantallas bajas no toca el simulador ni su pantalla completa');
   check(/(?:^|\n)html:not\(:has\(body\.sim-practica\)\) \{ scroll-padding-top: 5rem; \}/.test(css) && /scroll-padding-bottom: calc\(70px/.test(css),
     'scroll-padding: las barras fijas no tapan el foco (salvo en el simulador)');
+  // scroll-padding del html y scroll-margin de las opciones se suman: cada barra se reserva una sola vez.
+  const margenesOpcion = [...css.matchAll(/(?:^|\n)\s*\.opcion \{ scroll-margin-bottom: ([^;]+); \}/g)].map(m => m[1]);
+  check(margenesOpcion.length === 2 && margenesOpcion.every(m => !/63px/.test(m)),
+    `las opciones reservan solo la barra de acción; la navegación de abajo la reserva el html (${margenesOpcion.join(' | ')})`);
+  check(!/scroll-padding-bottom/.test(bloquesBajos[1] || 'scroll-padding-bottom'),
+    'en pantallas bajas y angostas el html no vuelve a reservar la barra de acción que ya reservan las opciones');
 
   // Teoría: al cambiar de paso, el fotograma queda justo debajo de lo que está
   // pegado arriba. mostrarFotograma se prueba con un DOM mínimo simulado.
