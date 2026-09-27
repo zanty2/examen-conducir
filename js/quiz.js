@@ -46,6 +46,7 @@ export function itemDePregunta(q) {
     opciones: orden.map(i => q.opciones[i]),
     correcta: orden.indexOf(original),
     sugerida: q.correcta === null,
+    explicacion: q.explicacion || null,
   };
 }
 

@@ -824,7 +824,6 @@ function renderResultado(sesion, opts) {
         ${r.recuperadas.total ? `<p class="resultado-recuperadas">Recuperaste ${r.recuperadas.ok} de ${r.recuperadas.total}</p>` : ''}
         ${dP.total && dS.total ? `<p class="resultado-desglose">Preguntas ${dP.ok}/${dP.total} · Señales ${dS.ok}/${dS.total}</p>` : ''}
         ${categorias.length > 1 ? `<p class="resultado-categorias">Señales por categoría: ${categorias.map(c => `${escapar(c.categoria)} ${c.ok}/${c.total}`).join(' · ')}</p>` : ''}
-        <p class="nota-fuente">El criterio de aprobación depende de tu municipio; consultalo antes de rendir.</p>
       </div>
       <div class="acciones" style="justify-content:center">
         ${armadoNuevo ? `<button class="btn" id="nueva">${base.tipo === 'examen' ? 'Nuevo examen' : 'Otra tanda'}</button>` : ''}

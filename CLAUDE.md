@@ -29,6 +29,12 @@ y la etapa 4 (sin conexión, imágenes livianas, repetición espaciada y simulad
 - Commit `bab1066`: **ninguna mención de fuentes en la interfaz**, solo en el pie de página.
   Ni la corrección ni el catálogo citan fuentes ni notas internas.
 - En pantalla completa se bloquea la orientación **horizontal** donde el navegador lo permite.
+- **Página simple** (27-09-2026): poco texto, sin distracciones; preferir íconos que se entiendan solos
+  antes que explicaciones largas. Cualquier agregado tiene que justificar el lugar que ocupa.
+- **Lo legal y el municipio, al mínimo** (27-09-2026): todo vive plegado en "ⓘ Información" del pie
+  (aviso de uso educativo y municipio, fuentes, referencias aproximadas del simulador) y solo se ve si
+  se toca. No se agregan avisos legales ni del municipio en otras pantallas, ni se trabaja en redacción
+  legal o cotejos municipales hasta que haya algo oficial.
 - **Sin analítica** ni nada que mande datos a terceros (tampoco el service worker: solo pide al mismo origen).
 - El banco de preguntas es el **oficial de la municipalidad** (`2024 MATERIAL DE ESTUDIO AUTO.docx`):
   no se cambian enunciados, opciones ni respuestas. Las preguntas que el documento repite (8/85, 28/79,
@@ -38,19 +44,24 @@ y la etapa 4 (sin conexión, imágenes livianas, repetición espaciada y simulad
 
 ### Pendientes del dueño (no resolver por cuenta propia)
 
-- Municipio exacto del examen.
-- Las 2 señales ferroviarias del Decreto 196/2025 (P.1-1 y P.24-1).
-- Redacción legal del pie sobre las **39 imágenes** y los **textos explicativos** que vienen de
-  la app "Examen de reglas de tránsito" (hoy el pie atribuye las imágenes solo al GCBA).
 - Alias visible del nombre de la app (`nombreApp`) en el catálogo (hoy se busca pero no se muestra).
-- Nivel "tamaño examen" del estacionamiento (espacio más corto) y cualquier cambio en los textos de la teoría.
+- Cualquier cambio en los textos de la teoría de estacionamiento.
+- **Explicaciones de las preguntas** (etapa 3): el dueño aporta el contenido; se cargan en
+  `data/explicaciones.json` por id. No se inventan ni se completan por cuenta propia.
+
+### En espera hasta que haya algo oficial del municipio (no trabajar)
+
+- Municipio exacto, umbral de aprobación, tiempo del examen y medidas del práctico (nivel "tamaño examen").
+- Las 2 señales ferroviarias del Decreto 196/2025 (P.1-1 y P.24-1).
+- Redacción legal detallada del pie.
 
 ## Arquitectura
 
 Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni dependencias.
 
-- `index.html` — armazón, navegación, pie con las fuentes y carga de recursos. Cache-busting
-  `?v=N` (hoy `v=38`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
+- `index.html` — armazón, navegación, pie (el botón de guardar señales y "ⓘ Información" plegado, con el aviso
+  del municipio y las fuentes) y carga de recursos. Cache-busting
+  `?v=N` (hoy `v=39`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
   un JS de entrada**, porque si no el navegador sigue sirviendo la versión vieja. El `?v` renueva solo
   esos dos archivos: los módulos que importa `app.js` se piden sin versión y dependen de que se
   revaliden en cada carga (`vercel.json` declara `Cache-Control: public, max-age=0, must-revalidate`
@@ -109,6 +120,10 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   "Recomendado": primero lo fallado (caja 1), después **uno y uno** los repasos vencidos de las cajas altas y lo
   nunca visto (así una pila de vencidos no deja afuera lo nuevo), y al final lo que todavía no toca. El examen
   sigue al azar y solo alimenta el historial.
+- `data/explicaciones.json` — el porqué de cada respuesta, por id de pregunta (`{ "preguntas": { "q001": "…" } }`),
+  aparte del banco oficial para no tocarlo. `sumarExplicaciones()` (`js/data.js`) las copia a cada pregunta al
+  cargar y `itemDePregunta()` las pasa a la corrección y la revisión. Si el archivo falta, las preguntas se
+  corrigen igual. Las preguntas equivalentes (`GRUPOS_PREGUNTAS`) llevan la misma explicación con su propio id.
 - `js/data.js` — carga de JSON y filtros: `preguntasParaExamen`, `preguntasParaPractica`, `esDeLaApp`,
   `senalesTodas`, `buscarSenales` (busca también por `nombreApp`, sin mostrarlo), `categoriasSenales`,
   `rutaImagenWebp` y `rutasParaPrecargar` (al empezar o retomar una sesión se precargan sus imágenes).
@@ -182,6 +197,9 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   must-revalidate`; `/img/*` con `public, max-age=86400, stale-while-revalidate=604800` (un día, sin
   `immutable`: una imagen corregida conserva su nombre).
 - `herramientas/convertir_senales_webp.mjs` — genera los `.webp` de las señales y el volante chico.
+- `herramientas/cargar_explicaciones.mjs` — carga en `data/explicaciones.json` líneas "N: texto" (N = número de la
+  pregunta en el DOCX); las equivalentes reciben la misma explicación. La lista para el dueño está en
+  `../Explicaciones - lista de preguntas.md` (fuera del repo).
 - `test/` — suite completa (`node test/test.mjs`, resultado esperado `Todo OK ✔`): `test.mjs` importa
   `test-estacionamiento.mjs`, `test-decisiones.mjs` y `test-offline.mjs` (service worker, manifest, cabeceras,
   SEO, persistencia, guardar señales).

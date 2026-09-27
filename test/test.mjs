@@ -848,6 +848,7 @@ console.log('— Carga de datos —');
     if (modo === 'demora') throw Object.assign(new Error('signal timed out'), { name: 'TimeoutError' });
     if (modo === 'sin-red') throw new TypeError('Failed to fetch');
     if (modo === 'http') return { ok: false, status: 404, json: async () => null };
+    if (url.includes('explicaciones')) return { ok: true, status: 200, json: async () => ({ preguntas: {} }) };
     return { ok: true, status: 200, json: async () => (url.includes('preguntas') ? preguntas : senales) };
   };
   const error = async () => { try { await cargarDatos(); return null; } catch (e) { return e; } };
@@ -860,8 +861,28 @@ console.log('— Carga de datos —');
   pedidos = 0;
   const [a, b] = await Promise.all([cargarDatos(), cargarDatos()]);
   const c = await cargarDatos();
-  check(a === b && b === c && a.preguntas === preguntas && pedidos === 2, `reintentar vuelve a pedir y después usa una sola descarga (${pedidos} pedidos)`);
+  check(a === b && b === c && a.preguntas === preguntas && pedidos === 3, `reintentar vuelve a pedir y después usa una sola descarga (${pedidos} pedidos)`);
   globalThis.fetch = fetchOriginal;
+}
+
+console.log('— Explicaciones —');
+{
+  const { sumarExplicaciones } = await import('../js/data.js');
+  const banco = { preguntas: [{ id: 'q001', texto: 'A', opciones: ['x', 'y'], correcta: 1 }, { id: 'q002', texto: 'B', opciones: ['x', 'y'], correcta: 0 }] };
+  sumarExplicaciones(banco, { preguntas: { q001: '  Porque sí.  ', q999: 'no existe', q002: '   ' } });
+  check(banco.preguntas[0].explicacion === 'Porque sí.' && banco.preguntas[1].explicacion === undefined,
+    'las explicaciones se copian por id, recortadas; vacías o de ids que no existen no aparecen');
+  const it = itemDePregunta(banco.preguntas[0]);
+  check(it.explicacion === 'Porque sí.' && itemDePregunta(banco.preguntas[1]).explicacion === null, 'el ítem de pregunta lleva su explicación (o null)');
+  sumarExplicaciones(banco, null);
+  check(banco.preguntas[0].explicacion === 'Porque sí.', 'sin archivo de explicaciones no se rompe nada');
+  const archivo = JSON.parse(readFileSync(join(raiz, 'data/explicaciones.json'), 'utf8'));
+  const utilizables = new Set(JSON.parse(readFileSync(join(raiz, 'data/preguntas.json'), 'utf8')).preguntas.filter(q => !q.duplicadaDe).map(q => q.id));
+  const claves = Object.keys(archivo.preguntas || {});
+  const ajenas = claves.filter(id => !utilizables.has(id));
+  check(archivo.preguntas && typeof archivo.preguntas === 'object' && !ajenas.length, 'data/explicaciones.json solo tiene ids de preguntas utilizables', ajenas.join(', '));
+  const malas = claves.filter(id => typeof archivo.preguntas[id] !== 'string' || !archivo.preguntas[id].trim() || /\.docx|confirmada por el usuario|marcada en rojo/i.test(archivo.preguntas[id]));
+  check(!malas.length, 'cada explicación es texto no vacío y sin notas internas', malas.join(', '));
 }
 
 console.log('— Señales en WebP —');

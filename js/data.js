@@ -16,13 +16,27 @@ async function pedirJson(url, signal) {
   return res.json();
 }
 
+// Las explicaciones viven aparte para no tocar el banco oficial; se copian a
+// cada pregunta al cargar (sin escribir el JSON).
+export function sumarExplicaciones(preguntas, explicaciones) {
+  const porId = (explicaciones && explicaciones.preguntas) || {};
+  for (const q of preguntas.preguntas) {
+    const texto = porId[q.id];
+    if (typeof texto === 'string' && texto.trim()) q.explicacion = texto.trim();
+  }
+  return preguntas;
+}
+
 async function descargar() {
   const limite = senalLimite(LIMITE_MS);
   try {
-    const [preguntas, senales] = await Promise.all([
+    const [preguntas, senales, explicaciones] = await Promise.all([
       pedirJson('data/preguntas.json', limite.signal),
       pedirJson('data/senales.json', limite.signal),
+      // Opcionales: si faltan, las preguntas se corrigen igual, sin explicación.
+      pedirJson('data/explicaciones.json', limite.signal).catch(() => ({ preguntas: {} })),
     ]);
+    sumarExplicaciones(preguntas, explicaciones);
     return { preguntas, senales };
   } catch (err) {
     if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {

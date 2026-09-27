@@ -33,6 +33,7 @@ const PRECACHE = [
   './',
   'css/styles.css',
   'data/estacionamiento.json',
+  'data/explicaciones.json',
   'data/preguntas.json',
   'data/senales.json',
   'img/iconos/apple-touch-icon.png',

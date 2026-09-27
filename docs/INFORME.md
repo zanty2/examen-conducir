@@ -323,10 +323,9 @@ El dueño decidió conservarlas tal cual y no marcar ninguna como duplicada (el 
 
 ### Pendientes del dueño
 
-1. Municipio exacto del examen (sección 11).
-2. Las 2 señales ferroviarias del Decreto 196/2025, P.1-1 y P.24-1 (sección 7).
-3. Redacción legal del pie sobre las 39 imágenes y los textos explicativos que vienen de la app
-   (hoy el pie atribuye las imágenes solo al manual del GCBA bajo CC BY 2.5 AR).
-4. Si el catálogo muestra el nombre de la app como alias visible.
-5. Si se agrega un nivel "tamaño examen" al estacionamiento (espacio más corto) y cualquier cambio en los textos
-   de la teoría.
+1. Explicaciones de las preguntas (etapa 3): el dueño aporta el contenido y se cargan en `data/explicaciones.json`.
+2. Si el catálogo muestra el nombre de la app como alias visible.
+
+En espera hasta que haya algo oficial del municipio (decisión del 27-09-2026): municipio exacto, umbral y tiempo
+del examen, medidas del práctico, las 2 señales ferroviarias del Decreto 196/2025 y la redacción legal detallada
+del pie. Mientras tanto, lo legal queda al mínimo y plegado en "ⓘ Información" del pie.

@@ -27,7 +27,7 @@
 <meta name="twitter:title" content="Prepará tu examen de conducir">
 <meta name="twitter:description" content="Preguntas, señales de tránsito, simulacro de examen y simulador de estacionamiento.">
 <meta name="twitter:image" content="https://examen-conducir.vercel.app/img/compartir.png">
-<link rel="stylesheet" href="css/styles.css?v=38">
+<link rel="stylesheet" href="css/styles.css?v=39">
 <link rel="icon" href="img/iconos/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="img/iconos/apple-touch-icon.png" sizes="180x180">
 <script>
@@ -76,26 +76,24 @@
 </main>
 
 <footer class="site-footer">
-  <p>Uso educativo. El criterio de aprobación real depende de tu municipio.</p>
   <div class="guardar-senales" data-guardar-senales hidden>
     <button class="btn secundario btn-chico" type="button">Guardar las señales para estudiar sin conexión</button>
     <progress max="137" value="0" aria-label="Señales guardadas" hidden></progress>
     <p role="status"></p>
   </div>
-  <details>
-    <summary>Fuentes y aviso legal</summary>
-    <p>Banco de preguntas: <em>2024 Material de Estudio (auto)</em> del curso municipal.
-    Señales: <em>Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023</em> (CABA, Anexo IV — Señales Viales)
-    y señales complementarias de la app <em>Examen de reglas de tránsito</em>.</p>
-    <p>Imágenes de señales: recortes del manual del <a href="https://buenosaires.gob.ar" rel="external">Gobierno de la Ciudad de Buenos Aires</a>,
-    contenidos bajo licencia <a href="https://creativecommons.org/licenses/by/2.5/ar/" rel="license external">CC BY 2.5 AR</a>.
-    Este sitio no está patrocinado, afiliado ni certificado por el GCBA ni por ningún organismo oficial.</p>
-    <p>El simulador de estacionamiento es educativo: sus referencias y distancias son técnicas de manejo aproximadas
-    y pueden variar según el vehículo, el espacio y la jurisdicción.</p>
+  <details class="pie-info">
+    <summary><span aria-hidden="true">ⓘ</span> Información</summary>
+    <p>Uso educativo, sin vínculo oficial. El criterio de aprobación depende de tu municipio.</p>
+    <p>Fuentes: preguntas del <em>Material de Estudio 2024 (auto)</em> del curso municipal; señales del
+    <em>Manual Teórico de Vehículos Urbanos de Cuatro Ruedas 2023</em> del
+    <a href="https://buenosaires.gob.ar" rel="external">GCBA</a> (imágenes bajo
+    <a href="https://creativecommons.org/licenses/by/2.5/ar/" rel="license external">CC BY 2.5 AR</a>)
+    y de la app <em>Examen de reglas de tránsito</em>.</p>
+    <p>Las referencias del simulador son aproximadas y varían según el vehículo y el espacio.</p>
   </details>
 </footer>
 
-<script type="module" src="js/app.js?v=38"></script>
+<script type="module" src="js/app.js?v=39"></script>
 <script>
   // Si a los 12 s la aplicación no arrancó (un módulo que no cargó o un
   // navegador sin soporte), el spinner se reemplaza por un aviso.
