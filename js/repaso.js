@@ -1,13 +1,22 @@
-// Historial por ítem para elegir qué practicar: recomendado (primero lo
-// fallado sin recuperar, después lo nunca visto y al final lo más viejo),
-// solo lo fallado, solo lo nunca visto o al azar. La lógica es pura; leer y
-// guardar toleran un almacenamiento bloqueado, lleno o con datos corruptos.
+// Historial por ítem para elegir qué practicar: recomendado (primero lo que
+// toca repasar, después lo nunca visto y al final el resto), solo lo
+// fallado, solo lo nunca visto o al azar. "Lo que toca" sale de una
+// repetición espaciada liviana, con cajas de Leitner. La lógica es pura; leer
+// y guardar toleran un almacenamiento bloqueado, lleno o con datos corruptos.
 import { GRUPOS_PREGUNTAS, modoDeItem } from './quiz.js';
 import { barajar, preguntasParaPractica, senalesTodas } from './data.js';
 
 export const CLAVE_HISTORIAL = 'examen-conducir:historial';
 const VERSION = 1;
 export const ENFOQUES = ['recomendado', 'fallos', 'nuevas', 'azar'];
+
+// Cajas de Leitner, pensadas para una a tres semanas de preparación: al
+// acertar, el ítem sube de caja y vuelve a tocar a los INTERVALOS_DIAS[caja - 1]
+// días; al fallar, vuelve a la caja 1, que toca enseguida.
+export const INTERVALOS_DIAS = [0, 1, 2, 4, 7];
+const CAJA_MAXIMA = INTERVALOS_DIAS.length;
+const DIA_MS = 24 * 60 * 60 * 1000;
+const proximaDe = (caja, desde) => desde + INTERVALOS_DIAS[caja - 1] * DIA_MS;
 
 // Las preguntas equivalentes (misma pregunta y misma respuesta con otra
 // redacción) comparten estado; las de mismo enunciado con otra respuesta, no.
@@ -30,7 +39,18 @@ function historialVacio() {
 
 const numero = v => (Number.isFinite(v) && v >= 0 ? v : 0);
 
-// Lo que no tiene forma de historial se descarta entrada por entrada.
+// Caja de una entrada sin caja: la guardó la versión anterior (o una pestaña
+// con la app vieja, que las descarta al reescribir). Lo que la última vez se
+// falló va a la caja 1 y toca ya; lo acertado, a la caja 2, al día siguiente.
+// Así la migración no pierde nada: vistas, fallos y fechas quedan igual.
+function cajaDeducida(e) {
+  const pendiente = e.fallos > 0 && e.ultimoFallo >= e.ultimaVista;
+  return pendiente ? { caja: 1, proxima: e.ultimoFallo } : { caja: 2, proxima: proximaDe(2, e.ultimaVista) };
+}
+
+// Lo que no tiene forma de historial se descarta entrada por entrada. La
+// versión sigue siendo 1: las cajas son campos agregados que la app anterior
+// ignora, así una pestaña vieja no borra el historial.
 export function normalizarHistorial(valor) {
   const h = historialVacio();
   if (!valor || valor.version !== VERSION || !valor.items || typeof valor.items !== 'object' || Array.isArray(valor.items)) return h;
@@ -38,12 +58,14 @@ export function normalizarHistorial(valor) {
     if (!e || typeof e !== 'object') continue;
     const vistas = Math.floor(numero(e.vistas));
     if (!vistas) continue;
-    h.items[clave] = {
+    const entrada = {
       vistas,
       fallos: Math.min(vistas, Math.floor(numero(e.fallos))),
       ultimoFallo: numero(e.ultimoFallo),
       ultimaVista: numero(e.ultimaVista),
     };
+    const cajaValida = Number.isInteger(e.caja) && e.caja >= 1 && e.caja <= CAJA_MAXIMA && Number.isFinite(e.proxima) && e.proxima >= 0;
+    h.items[clave] = { ...entrada, ...(cajaValida ? { caja: e.caja, proxima: e.proxima } : cajaDeducida(entrada)) };
   }
   return h;
 }
@@ -83,11 +105,14 @@ export function anotar(historial, item, acierto, ahora = Date.now()) {
   if (acierto) {
     // un acierto posterior recupera el fallo aunque caiga en el mismo milisegundo
     e.ultimaVista = Math.max(ahora, previo.ultimoFallo + 1);
+    e.caja = Math.min(CAJA_MAXIMA, (previo.caja || 1) + 1); // lo nuevo acertado entra en la 2
   } else {
     e.fallos = previo.fallos + 1;
     e.ultimoFallo = ahora;
     e.ultimaVista = ahora;
+    e.caja = 1;
   }
+  e.proxima = proximaDe(e.caja, ahora);
   historial.items[clave] = e;
   return historial;
 }
@@ -146,26 +171,35 @@ export function contarParaRepasar(historial, datos) {
 }
 
 // Registros crudos (preguntas del banco o señales) -> los n que se practican.
-export function elegirPorEnfoque(pool, n, { enfoque = 'azar', historial = null, tipo, modo } = {}) {
+// Recomendado: primero lo que ya toca repasar (lo fallado, en la caja 1,
+// antes que lo que viene de cajas más altas), después lo nunca visto y al
+// final lo que todavía no toca, lo más próximo primero. `ahora` se puede fijar
+// para probarlo con un reloj simulado.
+export function elegirPorEnfoque(pool, n, { enfoque = 'azar', historial = null, tipo, modo, ahora = Date.now() } = {}) {
   if (!historial || !ENFOQUES.includes(enfoque) || enfoque === 'azar') return barajar(pool).slice(0, n);
   const conEstado = pool.map(r => {
     const clave = claveDe(tipo, r.id, modo);
     return { r, clave, estado: estadoDe(historial, clave) };
   });
   const en = estado => barajar(conEstado.filter(x => x.estado === estado));
-  const pendientes = unaPorClave(conEstado.filter(x => x.estado === 'pendiente'));
   let orden;
-  if (enfoque === 'fallos') orden = pendientes.unicas;
+  if (enfoque === 'fallos') orden = unaPorClave(conEstado.filter(x => x.estado === 'pendiente')).unicas;
   else if (enfoque === 'nuevas') orden = en('nueva');
   else {
-    const vistas = en('vista').sort((a, b) => historial.items[a.clave].ultimaVista - historial.items[b.clave].ultimaVista);
-    orden = [...pendientes.unicas, ...en('nueva'), ...vistas, ...pendientes.repetidas];
+    const entrada = x => historial.items[x.clave];
+    const vistas = conEstado.filter(x => x.estado !== 'nueva');
+    const vencidas = unaPorClave(vistas.filter(x => entrada(x).proxima <= ahora));
+    const resto = unaPorClave(vistas.filter(x => entrada(x).proxima > ahora));
+    const porCaja = (a, b) => entrada(a).caja - entrada(b).caja || entrada(a).proxima - entrada(b).proxima;
+    const porProxima = (a, b) => entrada(a).proxima - entrada(b).proxima;
+    orden = [...vencidas.unicas.sort(porCaja), ...en('nueva'), ...resto.unicas.sort(porProxima), ...vencidas.repetidas, ...resto.repetidas];
   }
   return barajar(orden.slice(0, n).map(x => x.r));
 }
 
 // Función `elegir` para nuevaTanda; null (azar) sin historial o sin enfoque.
-export function eleccion(historial, enfoque) {
+// El examen no la usa: sigue al azar y solo alimenta el historial.
+export function eleccion(historial, enfoque, ahora = Date.now()) {
   if (!historial || !enfoque || enfoque === 'azar') return null;
-  return (pool, n, meta) => elegirPorEnfoque(pool, n, { ...meta, enfoque, historial });
+  return (pool, n, meta) => elegirPorEnfoque(pool, n, { ...meta, enfoque, historial, ahora });
 }

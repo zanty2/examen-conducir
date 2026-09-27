@@ -661,8 +661,9 @@ console.log('— Historial y qué practicar —');
   check(nuevas.length === pool.length - 3 && !nuevas.some(q => ['q008', 'q087', 'q088'].includes(q.id)), 'nunca vistas: sin las vistas ni sus equivalentes');
   const recomendado = elegirPorEnfoque(pool, pool.length, { enfoque: 'recomendado', historial: h, tipo: 'pregunta' });
   check(recomendado.length === pool.length, 'recomendado con todas: no pierde ninguna');
+  // Reloj simulado: q008 se acertó a los 1000 ms y vuelve a tocar un día después.
   for (let rep = 0; rep < 20; rep++) {
-    const dos = elegirPorEnfoque(pool, 2, { enfoque: 'recomendado', historial: h, tipo: 'pregunta' }).map(q => q.id);
+    const dos = elegirPorEnfoque(pool, 2, { enfoque: 'recomendado', historial: h, tipo: 'pregunta', ahora: 5000 }).map(q => q.id);
     check(dos.includes('q088') && !dos.some(id => id === 'q008' || id === 'q087'), `recomendado: primero lo fallado, después lo nuevo (rep ${rep})`);
   }
   const soloVistas = normalizarHistorial(null);
@@ -701,6 +702,73 @@ console.log('— Historial y qué practicar —');
   check(nuevaTanda(datos, { tipo: 'examen' }, () => { throw new Error('el examen no usa el historial'); }).length === 70, 'el examen sigue al azar');
   check(repaso.contarParaRepasar(hs, datos) === 1 && repaso.contarParaRepasar(h, datos) === 1 && repaso.contarParaRepasar(null, datos) === 0,
     'para repasar cuenta lo fallado sin recuperar (preguntas y señales)');
+
+  // Repetición espaciada (cajas de Leitner) con reloj simulado.
+  {
+    const DIA = 24 * 60 * 60 * 1000;
+    check(repaso.INTERVALOS_DIAS.join() === '0,1,2,4,7', 'cajas de Leitner a 0, 1, 2, 4 y 7 días');
+    const hl = normalizarHistorial(null);
+    const t0 = Date.UTC(2026, 8, 1, 12);
+    anotar(hl, item('q010'), true, t0);
+    check(hl.items.q010.caja === 2 && hl.items.q010.proxima === t0 + DIA, 'lo nuevo acertado entra en la caja 2 y vuelve al día siguiente');
+    const cajas = [];
+    for (const [i, dias] of [[1, 2], [2, 4], [3, 7], [4, 7]]) {
+      anotar(hl, item('q010'), true, t0 + i * DIA);
+      cajas.push(hl.items.q010.caja);
+      check(hl.items.q010.proxima === t0 + i * DIA + dias * DIA, `acierto ${i + 1}: vuelve a los ${dias} días`);
+    }
+    check(cajas.join() === '3,4,5,5', `cada acierto sube una caja hasta la 5 (${cajas})`);
+    anotar(hl, item('q010'), false, t0 + 10 * DIA);
+    check(hl.items.q010.caja === 1 && hl.items.q010.proxima === t0 + 10 * DIA && estadoDe(hl, 'q010') === 'pendiente',
+      'al fallar vuelve a la caja 1 y toca enseguida');
+    check(hl.items.q010.vistas === 6 && hl.items.q010.fallos === 1, 'las cajas no cambian cómo se cuentan vistas y fallos');
+
+    // Recomendado: vencido (caja 1 antes que las altas), después lo nuevo, después lo que todavía no toca.
+    const mini = ['q001', 'q002', 'q003', 'q004', 'q005'].map(id => ({ id }));
+    const hr = normalizarHistorial(null);
+    anotar(hr, item('q001'), true, t0);                  // caja 2, toca en t0 + 1 día
+    anotar(hr, item('q001'), true, t0 + DIA);            // caja 3, toca en t0 + 3 días
+    anotar(hr, item('q002'), false, t0 + DIA);           // caja 1, toca ya
+    anotar(hr, item('q003'), true, t0 + DIA);            // caja 2, toca en t0 + 2 días
+    // q004 y q005: nunca vistas
+    const primeros = (n, ahora) => new Set(elegirPorEnfoque(mini, n, { enfoque: 'recomendado', historial: hr, tipo: 'pregunta', ahora }).map(q => q.id));
+    const igual = (a, b) => a.size === b.length && b.every(x => a.has(x));
+    let ok = true;
+    for (let rep = 0; rep < 20; rep++) {
+      ok = ok && igual(primeros(1, t0 + DIA + 1), ['q002']) && igual(primeros(3, t0 + DIA + 1), ['q002', 'q004', 'q005'])
+        && igual(primeros(4, t0 + DIA + 1), ['q002', 'q004', 'q005', 'q003']);
+    }
+    check(ok, 'recomendado hoy: lo fallado, después lo nunca visto y al final lo que toca antes');
+    ok = true;
+    for (let rep = 0; rep < 20; rep++) {
+      ok = ok && igual(primeros(2, t0 + 3 * DIA), ['q002', 'q003']) && igual(primeros(3, t0 + 3 * DIA), ['q002', 'q003', 'q001']);
+    }
+    check(ok, 'dos días después: lo vencido (caja 1 primero, después las altas) antes que lo nunca visto');
+    check(nuevaTanda(datos, { tipo: 'preguntas', n: 5, enfoque: 'recomendado' }, eleccion(hr, 'recomendado', t0 + DIA + 1))
+      .some(i => i.id === 'q002'), 'la tanda recomendada usa el reloj que se le pasa');
+
+    // Migración: el historial de antes (sin cajas) se lee sin perder nada.
+    const viejo = { version: 1, items: {
+      q001: { vistas: 3, fallos: 1, ultimoFallo: 100, ultimaVista: 500 },
+      q002: { vistas: 2, fallos: 2, ultimoFallo: 900, ultimaVista: 900 },
+      q003: { vistas: 1, fallos: 0, ultimoFallo: 0, ultimaVista: 700, caja: 9, proxima: 1 },
+      q004: { vistas: 4, fallos: 0, ultimoFallo: 0, ultimaVista: 800, caja: 4, proxima: 'x' },
+      q005: { vistas: 5, fallos: 1, ultimoFallo: 10, ultimaVista: 600, caja: 4, proxima: 600 + 4 * DIA },
+    } };
+    const alm = almacenDe({ [CLAVE_HISTORIAL]: JSON.stringify(viejo) });
+    const migrado = leerHistorial(alm);
+    check(Object.keys(migrado.items).join() === 'q001,q002,q003,q004,q005'
+      && Object.keys(viejo.items).every(k => ['vistas', 'fallos', 'ultimoFallo', 'ultimaVista'].every(c => migrado.items[k][c] === viejo.items[k][c])),
+      'migración: se conservan todas las entradas con sus vistas, fallos y fechas');
+    check(migrado.items.q001.caja === 2 && migrado.items.q001.proxima === 500 + DIA, 'migración: lo acertado la última vez va a la caja 2');
+    check(migrado.items.q002.caja === 1 && migrado.items.q002.proxima === 900, 'migración: lo fallado la última vez va a la caja 1 y toca ya');
+    check(migrado.items.q003.caja === 2 && migrado.items.q004.caja === 2, 'una caja corrupta se deduce de nuevo');
+    check(migrado.items.q005.caja === 4 && migrado.items.q005.proxima === 600 + 4 * DIA, 'una caja válida se respeta');
+    check(registrarRespuestas([{ item: item('q001'), acierto: true }], 1000 + DIA, alm) === true, 'se guarda sobre el historial migrado');
+    const guardado = JSON.parse(alm.m.get(CLAVE_HISTORIAL));
+    check(guardado.version === 1 && guardado.items.q001.caja === 3 && guardado.items.q001.vistas === 4 && guardado.items.q002.fallos === 2,
+      'el historial guardado suma las cajas sin cambiar de versión (la app anterior lo sigue leyendo)');
+  }
 
   // Almacenamiento: corrupto, bloqueado y lleno.
   const correcto = almacenDe();

@@ -140,7 +140,7 @@ function fieldsetEnfoque(historial) {
   if (!historial || !Object.keys(historial.items).length) return '';
   return `<fieldset>
           <legend>Qué practicar</legend>
-          <label><input type="radio" name="enfoque" value="recomendado" checked> Recomendado (primero lo que fallaste y lo que no viste)</label>
+          <label><input type="radio" name="enfoque" value="recomendado" checked> Recomendado (primero lo que toca repasar y lo que no viste)</label>
           <label><input type="radio" name="enfoque" value="fallos"> <span data-enfoque="fallos">Solo las que fallé</span></label>
           <label><input type="radio" name="enfoque" value="nuevas"> <span data-enfoque="nuevas">Nunca vistas</span></label>
           <label><input type="radio" name="enfoque" value="azar"> Al azar</label>
