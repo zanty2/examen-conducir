@@ -57,8 +57,9 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   para `/js/*`). `python3 -m http.server` no manda ese encabezado: al probar en local después de cambiar
   de rama, recargar sin caché, o un submódulo viejo rompe los imports. Incluye una
   vigilancia de 12 s: si la app no arrancó (`window.__appLista`), el spinner se reemplaza por un
-  aviso con Reintentar. En el `<head>`: `manifest.webmanifest`, `theme-color` claro (`#ffffff`) y oscuro
-  (`#182029`), `canonical`, Open Graph y `twitter:card` con `img/compartir.png` (1200 × 630, URL absoluta),
+  aviso con Reintentar. En el `<head>`: viewport con `viewport-fit=cover`, `manifest.webmanifest`,
+  `theme-color` claro (`#ffffff`) y oscuro (`#182029`; `js/tema.js` los pisa con el `--superficie` del tema
+  elegido con el botón), `canonical`, Open Graph y `twitter:card` con `img/compartir.png` (1200 × 630, URL absoluta),
   favicon `img/iconos/favicon-32.png`, `apple-touch-icon` de 180 y un `<noscript>`. El título de la pestaña en la
   portada sale de `data-titulo-pestana` de la vista; en el resto, "<h1> — Práctica de examen de conducir".
 - `sw.js` — service worker propio (ver "Sin conexión: service worker" más abajo). Lo registra
@@ -67,7 +68,11 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   `lang` es-AR, `start_url` `./#/`, `display` standalone, íconos de `img/iconos/` (192 y 512 `any`, 512
   `maskable`) y accesos directos a `#/examen` y `#/estacionamiento`. Los íconos se generaron fuera del repo
   (Pillow); la suite comprueba que cada PNG declarado mida lo que dice. `robots.txt` y `sitemap.xml` (una URL)
-  acompañan. En la app instalada en iOS el encabezado deja lugar a la barra de estado (`env(safe-area-inset-top)`).
+  acompañan. En la app instalada en iOS el encabezado (y la práctica del simulador, que no lo tiene) deja lugar
+  a la barra de estado (`env(safe-area-inset-top)`, que sin `viewport-fit=cover` vale 0). Con `cover`, en
+  horizontal el `body` y la pantalla completa del simulador dejan los laterales del notch
+  (`safe-area-inset-left/right`); adentro de la pantalla completa los carteles y los controles no los vuelven a
+  sumar. La suite lo comprueba; en un iPhone real conviene mirarlo después de tocar estas reglas.
 - `css/styles.css` — sistema visual, tokens de tema (`--foco`, `--sim-*`), responsive, teoría y simulador.
 - `js/app.js` — vistas principales, router, resultado (errores primero, desglose, "Nuevo examen" /
   "Otra tanda" / "Repetir estas", "Recuperaste X de Y"), catálogo y aviso antes de pisar una sesión a medias.

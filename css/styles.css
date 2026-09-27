@@ -189,6 +189,9 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  /* con viewport-fit=cover, en horizontal el contenido no va bajo el notch */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 /* el foco programático en títulos (accesibilidad) no debe dibujar recuadro */
@@ -1226,6 +1229,8 @@ main:has(.teo-pagina) { max-width: 1180px; }
 
 /* nueva pantalla de práctica */
 body.sim-practica { min-width: 0; overflow-x: hidden; }
+/* sin el encabezado, la práctica deja lugar a la barra de estado (iOS instalada) */
+body.sim-practica { padding-top: env(safe-area-inset-top); }
 body.sim-practica .site-header,
 body.sim-practica .site-footer { display: none; }
 body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.2rem) 1rem; }
@@ -1337,7 +1342,9 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   flex-direction: column;
   overflow: hidden;
   background: var(--fondo);
-  padding: 0;
+  /* en horizontal, la escena queda fuera del notch (como antes de
+     viewport-fit=cover); lo de adentro ya no suma los márgenes laterales */
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
 .sim-practica-pantalla.sim-fs-activa:fullscreen { background: var(--fondo); }
 
@@ -1431,21 +1438,21 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
    resto del ancho, centrados si sobra lugar y debajo de los botones si no */
 .sim-practica-pantalla.sim-fs-activa .sim-carteles {
   top: calc(.55rem + env(safe-area-inset-top));
-  left: env(safe-area-inset-left);
-  right: calc(15rem + env(safe-area-inset-right));
+  left: 0;
+  right: 15rem;
   align-items: flex-start;
 }
 .sim-practica-pantalla.sim-fs-activa .sim-toast { max-width: 100%; }
 @media (min-width: 1000px) {
   .sim-practica-pantalla.sim-fs-activa .sim-carteles {
-    left: calc(15rem + env(safe-area-inset-left));
+    left: 15rem;
     align-items: center;
   }
 }
 @media (max-width: 600px) {
   .sim-practica-pantalla.sim-fs-activa .sim-carteles {
     top: calc(3.6rem + env(safe-area-inset-top));
-    right: env(safe-area-inset-right);
+    right: 0;
     align-items: center;
   }
 }
@@ -1459,7 +1466,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   z-index: 5;
   display: flex;
   gap: .5rem;
-  padding: .55rem calc(.6rem + env(safe-area-inset-right)) calc(.55rem + env(safe-area-inset-bottom)) calc(.6rem + env(safe-area-inset-left));
+  padding: .55rem .6rem calc(.55rem + env(safe-area-inset-bottom));
   background: transparent;
   border: 0;
 }

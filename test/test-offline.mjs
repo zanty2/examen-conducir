@@ -606,6 +606,22 @@ function probarAvisoYEncabezado() {
     check(ultimo && ultimo[1] === 'padding-top' && /env\(safe-area-inset-top\)/.test(ultimo[2]), 'css/styles.css',
       'cada padding del encabezado suma env(safe-area-inset-top) arriba', r.trim().replace(/\s+/g, ' ').slice(0, 120));
   }
+  // Sin viewport-fit=cover, iOS informa 0 en los env(safe-area-inset-*) y la
+  // barra de estado translúcida tapa el encabezado.
+  const vista = (leer('index.html').match(/<meta name="viewport" content="([^"]*)">/) || [])[1] || '';
+  check(/viewport-fit=cover/.test(vista), 'index.html', 'el viewport lleva viewport-fit=cover (si no, los env(safe-area-inset-*) valen 0 en iOS)', vista);
+  // Con cover, los laterales en horizontal: el contenido y la escena de la
+  // pantalla completa quedan fuera del notch, sin sumar el margen dos veces.
+  const bloque = sel => ((css.match(new RegExp(`(?:^|\\n)${sel.replace(/[.()*]/g, '\\$&')}\\s*\\{([^}]*)\\}`)) || [])[1] || '');
+  const cuerpo = bloque('body');
+  check(/padding-left:\s*env\(safe-area-inset-left\)/.test(cuerpo) && /padding-right:\s*env\(safe-area-inset-right\)/.test(cuerpo),
+    'css/styles.css', 'el body deja los laterales seguros (horizontal con notch)');
+  const fsPantalla = bloque('.sim-practica-pantalla.sim-fs-activa');
+  check(/padding:\s*0 env\(safe-area-inset-right\) 0 env\(safe-area-inset-left\)/.test(fsPantalla),
+    'css/styles.css', 'la pantalla completa del simulador deja la escena fuera del notch', fsPantalla.trim().replace(/\s+/g, ' ').slice(0, 160));
+  const internas = [...css.matchAll(/(?:^|\n)\s*(\.sim-practica-pantalla\.sim-fs-activa \.sim-(?:carteles|tactil))\s*\{([^}]*)\}/g)];
+  check(internas.length >= 3 && internas.every(m => !/safe-area-inset-(?:left|right)/.test(m[2])), 'css/styles.css',
+    'los carteles y los controles de la pantalla completa no vuelven a sumar los laterales', internas.filter(m => /safe-area-inset-(?:left|right)/.test(m[2])).map(m => m[1]).join(', '));
 }
 
 // -------------------------------------------------- compartir y buscadores
