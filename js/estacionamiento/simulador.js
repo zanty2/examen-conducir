@@ -55,42 +55,41 @@ export function vistaSimulador(params = new URLSearchParams()) {
 
   const progreso = cargarParking();
   const v = el(`<section class="sim-selector">
-    <h1>Simulador de estacionamiento</h1>
+    <h1>Simulador</h1>
     <form class="panel" id="cfg-sim">
       <fieldset class="sim-selector-opciones">
-        <legend>¿Qué querés practicar?</legend>
+        <legend>Maniobra</legend>
         ${ORDEN_ESCENARIOS.map(id => {
           const esc = ESCENARIOS[id];
           const mejores = textoMejores(mejoresParkingPorModo(id, progreso));
           return `<label class="sim-selector-card">
             <input type="radio" name="ejercicio" value="${id}" ${id === ejercicio ? 'checked' : ''}>
-            <span><strong>${escapar(esc.nombre)}</strong><small>${escapar(esc.descripcion)}</small>
-            ${mejores ? `<em>${mejores}</em>` : ''}</span>
+            <span><strong>${escapar(esc.nombre)}</strong>${mejores ? `<em>${mejores}</em>` : ''}</span>
           </label>`;
         }).join('')}
       </fieldset>
       <fieldset class="sim-modos">
-        <legend>¿Hacia qué lado?</legend>
-        <label><input type="radio" name="sentido" value="der" ${sentido === 'der' ? 'checked' : ''}> <span><strong>→ Hacia la derecha</strong><small>Estacionás sobre tu mano.</small></span></label>
-        <label><input type="radio" name="sentido" value="izq" ${sentido === 'izq' ? 'checked' : ''}> <span><strong>← Hacia la izquierda</strong><small>La misma maniobra, espejada.</small></span></label>
+        <legend>Lado</legend>
+        <label><input type="radio" name="sentido" value="der" ${sentido === 'der' ? 'checked' : ''}> <span><strong><span aria-hidden="true">→</span> Derecha</strong></span></label>
+        <label><input type="radio" name="sentido" value="izq" ${sentido === 'izq' ? 'checked' : ''}> <span><strong><span aria-hidden="true">←</span> Izquierda</strong></span></label>
       </fieldset>
       <fieldset class="sim-modos">
-        <legend>¿Cuánta ayuda querés?</legend>
-        <label><input type="radio" name="modo" value="guiado" ${modo === 'guiado' ? 'checked' : ''}> <span><strong>Guiado</strong><small>Una indicación por vez y referencias.</small></span></label>
-        <label><input type="radio" name="modo" value="libre" ${modo === 'libre' ? 'checked' : ''}> <span><strong>Libre</strong><small>Sin pasos automáticos; evaluá cuando quieras.</small></span></label>
+        <legend>Ayuda</legend>
+        <label><input type="radio" name="modo" value="guiado" ${modo === 'guiado' ? 'checked' : ''}> <span><strong>Guiado</strong> <small>paso a paso</small></span></label>
+        <label><input type="radio" name="modo" value="libre" ${modo === 'libre' ? 'checked' : ''}> <span><strong>Libre</strong> <small>sin ayuda</small></span></label>
       </fieldset>
       <details class="sim-teclas">
-        <summary>Ver controles de teclado</summary>
+        <summary><span aria-hidden="true">⌨️</span> Teclado</summary>
         <p><kbd>↑</kbd>/<kbd>W</kbd> avanzar · <kbd>↓</kbd>/<kbd>S</kbd> reversa · <kbd>←</kbd>/<kbd>→</kbd> volante · <kbd>Espacio</kbd> freno · <kbd>E</kbd> enderezar · <kbd>R</kbd> reiniciar.</p>
       </details>
       <div class="acciones">
-        <button class="btn" type="submit">Empezar práctica</button>
-        <a class="btn secundario" id="sim-selector-guia" href="${enlaceGuia(ejercicio, sentido === 'izq')}">Volver a la guía</a>
+        <button class="btn" type="submit"><span aria-hidden="true">▶︎</span> Empezar</button>
+        <a class="btn secundario" id="sim-selector-guia" href="${enlaceGuia(ejercicio, sentido === 'izq')}"><span aria-hidden="true">←</span> Guía</a>
       </div>
     </form>
   </section>`);
 
-  // "Volver a la guía" sigue lo que se elige en pantalla, no solo la URL.
+  // "← Guía" sigue lo que se elige en pantalla, no solo la URL.
   const formSim = v.querySelector('#cfg-sim');
   formSim.addEventListener('change', () => {
     const fd = new FormData(formSim);
@@ -244,11 +243,12 @@ const CRITERIOS_CORTOS = { dentro: 'Dentro', alineado: 'Alineado', distancia: 'D
 // el Espacio con el que se frenó puede seguir apretado.
 export const GUARDA_REPETIR_MS = 400;
 
-// "Mejor intento: Guiado 92 · Libre —" (HTML). Vacío si no hay ninguno.
+// "🏆 Guiado 92 · Libre —" (HTML; el lector oye "Mejor intento: Guiado 92…").
+// Vacío si no hay ninguno.
 export function textoMejores({ guiado, libre, libreConAyudas }) {
   if (guiado === null && libre === null) return '';
   const nota = n => (n === null ? '<span aria-hidden="true">—</span><span class="visualmente-oculto">sin intentos</span>' : String(n));
-  return `Mejor intento: Guiado ${nota(guiado)} · Libre ${nota(libre)}${libre !== null && libreConAyudas ? ' (con ayudas)' : ''}`;
+  return `<span aria-hidden="true">🏆</span> <span class="visualmente-oculto">Mejor intento: </span>Guiado ${nota(guiado)} · Libre ${nota(libre)}${libre !== null && libreConAyudas ? ' (con ayudas)' : ''}`;
 }
 
 // Mientras el auto no está dentro del espacio, los otros tres criterios
