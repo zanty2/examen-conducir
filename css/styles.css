@@ -1700,7 +1700,7 @@ html:not(:has(body.sim-practica)) { scroll-padding-top: 5rem; }
 
 /* Simulador en el celular en vertical, fuera del modo juego: coach compacto
    (paso + instrucción), checklist en una fila de cuatro marcas, "Repetir
-   paso" y "Más opciones" en una línea y el HUD sobre el lienzo, en una
+   paso" y "⋯ Más" en una línea y el HUD sobre el lienzo, en una
    franja de arriba que el dibujo deja libre (RESERVA_HUD_REM), para que la
    escena y los seis controles entren sin desplazar la página. simulador.js aplica con la misma consulta
    (CONSULTA_VERTICAL) la cámara recortada. La pantalla completa no cambia:
@@ -1777,8 +1777,8 @@ html:not(:has(body.sim-practica)) { scroll-padding-top: 5rem; }
   .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist li.listo { border-color: var(--ok); }
   .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist [data-criterio-corto] { display: inline; }
 
-  /* "Repetir paso" (o las dos acciones del libre) y "Más opciones" en una
-     línea; abierto, "Más opciones" pasa a ocupar la fila de abajo */
+  /* "↺ Repetir paso" (o las dos acciones del libre) y "⋯ Más" en una
+     línea; abierto, "⋯ Más" pasa a ocupar la fila de abajo */
   .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-primarias { grid-column: 1; }
   .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-primarias:not(.una-accion) { grid-template-columns: 1fr 1fr; }
   .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-mas { grid-column: 2; border-top: 0; padding-top: 0; }
@@ -1790,8 +1790,8 @@ html:not(:has(body.sim-practica)) { scroll-padding-top: 5rem; }
     .teo-indicadores { gap: .2rem; }
   .sim-coach-acciones { grid-template-columns: 1fr; }
   .sim-coach-acciones .btn.texto { grid-column: auto; }
-  /* celular en vertical, modo libre: "Pedir una pista" y "Evaluar" ocupan
-     la fila entera y "Más opciones" baja a la siguiente (tres en una línea
+  /* celular en vertical, modo libre: "💡 Pista" y "Evaluar" ocupan
+     la fila entera y "⋯ Más" baja a la siguiente (tres en una línea
      no entran a 320 px) */
   .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-primarias:not(.una-accion) { grid-column: 1 / -1; }
   .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-primarias:not(.una-accion) + .sim-coach-mas { grid-column: 1 / -1; }
