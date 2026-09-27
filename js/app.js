@@ -45,10 +45,9 @@ function marcarNav(ruta) {
 
 function vistaError(err) {
   const v = el(`<div class="estado-error" role="alert">
-    <p><strong>No pudimos cargar las preguntas y las señales.</strong></p>
-    <p>Revisá tu conexión y tocá Reintentar.</p>
+    <p><strong>No pudimos cargar las preguntas y las señales.</strong> Revisá tu conexión.</p>
     ${location.protocol === 'file:' ? '<p>Abriste el archivo directamente (file://): serví la carpeta con un servidor local, por ejemplo <code>python3 -m http.server</code>.</p>' : ''}
-    <p><button class="btn" type="button">Reintentar</button></p>
+    <p><button class="btn" type="button"><span aria-hidden="true">↺</span> Reintentar</button></p>
     <details class="detalle-tecnico"><summary>Detalle técnico</summary><p>${escapar(err?.message || String(err))}</p></details>
   </div>`);
   v.querySelector('button').addEventListener('click', () => navegar());
@@ -1177,7 +1176,7 @@ async function iniciarGuardarSenales() {
   const barra = caja.querySelector('progress');
   const estado = caja.querySelector('[role="status"]');
   const formato = await soportaWebp() ? 'webp' : 'png';
-  boton.textContent = `Guardar las señales para estudiar sin conexión (≈\u00a0${textoMB(MB_SENALES[formato])})`;
+  boton.textContent = `Guardar señales sin conexión (≈\u00a0${textoMB(MB_SENALES[formato])})`;
   // Solo cuando el service worker controla la página: si no, no quedarían guardadas.
   const mostrar = () => { caja.hidden = !navigator.serviceWorker.controller; };
   mostrar();
@@ -1185,7 +1184,7 @@ async function iniciarGuardarSenales() {
 
   boton.addEventListener('click', async () => {
     boton.disabled = true;
-    estado.textContent = 'Preparando la lista de señales…';
+    estado.textContent = 'Preparando…';
     try {
       if (!datos) datos = await cargarDatos();
     } catch {
@@ -1214,9 +1213,9 @@ async function iniciarGuardarSenales() {
     boton.disabled = false;
     const peso = textoMB(Math.max(0.1, guardadas.bytes / 1048576));
     estado.textContent = guardadas.cantidad === senales.length
-      ? `Listo: ${guardadas.cantidad} señales guardadas (${peso}). Ya podés practicarlas sin conexión.`
+      ? `Listo: ${guardadas.cantidad} señales guardadas (${peso}).`
       : bajadas.length === senales.length
-        ? `Se guardaron ${guardadas.cantidad} de ${senales.length}: el navegador no dejó guardar el resto (puede faltar espacio o estar en navegación privada).`
+        ? `Se guardaron ${guardadas.cantidad} de ${senales.length}: falta espacio o es navegación privada.`
         : `Se guardaron ${guardadas.cantidad} de ${senales.length}. Revisá tu conexión y tocá de nuevo para completar.`;
   });
 }
@@ -1230,7 +1229,7 @@ function iniciarAvisoConexion() {
   aviso.setAttribute('role', 'status');
   document.getElementById('contenido')?.before(aviso);
   const actualizar = () => {
-    aviso.textContent = navigator.onLine === false ? 'Sin conexión: podés seguir con lo que ya está guardado.' : '';
+    aviso.textContent = navigator.onLine === false ? 'Sin conexión' : '';
   };
   window.addEventListener('online', actualizar);
   window.addEventListener('offline', actualizar);

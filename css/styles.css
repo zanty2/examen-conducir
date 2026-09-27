@@ -248,7 +248,13 @@ body {
   font-weight: 600;
   font-size: .95rem;
 }
-.nav-icon { display: none; }
+.nav-icon { margin-right: .35rem; }
+/* entre el celular y el escritorio ancho, la barra con íconos sigue en una línea */
+@media (min-width: 701px) and (max-width: 900px) {
+  .site-header nav { gap: .1rem; }
+  .site-header nav a { padding-inline: .45rem; }
+  .nav-icon { margin-right: .2rem; }
+}
 .site-header nav a:hover,
 .site-header nav a:focus-visible { background: var(--fondo); color: var(--tinta); }
 .site-header nav a[aria-current="page"] { background: var(--btn-fondo); color: var(--btn-texto); }
@@ -1578,7 +1584,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
     text-align: center;
     line-height: 1.05;
   }
-  .site-header nav .nav-icon { display: block; font-size: 1.05rem; line-height: 1; }
+  .site-header nav .nav-icon { display: block; margin-right: 0; font-size: 1.05rem; line-height: 1; }
   .site-header nav a[aria-current="page"] { border-top: 3px solid var(--azul); background: var(--elegida-fondo); color: var(--azul); }
 
   .continuar-card { align-items: stretch; flex-direction: column; }
