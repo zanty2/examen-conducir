@@ -829,6 +829,8 @@ fallos += fallosEstacionamiento;
 const fallosDecisiones = (await import('./test-decisiones.mjs')).probar();
 fallos += fallosDecisiones;
 
+fallos += (await import('./test-offline.mjs')).probar();
+
 if (fallos) {
   console.error(`\n${fallos} fallo(s).`);
   process.exit(1);
