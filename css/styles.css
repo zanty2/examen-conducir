@@ -214,6 +214,8 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: .7rem 1rem;
+  /* instalada en iOS, la barra de estado (black-translucent) queda encima */
+  padding-top: calc(.7rem + env(safe-area-inset-top));
   background: var(--superficie);
   border-bottom: 1px solid var(--borde);
   position: sticky;
@@ -687,9 +689,32 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 }
 .site-footer p { max-width: 760px; margin: 0 auto; }
 
+/* ===== Sin conexión: guardar las señales (pie) ===== */
+.guardar-senales { margin-top: .6rem; }
+.guardar-senales progress { display: block; width: min(260px, 100%); margin: .45rem auto 0; accent-color: var(--azul); }
+.guardar-senales p:not(:empty) { margin-top: .35rem; }
+
+/* ===== Sin conexión: aviso ===== */
+.aviso-conexion {
+  align-self: center;
+  margin: .5rem 1rem 0;
+  padding: .2rem .8rem;
+  border: 1px solid var(--aviso-borde);
+  border-radius: 999px;
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+  font-size: .82rem;
+  font-weight: 650;
+  text-align: center;
+}
+/* vacío (con conexión) no ocupa lugar, pero sigue en el árbol para anunciar el cambio */
+.aviso-conexion:empty { margin: 0; padding: 0; border: 0; }
+body.sim-fs .aviso-conexion,
+body.sim-practica .aviso-conexion { display: none; }
+
 /* ===== Móvil ===== */
 @media (max-width: 560px) {
-  .site-header { padding: .55rem .7rem; }
+  .site-header { padding: .55rem .7rem; padding-top: calc(.55rem + env(safe-area-inset-top)); }
   .brand span:last-child { font-size: .92rem; }
   /* el botón de tema acompaña al logo en la primera fila */
   .brand { order: 1; flex: 1; min-width: 0; }
@@ -1613,7 +1638,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 
 @media (max-width: 700px) {
   body:not(.sim-practica) { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
-  .site-header { flex-wrap: nowrap; min-height: 58px; padding: .45rem .65rem; }
+  .site-header { flex-wrap: nowrap; min-height: 58px; padding: .45rem .65rem; padding-top: calc(.45rem + env(safe-area-inset-top)); }
   .brand { order: 1; }
   .brand span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .btn-tema { order: 2; width: 44px; height: 44px; }
