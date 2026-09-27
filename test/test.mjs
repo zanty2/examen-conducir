@@ -936,13 +936,14 @@ console.log('— Imagen de la señal: lugar, precarga y reintento —');
   check(alto('.img-senal-quiz', 200) && alto('.item-revision img', 90), 'la imagen del quiz y la de la revisión tienen el alto reservado');
   check(alto('.senal-img-error-quiz', 200) && alto('.senal-img-error-revision', 90),
     'el aviso de imagen que no cargó ocupa el mismo lugar que la imagen');
-  // En el catálogo: al menos el alto de la imagen de la tarjeta (el de la
-  // última regla, la del catálogo compacto), y 96 px porque el texto (dos
-  // líneas), Reintentar (44 px) y el relleno no entran en 78 px.
+  // En el catálogo: el alto de la imagen de la tarjeta (el de la última
+  // regla, la del catálogo compacto), sin alto fijo para que no corte el
+  // botón. Con el espaciado justo, dos líneas y Reintentar (44 px) entran en
+  // 78 px (medido en el navegador a 375 y 1280 px de ancho).
   const altoTarjeta = Number(([...css.matchAll(/(?:^|\n)\.tarjeta-senal img \{[^}]*?(?:^|[;\s])height: (\d+)px/g)].pop() || [])[1]);
   const minimoAviso = Number((regla('.senal-img-error-cat').match(/(?:^|[;\s])min-height: (\d+)px/) || [])[1]);
-  check(altoTarjeta > 0 && minimoAviso >= Math.max(altoTarjeta, 96) && !/(?:^|[;\s])height:/.test(regla('.senal-img-error-cat')),
-    'en el catálogo, el aviso de imagen que no cargó mide al menos lo que la imagen y no corta el botón', `imagen ${altoTarjeta} px, aviso ${minimoAviso} px`);
+  check(altoTarjeta > 0 && minimoAviso === altoTarjeta && !/(?:^|[;\s])height:/.test(regla('.senal-img-error-cat')),
+    'en el catálogo, el aviso de imagen que no cargó mide lo mismo que la imagen y no corta el botón', `imagen ${altoTarjeta} px, aviso ${minimoAviso} px`);
 }
 
 console.log('— Bordes de los controles y barras fijas —');
