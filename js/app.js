@@ -7,7 +7,7 @@ import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, ba
 import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from './quiz.js';
 import { contarParaRepasar, contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from './ruta.js';
-import { borrarSesion, cargarParking, cargarResumen, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, pedirPersistencia, resultadoParaMostrar, sesionParaContinuar, sesionSinTerminar, tendenciaExamenes, textoSesiones } from './progreso.js';
+import { borrarSesion, cargarParking, cargarResumen, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, pedirPersistencia, resultadoParaMostrar, sesionParaContinuar, sesionSinTerminar, tendenciaExamenes } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
 import { limpiarSimulador, vistaSimulador } from './estacionamiento/simulador.js';
 
@@ -113,18 +113,27 @@ async function asegurarDatos({ mostrarError = true } = {}) {
   return location.hash === hash; // si mientras tanto se fue a otra pantalla, no se la pisa
 }
 
-// Tarjeta para retomar la sesión (la misma que abre #/continuar): portada y configuraciones.
+// El mismo emoji de la barra para cada tipo de sesión; un repaso de errores
+// toma el de la sesión de la que salió.
+const EMOJI_TIPO = { preguntas: '📝', senales: '🚸', examen: '🎓' };
+function emojiDeSesion(opts) {
+  const emoji = EMOJI_TIPO[opts?.tipo === 'errores' ? opts.origen?.tipo : opts?.tipo];
+  return emoji ? `<span aria-hidden="true">${emoji}</span> ` : '';
+}
+
+// Tarjeta para retomar la sesión (la misma que abre #/continuar): portada y
+// configuraciones. La insignia aparece solo si no se pudo guardar.
 function tarjetaContinuar() {
   const activa = sesionParaContinuar(sesionEnMemoria, guardadoOk);
   if (!activa) return '';
   const estado = resumenSesion(activa.sesion);
   const soloEnMemoria = activa === sesionEnMemoria && !guardadoOk; // no se pudo guardar: dura lo que la visita
   return `<aside class="continuar-card" aria-label="${soloEnMemoria ? 'Sesión sin guardar' : 'Sesión guardada'}">
-      <div><span class="badge pregunta">${soloEnMemoria ? 'Sin guardar: solo durante esta visita' : 'Guardado automáticamente'}</span>
-        <h2>Continuá ${escapar(activa.opts?.titulo || 'tu práctica').toLowerCase()}</h2>
-        <p>${estado.respondidas} de ${estado.total} respondidas · ítem ${activa.sesion.actual + 1}</p>
+      <div>${soloEnMemoria ? '<span class="badge pregunta">Sin guardar: solo durante esta visita</span>' : ''}
+        <h2>${emojiDeSesion(activa.opts)}${escapar(activa.opts?.titulo || 'Práctica')}</h2>
+        <p>${estado.respondidas}/${estado.total} respondidas</p>
       </div>
-      <div class="acciones"><a class="btn" href="#/continuar">Continuar donde estaba</a><button class="btn secundario" type="button" data-descartar-sesion>Descartar</button></div>
+      <div class="acciones"><a class="btn" href="#/continuar"><span aria-hidden="true">▶︎</span> Continuar</a><button class="btn secundario" type="button" data-descartar-sesion>Descartar</button></div>
     </aside>`;
 }
 
@@ -280,7 +289,7 @@ function lineaProgreso(resumen = cargarResumen()) {
   const progreso = partesProgreso(resumen, datos ? contarParaRepasar(leerHistorial(), datos) : 0);
   const hayUltimo = !!resultadoParaMostrar(resultadoEnMemoria, resultadoGuardadoOk);
   return progreso.length || hayUltimo
-    ? `<p class="home-progreso">${progreso.length ? `<span data-progreso>Tu progreso: ${progreso.join(' · ')}${hayUltimo ? ' · ' : ''}</span>` : ''}${hayUltimo ? '<a href="#/resultado">Ver tu último resultado</a>' : ''}</p>`
+    ? `<p class="home-progreso">${progreso.length ? `<span data-progreso>${progreso.join(' · ')}${hayUltimo ? ' · ' : ''}</span>` : ''}${hayUltimo ? '<a href="#/resultado">Último resultado <span aria-hidden="true">→</span></a>' : ''}</p>`
     : '';
 }
 
@@ -291,44 +300,36 @@ function vistaInicio() {
   const v = el(`<section data-titulo-pestana="Prepará tu examen de conducir">
     <div class="home-intro">
       <h1>Prepará tu examen de conducir</h1>
-      <p class="subtitulo">Elegí una actividad o empezá por la guía de estacionamiento.</p>
       ${lineaProgreso(resumen)}
     </div>
     ${tarjetaContinuar()}
     <article class="home-featured">
       <div>
-        <h2>Aprendé a estacionar paso a paso</h2>
-        <p>Una sola indicación por vez, referencias visuales claras y práctica guiada con ayuda durante la maniobra.</p>
-        ${Object.keys(parking.mejores || {}).length ? `<p class="home-meta">Mejores intentos: ${Object.entries(parking.mejores).map(([id, nota]) => `${nombresParking[id] || escapar(id)} ${nota}/100`).join(' · ')}</p>` : ''}
+        <h2><span aria-hidden="true">🅿️</span> Aprendé a estacionar</h2>
+        ${Object.keys(parking.mejores || {}).length ? `<p class="home-meta"><span aria-hidden="true">🏆</span> <span class="visualmente-oculto">Mejores intentos: </span>${Object.entries(parking.mejores).map(([id, nota]) => `${nombresParking[id] || escapar(id)} ${nota}`).join(' · ')}</p>` : ''}
         <div class="acciones">
-          <a class="btn" href="#/estacionamiento">Empezar la guía</a>
-          <a class="btn secundario" href="#/simulador?ejercicio=paralelo&modo=guiado">Ir al simulador</a>
+          <a class="btn" href="#/estacionamiento">Guía</a>
+          <a class="btn secundario" href="#/simulador?ejercicio=paralelo&modo=guiado">Simulador</a>
         </div>
       </div>
     </article>
-    <div class="home-section-title">
-      <div><h2>Más formas de practicar</h2>${resumen.intentos ? `<p>${textoSesiones(resumen.intentos)}</p>` : ''}</div>
-    </div>
+    <h2 class="visualmente-oculto">Más formas de practicar</h2>
     <div class="grid-modos">
       <a class="tarjeta-modo" href="#/preguntas">
         <span class="icono" aria-hidden="true">📝</span>
-        <h2>Práctica de preguntas</h2>
-        <p>Multiple choice con corrección inmediata.</p>
+        <h2>Preguntas</h2>
       </a>
       <a class="tarjeta-modo" href="#/senales">
         <span class="icono" aria-hidden="true">🚸</span>
-        <h2>Práctica de señales</h2>
-        <p>Identificá señales a color o en blanco y negro (solo por su forma).</p>
+        <h2>Señales</h2>
       </a>
       <a class="tarjeta-modo" href="#/examen">
         <span class="icono" aria-hidden="true">🎓</span>
-        <h2>Examen completo</h2>
-        <p>Como el examen real: 50 preguntas + 20 señales, corrección al final.</p>
+        <h2>Examen</h2>
       </a>
       <a class="tarjeta-modo" href="#/catalogo">
         <span class="icono" aria-hidden="true">📖</span>
-        <h2>Catálogo de señales</h2>
-        <p>Todas las señales por categoría, con modo blanco y negro.</p>
+        <h2>Catálogo</h2>
       </a>
     </div>
   </section>`);
@@ -502,10 +503,15 @@ function vistaConfigExamen() {
 function iniciarQuiz(items, opts, avisarDespuesDe = null) {
   if (!items.length) {
     const enfoque = opts.tipo === 'errores' ? 'fallos' : opts.armado?.enfoque;
-    const texto = enfoque === 'fallos' ? 'No te quedan errores para repasar en esta selección.'
-      : enfoque === 'nuevas' ? 'Ya viste todo lo de esta selección.' : 'No hay contenido disponible para esta selección.';
+    const volver = `<p><a class="btn" href="${escapar(opts.volver)}"><span aria-hidden="true">←</span> Volver</a></p>`;
     // Con h1, render() anuncia la pantalla nueva: el botón que tenía el foco ya no está.
-    render(el(`<div class="estado-vacio"><h1>Nada para practicar</h1><p>${texto}</p><p><a class="btn" href="${escapar(opts.volver)}">Volver</a></p></div>`));
+    if (enfoque === 'fallos') {
+      render(el(`<div class="estado-vacio"><h1><span aria-hidden="true">✓</span> Sin errores para repasar</h1>${volver}</div>`),
+        'Sin errores para repasar — Práctica de examen de conducir');
+      return;
+    }
+    const texto = enfoque === 'nuevas' ? 'Ya viste todo lo de esta selección.' : 'No hay contenido disponible para esta selección.';
+    render(el(`<div class="estado-vacio"><h1>Nada para practicar</h1><p>${texto}</p>${volver}</div>`));
     return;
   }
   const pendiente = avisarDespuesDe ? sesionSinTerminar(sesionParaContinuar(sesionEnMemoria, guardadoOk)) : null;
@@ -514,7 +520,7 @@ function iniciarQuiz(items, opts, avisarDespuesDe = null) {
     const aviso = el(`<div class="aviso-sugerida aviso-pendiente" role="alert">
       <p>Tenés «${escapar(pendiente.opts.titulo)}» sin terminar (${estado.respondidas}/${estado.total}).</p>
       <div class="acciones">
-        <a class="btn" href="#/continuar">Continuar ese</a>
+        <a class="btn" href="#/continuar"><span aria-hidden="true">▶︎</span> Continuar</a>
         <button class="btn secundario" type="button">Descartarlo y empezar</button>
       </div>
     </div>`);
@@ -549,7 +555,7 @@ async function revisarVersion(guardado) {
   }
   if (!sesion.items.length) {
     descartarSesion();
-    render(el(`<div class="estado-vacio"><h1>Esta sesión ya no está disponible</h1><p>El contenido que tenía se actualizó. Empezá una nueva.</p><p><a class="btn" href="${escapar(opts.volver)}">Volver</a></p></div>`));
+    render(el(`<div class="estado-vacio"><h1>Esta sesión ya no está disponible</h1><p>El contenido se actualizó.</p><p><a class="btn" href="${escapar(opts.volver)}"><span aria-hidden="true">←</span> Volver</a></p></div>`));
     return;
   }
   guardar(sesion, opts);
@@ -1074,10 +1080,10 @@ function precargarDatos(turno) {
     const nueva = html ? el(html) : null;
     if (!nueva || (vieja && vieja.textContent === nueva.textContent)) return;
     if (!vieja) {
-      intro.querySelector('.subtitulo').after(nueva);
+      intro.querySelector('h1').after(nueva);
       return;
     }
-    // Solo cambia el tramo "Tu progreso: …": el enlace "Ver tu último
+    // Solo cambia el tramo de datos ([data-progreso]): el enlace "Último
     // resultado" sigue siendo el mismo nodo y no pierde el foco.
     const tramo = nueva.querySelector('[data-progreso]');
     const previo = vieja.querySelector('[data-progreso]');

@@ -139,10 +139,6 @@ export function tendenciaExamenes(resumen) {
   return examenes.length ? `${examenes.join(' → ')}\u00a0%` : '';
 }
 
-export function textoSesiones(n) {
-  return n === 1 ? '1 sesión completada.' : `${n} sesiones completadas.`;
-}
-
 export function cargarResumen() {
   return leer(CLAVE_RESUMEN, { version: VERSION, intentos: 0, mejores: {} });
 }

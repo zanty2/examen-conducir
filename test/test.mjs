@@ -572,7 +572,6 @@ console.log('— Sesión guardada —');
   check(partes.join(' · ') === 'Mejor examen 84\u00a0% · 12 para repasar', 'línea de progreso: mejor examen y para repasar');
   check(!partes.some(t => /\/|133|137|disponibles|Viste/.test(t)), 'la línea de progreso no muestra totales del banco');
   check(progreso.partesProgreso({ mejores: { preguntas: 90 } }, 0).length === 0, 'sin examen ni errores, no hay línea');
-  check(progreso.textoSesiones(1) === '1 sesión completada.' && progreso.textoSesiones(3) === '3 sesiones completadas.', 'el contador de sesiones se pluraliza');
   check(progreso.tendenciaExamenes({ examenes: [] }) === '' && progreso.tendenciaExamenes({}) === '', 'sin simulacros no hay tendencia');
   // #/continuar con dos pestañas: la guardada (de la otra) gana, salvo que esta no haya podido guardar.
   const deEstaPestana = { sesion: crearSesion(items.slice(0, 2)), opts: { feedback: true, titulo: 'Práctica de preguntas', tipo: 'preguntas' } };

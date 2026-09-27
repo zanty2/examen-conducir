@@ -107,8 +107,8 @@ function probarPortadaSinDatos() {
   check(/cargarDatos\(\)\.then\([^]*\.catch\(/.test(precarga) && !/await/.test(precarga), 'js/app.js', 'la precarga no bloquea y atrapa el error');
   check(/turno === turnoNavegacion/.test(precarga), 'js/app.js', 'la precarga solo toca la portada si no se navegó a otra pantalla');
   check(!/\brender\(/.test(precarga), 'js/app.js', 'la precarga no vuelve a dibujar la portada (no le roba el foco)');
-  check(/<span data-progreso>Tu progreso: /.test(linea) && !/vieja\.replaceWith\(/.test(precarga) && /previo\.replaceWith\(tramo\)/.test(precarga) && /vieja\.prepend\(tramo\)/.test(precarga),
-    'js/app.js', 'la precarga cambia solo el tramo "Tu progreso: …": el enlace "Ver tu último resultado" no se recrea ni pierde el foco');
+  check(/<span data-progreso>/.test(linea) && !/vieja\.replaceWith\(/.test(precarga) && /previo\.replaceWith\(tramo\)/.test(precarga) && /vieja\.prepend\(tramo\)/.test(precarga),
+    'js/app.js', 'la precarga cambia solo el tramo de datos ([data-progreso]): el enlace "Último resultado" no se recrea ni pierde el foco');
   check(/datos \? contarParaRepasar\(/.test(linea), 'js/app.js', 'sin banco, la línea de progreso no cuenta lo que queda para repasar');
   check(!/contarParaRepasar|cargarDatos|asegurarDatos/.test(inicio) && /lineaProgreso\(/.test(inicio), 'js/app.js', 'vistaInicio no usa el banco directamente');
 }
