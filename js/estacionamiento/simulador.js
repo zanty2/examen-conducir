@@ -10,7 +10,7 @@ import {
 import { ESCENARIOS, ORDEN_ESCENARIOS, obstaculosColision } from './escenarios.js';
 import {
   criteriosManiobra, estadoEnObjetivo, evaluar, crearRegistroContactos, detectarContacto,
-  resumenIntento, contarSentido,
+  resumenIntento, contarSentido, crearGrabadorRecorrido, puntoDeContacto, resumenRecorrido,
 } from './evaluacion.js';
 import { crearGuia } from './guia.js';
 import { crearPintor, pintarEscena } from './dibujo.js';
@@ -439,6 +439,9 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
   let signoVolante = 0, signoMarcha = 0, toastTimer = null;
   const contactos = crearRegistroContactos();
   const avisosBorde = crearRegistroContactos();
+  // para el dibujo del resultado: por dónde pasó el eje trasero y dónde tocó
+  const recorrido = crearGrabadorRecorrido();
+  let marcasContacto = [];
   let sentidoPrediccion = 1, guiaDibujo = {}, faseAnterior = 0, resultadoGuardado = false;
   // criterios de la pose actual: se calculan una vez por paso de física y
   // los reusan el cierre, el cartel de pantalla completa y el refresco
@@ -458,7 +461,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
   function snapshot() {
     return {
       est: { ...est }, stats: { ...stats }, tiempo, signoVolante, signoMarcha, sentidoPrediccion,
-      ultimoContacto: contactos.guardar(),
+      ultimoContacto: contactos.guardar(), recorrido: recorrido.guardar(), marcasContacto: marcasContacto.slice(),
     };
   }
 
@@ -470,6 +473,8 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     signoMarcha = snap.signoMarcha;
     sentidoPrediccion = snap.sentidoPrediccion;
     contactos.restaurar(snap.ultimoContacto);
+    recorrido.restaurar(snap.recorrido);
+    marcasContacto = snap.marcasContacto.slice();
     avisosBorde.reiniciar();
     quieto = 0; terminada = false; pausada = false;
     guia.irAFase(fase);
@@ -494,6 +499,9 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     sentidoPrediccion = esc.guia[faseInicio].receta.atras ? -1 : 1;
     contactos.reiniciar();
     avisosBorde.reiniciar();
+    recorrido.reiniciar();
+    recorrido.registrar(0, est);
+    marcasContacto = [];
     resultadoGuardado = false;
     usoAyudas = !guiado && ayudas;
     snapshots.clear();
@@ -594,12 +602,14 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
         if (avisosBorde.registrar(tiempo)) toast('Llegaste al borde de la zona de práctica. Volvé con las ruedas rectas y retomá la referencia.');
       } else if (contactos.registrar(tiempo)) {
         stats.colisiones++;
+        marcasContacto.push(puntoDeContacto(est, obst[contacto.indice], cfg));
         toast(contacto.tipo === 'auto'
           ? 'Tocaste otro auto. Frená, alejate recto unos centímetros y retomá muy despacio.'
           : 'Tocaste el cordón. Frená y avanzá unos centímetros con las ruedas rectas.');
       }
     }
 
+    recorrido.registrar(tiempo, est);
     const sv = est.delta > 0.08 ? 1 : est.delta < -0.08 ? -1 : 0;
     if (sv && signoVolante && sv !== signoVolante) stats.cambiosVolante++;
     if (sv) signoVolante = sv;
@@ -629,12 +639,21 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     }
     const resumen = resumenIntento(stats);
     const invitaLibre = guiado && !desdePaso && res.nota >= 80;
+    const trazo = recorridoResultado();
+    const textoTrazo = resumenRecorrido(trazo.propio, trazo.ideal, marcasContacto.length).texto;
     return { res, describe: 'sim-res-nota sim-res-resumen sim-res-recomendacion', html: `<h2 id="sim-res-titulo" tabindex="-1">${escapar(resumen.titulo)}</h2>
       <p class="sim-nota" id="sim-res-nota">${res.nota}<span>/100</span></p>
       <p class="sim-resumen-intento" id="sim-res-resumen">${escapar(resumen.linea)}</p>
       ${desdePaso ? `<p class="sim-nota-paso">Practicaste desde el paso ${desdePaso}: este intento no cuenta como mejor nota.</p>` : ''}
       <h3>Para el próximo intento</h3>
       <p class="sim-recomendacion-principal" id="sim-res-recomendacion">${escapar(res.recomendaciones[0])}</p>
+      <figure class="sim-recorrido">
+        <canvas aria-hidden="true"></canvas>
+        <figcaption>
+          <span class="sim-recorrido-leyenda" aria-hidden="true"><span><i class="propio"></i>Tu recorrido</span><span><i class="ideal"></i>Ideal</span>${marcasContacto.length ? '<span><i class="contacto">✕</i>Contacto</span>' : ''}</span>
+          <span class="sim-recorrido-resumen">${escapar(textoTrazo)}</span>
+        </figcaption>
+      </figure>
       <details><summary>Ver puntaje por aspecto</summary><ul class="sim-aspectos">${res.aspectos.map(a => `<li><span class="sim-aspecto-nombre">${escapar(a.nombre)}</span><span class="sim-barra"><span style="width:${Math.round(a.puntos / a.max * 100)}%"></span></span><span class="sim-aspecto-puntos">${a.puntos}/${a.max}</span><small>${escapar(a.detalle)}</small></li>`).join('')}</ul></details>
       <div class="acciones">
         ${invitaLibre ? `<a class="btn" href="${enlaceSelector(esc.id, false, espejoActivo)}&iniciar=1">Probalo sin ayuda</a>` : ''}
@@ -642,6 +661,36 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
         ${desdePaso ? `<a class="btn secundario" href="${enlaceSelector(esc.id, true, espejoActivo)}&iniciar=1">Maniobra completa</a>` : ''}
         <a class="btn secundario" href="#/simulador?sentido=${espejoActivo ? 'izq' : 'der'}">Elegir otra práctica</a>
       </div>` };
+  }
+
+  // Tu recorrido (hasta la pose actual) y el ideal del autopiloto de los
+  // fotogramas, desde el mismo paso en que arrancó el intento.
+  function recorridoResultado() {
+    const fotogramas = fotogramasGuia(esc);
+    const idealCompleto = fotogramas.at(-1).recorrido;
+    const desde = desdePaso ? fotogramas[desdePaso - 2].recorrido : null;
+    return {
+      propio: [...recorrido.puntos, { x: est.x, y: est.y }],
+      ideal: desde ? [desde.at(-1), ...idealCompleto.slice(desde.length - 1)] : idealCompleto,
+    };
+  }
+
+  function pintarRecorridoResultado() {
+    const lienzo = panelResultado.querySelector('.sim-recorrido canvas');
+    if (!lienzo) return;
+    try {
+      const { propio, ideal } = recorridoResultado();
+      const mini = crearPintor(lienzo, esc.mundo);
+      mini.espejo = espejoActivo;
+      pintarEscena(mini, esc, {
+        est, ayudas: false, guiaDibujo: {}, marcaVisible: false, prediccion: false, distancias: [], completada: true,
+        trazos: [{ puntos: ideal, token: 'sim-guia', discontinuo: true }, { puntos: propio, token: 'sim-auto' }],
+        contactos: marcasContacto,
+      });
+    } catch (err) {
+      // el dibujo es un apoyo: el texto de la figura ya dice lo importante
+      console.error(err);
+    }
   }
 
   function abrirEvaluacion(final = false) {
@@ -655,6 +704,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     panelResultado.setAttribute('aria-describedby', describe);
     const abiertoEn = performance.now();
     overlay.hidden = false;
+    pintarRecorridoResultado();
     layout.inert = true;
     topbar.inert = true;
     if (final && !resultadoGuardado && !desdePaso) {

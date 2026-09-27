@@ -249,7 +249,7 @@ function trazarRecorrido(ctx, e, puntos, color, grosor, patron) {
 
 // opts: { est, guiaDibujo, ayudas, prediccion, sentidoPrediccion,
 //         distancias, completada, marcaVisible,
-//         trazos: [{ puntos, token, discontinuo }] }
+//         trazos: [{ puntos, token, discontinuo }], contactos: [{ x, y }] }
 export function pintarEscena(p, esc, opts) {
   const { ctx, canvas } = p;
   const pal = paletaActual();
@@ -400,6 +400,23 @@ export function pintarEscena(p, esc, opts) {
   dibujarAuto(ctx, e, { x: est.x, y: est.y, rumbo: est.rumbo, esEjeTrasero: true }, {
     cuerpo: pal['sim-auto'], detalle: pal['sim-auto-detalle'],
   }, est.delta);
+
+  // contactos del intento: una cruz roja con halo, encima de todo
+  for (const c of opts.contactos || []) {
+    const r = Math.max(0.3 * e, 5 * dpr);
+    ctx.save();
+    ctx.translate(c.x * e, c.y * e);
+    ctx.lineCap = 'round';
+    for (const [color, grosor] of [[pal['sim-texto-fondo'], Math.max(0.18 * e, 4.5 * dpr)], [pal['sim-peligro'], Math.max(0.08 * e, 2 * dpr)]]) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = grosor;
+      ctx.beginPath();
+      ctx.moveTo(-r, -r); ctx.lineTo(r, r);
+      ctx.moveTo(r, -r); ctx.lineTo(-r, r);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   ctx.restore(); // fin del desplazamiento de la escena
 }

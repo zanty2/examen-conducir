@@ -959,6 +959,24 @@ kbd {
 .sim-nota span { font-size: 1.1rem; color: var(--tinta-suave); font-weight: 600; }
 .sim-resumen-intento { margin: -.3rem 0 .6rem; color: var(--tinta-suave); font-weight: 600; font-variant-numeric: tabular-nums; }
 .sim-nota-paso { margin: 0 0 .6rem; color: var(--tinta-suave); font-size: .9rem; }
+/* tu recorrido contra el ideal, debajo de la recomendación */
+.sim-recorrido { margin: .8rem 0; }
+.sim-recorrido canvas {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--sim-calzada);
+}
+.sim-recorrido figcaption { display: grid; gap: .3rem; margin-top: .45rem; font-size: .88rem; color: var(--tinta-suave); }
+.sim-recorrido-leyenda { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+.sim-recorrido-leyenda > span { display: inline-flex; align-items: center; gap: .35rem; }
+.sim-recorrido-leyenda i { display: inline-block; width: 1.1rem; height: 0; flex: 0 0 auto; font-style: normal; }
+.sim-recorrido-leyenda i.propio { border-top: 3px solid var(--sim-auto); }
+.sim-recorrido-leyenda i.ideal { border-top: 3px dashed var(--sim-guia); }
+.sim-recorrido-leyenda i.contacto { width: auto; height: auto; color: var(--sim-peligro); font-weight: 900; }
 .sim-aspectos { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .sim-aspectos li {
   display: grid;

@@ -12,7 +12,7 @@ import {
 import { ESCENARIOS, obstaculosColision, R_GIRO } from '../js/estacionamiento/escenarios.js';
 import {
   criteriosManiobra, evaluar, maniobraCompleta, estadoEnObjetivo, crearRegistroContactos,
-  detectarContacto, resumenIntento, contarSentido,
+  detectarContacto, resumenIntento, contarSentido, crearGrabadorRecorrido, puntoDeContacto, resumenRecorrido,
 } from '../js/estacionamiento/evaluacion.js';
 import { crearGuia } from '../js/estacionamiento/guia.js';
 import { cantidadPasosIlustrados, chip } from '../js/estacionamiento/teoria.js';
@@ -483,6 +483,9 @@ function probarContrastes() {
     // el recorrido de los fotogramas cruza la calzada y el espacio marcado
     minimo('recorrido del eje trasero sobre la calzada', sobreCalzada('sim-guia'));
     minimo('recorrido del eje trasero sobre el espacio', contraste(t['sim-guia'], componer(t['sim-objetivo-fondo'], t['sim-calzada'])));
+    // resultado: tu recorrido (color del auto) y la cruz de cada contacto
+    minimo('tu recorrido sobre el espacio', contraste(t['sim-auto'], componer(t['sim-objetivo-fondo'], t['sim-calzada'])));
+    minimo('cruz de contacto sobre la calzada', sobreCalzada('sim-peligro'));
     // el anillo de foco se dibuja sobre la página y, en pantalla completa,
     // sobre la calzada (botones flotantes)
     for (const fondo of ['fondo', 'tarjeta', 'superficie', 'sim-calzada']) {
@@ -711,6 +714,55 @@ function probarSimuladorLiviano() {
     globalThis.window = ventana;
     if (ventana === undefined) delete globalThis.window;
   }
+}
+
+/* ------------- tu recorrido contra el ideal en el resultado ------------- */
+
+function probarRecorridoIntento() {
+  console.log('— Recorrido del intento en el resultado —');
+  const dt = CONFIG.fisica.pasoDt;
+  // un intento de 20 minutos sigue entrando en 900 puntos, de punta a punta
+  const g = crearGrabadorRecorrido();
+  let t = 0;
+  for (; t < 1200; t += dt) g.registrar(t, { x: t / 100, y: 1 });
+  check(g.puntos.length <= 900 && g.puntos.length > 400, `un intento largo queda en ${g.puntos.length} puntos (máximo 900)`);
+  check(g.puntos[0].x === 0 && 12 - g.puntos.at(-1).x < 0.5, 'conserva el principio y llega hasta el final del intento');
+  const corto = crearGrabadorRecorrido();
+  for (let u = 0; u < 3; u += dt) corto.registrar(u, { x: u, y: 0 });
+  check(corto.puntos.length >= 29 && corto.puntos.length <= 31, `un punto cada 0,1 s (${corto.puntos.length} en 3 s)`);
+  const copia = corto.guardar();
+  for (let u = 3; u < 6; u += dt) corto.registrar(u, { x: u, y: 0 });
+  corto.restaurar(copia);
+  check(corto.puntos.length === copia.puntos.length && corto.registrar(3.2, { x: 3.2, y: 0 }),
+    '"Repetir paso" vuelve el recorrido al snapshot y sigue grabando desde ahí');
+
+  // el recorrido del autopiloto contra el ideal: casi no se aparta
+  const esc = ESCENARIOS.paralelo;
+  const ideal = generarFotogramasGuia(esc).at(-1).recorrido;
+  const propio = ideal.map(p => ({ x: p.x, y: p.y + 0.3 }));
+  const r = resumenRecorrido(propio, ideal, 0);
+  check(Math.abs(r.desvio - 0.3) < 0.02 && r.texto === 'Tu recorrido del eje trasero contra el ideal: te apartaste hasta 0,3 m del ideal; sin contactos.',
+    `el resumen dice cuánto se apartó del ideal (${r.texto})`);
+  check(/1 contacto, marcado con una cruz\.$/.test(resumenRecorrido(propio, ideal, 1).texto)
+    && /2 contactos, marcados con una cruz\.$/.test(resumenRecorrido(propio, ideal, 2).texto), 'y los contactos, en singular o plural');
+  check(resumenRecorrido(ideal, ideal).desvio < 1e-9, 'el ideal contra sí mismo no se aparta');
+
+  // la cruz va en la esquina del auto que tocó
+  const autoA = esc.refs.autoA;
+  const tocando = { x: autoA.cx - CONFIG.auto.largo / 2 - (CONFIG.auto.largo - CONFIG.auto.voladizoTras) + 0.05, y: autoA.cy, rumbo: 0, v: 0, delta: 0 };
+  const marca = puntoDeContacto(tocando, autoA);
+  check(Math.abs(marca.x - (autoA.cx - CONFIG.auto.largo / 2 + 0.05)) < 1e-9, `el contacto con el auto de adelante se marca en la trompa (x ${marca.x.toFixed(2)})`);
+
+  const sim = readFileSync(new URL('../js/estacionamiento/simulador.js', import.meta.url), 'utf8');
+  const pasoSim = cuerpoFuncion(sim, 'pasoSim');
+  check(/recorrido\.registrar\(tiempo, est\);/.test(pasoSim) && /marcasContacto\.push\(puntoDeContacto\(/.test(pasoSim),
+    'el paso de física graba el recorrido y dónde se tocó');
+  check(/recorrido: recorrido\.guardar\(\), marcasContacto: marcasContacto\.slice\(\)/.test(sim) && /recorrido\.restaurar\(snap\.recorrido\);/.test(sim),
+    'los snapshots de "Repetir paso" llevan el recorrido y los contactos');
+  check(/<figure class="sim-recorrido">\s*<canvas aria-hidden="true"><\/canvas>\s*<figcaption>[^]*?\$\{escapar\(textoTrazo\)\}/.test(sim),
+    'el resultado muestra el dibujo con un texto que lo resume (el lienzo, oculto al lector)');
+  check(/trazos: \[\{ puntos: ideal, token: 'sim-guia', discontinuo: true \}, \{ puntos: propio, token: 'sim-auto' \}\],\s*contactos: marcasContacto/.test(sim),
+    'el ideal va en --sim-guia de puntos, tu recorrido en --sim-auto y los contactos con una cruz');
 }
 
 /* ------------------ simulador en el celular en vertical ------------------ */
@@ -972,6 +1024,7 @@ export function probar() {
   probarEvaluacion();
   probarMejoresPorModo();
   probarSimuladorLiviano();
+  probarRecorridoIntento();
   probarCelularVertical();
   probarAccesibilidad();
   return fallos;
