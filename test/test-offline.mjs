@@ -1,12 +1,13 @@
 // Sin conexión, instalable y compartir: cabeceras de Vercel, portada que no
-// espera el banco y manifest de la app instalable.
+// espera el banco, manifest de la app instalable y service worker (sw.js).
 //
 // Lo corre `node test/test.mjs` (que también frena el deploy de Vercel), y se
 // puede correr solo con `node test/test-offline.mjs`.
 
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, relative } from 'node:path';
+import { Script, createContext, runInContext } from 'node:vm';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -75,6 +76,9 @@ function probarVercel() {
   check(cabecera(vercel, '/img/(.*)', 'Cache-Control') === 'public, max-age=86400, stale-while-revalidate=604800',
     'vercel.json', 'las imágenes se guardan un día y se revalidan en segundo plano una semana (sin immutable)');
   const todas = (vercel.headers || []).flatMap(r => r.headers || []).map(h => h.key.toLowerCase());
+  for (const ruta of ['/sw.js', '/manifest.webmanifest']) {
+    check(/no-cache|max-age=0/.test(cabecera(vercel, ruta, 'Cache-Control') || ''), 'vercel.json', `${ruta} se revalida en cada pedido (no-cache)`);
+  }
   check(!todas.includes('content-security-policy'), 'vercel.json', 'sin CSP (sin report-uri nadie se enteraría de lo que bloquea)');
 }
 
@@ -149,17 +153,258 @@ function probarManifest() {
     'index.html', 'theme-color claro y oscuro iguales al encabezado de cada tema', temaMeta.map(t => `${t[2]} ${t[1]}`).join(', '));
 }
 
-export function probar() {
+// -------------------------------------------------------- service worker
+
+// Rutas locales que usa un HTML (src/href), sin query ni ancla.
+function referenciasHtml(html) {
+  const refs = [];
+  for (const m of html.matchAll(/\b(?:src|href)\s*=\s*"([^"]+)"/g)) {
+    if (/^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(m[1])) continue; // https:, data:, #ancla
+    refs.push(m[1].replace(/[?#].*$/, ''));
+  }
+  return refs;
+}
+
+// Módulos que importa un JS (estáticos, reexportados y dinámicos con ruta literal).
+function importsJs(fuente) {
+  const refs = [];
+  for (const m of fuente.matchAll(/(?:\b(?:import|export)\s*(?:[^'"]*?\sfrom\s*)?|\bimport\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)) refs.push(m[1]);
+  return refs;
+}
+
+// Lo que el service worker tiene que guardar para abrir la app sin conexión:
+// './', lo que referencia index.html, todos los módulos que alcanza js/app.js,
+// los JSON de data/ que piden esos módulos y los íconos del manifest.
+export function precacheEsperado() {
+  const esperado = new Set(['./']);
+  const html = leer('index.html');
+  const pendientes = [];
+  for (const ref of referenciasHtml(html)) {
+    const rel = relative(raiz, resolve(raiz, ref)).split('\\').join('/');
+    if (rel.endsWith('.js')) pendientes.push(rel);
+    else esperado.add(rel);
+  }
+  while (pendientes.length) {
+    const rel = pendientes.shift();
+    if (esperado.has(rel)) continue;
+    esperado.add(rel);
+    if (!existsSync(join(raiz, rel))) continue; // lo informa test-decisiones
+    const fuente = leer(rel);
+    for (const imp of importsJs(fuente)) pendientes.push(relative(raiz, resolve(raiz, dirname(rel), imp)).split('\\').join('/'));
+    for (const m of fuente.matchAll(/['"](data\/[^'"]+\.json)['"]/g)) esperado.add(m[1]);
+  }
+  const manifest = JSON.parse(leer('manifest.webmanifest'));
+  for (const i of manifest.icons || []) esperado.add(i.src);
+  for (const a of manifest.shortcuts || []) for (const i of a.icons || []) esperado.add(i.src);
+  return esperado;
+}
+
+function listaPrecache(sw) {
+  const m = sw.match(/const PRECACHE = \[([\s\S]*?)\];/);
+  return m ? [...m[1].matchAll(/'([^']*)'/g)].map(x => x[1]) : null;
+}
+
+function probarServiceWorker() {
+  console.log('— Service worker —');
+  const sw = leer('sw.js');
+  const lista = listaPrecache(sw);
+  check(lista, 'sw.js', 'declara la lista PRECACHE');
+  if (lista) {
+    const esperado = precacheEsperado();
+    const faltan = [...esperado].filter(r => !lista.includes(r));
+    const sobran = lista.filter(r => !esperado.has(r));
+    check(!faltan.length, 'sw.js', 'PRECACHE incluye todo lo que usa la app (index.html, módulos de app.js, data/ e íconos)', `faltan: ${faltan.join(', ')}`);
+    check(!sobran.length, 'sw.js', 'PRECACHE no guarda nada que la app no use', `sobran: ${sobran.join(', ')}`);
+    check(new Set(lista).size === lista.length, 'sw.js', 'PRECACHE sin repetidos');
+    for (const r of lista) {
+      check(!/[?#]/.test(r), 'sw.js', 'PRECACHE sin ?v ni anclas (se busca con ignoreSearch)', r);
+      if (r !== './') check(existsSync(join(raiz, r)) && statSync(join(raiz, r)).isFile(), 'sw.js', 'cada archivo de PRECACHE existe', r);
+    }
+  }
+  // Sintaxis: script clásico válido y nada más nuevo que ES2020.
+  try {
+    new Script(sw, { filename: 'sw.js' });
+  } catch (err) {
+    check(false, 'sw.js', 'es un script válido', err.message);
+  }
+  const codigo = sw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1');
+  const nuevas = [
+    [/(\?\?|\|\||&&)=/, 'asignación lógica (ES2021)'],
+    [/\b\d+_\d/, 'separadores numéricos (ES2021)'],
+    [/\.replaceAll\(|\.at\(|Object\.hasOwn\(|\.findLast(?:Index)?\(|structuredClone\(/, 'métodos posteriores a ES2020'],
+    [/(^|[\s;{(])#[a-z_]/im, 'campos privados de clase (ES2022)'],
+    [/^\s*(?:import|export)\b/m, 'import/export (sw.js es un script clásico)'],
+    [/^\s*await\b/m, 'await de nivel superior'],
+  ];
+  for (const [re, qué] of nuevas) check(!re.test(codigo), 'sw.js', `sin ${qué}`, (codigo.match(new RegExp(`.*${re.source}.*`, re.flags.replace('g', ''))) || [''])[0].trim());
+  check(!/https?:\/\//.test(codigo), 'sw.js', 'no pide nada a otros sitios');
+  // Estrategias y ciclo de vida.
+  check(/const TOPE_RED_MS = (\d+);/.test(sw) && Number(sw.match(/const TOPE_RED_MS = (\d+);/)[1]) <= 4000, 'sw.js', 'red primero con tope de ~3,5 s');
+  check(/ignoreSearch: true/.test(sw), 'sw.js', 'busca en la caché con ignoreSearch');
+  check(/request\.method !== 'GET'\) return/.test(sw) && /url\.origin !== self\.location\.origin/.test(sw), 'sw.js', 'no intercepta lo que no es GET ni lo de otro origen');
+  check(/res\.status === 200 && res\.type === 'basic'/.test(sw), 'sw.js', 'solo guarda respuestas 200 del mismo origen');
+  check(/skipWaiting\(\)/.test(sw) && /clients\.claim\(\)/.test(sw), 'sw.js', 'skipWaiting y clients.claim');
+  check(/caches\.delete\(/.test(sw) && /const ARMAZON = `\$\{PREFIJO\}armazon-v\$\{VERSION_ARMAZON\}`/.test(sw), 'sw.js', 'caché con versión y activate que borra las viejas');
+  check(/startsWith\(dirImagenes\) \? cachePrimero\(event\) : redPrimero\(event\)/.test(sw), 'sw.js', 'caché primero para img/, red primero para lo demás');
+  // Registro desde la app.
+  const app = leer('js/app.js');
+  const registro = funcion(app, 'registrarServiceWorker') || '';
+  check(/'serviceWorker' in navigator/.test(registro), 'js/app.js', 'el registro no rompe si el navegador no tiene service worker');
+  check(/location\.protocol !== 'https:'/.test(registro) && /localhost/.test(registro), 'js/app.js', 'se registra solo en https o en localhost (nunca file://)');
+  check(/register\('sw\.js'\)\.catch\(/.test(registro), 'js/app.js', 'un registro fallido no rompe la app');
+  check(/\nregistrarServiceWorker\(\);/.test(app), 'js/app.js', 'la app registra el service worker');
+}
+
+// Corre sw.js con caché, red y reloj falsos para comprobar las estrategias.
+function entornoSw() {
+  const origen = 'https://examen.test';
+  const oyentes = {};
+  const almacen = new Map(); // nombre → Map(clave → respuesta)
+  const relojes = [];
+  const pedidos = [];
+  let red = () => Promise.reject(new TypeError('sin red'));
+  const respuesta = (cuerpo, { status = 200, type = 'basic' } = {}) => ({ cuerpo, status, type, clone() { return respuesta(cuerpo, { status, type }); } });
+  const url = x => (typeof x === 'string' ? x : x.url);
+  const sinQuery = x => url(x).replace(/[?#].*$/, '');
+  const abrir = nombre => {
+    if (!almacen.has(nombre)) almacen.set(nombre, new Map());
+    const m = almacen.get(nombre);
+    return {
+      put: (k, r) => { m.set(url(k), r); return Promise.resolve(); },
+      addAll: reqs => { for (const r of reqs) m.set(url(r), respuesta(`precache ${url(r)}`)); return Promise.resolve(); },
+    };
+  };
+  const caches = {
+    open: nombre => Promise.resolve(abrir(nombre)),
+    keys: () => Promise.resolve([...almacen.keys()]),
+    delete: nombre => Promise.resolve(almacen.delete(nombre)),
+    match: (k, opts = {}) => {
+      for (const m of almacen.values()) {
+        for (const [clave, r] of m) if ((opts.ignoreSearch ? sinQuery(clave) === sinQuery(k) : clave === url(k))) return Promise.resolve(r);
+      }
+      return Promise.resolve(undefined);
+    },
+  };
+  const self = {
+    registration: { scope: `${origen}/` },
+    location: { origin: origen },
+    addEventListener: (tipo, f) => { oyentes[tipo] = f; },
+    skipWaiting: () => Promise.resolve(),
+    clients: { claim: () => Promise.resolve() },
+  };
+  const contexto = createContext({
+    self, caches, URL, Promise, Response: { error: () => ({ error: true }) },
+    Request: function Request(u, init) { this.url = u; this.cache = init && init.cache; },
+    fetch: req => { pedidos.push(url(req)); return red(req); },
+    setTimeout: (f, ms) => { relojes.push({ f, ms, vivo: true }); return relojes.length - 1; },
+    clearTimeout: i => { if (relojes[i]) relojes[i].vivo = false; },
+  });
+  runInContext(leer('sw.js'), contexto, { filename: 'sw.js' });
+  const esperas = () => new Promise(r => setImmediate(r));
+  async function evento(tipo, extra = {}) {
+    const promesas = [];
+    let respondio = null;
+    const ev = { ...extra, waitUntil: p => promesas.push(p), respondWith: p => { respondio = Promise.resolve(p); } };
+    oyentes[tipo](ev);
+    return { respondio, terminar: () => Promise.all(promesas) };
+  }
+  const pedido = (ruta, { method = 'GET', mode = 'cors', rango = false } = {}) => ({
+    url: ruta.startsWith('http') ? ruta : `${origen}/${ruta}`, method, mode, headers: { has: h => rango && h === 'range' },
+  });
+  return {
+    almacen, relojes, pedidos, respuesta, evento, pedido, esperas, origen,
+    ponerRed: f => { red = f; },
+    disparar: () => { for (const r of relojes) if (r.vivo) { r.vivo = false; r.f(); } },
+  };
+}
+
+async function probarServiceWorkerSimulado() {
+  console.log('— Service worker: estrategias (simulado) —');
+  const sw = entornoSw();
+  const { almacen, respuesta, evento, pedido, esperas, origen } = sw;
+  const archivo = 'sw.js (simulado)';
+  const lista = listaPrecache(leer('sw.js')) || [];
+
+  almacen.set('examen-conducir-armazon-v0', new Map());
+  almacen.set('otra-app', new Map());
+  await (await evento('install')).terminar();
+  const armazon = [...almacen.keys()].find(n => /^examen-conducir-armazon-v\d+$/.test(n) && n !== 'examen-conducir-armazon-v0');
+  check(armazon && lista.every(r => almacen.get(armazon).has(new URL(r, `${origen}/`).href)), archivo, 'install guarda todo PRECACHE');
+  await (await evento('activate')).terminar();
+  check(!almacen.has('examen-conducir-armazon-v0') && almacen.has('otra-app') && almacen.has(armazon), archivo, 'activate borra solo las cachés viejas propias');
+
+  // Red primero: responde la red y se actualiza la copia (sin ?v).
+  sw.ponerRed(() => Promise.resolve(respuesta('app nueva')));
+  let e = await evento('fetch', { request: pedido('js/app.js?v=99') });
+  check((await e.respondio).cuerpo === 'app nueva', archivo, 'con red, el JS llega de la red');
+  await e.terminar();
+  check(almacen.get(armazon).get(`${origen}/js/app.js`).cuerpo === 'app nueva', archivo, 'la copia se actualiza con la clave sin ?v');
+  // Sin red: la copia guardada.
+  sw.ponerRed(() => Promise.reject(new TypeError('sin red')));
+  e = await evento('fetch', { request: pedido('js/app.js?v=100') });
+  check((await e.respondio).cuerpo === 'app nueva', archivo, 'sin red, el JS sale de la caché (ignoreSearch)');
+  // Red lenta: pasado el tope, la copia; la red igual actualiza.
+  let soltar;
+  sw.ponerRed(() => new Promise(r => { soltar = r; }));
+  e = await evento('fetch', { request: pedido('data/preguntas.json') });
+  await esperas();
+  check(sw.relojes.some(r => r.vivo && r.ms <= 4000), archivo, 'la red tiene un tope de ~3,5 s');
+  sw.disparar();
+  check((await e.respondio).cuerpo.startsWith('precache'), archivo, 'si la red tarda, responde la caché');
+  soltar(respuesta('preguntas nuevas'));
+  await e.terminar();
+  check(almacen.get(armazon).get(`${origen}/data/preguntas.json`).cuerpo === 'preguntas nuevas', archivo, 'la respuesta tardía de la red actualiza la copia');
+  // Un 404 no se guarda.
+  sw.ponerRed(() => Promise.resolve(respuesta('no está', { status: 404 })));
+  e = await evento('fetch', { request: pedido('js/nuevo.js') });
+  check((await e.respondio).status === 404, archivo, 'un 404 llega tal cual');
+  await e.terminar();
+  check(!almacen.get(armazon).has(`${origen}/js/nuevo.js`), archivo, 'un 404 no se guarda');
+  // Navegación sin red a una ruta sin copia: la de ./
+  sw.ponerRed(() => Promise.reject(new TypeError('sin red')));
+  e = await evento('fetch', { request: pedido('index.html', { mode: 'navigate' }) });
+  check((await e.respondio).cuerpo === `precache ${origen}/`, archivo, 'sin red, la navegación abre la copia de ./');
+  e = await evento('fetch', { request: pedido('js/nada.js') });
+  check((await e.respondio).error === true, archivo, 'sin red ni copia, error de red');
+
+  // Imágenes: caché primero, y se guardan al verse.
+  sw.pedidos.length = 0;
+  sw.ponerRed(() => Promise.resolve(respuesta('señal')));
+  e = await evento('fetch', { request: pedido('img/senales/pare.webp') });
+  check((await e.respondio).cuerpo === 'señal', archivo, 'una señal nueva se pide a la red');
+  await e.terminar();
+  const imagenes = [...almacen.keys()].find(n => /^examen-conducir-imagenes-v\d+$/.test(n));
+  check(imagenes && almacen.get(imagenes).has(`${origen}/img/senales/pare.webp`), archivo, 'la señal vista queda en la caché de imágenes');
+  sw.ponerRed(() => Promise.resolve(respuesta('señal cambiada')));
+  e = await evento('fetch', { request: pedido('img/senales/pare.webp') });
+  check((await e.respondio).cuerpo === 'señal' && sw.pedidos.length === 1, archivo, 'una señal guardada sale de la caché sin pedir a la red');
+  e = await evento('fetch', { request: pedido('img/volante.png?v=2') });
+  check((await e.respondio).cuerpo.startsWith('precache'), archivo, 'el volante precargado se encuentra aunque lleve ?v');
+
+  // Lo que no se intercepta.
+  for (const [req, qué] of [
+    [pedido('js/app.js', { method: 'POST' }), 'lo que no es GET'],
+    [pedido('https://otro.test/img/x.png'), 'lo de otro origen'],
+    [pedido('img/senales/pare.webp', { rango: true }), 'los pedidos con Range'],
+  ]) {
+    e = await evento('fetch', { request: req });
+    check(e.respondio === null, archivo, `no intercepta ${qué}`);
+  }
+}
+
+export async function probar() {
   fallos = 0;
   probarVercel();
   probarPortadaSinDatos();
   probarManifest();
+  probarServiceWorker();
+  await probarServiceWorkerSimulado();
   return fallos;
 }
 
 // Ejecución directa: `node test/test-offline.mjs`.
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const n = probar();
+  const n = await probar();
   if (n) { console.error(`\n${n} fallo(s).`); process.exit(1); }
   console.log('\nSin conexión, instalable y compartir OK ✔');
 }

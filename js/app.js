@@ -1012,6 +1012,20 @@ document.querySelector('[data-skip]')?.addEventListener('click', e => {
   contenido?.scrollIntoView({ block: 'start' });
 });
 
+// ---------- sin conexión ----------
+
+// sw.js guarda la app para abrirla sin conexión. Solo en https o en
+// localhost (con file:// no hay service worker); sin soporte, nada cambia.
+function registrarServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  if (location.protocol !== 'https:' && !(location.protocol === 'http:' && local)) return;
+  const registrar = () => navigator.serviceWorker.register('sw.js').catch(() => { /* con conexión funciona igual */ });
+  if (document.readyState === 'complete') registrar();
+  else window.addEventListener('load', registrar, { once: true });
+}
+
 iniciarTema();
 window.__appLista = true; // lo mira el aviso de carga de index.html
 navegar();
+registrarServiceWorker();
