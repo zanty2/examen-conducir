@@ -78,8 +78,22 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   último fallo y última vista por `q001`, `senal:<id>` o `forma:<id>`. Las equivalentes de `GRUPOS_PREGUNTAS`
   comparten estado. Alimenta el fieldset "Qué practicar" (`ENFOQUES`: recomendado, fallos, nuevas, azar) y
   "Repasar mis errores (N)". El reintento del final de la tanda no recupera el fallo. Sin almacenamiento, al azar.
+  Repetición espaciada con cajas de Leitner (`caja` 1-5 y `proxima`, campos agregados sin cambiar la versión 1):
+  al acertar sube de caja y vuelve a tocar a los `INTERVALOS_DIAS` 0/1/2/4/7 días **de calendario** (desde las 0:00
+  locales); al fallar vuelve a la caja 1. Una entrada sin caja la deduce (fallada la última vez → 1, acertada → 2).
+  "Recomendado": primero lo fallado (caja 1), después **uno y uno** los repasos vencidos de las cajas altas y lo
+  nunca visto (así una pila de vencidos no deja afuera lo nuevo), y al final lo que todavía no toca. El examen
+  sigue al azar y solo alimenta el historial.
 - `js/data.js` — carga de JSON y filtros: `preguntasParaExamen`, `preguntasParaPractica`, `esDeLaApp`,
-  `senalesTodas`, `buscarSenales` (busca también por `nombreApp`, sin mostrarlo), `categoriasSenales`.
+  `senalesTodas`, `buscarSenales` (busca también por `nombreApp`, sin mostrarlo), `categoriasSenales`,
+  `rutaImagenWebp` y `rutasParaPrecargar` (al empezar o retomar una sesión se precargan sus imágenes).
+- **Contrato WebP de las señales** (lo usan otros grupos): cada imagen visible `img/senales/X.png` tiene al lado
+  `img/senales/X.webp`, más liviano. La interfaz pinta `<picture><source type="image/webp" srcset="…X.webp"><img
+  src="…X.png">` y `data/senales.json` sigue apuntando a los `.png`. Si una imagen no carga se prueba el PNG y
+  después queda un aviso del mismo alto con Reintentar. Los `.webp` (y `img/volante-96.png`, la versión chica
+  del volante) se generan con `node herramientas/convertir_senales_webp.mjs` (cwebp); la suite exige que cada
+  `.webp` exista y pese menos que su PNG. Pendiente al integrar: `index.html` y `js/estacionamiento/simulador.js`
+  todavía piden `img/volante.png`; pasarlos a `img/volante-96.png` junto con la lista de precarga del service worker.
 - `js/quiz.js` — estado puro de práctica y examen:
   - `presentarOpcion()` unifica mayúscula inicial y puntuación **solo al mostrar** (el JSON no cambia);
     las opciones se barajan salvo las referenciales de `OPCION_REFERENCIAL` ("Ambas…", "Ninguna…"), que quedan fijas.

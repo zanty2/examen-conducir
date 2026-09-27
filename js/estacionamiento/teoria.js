@@ -114,21 +114,24 @@ function seccionTipo(tipo, sufijoSentido) {
 
 // Al cambiar de paso, el fotograma nuevo puede quedar arriba de la vista o
 // tapado por el encabezado y las pestañas pegajosas: se lo trae debajo de ellos.
+// Solo tapa lo que está pegado: en pantallas bajas encabezado y pestañas se
+// van con el scroll (position: static) y no cuentan. Va con scrollTo y no con
+// scrollIntoView, que al margen calculado acá le sumaría el scroll-padding del
+// html (el lugar que las barras fijas le reservan al foco del teclado).
 function mostrarFotograma(figura) {
   if (!figura) return;
+  const pegada = elem => !!elem && ['sticky', 'fixed'].includes(getComputedStyle(elem).position);
   const header = document.querySelector('.site-header');
   const tabs = figura.closest('#teo-contenido')?.querySelector('.teo-tabs');
-  let tapa = header ? header.getBoundingClientRect().bottom : 0;
-  if (tabs && getComputedStyle(tabs).position === 'sticky') {
-    tapa = Math.max(tapa, tabs.getBoundingClientRect().bottom);
-  }
+  let tapa = 0;
+  if (pegada(header)) tapa = Math.max(0, header.getBoundingClientRect().bottom);
+  if (pegada(tabs)) tapa = Math.max(tapa, tabs.getBoundingClientRect().bottom);
   const nav = header?.querySelector('nav');
   const pie = nav && getComputedStyle(nav).position === 'fixed' ? nav.offsetHeight : 0;
   const r = figura.getBoundingClientRect();
   if (r.top >= tapa && r.bottom <= window.innerHeight - pie) return;
   const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  figura.style.scrollMarginTop = `${Math.round(tapa) + 8}px`;
-  figura.scrollIntoView({ block: 'start', behavior: reducido ? 'auto' : 'smooth' });
+  window.scrollTo({ top: Math.max(0, window.scrollY + r.top - Math.round(tapa) - 8), behavior: reducido ? 'auto' : 'smooth' });
 }
 
 function crearGestorPreviews(raiz) {

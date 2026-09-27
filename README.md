@@ -11,7 +11,9 @@ estacionamiento con teoría por pasos y simulador 2D.
 - **Preguntas:** 135 registros crudos en `data/preguntas.json`; 133 utilizables tras los
   filtros de duplicados/respuesta.
 - **Señales:** 321 registros e imágenes en `data/senales.json` + `img/senales/`; la interfaz
-  expone las 137 señales del material de estudio de la app municipal.
+  expone las 137 señales del material de estudio de la app municipal. Cada una se sirve en WebP
+  (`img/senales/X.webp`, generado con `node herramientas/convertir_senales_webp.mjs`) con el PNG de
+  respaldo; `data/senales.json` sigue apuntando a los `.png`.
 - **Examen:** 50 preguntas + 20 señales, revisable antes de entregar (mapa, marcado, resumen).
 - **Estacionamiento:** tres maniobras marcha atrás (paralelo, oblicuo 45°, perpendicular 90°),
   14 pasos de teoría cuyos fotogramas se generan con el propio simulador, y práctica guiada o libre
@@ -55,6 +57,9 @@ estacionamiento con teoría por pasos y simulador 2D.
   última vista por `q001`, `senal:<id>` o `forma:<id>`; las preguntas equivalentes comparten estado)
   y "Qué practicar": recomendado, solo las falladas, nunca vistas o al azar. Sin almacenamiento, al azar.
   El reintento del final de la tanda no recupera el fallo: lo pendiente se resuelve en otra tanda.
+  Repetición espaciada con cajas de Leitner (0/1/2/4/7 días de calendario; al fallar, vuelve a la caja 1).
+  "Recomendado" trae primero lo fallado y después, uno y uno, los repasos vencidos y lo nunca visto; al
+  final, lo que todavía no toca.
 - `js/estacionamiento/` — `config`, `fisica`, `escenarios`, `guia`, `evaluacion`
   (`detectarContacto`, `crearRegistroContactos`, `holguraAutos`, `contarSentido`), `dibujo`,
   `fotogramas-guia` (14 fotogramas deterministas), `teoria`, `simulador` (`crearMandos`,

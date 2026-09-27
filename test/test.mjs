@@ -1,10 +1,10 @@
 // Pruebas de integridad de datos y lógica de quiz (node web/test/test.mjs)
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from '../js/quiz.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from '../js/ruta.js';
-import { preguntasParaPractica, buscarSenales } from '../js/data.js';
+import { preguntasParaPractica, buscarSenales, rutaImagenWebp, rutasParaPrecargar } from '../js/data.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -468,7 +468,7 @@ console.log('— Accesibilidad del quiz —');
   check(!/Marcado para revisar/.test(quiz) && /id="marcar" aria-pressed/.test(quiz), 'marcar para revisar: nombre estable con aria-pressed');
   const inicio = fuenteApp.slice(fuenteApp.indexOf('function iniciarQuiz('), fuenteApp.indexOf('const pendiente = avisarDespuesDe'));
   check(/class="estado-vacio"><h1>/.test(inicio), 'sin ítems para practicar, la pantalla tiene h1: recibe el foco y cambia el título');
-  check(!/alt="\$\{escapar\(nombreDeSenal/.test(quiz) && /alt="\$\{escapar\(nombreDeSenal\(d\.item\)/.test(fuenteApp), 'el nombre de la señal va en el alt de la revisión, no de la pregunta');
+  check(!/alt(?:="\$\{escapar\(|: )nombreDeSenal/.test(quiz) && /imagenSenal\(d\.item\.img, \{[^}]*alt: nombreDeSenal\(d\.item\)/.test(fuenteApp), 'el nombre de la señal va en el alt de la revisión, no de la pregunta');
 }
 
 console.log('— Caché de los módulos —');
@@ -661,8 +661,9 @@ console.log('— Historial y qué practicar —');
   check(nuevas.length === pool.length - 3 && !nuevas.some(q => ['q008', 'q087', 'q088'].includes(q.id)), 'nunca vistas: sin las vistas ni sus equivalentes');
   const recomendado = elegirPorEnfoque(pool, pool.length, { enfoque: 'recomendado', historial: h, tipo: 'pregunta' });
   check(recomendado.length === pool.length, 'recomendado con todas: no pierde ninguna');
+  // Reloj simulado: q008 se acertó a los 1000 ms y vuelve a tocar un día después.
   for (let rep = 0; rep < 20; rep++) {
-    const dos = elegirPorEnfoque(pool, 2, { enfoque: 'recomendado', historial: h, tipo: 'pregunta' }).map(q => q.id);
+    const dos = elegirPorEnfoque(pool, 2, { enfoque: 'recomendado', historial: h, tipo: 'pregunta', ahora: 5000 }).map(q => q.id);
     check(dos.includes('q088') && !dos.some(id => id === 'q008' || id === 'q087'), `recomendado: primero lo fallado, después lo nuevo (rep ${rep})`);
   }
   const soloVistas = normalizarHistorial(null);
@@ -701,6 +702,113 @@ console.log('— Historial y qué practicar —');
   check(nuevaTanda(datos, { tipo: 'examen' }, () => { throw new Error('el examen no usa el historial'); }).length === 70, 'el examen sigue al azar');
   check(repaso.contarParaRepasar(hs, datos) === 1 && repaso.contarParaRepasar(h, datos) === 1 && repaso.contarParaRepasar(null, datos) === 0,
     'para repasar cuenta lo fallado sin recuperar (preguntas y señales)');
+
+  // Repetición espaciada (cajas de Leitner) con reloj simulado.
+  {
+    const DIA = 24 * 60 * 60 * 1000;
+    check(repaso.INTERVALOS_DIAS.join() === '0,1,2,4,7', 'cajas de Leitner a 0, 1, 2, 4 y 7 días');
+    // Los días son de calendario, en hora local: "vuelve en N días" es desde las 0:00 de ese día.
+    const diaLocal = (t, dias) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + dias); return d.getTime(); };
+    const hl = normalizarHistorial(null);
+    const t0 = new Date(2026, 8, 1, 12).getTime();
+    anotar(hl, item('q010'), true, t0);
+    check(hl.items.q010.caja === 2 && hl.items.q010.proxima === diaLocal(t0, 1) && hl.items.q010.proxima === new Date(2026, 8, 2).getTime(),
+      'lo nuevo acertado entra en la caja 2 y vuelve al día siguiente, desde las 0:00');
+    const cajas = [];
+    for (const [i, dias] of [[1, 2], [2, 4], [3, 7], [4, 7]]) {
+      anotar(hl, item('q010'), true, t0 + i * DIA);
+      cajas.push(hl.items.q010.caja);
+      check(hl.items.q010.proxima === diaLocal(t0 + i * DIA, dias), `acierto ${i + 1}: vuelve a los ${dias} días`);
+    }
+    check(cajas.join() === '3,4,5,5', `cada acierto sube una caja hasta la 5 (${cajas})`);
+    anotar(hl, item('q010'), false, t0 + 10 * DIA);
+    check(hl.items.q010.caja === 1 && hl.items.q010.proxima <= t0 + 10 * DIA && estadoDe(hl, 'q010') === 'pendiente',
+      'al fallar vuelve a la caja 1 y toca enseguida');
+    check(hl.items.q010.vistas === 6 && hl.items.q010.fallos === 1, 'las cajas no cambian cómo se cuentan vistas y fallos');
+
+    // Quien practica todos los días a la misma hora repasa al día siguiente: 23 h 50 min después ya toca.
+    {
+      const hd = normalizarHistorial(null);
+      anotar(hd, item('q001'), true, new Date(2026, 8, 1, 20, 15).getTime());
+      const par = [{ id: 'q001' }, { id: 'q002' }];
+      const primera = ahora => elegirPorEnfoque(par, 1, { enfoque: 'recomendado', historial: hd, tipo: 'pregunta', ahora })[0].id;
+      let bien = true;
+      for (let rep = 0; rep < 20; rep++) {
+        bien = bien && primera(new Date(2026, 8, 2, 20, 5).getTime()) === 'q001' && primera(new Date(2026, 8, 2, 0, 0).getTime()) === 'q001'
+          && primera(new Date(2026, 8, 1, 23, 59).getTime()) === 'q002';
+      }
+      check(bien, 'lo acertado ayer a las 20:15 ya toca hoy a las 20:05 (y desde las 0:00), no antes');
+    }
+
+    // Recomendado: vencido (caja 1 antes que las altas), después lo nuevo, después lo que todavía no toca.
+    const mini = ['q001', 'q002', 'q003', 'q004', 'q005'].map(id => ({ id }));
+    const hr = normalizarHistorial(null);
+    anotar(hr, item('q001'), true, t0);                  // caja 2, toca en t0 + 1 día
+    anotar(hr, item('q001'), true, t0 + DIA);            // caja 3, toca en t0 + 3 días
+    anotar(hr, item('q002'), false, t0 + DIA);           // caja 1, toca ya
+    anotar(hr, item('q003'), true, t0 + DIA);            // caja 2, toca en t0 + 2 días
+    // q004 y q005: nunca vistas
+    const primeros = (n, ahora) => new Set(elegirPorEnfoque(mini, n, { enfoque: 'recomendado', historial: hr, tipo: 'pregunta', ahora }).map(q => q.id));
+    const igual = (a, b) => a.size === b.length && b.every(x => a.has(x));
+    let ok = true;
+    for (let rep = 0; rep < 20; rep++) {
+      ok = ok && igual(primeros(1, t0 + DIA + 1), ['q002']) && igual(primeros(3, t0 + DIA + 1), ['q002', 'q004', 'q005'])
+        && igual(primeros(4, t0 + DIA + 1), ['q002', 'q004', 'q005', 'q003']);
+    }
+    check(ok, 'recomendado hoy: lo fallado, después lo nunca visto y al final lo que toca antes');
+    ok = true;
+    for (let rep = 0; rep < 20; rep++) {
+      const tres = primeros(3, t0 + 3 * DIA);
+      ok = ok && igual(primeros(2, t0 + 3 * DIA), ['q002', 'q003']) && tres.has('q002') && tres.has('q003') && (tres.has('q004') !== tres.has('q005'))
+        && igual(primeros(5, t0 + 3 * DIA), ['q001', 'q002', 'q003', 'q004', 'q005']) && primeros(4, t0 + 3 * DIA).has('q001');
+    }
+    check(ok, 'dos días después: lo fallado primero; después lo vencido de las cajas altas (la más baja antes) y lo nunca visto, uno y uno');
+
+    // Un historial migrado grande (todo acertado hace días, así que todo vence
+    // junto) no deja afuera lo nunca visto: repasos y nuevas entran uno y uno.
+    {
+      const ahora = new Date(2026, 8, 20, 18).getTime();
+      const ids = Array.from({ length: 138 }, (_, i) => `x${String(i + 1).padStart(3, '0')}`);
+      const items = {};
+      ids.slice(0, 100).forEach((id, i) => { items[id] = { vistas: 1, fallos: 0, ultimoFallo: 0, ultimaVista: ahora - 5 * DIA + i }; });
+      ids.slice(100, 105).forEach(id => { items[id] = { vistas: 2, fallos: 1, ultimoFallo: ahora - 5 * DIA, ultimaVista: ahora - 5 * DIA }; });
+      const hm = normalizarHistorial({ version: 1, items });
+      const poolGrande = ids.map(id => ({ id }));
+      let bien = true;
+      for (let rep = 0; rep < 20; rep++) {
+        const veinte = elegirPorEnfoque(poolGrande, 20, { enfoque: 'recomendado', historial: hm, tipo: 'pregunta', ahora }).map(q => ids.indexOf(q.id));
+        const fallidas = veinte.filter(i => i >= 100 && i < 105).length;
+        const nuevas = veinte.filter(i => i >= 105).length;
+        const repasos = veinte.filter(i => i < 100);
+        bien = bien && veinte.length === 20 && fallidas === 5 && nuevas === 7 && repasos.length === 8 && repasos.every(i => i < 8);
+      }
+      check(bien, 'recomendado con un historial migrado grande: las 5 falladas, 8 repasos (los más viejos) y 7 nunca vistas');
+    }
+    check(nuevaTanda(datos, { tipo: 'preguntas', n: 5, enfoque: 'recomendado' }, eleccion(hr, 'recomendado', t0 + DIA + 1))
+      .some(i => i.id === 'q002'), 'la tanda recomendada usa el reloj que se le pasa');
+
+    // Migración: el historial de antes (sin cajas) se lee sin perder nada.
+    const viejo = { version: 1, items: {
+      q001: { vistas: 3, fallos: 1, ultimoFallo: 100, ultimaVista: 500 },
+      q002: { vistas: 2, fallos: 2, ultimoFallo: 900, ultimaVista: 900 },
+      q003: { vistas: 1, fallos: 0, ultimoFallo: 0, ultimaVista: 700, caja: 9, proxima: 1 },
+      q004: { vistas: 4, fallos: 0, ultimoFallo: 0, ultimaVista: 800, caja: 4, proxima: 'x' },
+      q005: { vistas: 5, fallos: 1, ultimoFallo: 10, ultimaVista: 600, caja: 4, proxima: 600 + 4 * DIA },
+    } };
+    const alm = almacenDe({ [CLAVE_HISTORIAL]: JSON.stringify(viejo) });
+    const migrado = leerHistorial(alm);
+    check(Object.keys(migrado.items).join() === 'q001,q002,q003,q004,q005'
+      && Object.keys(viejo.items).every(k => ['vistas', 'fallos', 'ultimoFallo', 'ultimaVista'].every(c => migrado.items[k][c] === viejo.items[k][c])),
+      'migración: se conservan todas las entradas con sus vistas, fallos y fechas');
+    check(migrado.items.q001.caja === 2 && migrado.items.q001.proxima === diaLocal(500, 1), 'migración: lo acertado la última vez va a la caja 2');
+    check(migrado.items.q002.caja === 1 && migrado.items.q002.proxima === 900, 'migración: lo fallado la última vez va a la caja 1 y toca ya');
+    check(migrado.items.q003.caja === 2 && migrado.items.q004.caja === 2, 'una caja corrupta se deduce de nuevo');
+    check(migrado.items.q005.caja === 4 && migrado.items.q005.proxima === 600 + 4 * DIA, 'una caja válida se respeta');
+    check(registrarRespuestas([{ item: item('q001'), acierto: true }], 1000 + DIA, alm) === true, 'se guarda sobre el historial migrado');
+    const guardado = JSON.parse(alm.m.get(CLAVE_HISTORIAL));
+    check(guardado.version === 1 && guardado.items.q001.caja === 3 && guardado.items.q001.vistas === 4 && guardado.items.q002.fallos === 2,
+      'el historial guardado suma las cajas sin cambiar de versión (la app anterior lo sigue leyendo)');
+  }
 
   // Almacenamiento: corrupto, bloqueado y lleno.
   const correcto = almacenDe();
@@ -753,6 +861,182 @@ console.log('— Carga de datos —');
   const c = await cargarDatos();
   check(a === b && b === c && a.preguntas === preguntas && pedidos === 2, `reintentar vuelve a pedir y después usa una sola descarga (${pedidos} pedidos)`);
   globalThis.fetch = fetchOriginal;
+}
+
+console.log('— Señales en WebP —');
+{
+  // Contrato WebP: cada imagen visible X.png tiene al lado X.webp, no vacío,
+  // más liviano y con las mismas medidas (la señal no cambia de aspecto).
+  const medidasPng = b => [b.readUInt32BE(16), b.readUInt32BE(20)];
+  const medidasWebp = b => {
+    if (b.toString('ascii', 0, 4) !== 'RIFF' || b.toString('ascii', 8, 12) !== 'WEBP') return null;
+    const tipo = b.toString('ascii', 12, 16);
+    if (tipo === 'VP8L') { const bits = b.readUInt32LE(21); return [(bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1]; }
+    if (tipo === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+    if (tipo === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+    return null;
+  };
+  let pesoPng = 0;
+  let pesoWebp = 0;
+  for (const s of soloApp) {
+    const webp = rutaImagenWebp(s.img);
+    check(webp === s.img.replace(/\.png$/, '.webp'), `${s.id}: el WebP va junto al PNG, con el mismo nombre`);
+    const abs = webp && join(raiz, webp);
+    if (!abs || !existsSync(abs)) { check(false, `${s.id}: existe ${webp}`); continue; }
+    const png = readFileSync(join(raiz, s.img));
+    const b = readFileSync(abs);
+    check(b.length > 0 && b.length < png.length, `${s.id}: el WebP pesa menos que el PNG (${b.length} contra ${png.length} bytes)`);
+    check(String(medidasWebp(b)) === String(medidasPng(png)), `${s.id}: el WebP mide lo mismo que el PNG (${medidasWebp(b)} contra ${medidasPng(png)})`);
+    pesoPng += png.length;
+    pesoWebp += b.length;
+  }
+  check(pesoWebp < pesoPng * 0.5, `las señales visibles bajan a menos de la mitad (${Math.round(pesoPng / 1024)} → ${Math.round(pesoWebp / 1024)} KB)`);
+  check(senales.senales.every(s => /\.png$/.test(s.img)), 'senales.json sigue apuntando a los PNG');
+  check(rutaImagenWebp('img/senales/pare.png') === 'img/senales/pare.webp' && rutaImagenWebp('img/volante.svg') === null && rutaImagenWebp(undefined) === null,
+    'rutaImagenWebp: solo para los .png');
+  // Todas las señales se pintan con <picture> (quiz, revisión y catálogo).
+  const fuenteApp = readFileSync(join(raiz, 'js/app.js'), 'utf8');
+  const imagen = fuenteApp.slice(fuenteApp.indexOf('function imagenSenal('), fuenteApp.indexOf('\n}\n', fuenteApp.indexOf('function imagenSenal(')));
+  check(/<picture class="senal-img">\$\{webp \? `<source type="image\/webp" srcset="\$\{escapar\(webp\)\}">` : ''\}<img [^`]*src="\$\{escapar\(ruta\)\}"/.test(imagen),
+    'imagenSenal pinta <picture><source type="image/webp" srcset="…X.webp"><img src="…X.png"></picture>');
+  check((fuenteApp.match(/<img\s+[\w-]+=/g) || []).length === 1, 'app.js no pinta señales con un <img> suelto');
+  for (const clase of ['img-senal-quiz', 'img-senal-revision', 'img-senal-cat']) {
+    check(new RegExp(`imagenSenal\\([^)]*clase: '${clase}'`).test(fuenteApp), `la señal de ${clase.replace('img-senal-', '')} usa imagenSenal`);
+  }
+  // Volante del encabezado: se muestra a 24 px; la versión chica mide 96 px.
+  const volanteChico = join(raiz, 'img/volante-96.png');
+  check(existsSync(volanteChico) && String(medidasPng(readFileSync(volanteChico))) === '96,96'
+    && statSync(volanteChico).size < statSync(join(raiz, 'img/volante.png')).size / 3, 'img/volante-96.png: 96 × 96 y liviano');
+}
+
+console.log('— Imagen de la señal: lugar, precarga y reintento —');
+{
+  const items = [{ img: 'img/senales/a.png' }, { tipo: 'pregunta' }, { img: 'img/senales/b.png' }, { img: 'img/senales/a.png' }, { img: 'img/senales/c.png' }];
+  check(rutasParaPrecargar(items).join() === 'img/senales/a.png,img/senales/b.png,img/senales/c.png', 'se precargan todas las imágenes de la sesión, sin repetir');
+  check(rutasParaPrecargar(items, 2, true).join() === 'img/senales/b.webp,img/senales/a.webp,img/senales/c.webp',
+    'la precarga empieza por el ítem actual y pide el WebP si el navegador lo decodifica');
+  check(rutasParaPrecargar([{ tipo: 'pregunta' }]).length === 0, 'una práctica de preguntas no precarga nada');
+  check(rutasParaPrecargar(nuevaTanda({ preguntas, senales }, { tipo: 'examen' }), 0, true).length === 20, 'un examen precarga sus 20 señales');
+  const fuenteApp = readFileSync(join(raiz, 'js/app.js'), 'utf8');
+  const cuerpo = nombre => fuenteApp.slice(fuenteApp.indexOf(`function ${nombre}(`), fuenteApp.indexOf('\n}\n', fuenteApp.indexOf(`function ${nombre}(`)));
+  check(/decoding="async"/.test(cuerpo('imagenSenal')), 'las señales se decodifican sin frenar el dibujo (decoding="async")');
+  check(/precargarImagenes\(sesion\.items, sesion\.actual\)/.test(cuerpo('renderPregunta')) && !/new Image\(\)\.src = siguienteItem/.test(fuenteApp),
+    'al empezar o retomar un examen o una práctica se precarga toda la sesión (y no el PNG del siguiente)');
+  for (const vista of ['renderPregunta', 'renderResultado', 'vistaCatalogo']) {
+    check(/vigilarImagenes\(/.test(cuerpo(vista)), `${vista}: si una señal no carga, se ofrece reintentar`);
+  }
+  const vigilar = cuerpo('vigilarImagenes');
+  check(/addEventListener\('error', [^]*, true\)/.test(vigilar) && /querySelector\('source'\)[^]*\.remove\(\)/.test(vigilar),
+    'un error de imagen se escucha en captura y primero se prueba el PNG');
+  check(/No se pudo cargar la imagen/.test(vigilar) && />Reintentar</.test(vigilar), 'aviso "No se pudo cargar la imagen" con Reintentar');
+  const css = readFileSync(join(raiz, 'css/styles.css'), 'utf8');
+  const regla = selector => (css.match(new RegExp(`(?:^|\\n)${selector.replace(/[.*]/g, '\\$&')} \\{([^}]*)\\}`)) || [])[1] || '';
+  const alto = (selector, px) => new RegExp(`(?:^|[;\\s])height: ${px}px`).test(regla(selector)); // no vale max-height
+  check(alto('.img-senal-quiz', 200) && alto('.item-revision img', 90), 'la imagen del quiz y la de la revisión tienen el alto reservado');
+  check(alto('.senal-img-error-quiz', 200) && alto('.senal-img-error-revision', 90),
+    'el aviso de imagen que no cargó ocupa el mismo lugar que la imagen');
+  // En el catálogo: el alto de la imagen de la tarjeta como mínimo, porque el
+  // texto (dos líneas), Reintentar (44 px) y el relleno no entraban en 78 px.
+  check(alto('.tarjeta-senal img', 96) && /(?:^|[;\s])min-height: 96px/.test(regla('.senal-img-error-cat'))
+    && !/(?:^|[;\s])height:/.test(regla('.senal-img-error-cat')),
+    'en el catálogo, el aviso de imagen que no cargó mide al menos lo que la imagen (96 px) y no corta el botón');
+}
+
+console.log('— Bordes de los controles y barras fijas —');
+{
+  const css = readFileSync(join(raiz, 'css/styles.css'), 'utf8');
+  // Tokens por tema, como los resuelve la cascada (igual que el contraste de la escena).
+  const bloques = { ':root': {}, ':root[data-tema="oscuro"]': {}, ':root:not([data-tema="claro"])': {} };
+  for (const [, selector, cuerpo] of css.matchAll(/(:root(?:\[data-tema="oscuro"\]|:not\(\[data-tema="claro"\]\))?)\s*\{([^}]*)\}/g)) {
+    for (const [, nombre, valor] of cuerpo.matchAll(/--([\w-]+):\s*([^;]+);/g)) bloques[selector][nombre] = valor.trim();
+  }
+  const temas = {
+    claro: bloques[':root'],
+    'oscuro (botón)': { ...bloques[':root'], ...bloques[':root[data-tema="oscuro"]'] },
+    'oscuro (sistema)': { ...bloques[':root'], ...bloques[':root:not([data-tema="claro"])'] },
+  };
+  const lum = hex => {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contraste = (a, b) => {
+    if (![a, b].every(c => /^#[0-9a-f]{6}$/i.test(c || ''))) return 0;
+    const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+    return (x + 0.05) / (y + 0.05);
+  };
+  check(temas.claro['borde-control'] === '#8792a2' && temas['oscuro (botón)']['borde-control'] === '#5d6b7d'
+    && temas['oscuro (sistema)']['borde-control'] === '#5d6b7d', '--borde-control: #8792a2 en claro y #5d6b7d en los dos oscuros');
+  // Los controles tienen fondo --superficie y están sobre paneles (--tarjeta).
+  for (const [tema, t] of Object.entries(temas)) {
+    for (const fondo of ['superficie', 'tarjeta']) {
+      const valor = contraste(t['borde-control'], t[fondo]);
+      check(valor >= 3, `${tema}: el borde de los controles contra --${fondo} (${valor.toFixed(2)}:1, mínimo 3:1)`);
+    }
+  }
+  const regla = selector => (css.match(new RegExp(`(?:^|\\n)${selector.replace(/[.*[\]()"]/g, '\\$&')} \\{([^}]*)\\}`)) || [])[1] || '';
+  check(/border: 2px solid var\(--borde-control\)/.test(regla('.opcion')), 'las opciones del quiz usan --borde-control');
+  check(/border: 1px solid var\(--borde-control\)/.test(regla('.controles-catalogo select,\n.controles-catalogo input[type="search"]')), 'el buscador y el select del catálogo usan --borde-control');
+  check(/border: 1px solid var\(--borde-control\)/.test(regla('.mapa-examen-grid button')), 'los botones del mapa del examen usan --borde-control');
+
+  // Pantallas bajas: encabezado, navegación y pestañas se van con el scroll;
+  // el simulador (práctica y pantalla completa) no se toca.
+  const bloquesBajos = [...css.matchAll(/@media \(max-height: 500px\)(?: and \(max-width: 700px\))? \{\n([\s\S]*?)\n\}\n/g)].map(m => m[1]);
+  const bajo = bloquesBajos.join('\n');
+  check(bloquesBajos.length === 2, 'hay un bloque para pantallas bajas y otro para las bajas y angostas');
+  check(/body:not\(\.sim-practica\) \.site-header,\s*body:not\(\.sim-practica\) \.teo-tabs \{ position: static; \}/.test(bajo),
+    'en pantallas bajas el encabezado y las pestañas no quedan fijos');
+  check(/body:not\(\.sim-practica\) \.site-header nav \{ position: static;/.test(bajo) && /body:not\(\.sim-practica\) \{ padding-bottom: 0; \}/.test(bajo),
+    'en pantallas bajas y angostas la navegación de abajo deja de estar fija');
+  check(!/sim-fs|sim-/.test(bajo.replace(/:not\(\.sim-practica\)|:not\(:has\(body\.sim-practica\)\)/g, '')),
+    'el bloque de pantallas bajas no toca el simulador ni su pantalla completa');
+  check(/(?:^|\n)html:not\(:has\(body\.sim-practica\)\) \{ scroll-padding-top: 5rem; \}/.test(css) && /scroll-padding-bottom: calc\(70px/.test(css),
+    'scroll-padding: las barras fijas no tapan el foco (salvo en el simulador)');
+  // scroll-padding del html y scroll-margin de las opciones se suman: cada barra se reserva una sola vez.
+  const margenesOpcion = [...css.matchAll(/(?:^|\n)\s*\.opcion \{ scroll-margin-bottom: ([^;]+); \}/g)].map(m => m[1]);
+  check(margenesOpcion.length === 2 && margenesOpcion.every(m => !/63px/.test(m)),
+    `las opciones reservan solo la barra de acción; la navegación de abajo la reserva el html (${margenesOpcion.join(' | ')})`);
+  check(!/scroll-padding-bottom/.test(bloquesBajos[1] || 'scroll-padding-bottom'),
+    'en pantallas bajas y angostas el html no vuelve a reservar la barra de acción que ya reservan las opciones');
+
+  // Teoría: al cambiar de paso, el fotograma queda justo debajo de lo que está
+  // pegado arriba. mostrarFotograma se prueba con un DOM mínimo simulado.
+  const teoria = readFileSync(join(raiz, 'js/estacionamiento/teoria.js'), 'utf8');
+  const inicio = teoria.indexOf('function mostrarFotograma(');
+  const fuenteMostrar = teoria.slice(inicio, teoria.indexOf('\n}\n', inicio) + 2);
+  const probarMostrar = ({ header, tabs, figuraTop, alto = 768, scrollY = 1000, nav = 'sticky' }) => {
+    const llamadas = [];
+    const caja = (bottom, position) => ({ position, getBoundingClientRect: () => ({ bottom }) });
+    const elHeader = { ...caja(header.bottom, header.position), querySelector: () => ({ position: nav, offsetHeight: 63 }) };
+    const elTabs = caja(tabs.bottom, tabs.position);
+    const figura = {
+      closest: () => ({ querySelector: () => elTabs }),
+      getBoundingClientRect: () => ({ top: figuraTop, bottom: figuraTop + 400 }),
+      scrollIntoView: () => llamadas.push('scrollIntoView'),
+      style: {},
+    };
+    const ventana = {
+      innerHeight: alto, scrollY,
+      matchMedia: () => ({ matches: true }),
+      scrollTo: o => llamadas.push(o.top),
+    };
+    // eslint-disable-next-line no-new-func
+    const mostrar = new Function('document', 'window', 'getComputedStyle', `${fuenteMostrar}\nreturn mostrarFotograma;`)(
+      { querySelector: () => elHeader }, ventana, e => ({ position: e.position }));
+    mostrar(figura);
+    return llamadas;
+  };
+  // escritorio: encabezado (70) y pestañas (130) pegados, fotograma arriba de la vista
+  let pasos = probarMostrar({ header: { bottom: 70, position: 'sticky' }, tabs: { bottom: 130, position: 'sticky' }, figuraTop: -300 });
+  check(pasos.length === 1 && pasos[0] === 1000 - 300 - 130 - 8,
+    `teoría en escritorio: el fotograma queda 8 px debajo de las pestañas, sin sumar el scroll-padding (${pasos})`);
+  // pantalla baja: encabezado y pestañas se fueron con el scroll (static)
+  pasos = probarMostrar({ header: { bottom: -250, position: 'static' }, tabs: { bottom: -180, position: 'static' }, figuraTop: -200, alto: 390 });
+  check(pasos.length === 1 && pasos[0] === 1000 - 200 - 8,
+    `teoría en pantalla baja: el encabezado que no está pegado no cuenta y el fotograma no queda arriba del borde (${pasos})`);
+  pasos = probarMostrar({ header: { bottom: -250, position: 'static' }, tabs: { bottom: -180, position: 'static' }, figuraTop: -20, alto: 390 });
+  check(pasos.length === 1 && pasos[0] === 1000 - 20 - 8, 'teoría en pantalla baja: un fotograma cortado arriba se trae a la vista');
+  pasos = probarMostrar({ header: { bottom: 70, position: 'sticky' }, tabs: { bottom: 130, position: 'sticky' }, figuraTop: 200 });
+  check(pasos.length === 0, 'teoría: si el fotograma ya se ve entero, no se mueve nada');
 }
 
 console.log('— Búsqueda del catálogo —');
