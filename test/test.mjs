@@ -946,6 +946,46 @@ console.log('— Bordes de los controles y barras fijas —');
     'el bloque de pantallas bajas no toca el simulador ni su pantalla completa');
   check(/(?:^|\n)html:not\(:has\(body\.sim-practica\)\) \{ scroll-padding-top: 5rem; \}/.test(css) && /scroll-padding-bottom: calc\(70px/.test(css),
     'scroll-padding: las barras fijas no tapan el foco (salvo en el simulador)');
+
+  // Teoría: al cambiar de paso, el fotograma queda justo debajo de lo que está
+  // pegado arriba. mostrarFotograma se prueba con un DOM mínimo simulado.
+  const teoria = readFileSync(join(raiz, 'js/estacionamiento/teoria.js'), 'utf8');
+  const inicio = teoria.indexOf('function mostrarFotograma(');
+  const fuenteMostrar = teoria.slice(inicio, teoria.indexOf('\n}\n', inicio) + 2);
+  const probarMostrar = ({ header, tabs, figuraTop, alto = 768, scrollY = 1000, nav = 'sticky' }) => {
+    const llamadas = [];
+    const caja = (bottom, position) => ({ position, getBoundingClientRect: () => ({ bottom }) });
+    const elHeader = { ...caja(header.bottom, header.position), querySelector: () => ({ position: nav, offsetHeight: 63 }) };
+    const elTabs = caja(tabs.bottom, tabs.position);
+    const figura = {
+      closest: () => ({ querySelector: () => elTabs }),
+      getBoundingClientRect: () => ({ top: figuraTop, bottom: figuraTop + 400 }),
+      scrollIntoView: () => llamadas.push('scrollIntoView'),
+      style: {},
+    };
+    const ventana = {
+      innerHeight: alto, scrollY,
+      matchMedia: () => ({ matches: true }),
+      scrollTo: o => llamadas.push(o.top),
+    };
+    // eslint-disable-next-line no-new-func
+    const mostrar = new Function('document', 'window', 'getComputedStyle', `${fuenteMostrar}\nreturn mostrarFotograma;`)(
+      { querySelector: () => elHeader }, ventana, e => ({ position: e.position }));
+    mostrar(figura);
+    return llamadas;
+  };
+  // escritorio: encabezado (70) y pestañas (130) pegados, fotograma arriba de la vista
+  let pasos = probarMostrar({ header: { bottom: 70, position: 'sticky' }, tabs: { bottom: 130, position: 'sticky' }, figuraTop: -300 });
+  check(pasos.length === 1 && pasos[0] === 1000 - 300 - 130 - 8,
+    `teoría en escritorio: el fotograma queda 8 px debajo de las pestañas, sin sumar el scroll-padding (${pasos})`);
+  // pantalla baja: encabezado y pestañas se fueron con el scroll (static)
+  pasos = probarMostrar({ header: { bottom: -250, position: 'static' }, tabs: { bottom: -180, position: 'static' }, figuraTop: -200, alto: 390 });
+  check(pasos.length === 1 && pasos[0] === 1000 - 200 - 8,
+    `teoría en pantalla baja: el encabezado que no está pegado no cuenta y el fotograma no queda arriba del borde (${pasos})`);
+  pasos = probarMostrar({ header: { bottom: -250, position: 'static' }, tabs: { bottom: -180, position: 'static' }, figuraTop: -20, alto: 390 });
+  check(pasos.length === 1 && pasos[0] === 1000 - 20 - 8, 'teoría en pantalla baja: un fotograma cortado arriba se trae a la vista');
+  pasos = probarMostrar({ header: { bottom: 70, position: 'sticky' }, tabs: { bottom: 130, position: 'sticky' }, figuraTop: 200 });
+  check(pasos.length === 0, 'teoría: si el fotograma ya se ve entero, no se mueve nada');
 }
 
 console.log('— Búsqueda del catálogo —');
