@@ -735,6 +735,11 @@ function probarRecorridoIntento() {
   corto.restaurar(copia);
   check(corto.puntos.length === copia.puntos.length && corto.registrar(3.2, { x: 3.2, y: 0 }),
     '"Repetir paso" vuelve el recorrido al snapshot y sigue grabando desde ahí');
+  const quieto = crearGrabadorRecorrido();
+  for (let u = 0; u < 600; u += dt) quieto.registrar(u, { x: 5, y: 5 });
+  for (let u = 600; u < 603; u += dt) quieto.registrar(u, { x: 5 + (u - 600), y: 5 });
+  check(quieto.puntos.length >= 29 && quieto.puntos.length <= 32,
+    `diez minutos quieto no suman puntos ni le quitan detalle al recorrido (${quieto.puntos.length} puntos)`);
 
   // el recorrido del autopiloto contra el ideal: casi no se aparta
   const esc = ESCENARIOS.paralelo;

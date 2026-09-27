@@ -107,12 +107,16 @@ export function crearRegistroContactos(pausa = 1.2) {
 // Recorrido del intento para el resultado: el eje trasero cada `intervalo`
 // segundos del reloj del intento. Si pasa de `maximo` puntos se queda con uno
 // de cada dos y duplica el intervalo, así un intento largo sigue entrando
-// entero en `maximo` puntos. guardar/restaurar acompañan a "Repetir paso".
+// entero en `maximo` puntos. Con el auto quieto no suma puntos (un rato
+// leyendo no le quita detalle al dibujo). guardar/restaurar acompañan a
+// "Repetir paso".
 export function crearGrabadorRecorrido(maximo = 900, intervalo = 0.1) {
   let puntos = [], cada = intervalo, ultimo = -Infinity;
   return {
     registrar(tiempo, est) {
       if (tiempo - ultimo < cada - 1e-9) return false;
+      const previo = puntos[puntos.length - 1];
+      if (previo && Math.hypot(est.x - previo.x, est.y - previo.y) < 0.02) return false;
       ultimo = tiempo;
       puntos.push({ x: est.x, y: est.y });
       if (puntos.length > maximo) {
