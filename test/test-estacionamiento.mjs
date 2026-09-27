@@ -16,9 +16,9 @@ import {
 } from '../js/estacionamiento/evaluacion.js';
 import { crearGuia } from '../js/estacionamiento/guia.js';
 import { cantidadPasosIlustrados, chip } from '../js/estacionamiento/teoria.js';
-import { generarFotogramasGuia } from '../js/estacionamiento/fotogramas-guia.js';
+import { generarFotogramasGuia, poseInicialPaso } from '../js/estacionamiento/fotogramas-guia.js';
 import { crearPintor } from '../js/estacionamiento/dibujo.js';
-import { crearMandos, duracionCartel, presentarChecklist, textoMejores } from '../js/estacionamiento/simulador.js';
+import { crearMandos, duracionCartel, presentarChecklist, textoMejores, pasoPedido } from '../js/estacionamiento/simulador.js';
 import { cargarParking, guardarResultadoParking, mejoresParkingPorModo } from '../js/progreso.js';
 
 let fallos = 0;
@@ -125,18 +125,24 @@ function probarEscenarios() {
 
 /* ------------------- autopiloto que sigue la guía ------------------- */
 
-function conducirSegunGuia(esc, factorVel = 1) {
-  const est = crearEstado(esc.inicio);
+const ALINEAR_DESDE = 2 * Math.PI / 180;
+
+// `paso` (1…n): arranca como "Practicar este paso", desde la pose con la
+// que empieza ese paso y con la guía en esa fase.
+function conducirSegunGuia(esc, factorVel = 1, paso = 1) {
+  const inicio = poseInicialPaso(esc, paso);
+  const est = { ...inicio.est };
   const stats = { colisiones: 0, cambiosSentido: 0, cambiosVolante: 0, segundos: 0, primerSentido: 0 };
   const obst = obstaculosColision(esc).map(esquinasRect);
   const dt = CONFIG.fisica.pasoDt;
   const vTope = CONFIG.fisica.vMaxAdelante * factorVel;
-  let fase = 0;
+  let fase = inicio.fase;
   let signoMarcha = 0; // mismo conteo de cambios de sentido que el simulador
   let quieto = 0; // el cierre exige parada sostenida, como en la interfaz
   // la guía de la interfaz acompaña al autopiloto: siguiendo las
   // instrucciones nunca vuelve atrás ni se desfasa
   const guia = crearGuia(esc);
+  guia.irAFase(inicio.fase);
   let guiaCoherente = true;
 
   for (let t = 0; t < 90; t += dt) {
@@ -153,7 +159,16 @@ function conducirSegunGuia(esc, factorVel = 1) {
       const haciaAdentro = alineado ? { avanzar: true, enderezar: true } : { atras: true, enderezar: true };
       const haciaAfuera = alineado ? { atras: true, enderezar: true } : { avanzar: true, enderezar: true };
       if (Math.abs(est.v) > 0.5) ent = { freno: true, enderezar: true };
-      else if (g.desvioLong < -0.25) ent = haciaAdentro;
+      else if (Math.abs(g.difAngulo) > ALINEAR_DESDE) {
+        // quien arranca quieto en un paso intermedio no tiene el giro que el
+        // auto en movimiento sigue haciendo al frenar: primero se alinea
+        // ("centrate" incluye quedar derecho) con un tramo corto y despacio
+        ent = { ...(g.desvioLong < 0 ? haciaAdentro : haciaAfuera) };
+        delete ent.enderezar;
+        const sentido = ent.avanzar ? 1 : -1;
+        if (Math.abs(est.v) > 0.6) { delete ent.avanzar; delete ent.atras; }
+        ent[-Math.sign(g.difAngulo) * sentido > 0 ? 'der' : 'izq'] = true;
+      } else if (g.desvioLong < -0.25) ent = haciaAdentro;
       else if (g.desvioLong > 0.25) ent = haciaAfuera;
       else ent = { freno: true, enderezar: true };
     } else {
@@ -208,6 +223,59 @@ function probarAutopiloto() {
       }
     }
   }
+}
+
+/* ---------------- practicar un paso suelto desde la teoría ---------------- */
+
+function probarPracticarPaso() {
+  console.log('— Practicar un paso —');
+  let pasos = 0;
+  for (const esc of Object.values(ESCENARIOS)) {
+    const fotogramas = generarFotogramasGuia(esc);
+    const uno = poseInicialPaso(esc, 1);
+    check(uno.fase === 0 && JSON.stringify(uno.est) === JSON.stringify(crearEstado(esc.inicio)), `${esc.id}: el paso 1 arranca en la pose inicial`);
+    for (let n = 1; n <= esc.guia.length; n++) {
+      pasos++;
+      const inicio = poseInicialPaso(esc, n);
+      if (n > 1) {
+        check(inicio.fase === n - 1 && inicio.est.v === 0 && inicio.est.x === fotogramas[n - 2].est.x
+          && inicio.est.y === fotogramas[n - 2].est.y && inicio.est.rumbo === fotogramas[n - 2].est.rumbo,
+        `${esc.id} paso ${n}: arranca quieto en el fotograma del paso ${n - 1}`);
+      }
+      for (const factor of [1, 0.6]) {
+        const { est, stats, guiaCoherente } = conducirSegunGuia(esc, factor, n);
+        const res = evaluar(est, esc, stats);
+        const et = `${esc.id} desde el paso ${n} (vel ×${factor})`;
+        check(stats.colisiones === 0, `${et}: el autopiloto no choca (hubo ${stats.colisiones})`);
+        check(res.completada, `${et}: el autopiloto completa la maniobra`);
+        check(guiaCoherente, `${et}: la guía lo acompaña sin desfasarse`);
+      }
+    }
+    check(poseInicialPaso(esc, 99).fase === esc.guia.length - 1 && poseInicialPaso(esc, 0).fase === 0,
+      `${esc.id}: un paso fuera de rango se limita a los que hay`);
+  }
+  check(pasos === 14, `se prueban los 14 pasos (${pasos})`);
+
+  // el parámetro paso=N de #/simulador
+  const par = ESCENARIOS.paralelo;
+  const q = texto => new URLSearchParams(texto);
+  check(pasoPedido(q('paso=3'), par, 'guiado') === 3 && pasoPedido(q('paso=6'), par, 'guiado') === 6, 'paso=N válido en guiado');
+  check([q(''), q('paso=0'), q('paso=7'), q('paso=2.5'), q('paso=abc')].every(p => pasoPedido(p, par, 'guiado') === null),
+    'paso vacío, fuera de rango o no entero: maniobra completa');
+  check(pasoPedido(q('paso=3'), par, 'libre') === null, 'en libre no hay pasos');
+
+  const sim = readFileSync(new URL('../js/estacionamiento/simulador.js', import.meta.url), 'utf8');
+  check(/if \(final && !resultadoGuardado && !desdePaso\) \{\s*guardarResultadoParking\(/.test(sim),
+    'practicar desde un paso no guarda la nota como mejor intento');
+  check(/const desdePaso = guiado && pasoElegido > 1 \? pasoElegido : null;/.test(sim), 'el paso 1 es la maniobra completa y sí cuenta');
+  check(/id="sim-ver-guia" href="\$\{enlaceGuia\(esc\.id, espejo, faseInicial \+ 1\)\}">Ver este paso en la guía<\/a>/.test(sim)
+    && /escribirAtributo\(elVerGuia, 'href', enlaceGuia\(esc\.id, espejoActivo, guia\.fase \+ 1\)\)/.test(sim),
+    '"Ver este paso en la guía" sigue al paso actual y conserva el sentido');
+  check(/iniciar=1\$\{desdePaso \? `&paso=\$\{desdePaso\}` : ''\}/.test(sim), 'al cambiar de lado, el enlace de la práctica conserva el paso');
+  const teoria = readFileSync(new URL('../js/estacionamiento/teoria.js', import.meta.url), 'utf8');
+  check(/data-practicar-paso/.test(teoria) && /practicarPaso\.setAttribute\('href', enlacePracticarPaso\(tipo, sufijoSentido, indice\)\)/.test(teoria)
+    && /&modo=guiado\$\{sufijoSentido\}&iniciar=1&paso=\$\{indice \+ 1\}/.test(teoria),
+    '"Practicar este paso" sigue al paso visible, en guiado y con el sentido');
 }
 
 /* ------------ fotogramas teóricos producidos por el simulador ------------ */
@@ -738,8 +806,9 @@ function probarMejoresPorModo() {
     guardarResultadoParking('paralelo', 50, 'libre', false); // sin almacenamiento no rompe
 
     const fuente = readFileSync(new URL('../js/estacionamiento/simulador.js', import.meta.url), 'utf8');
-    check(/guiado && res\.nota >= 80 \? `<a class="btn" href="\$\{enlaceSelector\(esc\.id, false, espejoActivo\)\}&iniciar=1">Probalo sin ayuda<\/a>`/.test(fuente),
-      'con 80 o más en guiado, el resultado invita a probar en libre con el mismo sentido');
+    check(/const invitaLibre = guiado && !desdePaso && res\.nota >= 80;/.test(fuente)
+      && /\$\{invitaLibre \? `<a class="btn" href="\$\{enlaceSelector\(esc\.id, false, espejoActivo\)\}&iniciar=1">Probalo sin ayuda<\/a>`/.test(fuente),
+      'con 80 o más en la maniobra guiada completa, el resultado invita a probar en libre con el mismo sentido');
     check(/guardarResultadoParking\(esc\.id, res\.nota, guiado \? 'guiado' : 'libre', usoAyudas\)/.test(fuente),
       'el simulador guarda el modo y si en libre se usaron ayudas');
   } finally {
@@ -752,6 +821,7 @@ export function probar() {
   probarFisica();
   probarEscenarios();
   probarAutopiloto();
+  probarPracticarPaso();
   probarFotogramasGuia();
   probarMandos();
   probarContrastes();

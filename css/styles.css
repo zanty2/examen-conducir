@@ -958,6 +958,7 @@ kbd {
 }
 .sim-nota span { font-size: 1.1rem; color: var(--tinta-suave); font-weight: 600; }
 .sim-resumen-intento { margin: -.3rem 0 .6rem; color: var(--tinta-suave); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sim-nota-paso { margin: 0 0 .6rem; color: var(--tinta-suave); font-size: .9rem; }
 .sim-aspectos { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .sim-aspectos li {
   display: grid;
@@ -1209,10 +1210,20 @@ main:has(.teo-pagina) { max-width: 1180px; }
   align-items: center;
   justify-content: center;
 }
-.teo-stepper-acciones { grid-template-columns: auto minmax(0, 1fr) auto; }
+/* con lugar, las dos prácticas van juntas entre las flechas */
+.teo-stepper-acciones { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; }
 .teo-stepper-acciones [data-paso-anterior] { grid-column: 1; justify-self: start; }
-.teo-practicar { grid-column: 2; justify-self: center; width: min(100%, 280px); }
-.teo-stepper-acciones [data-paso-siguiente] { grid-column: 3; justify-self: end; }
+.teo-practicar { grid-column: 2; justify-self: end; width: min(100%, 260px); }
+.teo-practicar-paso { grid-column: 3; justify-self: start; width: min(100%, 260px); }
+.teo-stepper-acciones [data-paso-siguiente] { grid-column: 4; justify-self: end; }
+/* en el celular las flechas y "Practicar ahora" quedan como estaban y
+   "Practicar este paso" ocupa una segunda fila completa */
+@media (max-width: 700px) {
+  .teo-stepper-acciones { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .teo-practicar { justify-self: center; width: min(100%, 280px); }
+  .teo-stepper-acciones [data-paso-siguiente] { grid-column: 3; }
+  .teo-practicar-paso { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; width: auto; }
+}
 .teo-apoyos { display: grid; gap: .55rem; }
 .teo-error-titulo { color: var(--tinta); }
 

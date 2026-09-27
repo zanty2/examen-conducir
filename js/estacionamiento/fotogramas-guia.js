@@ -127,3 +127,11 @@ export function fotogramasGuia(esc) {
   return cache.get(esc);
 }
 
+// Pose con la que empieza el paso `paso` (1…n) para practicarlo suelto: el
+// fotograma del paso anterior (el auto quieto, con el volante como quedó).
+// El paso 1 es el inicio del escenario.
+export function poseInicialPaso(esc, paso = 1) {
+  const n = Math.max(1, Math.min(esc.guia.length, Math.round(Number(paso)) || 1));
+  if (n === 1) return { fase: 0, est: crearEstado(esc.inicio) };
+  return { fase: n - 1, est: { ...fotogramasGuia(esc)[n - 2].est, v: 0 } };
+}
