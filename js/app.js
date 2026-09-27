@@ -873,7 +873,7 @@ function renderResultado(sesion, opts) {
 // ---------- catálogo ----------
 
 // Filtros y página viven en el hash (con replaceState, que no dispara el
-// router): "Practicar estos resultados" y su "Salir" vuelven a la misma
+// router): "🚸 Practicar" y su "Salir" vuelven a la misma
 // búsqueda. El link del nav abre el catálogo sin filtros.
 function vistaCatalogo(params = new URLSearchParams()) {
   const senales = senalesTodas(datos);
@@ -884,7 +884,6 @@ function vistaCatalogo(params = new URLSearchParams()) {
   let esperaContador = null;
   const v = el(`<section>
     <h1>Catálogo de señales</h1>
-    <p class="subtitulo">Buscá por nombre, categoría o explicación. La lista se muestra en páginas cortas para que sea más fácil recorrerla.</p>
     <div class="controles-catalogo">
       <label class="visualmente-oculto" for="f-cat">Filtrar por categoría</label>
       <select id="f-cat" aria-label="Filtrar por categoría">
@@ -894,7 +893,7 @@ function vistaCatalogo(params = new URLSearchParams()) {
       <input type="search" id="f-q" placeholder="Buscar señal…" aria-label="Buscar señal por nombre">
       <label class="toggle-bn"><input type="checkbox" id="f-bn"> Blanco y negro</label>
     </div>
-    <div class="catalogo-resumen"><p class="contador-resultados" id="contador" role="status" tabindex="-1"></p><button class="btn secundario btn-chico" type="button" id="practicar-filtro">Practicar estos resultados</button></div>
+    <div class="catalogo-resumen"><p class="contador-resultados" id="contador" role="status" tabindex="-1"></p><button class="btn secundario btn-chico" type="button" id="practicar-filtro" aria-label="Practicar estas señales"><span aria-hidden="true">🚸</span> Practicar</button></div>
     <div class="grid-senales" id="grilla"></div>
     <nav class="paginacion" aria-label="Páginas del catálogo">
       <button class="btn secundario btn-flecha" id="pag-ant" aria-label="Página anterior" title="Página anterior"><span aria-hidden="true">←</span></button>
@@ -948,9 +947,9 @@ function vistaCatalogo(params = new URLSearchParams()) {
     const visibles = filtradas.slice(inicio, inicio + POR_PAGINA);
     guardarEnHash();
     anunciar(visibles.length
-      ? `Mostrando ${inicio + 1}–${inicio + visibles.length} de ${filtradas.length} señales`
+      ? `${inicio + 1}–${inicio + visibles.length} de ${filtradas.length}`
       : texto ? `No hay señales que coincidan con «${texto}»${fCat.value ? ` en ${fCat.value}` : ''}.` : 'No hay señales con ese filtro.', inmediato);
-    pagEstado.textContent = `Página ${pagina} de ${paginas}`;
+    pagEstado.innerHTML = `<span class="visualmente-oculto">Página </span>${pagina} / ${paginas}`;
     pagAnt.disabled = pagina === 1;
     pagSig.disabled = pagina === paginas || !filtradas.length;
     v.querySelector('.paginacion').hidden = !filtradas.length;
@@ -972,7 +971,7 @@ function vistaCatalogo(params = new URLSearchParams()) {
         ${imagenSenal(s.img, { clase: 'img-senal-cat', perezosa: true })}
         <figcaption>${escapar(s.nombre)}
           <span class="cat">${escapar(s.categoria)}</span>
-          ${s.descripcion ? `<details class="senal-detalle"><summary>Ver explicación</summary><span class="desc">${escapar(s.descripcion)}</span></details>` : ''}
+          ${s.descripcion ? `<details class="senal-detalle"><summary><span aria-hidden="true">ⓘ</span>&nbsp;Explicación</summary><span class="desc">${escapar(s.descripcion)}</span></details>` : ''}
         </figcaption>
       </figure>`)));
   }
