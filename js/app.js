@@ -801,14 +801,16 @@ function renderResultado(sesion, opts) {
   const conIndice = r.detalle.map((d, i) => ({ ...d, n: i + 1 }));
   const errores = conIndice.filter(d => !d.acierto);
   const aciertos = conIndice.filter(d => d.acierto);
+  // ✓ y ✗ marcan cada línea además del color.
+  const correcta = '<span aria-hidden="true">✓</span> <span class="visualmente-oculto">Correcta: </span>';
   const tarjeta = d => `
         <div class="item-revision ${d.acierto ? 'ok' : 'mal'}">
-          <p><strong>${d.n}.</strong> ${escapar(d.item.enunciado)} ${d.acierto ? '✔' : '✘'}</p>
+          <p><strong>${d.n}.</strong> ${escapar(d.item.enunciado)} ${d.acierto ? '<span aria-hidden="true">✓</span><span class="visualmente-oculto">Correcta</span>' : '<span aria-hidden="true">✗</span><span class="visualmente-oculto">Incorrecta</span>'}</p>
           ${d.item.img ? imagenSenal(d.item.img, { clase: 'img-senal-revision', alt: nombreDeSenal(d.item) || d.item.alt || '', perezosa: true }) : ''}
           ${d.respuesta === null ? '<p class="resp-mal">Sin responder</p>'
-            : d.acierto ? `<p class="resp-ok">${letra(d.respuesta)} — ${escapar(textoOpcion(d.item, d.respuesta))}</p>`
-            : `<p><span class="resp-mal">${letra(d.respuesta)} — ${escapar(textoOpcion(d.item, d.respuesta))}</span></p>`}
-          ${!d.acierto ? `<p class="resp-ok">Correcta: ${letra(d.item.correcta)} — ${escapar(d.item.respuestaLarga || textoOpcion(d.item, d.item.correcta))}</p>` : ''}
+            : d.acierto ? `<p class="resp-ok">${correcta}${letra(d.respuesta)} — ${escapar(textoOpcion(d.item, d.respuesta))}</p>`
+            : `<p><span class="resp-mal-glifo" aria-hidden="true">✗</span> <span class="visualmente-oculto">Tu respuesta: </span><span class="resp-mal">${letra(d.respuesta)} — ${escapar(textoOpcion(d.item, d.respuesta))}</span></p>`}
+          ${!d.acierto ? `<p class="resp-ok">${correcta}${letra(d.item.correcta)} — ${escapar(d.item.respuestaLarga || textoOpcion(d.item, d.item.correcta))}</p>` : ''}
           ${explicacionDe(d.item) ? `<p class="nota-fuente">${escapar(explicacionDe(d.item))}</p>` : ''}
         </div>`;
   const { preguntas: dP, senales: dS, categorias } = desglose;
@@ -818,38 +820,27 @@ function renderResultado(sesion, opts) {
         <h1>Resultado — ${escapar(opts.titulo)}</h1>
         <p class="resultado-nota">${r.porcentaje}%</p>
         <p>${r.correctas} de ${r.total} correctas</p>
-        ${!opts.feedback && textoDuracion(sesion.tiempo?.ms) ? `<p class="resultado-tiempo">${textoDuracion(sesion.tiempo.ms)}</p>` : ''}
+        ${!opts.feedback && textoDuracion(sesion.tiempo?.ms) ? `<p class="resultado-tiempo"><span aria-hidden="true">⏱</span> <span class="visualmente-oculto">Tiempo: </span>${textoDuracion(sesion.tiempo.ms)}</p>` : ''}
         ${r.recuperadas.total ? `<p class="resultado-recuperadas">Recuperaste ${r.recuperadas.ok} de ${r.recuperadas.total}</p>` : ''}
-        ${dP.total && dS.total ? `<p class="resultado-desglose">Preguntas ${dP.ok}/${dP.total} · Señales ${dS.ok}/${dS.total}</p>` : ''}
-        ${categorias.length > 1 ? `<p class="resultado-categorias">Señales por categoría: ${categorias.map(c => `${escapar(c.categoria)} ${c.ok}/${c.total}`).join(' · ')}</p>` : ''}
+        ${dP.total && dS.total ? `<p class="resultado-desglose"><span aria-hidden="true">📝</span> <span class="visualmente-oculto">Preguntas </span>${dP.ok}/${dP.total} · <span aria-hidden="true">🚸</span> <span class="visualmente-oculto">Señales </span>${dS.ok}/${dS.total}</p>` : ''}
+        ${categorias.length > 1 ? `<p class="resultado-categorias"><span class="visualmente-oculto">Señales por categoría: </span>${categorias.map(c => `${escapar(c.categoria)} ${c.ok}/${c.total}`).join(' · ')}</p>` : ''}
       </div>
       <div class="acciones" style="justify-content:center">
         ${armadoNuevo ? `<button class="btn" id="nueva">${base.tipo === 'examen' ? 'Nuevo examen' : 'Otra tanda'}</button>` : ''}
-        ${opts.tipo !== 'examen' ? '<button class="btn secundario" id="repetir">Repetir estas</button>' : ''}
-        ${errores.length ? '<button class="btn secundario" id="errores">Repasar solo mis errores</button>' : ''}
+        ${opts.tipo !== 'examen' ? '<button class="btn secundario" id="repetir"><span aria-hidden="true">↺</span> Repetir</button>' : ''}
+        ${errores.length ? '<button class="btn secundario" id="errores">Repasar errores</button>' : ''}
         <a class="btn secundario" href="#/">Inicio</a>
       </div>
       <p class="aviso-sugerida" id="aviso-carga" role="alert" hidden></p>
     </div>
     <h2>Revisión</h2>
-    ${errores.length && aciertos.length ? `<div class="revision-filtro" role="group" aria-label="Qué mostrar en la revisión">
-      <button type="button" class="btn secundario btn-chico" data-filtro="errores" aria-pressed="true">Solo errores (${errores.length})</button>
-      <button type="button" class="btn secundario btn-chico" data-filtro="todo" aria-pressed="false">Todo (${r.total})</button>
-    </div>` : ''}
     ${errores.length ? `<div class="resumen-revision">${errores.map(tarjeta).join('')}</div>` : '<p class="feedback ok">Sin errores.</p>'}
-    ${aciertos.length ? `<details class="revision-aciertos" ${errores.length ? 'hidden' : ''}>
-      <summary>Respuestas correctas (${aciertos.length})</summary>
+    ${aciertos.length ? `<details class="revision-aciertos" ${errores.length ? '' : 'open'}>
+      <summary><span aria-hidden="true">✓</span>&nbsp;Correctas (${aciertos.length})</summary>
       <div class="resumen-revision">${aciertos.map(tarjeta).join('')}</div>
     </details>` : ''}
   </section>`);
   vigilarImagenes(v);
-  const detallesAciertos = v.querySelector('.revision-aciertos');
-  v.querySelectorAll('[data-filtro]').forEach(b => b.addEventListener('click', () => {
-    const todo = b.dataset.filtro === 'todo';
-    v.querySelectorAll('[data-filtro]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    detallesAciertos.hidden = !todo;
-    if (todo) detallesAciertos.open = true;
-  }));
   // La sesión ya se borró: si el banco no carga, el resultado queda en
   // pantalla. Repetir y repasar siguen con los ítems guardados. Si mientras
   // tanto hay otra sesión a medias, se avisa antes de pisarla.

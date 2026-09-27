@@ -433,8 +433,8 @@ console.log('— Tiempo del simulacro —');
   check(s.tiempo.ms === 15 * min, 'al retomar otro día no se cuenta la pausa');
   const rota = { tiempo: { ms: 'x', marca: null } };
   check(marcarTiempo(rota, 5) === 0, 'un tiempo guardado ilegible vuelve a empezar');
-  check(textoDuracion(23 * min + 10000) === 'Tardaste 23 min' && textoDuracion(20000) === 'Tardaste menos de 1 min' && textoDuracion(undefined) === '',
-    'texto del tiempo: "Tardaste X min"');
+  check(textoDuracion(23 * min + 10000) === '23 min' && textoDuracion(20000) === 'menos de 1 min' && textoDuracion(undefined) === '',
+    'texto del tiempo: "23 min" (el resultado le antepone ⏱)');
   const fuenteApp = readFileSync(join(raiz, 'js/app.js'), 'utf8');
   const css = readFileSync(join(raiz, 'css/styles.css'), 'utf8');
   check(!/porcentaje\s*>=\s*(80|60)/.test(fuenteApp) && !/\.resultado-nota\.(ok|regular|mal)/.test(css),
