@@ -858,3 +858,85 @@ con merges `--no-ff`. Ningún cambio toca `data/*.json` ni la huella del conteni
 - Pruebas nuevas en `test/test.mjs` (historial, enfoques, rutas, versión de sesión) y
   `test/test-estacionamiento.mjs` (checklist, resultado, guía que retrocede, mejores por modo, tamaño
   de etiquetas). Falta la revisión manual en navegador y en un teléfono real.
+
+### 13.7 Etapa 4 del plan de mejoras — 26 de septiembre (rama `etapa-4`)
+
+Se trabajó en tres ramas paralelas, `etapa4-practica`, `etapa4-simulador` y `etapa4-offline`, integradas
+en `etapa-4` con merges `--no-ff` y en ese orden. Ningún cambio toca `data/*.json`, la huella del contenido
+ni los textos de la teoría; no se agregó analítica.
+
+**Sin conexión y app instalable** (`etapa4-offline`)
+
+- Service worker propio, `sw.js` (`9e9aec9`): red primero para la página, JS, CSS y JSON (con copia de
+  respaldo ante un fallo o un 5xx), caché primero para `img/`. Solo la página tiene tope de red (3,5 s) y,
+  si sale de la copia, el resto de esa carga también, para no mezclar módulos de dos versiones (`a282516`,
+  `b8ef8da`). Lo registra `registrarServiceWorker()` en `js/app.js`.
+- `PRECACHE` se compara en la suite con `index.html`, el grafo real de imports desde `js/app.js`, los JSON
+  y los íconos del manifest: si se agrega o quita un módulo, la suite falla hasta actualizar la lista.
+- Interruptor de apagado de emergencia (`4c88e5d`): un `sw.js` que borra las cachés del sitio y se
+  desregistra, más quitar `registrarServiceWorker();`. El paso a paso está en [`CLAUDE.md`](../CLAUDE.md),
+  "Interruptor de apagado"; la suite lo reconoce y solo verifica el apagado.
+- `manifest.webmanifest` con íconos 192/512 y uno maskable en `img/iconos/`, accesos directos a Examen y
+  Estacionamiento y `theme-color` claro y oscuro (`1a92938`). En la app instalada en iOS el encabezado
+  deja lugar a la barra de estado (`88d4fdf`).
+- La portada no espera el banco: se dibuja enseguida y lo baja en segundo plano (`4a1f153`, `aea2702`).
+- Con progreso guardado se pide almacenamiento persistente (`a55ae3c`). El pie ofrece "Guardar las señales
+  para estudiar sin conexión" y el mensaje cuenta lo que de verdad quedó en la caché (`cd57b79`, `79360b1`).
+  Sin conexión aparece un aviso discreto arriba del contenido (`532bb50`).
+
+**Imágenes livianas** (`etapa4-practica`)
+
+- Señales en WebP (`240abf1`): 1943 → 609 KB en las 137 visibles. Contrato: cada `img/senales/X.png`
+  visible tiene al lado `X.webp`; la interfaz pinta `<picture>` con el PNG de respaldo y
+  `data/senales.json` sigue apuntando a los PNG. Se regeneran con `node herramientas/convertir_senales_webp.mjs`.
+- Imagen de la señal (`acc9199`, `1195856`): alto reservado en el quiz y en la revisión, `decoding="async"`,
+  precarga de toda la sesión al empezar o retomar y, si una imagen no carga, el PNG y después un aviso del
+  mismo tamaño con Reintentar.
+- Volante de 96 px (`img/volante-96.png`, 4 KB en lugar de 16) en el encabezado y el HUD, conectado al integrar.
+
+**Repetición espaciada** (`etapa4-practica`)
+
+- Fase 2 del historial (`7139e0c`, `a02bac8`, `6aa4e3d`): cajas de Leitner con repasos a 0/1/2/4/7 días de
+  calendario; al acertar sube de caja y al fallar vuelve a la 1. "Recomendado" trae primero lo fallado,
+  después uno y uno lo vencido y lo nunca visto, y al final lo que todavía no toca. Migración suave: misma
+  clave y versión, campos nuevos, y una entrada sin caja la deduce sin perder datos. El examen sigue al azar.
+
+**Simulador y teoría** (`etapa4-simulador`)
+
+- Practicar un paso (`59c703a`, `b3236ab`): parámetro `paso=N` en `#/simulador` (solo guiado). "Practicar
+  este paso" en la teoría y "Ver este paso en la guía" en el simulador. El intento arranca de la pose del
+  paso anterior ya frenada (`poseInicialPaso`) y no cuenta como mejor nota. En el celular, "Practicar este
+  paso" baja a una segunda fila del stepper. Al hacerlo apareció que, arrancando quieto en los pasos 4 a 6
+  del paralelo, el autopiloto de pruebas no terminaba: su último paso ahora endereza antes de centrar; las
+  notas y movimientos de la maniobra completa no cambiaron.
+- Trazo (`420bab9`, `87ec8e0`, `7ee50f4`, `5de911d`): cada fotograma de la teoría dibuja el recorrido del
+  eje trasero hasta ese paso, y el resultado del simulador muestra tu recorrido contra el ideal, con una
+  cruz en cada contacto y un texto equivalente para el lector de pantalla.
+- Simulador en vertical (`9c5a2f2`, `7b7d4c0`, `2e8b701`): a 700 px o menos en vertical, coach compacto,
+  checklist en una fila de cuatro marcas, cámara recortada y el HUD en una franja libre arriba del dibujo.
+  La pantalla completa no cambia. Pendiente medir en un teléfono real a 360 × 640.
+- Avisos y resultado (`9238054`, `44eb5a0`, `fa77547`): los avisos se anuncian por una región viva y dos en
+  la misma vuelta se leen los dos; el Espacio sostenido ya no reinicia el resultado.
+
+**Accesibilidad y CSS**
+
+- Bordes de controles con `--borde-control` a 3:1 y, en pantallas de hasta 500 px de alto, encabezado,
+  pestañas y barra inferior que se van con el scroll, con `scroll-padding` para no tapar el foco
+  (`79ee4ea`, `edaa1a6`, `0050f02`). No alcanza a la práctica del simulador.
+- CSS muerto (`49db285`): 28 clases del esquema SVG retirado y reglas pisadas. Los dos bloques oscuros siguen
+  separados y la suite exige que definan las mismas variables.
+
+**Publicación y buscadores**
+
+- `vercel.json` (`9ed5d7a`): `nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`, `no-cache` para `sw.js`
+  y el manifest y un día de caché (más una semana de `stale-while-revalidate`) para `img/`.
+- Open Graph con `img/compartir.png`, `canonical`, favicon y `apple-touch-icon`, `robots.txt` y `sitemap.xml`
+  (`0e01299`). El `<title>` fijo de `index.html` (el que ven buscadores y vistas previas antes de que corra
+  la app) pasa a ser el de la portada, "Prepará tu examen de conducir", que es también el `name` del manifest.
+
+**Mantenimiento**
+
+- Caché `?v=38`.
+- Al integrar se quitó una `soportaWebp` declarada dos veces en `app.js` (un SyntaxError que dejaba sin
+  cargar la app) y la suite compila cada módulo con `node --check` (`068ff64`).
+- Falta la revisión manual en navegador y en un teléfono real (sin conexión, vertical y WebP).

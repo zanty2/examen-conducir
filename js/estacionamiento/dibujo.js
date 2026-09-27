@@ -2,7 +2,7 @@
 // así el simulador acompaña el modo claro/oscuro del sitio.
 
 import { CONFIG } from './config.js';
-import { esquinasRect, trayectoriaPrevista } from './fisica.js';
+import { esquinasAuto, esquinasRect, trayectoriaPrevista } from './fisica.js';
 
 const VARS = [
   'sim-calzada', 'sim-vereda', 'sim-cordon', 'sim-linea', 'sim-amarillo', 'sim-ribete',
@@ -38,11 +38,20 @@ export function crearPintor(canvas, mundo) {
   pintor.offX = 0; // desplazamiento (px) de la escena dentro del lienzo
   pintor.offY = 0;
   pintor.espejo = false; // sentido derecha→izquierda: se dibuja la escena invertida
+  // Ventana del mundo que se muestra fuera de pantalla completa ({ x0, x1,
+  // y0, y1 } en metros) o null para el mundo entero. Solo la usa el
+  // simulador en el celular en vertical; la teoría nunca la pone.
+  pintor.recorte = null;
+  // Con recorte: alto (px CSS) de una franja de todo el ancho arriba de la
+  // ventana, para el HUD que va sobre el lienzo. Muestra lo que haya por
+  // encima (la vereda) y nunca tapa nada de la ventana.
+  pintor.reservaArriba = 0;
 
   pintor.redimensionar = () => {
     // Con DPR 3, en pantalla completa eran ~3,4 MP por cuadro: 2 alcanza
     // para líneas nítidas y alivia a los teléfonos de gama baja.
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    pintor.dpr = dpr;
     const aspecto = mundo.alto / mundo.ancho;
     if (pintor.ajustarAlto) {
       // Pantalla completa: el lienzo ocupa todo el contenedor; la escena se
@@ -59,13 +68,16 @@ export function crearPintor(canvas, mundo) {
       pintor.offX = (canvas.width - mundo.ancho * pintor.escala) / 2;
       pintor.offY = (canvas.height - mundo.alto * pintor.escala) / 2;
     } else {
+      const r = pintor.recorte;
+      const anchoVista = r ? r.x1 - r.x0 : mundo.ancho;
+      const altoVista = r ? r.y1 - r.y0 : mundo.alto;
       canvas.style.width = '';
       const anchoCss = canvas.clientWidth;
-      const altoCss = anchoCss * aspecto;
+      const altoCss = anchoCss * altoVista / anchoVista + (r ? pintor.reservaArriba : 0);
       canvas.style.height = altoCss + 'px';
       canvas.width = Math.round(anchoCss * dpr);
       canvas.height = Math.round(altoCss * dpr);
-      pintor.escala = canvas.width / mundo.ancho;
+      pintor.escala = canvas.width / anchoVista;
       pintor.offX = 0;
       pintor.offY = 0;
     }
@@ -73,6 +85,47 @@ export function crearPintor(canvas, mundo) {
 
   pintor.redimensionar();
   return pintor;
+}
+
+// Margen alrededor del auto cuando sale del recorte y el encuadre se abre.
+const MARGEN_AUTO = 0.4;
+
+// Escala y desplazamiento con que se pinta un cuadro. Sin recorte (teoría,
+// pantalla completa, pantallas anchas) son los de redimensionar. Con
+// recorte se muestra esa ventana; si el auto sale de ella, la ventana se
+// abre lo justo para que entre (nunca más allá del mundo) y lo que sobra
+// del lienzo se reparte a los dos lados.
+export function encuadre(p, est = null) {
+  const r = p.recorte;
+  if (!r || p.ajustarAlto) return { e: p.escala, offX: p.offX, offY: p.offY };
+  const { ancho: MA, alto: MH } = p.mundo;
+  let { x0, x1, y0, y1 } = r;
+  if (est) {
+    for (const q of esquinasAuto(est)) {
+      x0 = Math.min(x0, q.x - MARGEN_AUTO);
+      x1 = Math.max(x1, q.x + MARGEN_AUTO);
+      y0 = Math.min(y0, q.y - MARGEN_AUTO);
+      y1 = Math.max(y1, q.y + MARGEN_AUTO);
+    }
+    x0 = Math.max(0, x0); x1 = Math.min(MA, x1);
+    y0 = Math.max(0, y0); y1 = Math.min(MH, y1);
+  }
+  const reserva = (p.reservaArriba || 0) * (p.dpr || 1);
+  const w = p.canvas.width, h = p.canvas.height - reserva;
+  const e = Math.min(w / (x1 - x0), h / (y1 - y0));
+  // con la escena espejada, lo que queda a la izquierda es el final del mundo
+  const izquierda = p.espejo ? MA - x1 : x0;
+  return {
+    e,
+    offX: (w - (x1 - x0) * e) / 2 - izquierda * e,
+    offY: reserva + (h - (y1 - y0) * e) / 2 - y0 * e,
+  };
+}
+
+// Tamaño (px del lienzo) de los rótulos de distancia: proporcional a la
+// escena, pero nunca menos de 12 px CSS, aunque la escena sea chica.
+export function tamanoRotulo(e, dpr = 1) {
+  return Math.max(0.62 * e, 12 * dpr);
 }
 
 function trazarRect(ctx, e, r) {
@@ -183,12 +236,30 @@ function lineaDiscontinua(ctx, e, l, patron, color, grosor, ribete = null) {
   ctx.restore();
 }
 
+// Un recorrido del eje trasero (puntos en metros). Opaco: el contraste
+// contra la calzada es el del token, que la suite comprueba en los dos temas.
+function trazarRecorrido(ctx, e, puntos, color, grosor, patron) {
+  if (!puntos || puntos.length < 2) return;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = grosor;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.setLineDash(patron);
+  ctx.beginPath();
+  puntos.forEach((pt, i) => i ? ctx.lineTo(pt.x * e, pt.y * e) : ctx.moveTo(pt.x * e, pt.y * e));
+  ctx.stroke();
+  ctx.restore();
+}
+
 // opts: { est, guiaDibujo, ayudas, prediccion, sentidoPrediccion,
-//         distancias, completada, marcaVisible }
+//         distancias, completada, marcaVisible,
+//         trazos: [{ puntos, token, discontinuo }], contactos: [{ x, y }] }
 export function pintarEscena(p, esc, opts) {
-  const { ctx, escala: e, canvas } = p;
+  const { ctx, canvas } = p;
   const pal = paletaActual();
   const est = opts.est;
+  const { e, offX, offY } = encuadre(p, est);
 
   // fondo
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -196,15 +267,16 @@ export function pintarEscena(p, esc, opts) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   // En pantalla completa la escena va centrada y la calle se prolonga hasta
-  // los bordes del lienzo: lo que toca un borde del mundo se extiende.
+  // los bordes del lienzo: lo que toca un borde del mundo se extiende (de
+  // más: lo que cae fuera del lienzo no se ve).
   ctx.save();
-  ctx.translate(p.offX, p.offY);
+  ctx.translate(offX, offY);
   if (p.espejo) {
     // la misma escena, mirada desde el otro lado: espejo horizontal
     ctx.translate(esc.mundo.ancho * e, 0);
     ctx.scale(-1, 1);
   }
-  const mx = p.offX / e + 0.5, my = p.offY / e + 0.5;
+  const mx = Math.max(canvas.width, canvas.height) / e + 0.5, my = mx;
   const { ancho: MA, alto: MH } = esc.mundo;
   const extenderX = (x1, x2) => [x1 <= 0.01 ? x1 - mx : x1, x2 >= MA - 0.01 ? x2 + mx : x2];
   const extenderY = (y1, y2) => [y1 <= 0.01 ? y1 - my : y1, y2 >= MH - 0.01 ? y2 + my : y2];
@@ -260,6 +332,13 @@ export function pintarEscena(p, esc, opts) {
     });
   }
 
+  // recorridos del eje trasero, debajo de las referencias y del auto
+  const dpr = p.dpr || 1;
+  for (const t of opts.trazos || []) {
+    trazarRecorrido(ctx, e, t.puntos, pal[t.token] || pal['sim-guia'], Math.max(0.09 * e, 2.5 * dpr),
+      t.discontinuo ? [0.4 * e, 0.28 * e] : []);
+  }
+
   // --- ayudas visuales ---
   if (opts.ayudas) {
     const g = opts.guiaDibujo || {};
@@ -304,15 +383,17 @@ export function pintarEscena(p, esc, opts) {
       ctx.save();
       ctx.translate(d.p.x * e, d.p.y * e);
       if (p.espejo) ctx.scale(-1, 1); // el rótulo se lee derecho aunque la escena esté espejada
-      ctx.font = `600 ${0.62 * e}px system-ui, sans-serif`;
+      // el recuadro acompaña al tamaño de la letra (con el piso de 12 px)
+      const tam = tamanoRotulo(e, dpr);
+      ctx.font = `600 ${tam}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       const texto = d.d.toFixed(1) + ' m';
-      const ancho = ctx.measureText(texto).width + 0.3 * e;
+      const ancho = ctx.measureText(texto).width + tam * 0.48;
       ctx.globalAlpha = 0.92;
       ctx.fillStyle = pal['sim-texto-fondo'];
       ctx.beginPath();
-      ctx.roundRect(-ancho / 2, -0.45 * e, ancho, 0.9 * e, 0.2 * e);
+      ctx.roundRect(-ancho / 2, -tam * 0.73, ancho, tam * 1.45, tam * 0.32);
       ctx.fill();
       ctx.fillStyle = d.d < 0.35 ? pal['sim-peligro'] : pal['sim-texto'];
       ctx.fillText(texto, 0, 0);
@@ -324,6 +405,23 @@ export function pintarEscena(p, esc, opts) {
   dibujarAuto(ctx, e, { x: est.x, y: est.y, rumbo: est.rumbo, esEjeTrasero: true }, {
     cuerpo: pal['sim-auto'], detalle: pal['sim-auto-detalle'],
   }, est.delta);
+
+  // contactos del intento: una cruz roja con halo, encima de todo
+  for (const c of opts.contactos || []) {
+    const r = Math.max(0.3 * e, 5 * dpr);
+    ctx.save();
+    ctx.translate(c.x * e, c.y * e);
+    ctx.lineCap = 'round';
+    for (const [color, grosor] of [[pal['sim-texto-fondo'], Math.max(0.18 * e, 4.5 * dpr)], [pal['sim-peligro'], Math.max(0.08 * e, 2 * dpr)]]) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = grosor;
+      ctx.beginPath();
+      ctx.moveTo(-r, -r); ctx.lineTo(r, r);
+      ctx.moveTo(r, -r); ctx.lineTo(-r, r);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   ctx.restore(); // fin del desplazamiento de la escena
 }

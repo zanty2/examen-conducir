@@ -5,7 +5,8 @@ Este repositorio (`web/`) es la **fuente oficial** de la web publicada en
 (no tocar esa carpeta ni recrear el proyecto). Desde el **27 de agosto de 2026**
 contiene el rediseño UX promovido desde `../boceto-ux/`, que queda fuera del
 repositorio solo como referencia histórica: no editar allí. La etapa 1 del plan de
-mejoras del 26-09-2026 se trabajó en la rama `etapa-1` y la etapa 2 (práctica y simulador) en la rama `etapa-2`.
+mejoras del 26-09-2026 se trabajó en la rama `etapa-1`, la etapa 2 (práctica y simulador) en la rama `etapa-2`
+y la etapa 4 (sin conexión, imágenes livianas, repetición espaciada y simulador) en la rama `etapa-4`.
 
 ## Orden de lectura
 
@@ -28,6 +29,7 @@ mejoras del 26-09-2026 se trabajó en la rama `etapa-1` y la etapa 2 (práctica 
 - Commit `bab1066`: **ninguna mención de fuentes en la interfaz**, solo en el pie de página.
   Ni la corrección ni el catálogo citan fuentes ni notas internas.
 - En pantalla completa se bloquea la orientación **horizontal** donde el navegador lo permite.
+- **Sin analítica** ni nada que mande datos a terceros (tampoco el service worker: solo pide al mismo origen).
 - El banco de preguntas es el **oficial de la municipalidad** (`2024 MATERIAL DE ESTUDIO AUTO.docx`):
   no se cambian enunciados, opciones ni respuestas. Las preguntas que el documento repite (8/85, 28/79,
   37/113, 102/104) y las de mismo enunciado con opciones distintas (86/93 y 118/119/120, cada una con su
@@ -41,20 +43,36 @@ mejoras del 26-09-2026 se trabajó en la rama `etapa-1` y la etapa 2 (práctica 
 - Redacción legal del pie sobre las **39 imágenes** y los **textos explicativos** que vienen de
   la app "Examen de reglas de tránsito" (hoy el pie atribuye las imágenes solo al GCBA).
 - Alias visible del nombre de la app (`nombreApp`) en el catálogo (hoy se busca pero no se muestra).
+- Nivel "tamaño examen" del estacionamiento (espacio más corto) y cualquier cambio en los textos de la teoría.
 
 ## Arquitectura
 
 Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni dependencias.
 
 - `index.html` — armazón, navegación, pie con las fuentes y carga de recursos. Cache-busting
-  `?v=N` (hoy `v=37`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
+  `?v=N` (hoy `v=38`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
   un JS de entrada**, porque si no el navegador sigue sirviendo la versión vieja. El `?v` renueva solo
   esos dos archivos: los módulos que importa `app.js` se piden sin versión y dependen de que se
   revaliden en cada carga (`vercel.json` declara `Cache-Control: public, max-age=0, must-revalidate`
   para `/js/*`). `python3 -m http.server` no manda ese encabezado: al probar en local después de cambiar
   de rama, recargar sin caché, o un submódulo viejo rompe los imports. Incluye una
   vigilancia de 12 s: si la app no arrancó (`window.__appLista`), el spinner se reemplaza por un
-  aviso con Reintentar.
+  aviso con Reintentar. En el `<head>`: viewport con `viewport-fit=cover`, `manifest.webmanifest`,
+  `theme-color` claro (`#ffffff`) y oscuro (`#182029`; `js/tema.js` los pisa con el `--superficie` del tema
+  elegido con el botón), `canonical`, Open Graph y `twitter:card` con `img/compartir.png` (1200 × 630, URL absoluta),
+  favicon `img/iconos/favicon-32.png`, `apple-touch-icon` de 180 y un `<noscript>`. El título de la pestaña en la
+  portada sale de `data-titulo-pestana` de la vista; en el resto, "<h1> — Práctica de examen de conducir".
+- `sw.js` — service worker propio (ver "Sin conexión: service worker" más abajo). Lo registra
+  `registrarServiceWorker()` al final de `js/app.js`, solo en https o en `localhost`.
+- `manifest.webmanifest` — app instalable: `name` "Prepará tu examen de conducir", `short_name` "Examen",
+  `lang` es-AR, `start_url` `./#/`, `display` standalone, íconos de `img/iconos/` (192 y 512 `any`, 512
+  `maskable`) y accesos directos a `#/examen` y `#/estacionamiento`. Los íconos se generaron fuera del repo
+  (Pillow); la suite comprueba que cada PNG declarado mida lo que dice. `robots.txt` y `sitemap.xml` (una URL)
+  acompañan. En la app instalada en iOS el encabezado (y la práctica del simulador, que no lo tiene) deja lugar
+  a la barra de estado (`env(safe-area-inset-top)`, que sin `viewport-fit=cover` vale 0). Con `cover`, en
+  horizontal el `body` y la pantalla completa del simulador dejan los laterales del notch
+  (`safe-area-inset-left/right`); adentro de la pantalla completa los carteles y los controles no los vuelven a
+  sumar. La suite lo comprueba; en un iPhone real conviene mirarlo después de tocar estas reglas.
 - `css/styles.css` — sistema visual, tokens de tema (`--foco`, `--sim-*`), responsive, teoría y simulador.
 - `js/app.js` — vistas principales, router, resultado (errores primero, desglose, "Nuevo examen" /
   "Otra tanda" / "Repetir estas", "Recuperaste X de Y"), catálogo y aviso antes de pisar una sesión a medias.
@@ -62,15 +80,22 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   y el resultado en `#/resultado`, que reemplaza al quiz en el historial (`history.replaceState`). Sin
   almacenamiento, la sesión y el resultado quedan en memoria durante la visita. La portada suma, solo con
   datos propios, una línea de progreso (mejor examen, cuánto queda para repasar, "Ver tu último resultado").
+  La portada, la teoría y el simulador **no esperan el banco**: se dibujan enseguida y, desde la portada,
+  `precargarDatos()` baja los JSON en segundo plano (si fallan, la portada sigue igual y la próxima pantalla
+  reintenta). Sin conexión aparece un aviso discreto (`.aviso-conexion`, `role="status"`, oculto en el simulador).
+  El pie ofrece "Guardar las señales para estudiar sin conexión" (`iniciarGuardarSenales`): solo con el service
+  worker controlando la página, baja las 137 visibles en el formato que pinta la interfaz (`soportaWebp()`) y
+  cuenta lo que de verdad quedó en la caché.
 - `js/ruta.js` — rutas hash con parámetros: `tipo`, `paso`, `sentido` (teoría); `ejercicio`, `modo`,
-  `sentido`, `iniciar` (simulador); `cat`, `q`, `bn`, `pag` (catálogo). `seccionDeQuiz()` marca en la
+  `sentido`, `iniciar`, `paso` (simulador); `cat`, `q`, `bn`, `pag` (catálogo). `seccionDeQuiz()` marca en la
   navegación la sección de la que salió el quiz.
 - `js/progreso.js` — persistencia local versionada. Claves `examen-conducir:sesion-activa`, `:resumen`,
   `:estacionamiento` (migran automáticamente desde las viejas `boceto-ux:*`) y `:ultimo-resultado`
   (`guardarUltimoResultado` / `cargarUltimoResultado`). `sesionSinTerminar()` detecta una sesión a medias y
   `sesionParaContinuar()` elige la guardada (la copia en memoria solo si el último guardado falló); la usan
   `#/continuar`, la tarjeta "Continuá…" y el aviso de sesión pendiente. `resultadoParaMostrar()` aplica el
-  mismo criterio al último resultado (portada y `#/resultado`). El resumen
+  mismo criterio al último resultado (portada y `#/resultado`). Con progreso guardado, `pedirPersistencia()`
+  pide una vez por visita `navigator.storage.persist()` (también al guardar las señales). El resumen
   guarda los últimos 10 simulacros (`tendenciaExamenes`). En estacionamiento, `mejoresPorModo[tipo] =
   { guiado, libre, libreConAyudas }` convive con `mejores` (la mejor nota general, que lee la portada);
   `mejoresParkingPorModo()` lee lo guardado antes como guiado. El tema usa la clave histórica `tema`.
@@ -78,8 +103,24 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   último fallo y última vista por `q001`, `senal:<id>` o `forma:<id>`. Las equivalentes de `GRUPOS_PREGUNTAS`
   comparten estado. Alimenta el fieldset "Qué practicar" (`ENFOQUES`: recomendado, fallos, nuevas, azar) y
   "Repasar mis errores (N)". El reintento del final de la tanda no recupera el fallo. Sin almacenamiento, al azar.
+  Repetición espaciada con cajas de Leitner (`caja` 1-5 y `proxima`, campos agregados sin cambiar la versión 1):
+  al acertar sube de caja y vuelve a tocar a los `INTERVALOS_DIAS` 0/1/2/4/7 días **de calendario** (desde las 0:00
+  locales); al fallar vuelve a la caja 1. Una entrada sin caja la deduce (fallada la última vez → 1, acertada → 2).
+  "Recomendado": primero lo fallado (caja 1), después **uno y uno** los repasos vencidos de las cajas altas y lo
+  nunca visto (así una pila de vencidos no deja afuera lo nuevo), y al final lo que todavía no toca. El examen
+  sigue al azar y solo alimenta el historial.
 - `js/data.js` — carga de JSON y filtros: `preguntasParaExamen`, `preguntasParaPractica`, `esDeLaApp`,
-  `senalesTodas`, `buscarSenales` (busca también por `nombreApp`, sin mostrarlo), `categoriasSenales`.
+  `senalesTodas`, `buscarSenales` (busca también por `nombreApp`, sin mostrarlo), `categoriasSenales`,
+  `rutaImagenWebp` y `rutasParaPrecargar` (al empezar o retomar una sesión se precargan sus imágenes).
+- **Contrato WebP de las señales** (lo usan otros grupos): cada imagen visible `img/senales/X.png` tiene al lado
+  `img/senales/X.webp`, más liviano. La interfaz pinta `<picture><source type="image/webp" srcset="…X.webp"><img
+  src="…X.png">` y `data/senales.json` sigue apuntando a los `.png`. Si una imagen no carga se prueba el PNG y
+  después queda un aviso del mismo alto con Reintentar. Los `.webp` (y `img/volante-96.png`, la versión chica
+  del volante que usan el encabezado y el HUD) se generan con `node herramientas/convertir_senales_webp.mjs`
+  (necesita `cwebp`; el volante, `sips` de macOS): por señal prueba con y sin pérdida y se queda con el más
+  liviano, y el resultado es el mismo al volver a correrlo. La suite exige que cada `.webp` exista y pese menos
+  que su PNG. Al corregir una señal: reemplazar el PNG, volver a correr la herramienta y subir `VERSION_IMAGENES`
+  en `sw.js` (la copia guardada se busca por nombre). `img/volante.png` (512 px) queda solo como fuente.
 - `js/quiz.js` — estado puro de práctica y examen:
   - `presentarOpcion()` unifica mayúscula inicial y puntuación **solo al mostrar** (el JSON no cambia);
     las opciones se barajan salvo las referenciales de `OPCION_REFERENCIAL` ("Ambas…", "Ninguna…"), que quedan fijas.
@@ -109,16 +150,97 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
     usan el simulador y el autopiloto de pruebas.
   - `escenarios.js`: el paralelo es una calle de una mano (sin línea central). Cada escenario define
     `deVueltaAlCarril`; desde el paso del giro, la guía vuelve atrás (`irAFase`) si el alumno sale a realinearse.
-  - `simulador.js`: `crearMandos(espejo)` traduce izquierda/derecha según el sentido; `duracionCartel(texto)`
+  - `simulador.js`: `pasoPedido()` lee `paso=N` (1…n, solo en guiado; fuera de rango se ignora) y el
+    intento arranca desde `poseInicialPaso(esc, N)` con la guía en esa fase (`paso=1` es la maniobra
+    completa); el título dice "· desde el paso N",
+    el intento **no cuenta como mejor nota** y el resultado ofrece "Repetir desde el paso N" y "Maniobra
+    completa". "Ver este paso en la guía" vuelve a la teoría en ese paso. En la teoría, "Practicar este paso"
+    (`[data-practicar-paso]`) se actualiza con el paso activo; a 700 px o menos baja a una segunda fila.
+    Celular en vertical (`CONSULTA_VERTICAL`, la misma consulta que el CSS: `(max-width: 700px) and
+    (orientation: portrait)`): coach compacto, checklist en una fila de cuatro marcas, cámara recortada a
+    donde pasa algo y el HUD en una franja libre arriba del dibujo (`RESERVA_HUD_REM`), para que la escena y
+    los seis controles entren sin desplazar la página; la pantalla completa no cambia (todo va bajo
+    `:not(.sim-fs-activa)`). Resultado: "Tu recorrido contra el ideal" (`crearGrabadorRecorrido` de
+    `evaluacion.js`, eje trasero cada 0,1 s, hasta 900 puntos, sin puntos con el auto quieto; `puntoDeContacto`
+    marca cada contacto con una cruz; `resumenRecorrido` da el texto para el lector). Avisos por una región
+    viva (`crearEscritorAnuncios`: dos avisos en la misma vuelta se leen los dos) y "Repetir maniobra" ignora
+    los clics los primeros `GUARDA_REPETIR_MS` (el Espacio del freno puede seguir apretado).
+    `crearMandos(espejo)` traduce izquierda/derecha según el sentido; `duracionCartel(texto)`
     da a los carteles de pantalla completa entre 5 y 12 s según el largo. El cartel del paso reaparece si el
     auto queda quieto fuera del espacio y se puede fijar tocándolo. `presentarChecklist()` muestra 0 de 4 mientras
     el auto no está dentro del espacio (solo presentación). HUD, coach y checklist se refrescan cada 125 ms y
     solo escriben lo que cambió. El resultado muestra "N movimientos · T s · K contactos"; el selector,
     "Mejor intento: Guiado · Libre", y con 80 o más en guiado se ofrece "Probalo sin ayuda".
+  - `fotogramas-guia.js`: cada fotograma guarda `recorrido`, el eje trasero desde el inicio hasta esa pose;
+    la teoría lo dibuja con el token `--sim-guia` (el trazo del paso). `poseInicialPaso(esc, n)` es la pose del
+    paso anterior después de frenar hasta quedar quieto (tomar el fotograma con v = 0 dejaba el auto torcido).
   - `dibujo.js`: `pintor.espejo` dibuja la escena invertida con `sentido=izq`; la paleta sale de los tokens `--sim-*`;
     `devicePixelRatio` con tope 2.
 - `vercel.json` — el build de Vercel corre `node test/test.mjs`: **si la suite falla, el deploy no se publica.**
-- `test/` — suite completa (`node test/test.mjs`, resultado esperado `Todo OK ✔`).
+  Cabeceras: en todo el sitio `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`
+  y `X-Frame-Options: DENY`; `sw.js` y `manifest.webmanifest` con `no-cache`; `/js/*` con `public, max-age=0,
+  must-revalidate`; `/img/*` con `public, max-age=86400, stale-while-revalidate=604800` (un día, sin
+  `immutable`: una imagen corregida conserva su nombre).
+- `herramientas/convertir_senales_webp.mjs` — genera los `.webp` de las señales y el volante chico.
+- `test/` — suite completa (`node test/test.mjs`, resultado esperado `Todo OK ✔`): `test.mjs` importa
+  `test-estacionamiento.mjs`, `test-decisiones.mjs` y `test-offline.mjs` (service worker, manifest, cabeceras,
+  SEO, persistencia, guardar señales).
+
+## Sin conexión: service worker
+
+`sw.js` (sin dependencias, ES2020) guarda la app para abrirla sin conexión:
+
+- **Código y datos** (navegación, JS, CSS, JSON): **red primero**. Si la red responde, se usa y se actualiza
+  la copia (`examen-conducir-armazon-v<VERSION_ARMAZON>`); si falla o da 5xx, se usa la copia. Así, publicar no
+  exige versionar nada: si la página responde antes del tope, llega lo último. Con la red más lenta que el tope
+  se sigue viendo la versión guardada hasta una visita con mejor conexión.
+- Solo la **navegación** tiene tope (`TOPE_RED_MS` = 3,5 s). Si la página sale de la copia, el resto de esa carga
+  también (`cargasDesdeCopia`), porque los imports entre módulos no llevan `?v` y mezclar versiones rompe los exports.
+  Por lo mismo, la respuesta tardía de esa página **no se guarda**: un `index.html` nuevo junto a módulos viejos
+  sería la mezcla que se quiere evitar.
+- **Imágenes** (`img/`): **caché primero** (`examen-conducir-imagenes-v<VERSION_IMAGENES>`). Cada señal queda
+  guardada la primera vez que se ve o con "Guardar las señales…" del pie. Si falta la copia se pide con
+  `cache: 'no-cache'`: `vercel.json` deja `img/` un día (y una semana más de `stale-while-revalidate`) en la caché
+  HTTP, y sin eso el service worker nuevo guardaría la imagen vieja aunque se haya subido `VERSION_IMAGENES`.
+- Solo GET del mismo origen, sin `Range`, y respuestas 200; la copia se guarda sin `?v` ni `#`.
+- `PRECACHE` lista lo necesario para abrir sin conexión. `test-offline.mjs` la compara con lo que referencia
+  `index.html`, el **grafo real de imports** desde `js/app.js`, los JSON que piden esos módulos y los íconos del
+  manifest: **si se agrega, renombra o quita un módulo JS (o un recurso de `index.html`), la suite falla hasta
+  actualizar `PRECACHE`**. Es a propósito.
+- Al activarse borra las cachés `examen-conducir-*` de otras versiones. Subir `VERSION_ARMAZON` solo hace falta
+  si cambia la forma de guardar; `VERSION_IMAGENES`, al corregir una imagen con el mismo nombre.
+- En local funciona en `http://localhost:8742`: después de cambiar de rama, recargar sin caché o, desde las
+  herramientas del navegador, "Unregister" y "Clear site data".
+
+### Interruptor de apagado (emergencia)
+
+Si el service worker publicado causa un problema (por ejemplo, deja a la gente con una versión rota):
+
+1. **Reemplazar** el contenido de `sw.js` (mismo nombre y lugar) por el código de abajo. **No borrar el
+   archivo**: un 404 no desinstala nada y deja funcionando el anterior.
+
+   ```js
+   'use strict';
+   const PREFIJO = 'examen-conducir-';
+   self.addEventListener('install', () => self.skipWaiting());
+   self.addEventListener('activate', event => {
+     event.waitUntil(caches.keys()
+       .then(nombres => Promise.all(nombres.filter(n => n.startsWith(PREFIJO)).map(n => caches.delete(n))))
+       .then(() => self.registration.unregister()));
+   });
+   ```
+
+2. En `js/app.js`, quitar la llamada `registrarServiceWorker();` de la última línea (la función puede quedar),
+   para que la app no lo vuelva a registrar en cada visita. No se recargan las pestañas abiertas a propósito:
+   con la app todavía registrando el service worker, eso sería un bucle de recargas.
+3. Subir el `?v` de `index.html` (cambió `app.js`) y correr `node test/test.mjs`: `test-offline.mjs` reconoce el
+   apagado (sin `PRECACHE` y con `registration.unregister()`) y solo verifica que se active sin esperar, borre las
+   cachés del sitio y no intercepte pedidos, así la emergencia no queda frenada por el build.
+4. Publicar. En la próxima visita con conexión, el navegador baja el `sw.js` nuevo (se sirve con `no-cache`),
+   borra las cachés y se desregistra; desde la navegación siguiente todo se pide a la red.
+
+Para volver a encenderlo: restaurar `sw.js` desde git (`git show <commit>:sw.js`), volver a poner
+`registrarServiceWorker();`, subir `?v` y verificar que la suite pase con las pruebas completas del service worker.
 
 ## Invariantes que no deben romperse
 
@@ -158,6 +280,12 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   junto con el cambio de datos. La misma red de seguridad comprueba las decisiones del dueño que se
   pueden verificar sin navegador.
 - Sin notas internas ni fuentes en la interfaz; enlaces a la guía que conservan el sentido; mandos espejados coherentes.
+- **Módulos que cargan**: cada archivo de `js/` pasa por `node --check` (una declaración repetida en un módulo
+  ES deja sin cargar toda la app).
+- **`PRECACHE` completa** (ver "Sin conexión: service worker") y `sw.js` sin sintaxis ni métodos posteriores a ES2020.
+- **Tema oscuro**: los dos bloques oscuros de `styles.css` (el del sistema y el del botón) siguen separados por
+  decisión documentada, y la suite exige que declaren las mismas variables con los mismos valores.
+- **WebP**: cada señal visible tiene su `.webp` más liviano que el PNG.
 
 ### Chequeos manuales antes de publicar
 
@@ -165,6 +293,10 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   con teclado y con los botones táctiles.
 - Pantalla completa en el celular: escena, controles en las esquinas, ↺, ✕ y cartel del paso; sin ⇄.
 - Tema claro y oscuro de la escena; foco visible; quiz en celular con la barra de acción fija.
+- Simulador en un celular en vertical (360 × 640): escena y seis controles sin desplazar la página, en las tres
+  maniobras (el alto se estimó sin navegador: perpendicular ≈ 560 px, oblicuo ≈ 528, paralelo ≈ 469).
+- Sin conexión, en un navegador real: abrir una vez con conexión, cortar la red (modo avión o DevTools) y recargar
+  portada, práctica, teoría y simulador; "Guardar las señales" y el aviso "Sin conexión".
 
 ## Ejecutar y desplegar
 

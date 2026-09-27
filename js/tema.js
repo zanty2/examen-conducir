@@ -20,9 +20,15 @@ function vigente() {
 
 // El botón se llama siempre "Modo oscuro" y aria-pressed dice si está
 // activo: un nombre que cambiara junto con el estado se leería al revés.
+// La barra del navegador (y la de la app instalada) toma el color del
+// encabezado del tema vigente: los <meta theme-color> de index.html solo
+// siguen al sistema, no al tema elegido con el botón.
 function aplicar(tema) {
-  document.documentElement.dataset.tema = tema;
+  const raiz = document.documentElement;
+  raiz.dataset.tema = tema;
   document.getElementById('btn-tema')?.setAttribute('aria-pressed', String(tema === 'oscuro'));
+  const color = getComputedStyle(raiz).getPropertyValue('--superficie').trim();
+  if (color) for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.setAttribute('content', color);
 }
 
 export function iniciarTema() {

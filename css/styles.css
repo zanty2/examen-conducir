@@ -13,6 +13,7 @@
   --tarjeta: #ffffff;
   --superficie: #ffffff;      /* encabezado, pie, opciones, campos */
   --borde: #d8dee7;
+  --borde-control: #8792a2;   /* borde de campos, opciones y mapa: ≥3:1 sobre su fondo */
   --ok: #2e7d32;
   --ok-fondo: #e8f5e9;
   --mal: #c62828;
@@ -68,6 +69,7 @@
     --tarjeta: #182029;
     --superficie: #182029;
     --borde: #2b3644;
+    --borde-control: #5d6b7d;
     --ok: #5fd68b;
     --ok-fondo: #14321f;
     --mal: #ff7b7b;
@@ -122,6 +124,7 @@
   --tarjeta: #182029;
   --superficie: #182029;
   --borde: #2b3644;
+  --borde-control: #5d6b7d;
   --ok: #5fd68b;
   --ok-fondo: #14321f;
   --mal: #ff7b7b;
@@ -186,6 +189,9 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  /* con viewport-fit=cover, en horizontal el contenido no va bajo el notch */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 /* el foco programático en títulos (accesibilidad) no debe dibujar recuadro */
@@ -211,6 +217,8 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: .7rem 1rem;
+  /* instalada en iOS, la barra de estado (black-translucent) queda encima */
+  padding-top: calc(.7rem + env(safe-area-inset-top));
   background: var(--superficie);
   border-bottom: 1px solid var(--borde);
   position: sticky;
@@ -462,13 +470,37 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .bn .img-senal-quiz, .bn .img-senal-cat {
   filter: grayscale(1) contrast(1.05) brightness(var(--senal-brillo));
 }
+/* <picture> con el WebP y el PNG de respaldo: la caja es la de la imagen */
+.senal-img { display: block; }
+.senal-img > img { display: block; }
+/* si la imagen no carga, el aviso ocupa el mismo lugar */
+.senal-img-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  padding: .3rem;
+  border: 1px dashed var(--borde);
+  border-radius: 8px;
+  color: var(--tinta-suave);
+  font-size: .85rem;
+  line-height: 1.25;
+  text-align: center;
+}
+.senal-img-error-quiz { width: min(240px, 70%); height: 200px; margin: 0 auto 1rem; }
+.senal-img-error-revision { width: min(240px, 100%); height: 90px; margin: .4rem 0; }
+/* en el catálogo, el alto de la imagen de la tarjeta (78 px, la del catálogo
+   compacto): entran dos líneas de texto y Reintentar (44 px) con el espaciado
+   justo; si el texto crece, crece con él */
+.senal-img-error-cat { width: 100%; min-height: 78px; gap: .1rem; padding: .1rem .3rem; font-size: .75rem; line-height: 1.1; }
 
 .lista-opciones { list-style: none; padding: 0; margin: 0; display: grid; gap: .55rem; }
 .opcion {
   width: 100%;
   text-align: left;
   background: var(--superficie);
-  border: 2px solid var(--borde);
+  border: 2px solid var(--borde-control);
   border-radius: 10px;
   padding: .7rem .9rem;
   font-size: 1rem;
@@ -549,8 +581,12 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 }
 .item-revision.ok { border-left-color: var(--ok); }
 .item-revision.mal { border-left-color: var(--mal); }
+/* alto reservado: la tarjeta no crece cuando llega la imagen */
 .item-revision img {
-  max-height: 90px;
+  height: 90px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
   display: block;
   margin: .4rem 0;
   background: var(--senal-fondo);
@@ -586,7 +622,7 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .controles-catalogo select,
 .controles-catalogo input[type="search"] {
   padding: .5rem .7rem;
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-control);
   border-radius: 8px;
   font-size: .95rem;
   background: var(--superficie);
@@ -605,7 +641,6 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 
 .grid-senales {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   gap: .8rem;
   align-items: start;
 }
@@ -615,7 +650,6 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
   background: var(--tarjeta);
   border: 1px solid var(--borde);
   border-radius: 10px;
-  padding: .8rem .6rem;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -626,7 +660,6 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
   background: var(--senal-fondo);
   border-radius: 8px;
   filter: brightness(var(--senal-brillo));
-  height: 96px;
   object-fit: contain;
   max-width: 100%;
   margin: 0 auto;
@@ -657,27 +690,34 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 }
 .site-footer p { max-width: 760px; margin: 0 auto; }
 
+/* ===== Sin conexión: guardar las señales (pie) ===== */
+.guardar-senales { margin-top: .6rem; }
+.guardar-senales progress { display: block; width: min(260px, 100%); margin: .45rem auto 0; accent-color: var(--azul); }
+.guardar-senales p:not(:empty) { margin-top: .35rem; }
+
+/* ===== Sin conexión: aviso ===== */
+.aviso-conexion {
+  align-self: center;
+  margin: .5rem 1rem 0;
+  padding: .2rem .8rem;
+  border: 1px solid var(--aviso-borde);
+  border-radius: 999px;
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+  font-size: .82rem;
+  font-weight: 650;
+  text-align: center;
+}
+/* vacío (con conexión) no ocupa lugar, pero sigue en el árbol para anunciar el cambio */
+.aviso-conexion:empty { margin: 0; padding: 0; border: 0; }
+body.sim-fs .aviso-conexion,
+body.sim-practica .aviso-conexion { display: none; }
+
 /* ===== Móvil ===== */
 @media (max-width: 560px) {
-  .site-header { padding: .55rem .7rem; }
   .brand span:last-child { font-size: .92rem; }
   /* el botón de tema acompaña al logo en la primera fila */
-  .brand { order: 1; flex: 1; min-width: 0; }
-  .btn-tema { order: 2; width: 34px; height: 34px; }
-  .site-header nav { order: 3; }
-  /* las 4 secciones siempre en una sola fila */
-  .site-header nav {
-    width: 100%;
-    flex-wrap: nowrap;
-    justify-content: space-between;
-    gap: 0;
-    overflow-x: auto;
-  }
-  .site-header nav a {
-    padding: .35rem .42rem;
-    font-size: .86rem;
-    white-space: nowrap;
-  }
+  .brand { flex: 1; min-width: 0; }
   main { padding: .9rem .7rem 2.5rem; }
   .panel { padding: 1rem; }
   h1 { font-size: 1.28rem; }
@@ -685,7 +725,6 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 }
 
 /* ===== Estacionamiento: teoría ===== */
-.teo-cta { margin: .2rem 0 1rem; }
 .teo-tabs {
   display: flex;
   gap: .4rem;
@@ -711,93 +750,10 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .teo-lista { margin: .2rem 0; padding-left: 1.2rem; }
 .teo-lista li { margin: .25rem 0; }
 
-.teo-paneles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: .8rem;
-}
-.teo-panel {
-  margin: 0;
-  border: 1px solid var(--borde);
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--superficie);
-}
-.teo-panel svg { display: block; width: 100%; height: auto; }
-.teo-panel figcaption {
-  padding: .5rem .7rem;
-  font-size: .85rem;
-  font-weight: 600;
-  border-top: 1px solid var(--borde);
-}
-.teo-num {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.4rem;
-  height: 1.4rem;
-  border-radius: 50%;
-  background: var(--btn-fondo);
-  color: var(--btn-texto);
-  font-size: .8rem;
-  margin-right: .3rem;
-}
-
-/* SVG teórico (hereda el tema) */
-.tsvg-calzada { fill: var(--sim-calzada); }
-.tsvg-vereda { fill: var(--sim-vereda); }
-.tsvg-cordon { stroke: var(--sim-cordon); stroke-width: 1.6; }
-.tsvg-linea { stroke: var(--sim-linea); stroke-width: 1; }
-.tsvg-propio .tsvg-cuerpo { fill: var(--sim-auto); }
-.tsvg-propio .tsvg-vidrio { fill: var(--sim-auto-detalle); }
-.tsvg-propio .tsvg-rueda { fill: var(--sim-auto-detalle); stroke: rgba(255, 255, 255, .45); stroke-width: .7; }
-.tsvg-ajeno .tsvg-cuerpo { fill: var(--sim-ajeno); }
-.tsvg-ajeno .tsvg-vidrio { fill: var(--sim-ajeno-detalle); }
-.tsvg-ajeno .tsvg-rueda { fill: var(--sim-ajeno-detalle); }
-.tsvg-objetivo {
-  fill: var(--sim-objetivo-fondo);
-  stroke: var(--sim-objetivo);
-  stroke-width: 1;
-  stroke-dasharray: 5 3.5;
-}
-.tsvg-marca { stroke: var(--sim-amarillo); stroke-width: 1.6; stroke-dasharray: 4 3; }
-.tsvg-trayecto { fill: none; stroke: var(--sim-guia); stroke-width: 1.4; stroke-dasharray: 3 3; }
-.tsvg-flecha { fill: none; stroke: var(--sim-guia); stroke-width: 1.6; }
-.tsvg-punta { fill: var(--sim-guia); }
-.tsvg-cota { stroke: var(--sim-texto); stroke-width: .7; }
-.tsvg-texto { fill: var(--sim-texto); font-size: 5.4px; font-weight: 600; font-family: system-ui, sans-serif; }
-
-.teo-leyenda {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .3rem .9rem;
-  font-size: .82rem;
-  color: var(--tinta-suave);
-  margin: .5rem 0 0;
-}
-.teo-leyenda-item::before {
-  content: '';
-  display: inline-block;
-  width: .85em;
-  height: .85em;
-  border-radius: 3px;
-  margin-right: .35em;
-  vertical-align: -0.08em;
-}
-.teo-leyenda-propio::before { background: var(--sim-auto); }
-.teo-leyenda-ajeno::before { background: var(--sim-ajeno); }
-.teo-leyenda-objetivo::before { background: var(--sim-objetivo-fondo); border: 1.5px dashed var(--sim-objetivo); }
-.teo-leyenda-marca::before { background: var(--sim-amarillo); }
-.teo-leyenda-trayecto::before { background: var(--sim-guia); }
-
-.teo-pasos { padding-left: 1.3rem; }
-.teo-pasos li { margin: .6rem 0; }
-.teo-pasos p { margin: .25rem 0 0; }
 .teo-chip {
   display: inline-block;
   font-size: .75rem;
   font-weight: 700;
-  padding: .1rem .5rem;
   border-radius: 99px;
   background: var(--badge-pregunta-fondo);
   color: var(--azul);
@@ -818,7 +774,7 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
   font-size: .92rem;
 }
 .teo-error p { margin: .2rem 0; }
-.teo-error-titulo { font-weight: 700; color: var(--mal); }
+.teo-error-titulo { font-weight: 700; color: var(--tinta); }
 
 .teo-aviso {
   margin-top: 1rem;
@@ -946,7 +902,6 @@ kbd {
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  z-index: 30;
   overflow: auto;
 }
 .sim-resultado { max-width: 560px; width: 100%; max-height: 90vh; overflow: auto; }
@@ -958,6 +913,25 @@ kbd {
 }
 .sim-nota span { font-size: 1.1rem; color: var(--tinta-suave); font-weight: 600; }
 .sim-resumen-intento { margin: -.3rem 0 .6rem; color: var(--tinta-suave); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sim-nota-paso { margin: 0 0 .6rem; color: var(--tinta-suave); font-size: .9rem; }
+/* tu recorrido contra el ideal, debajo de la recomendación */
+.sim-recorrido { margin: .8rem 0; }
+.sim-recorrido canvas {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--sim-calzada);
+}
+.sim-recorrido figcaption { display: grid; gap: .3rem; margin-top: .45rem; font-size: .88rem; color: var(--tinta-suave); }
+.sim-recorrido-leyenda { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+.sim-recorrido-leyenda > span { display: inline-flex; align-items: center; gap: .35rem; }
+.sim-recorrido-leyenda i { display: inline-block; width: 1.1rem; height: 0; flex: 0 0 auto; font-style: normal; }
+.sim-recorrido-leyenda i.propio { border-top: 3px solid var(--sim-auto); }
+.sim-recorrido-leyenda i.ideal { border-top: 3px dashed var(--sim-guia); }
+.sim-recorrido-leyenda i.contacto { width: auto; height: auto; color: var(--sim-peligro); font-weight: 900; }
 .sim-aspectos { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .sim-aspectos li {
   display: grid;
@@ -1165,6 +1139,7 @@ main:has(.teo-pagina) { max-width: 1180px; }
 .teo-preview-leyenda i.ajeno { background: var(--sim-ajeno); box-shadow: inset 0 0 0 1.5px var(--sim-ajeno-borde); }
 .teo-preview-leyenda i.objetivo { background: var(--sim-objetivo-fondo); border: 1.5px dashed var(--sim-objetivo); }
 .teo-preview-leyenda i.marca { width: .22rem; border-radius: 1px; background: var(--sim-amarillo); box-shadow: 0 0 0 1.5px var(--sim-ribete); }
+.teo-preview-leyenda i.recorrido { width: 1rem; height: .22rem; border-radius: 2px; background: var(--sim-guia); }
 .teo-leyenda-global {
   margin: .15rem 0 .75rem;
   color: var(--tinta-suave);
@@ -1192,7 +1167,6 @@ main:has(.teo-pagina) { max-width: 1180px; }
 }
 .teo-stepper-acciones {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
   gap: .6rem;
   padding: .75rem;
   border-top: 1px solid var(--borde);
@@ -1208,12 +1182,21 @@ main:has(.teo-pagina) { max-width: 1180px; }
   align-items: center;
   justify-content: center;
 }
-.teo-stepper-acciones { grid-template-columns: auto minmax(0, 1fr) auto; }
+/* con lugar, las dos prácticas van juntas entre las flechas */
+.teo-stepper-acciones { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; }
 .teo-stepper-acciones [data-paso-anterior] { grid-column: 1; justify-self: start; }
-.teo-practicar { grid-column: 2; justify-self: center; width: min(100%, 280px); }
-.teo-stepper-acciones [data-paso-siguiente] { grid-column: 3; justify-self: end; }
+.teo-practicar { grid-column: 2; justify-self: end; width: min(100%, 260px); }
+.teo-practicar-paso { grid-column: 3; justify-self: start; width: min(100%, 260px); }
+.teo-stepper-acciones [data-paso-siguiente] { grid-column: 4; justify-self: end; }
+/* en el celular las flechas y "Practicar ahora" quedan como estaban y
+   "Practicar este paso" ocupa una segunda fila completa */
+@media (max-width: 700px) {
+  .teo-stepper-acciones { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .teo-practicar { justify-self: center; width: min(100%, 280px); }
+  .teo-stepper-acciones [data-paso-siguiente] { grid-column: 3; }
+  .teo-practicar-paso { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; width: auto; }
+}
 .teo-apoyos { display: grid; gap: .55rem; }
-.teo-error-titulo { color: var(--tinta); }
 
 /* selector del simulador */
 .sim-selector-opciones, .sim-modos { border: 0; padding: 0; margin: 0 0 1rem; }
@@ -1228,6 +1211,7 @@ main:has(.teo-pagina) { max-width: 1180px; }
   padding: .8rem;
   min-height: 44px;
   border: 1px solid var(--borde);
+  border-color: var(--borde-control, var(--borde));
   border-radius: 12px;
   cursor: pointer;
   background: var(--superficie);
@@ -1245,6 +1229,8 @@ main:has(.teo-pagina) { max-width: 1180px; }
 
 /* nueva pantalla de práctica */
 body.sim-practica { min-width: 0; overflow-x: hidden; }
+/* sin el encabezado, la práctica deja lugar a la barra de estado (iOS instalada) */
+body.sim-practica { padding-top: env(safe-area-inset-top); }
 body.sim-practica .site-header,
 body.sim-practica .site-footer { display: none; }
 body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.2rem) 1rem; }
@@ -1298,6 +1284,8 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   font-size: .9rem;
 }
 .sim-checklist li > span:first-child { font-weight: 900; }
+/* el rótulo corto solo se ve en el celular en vertical */
+.sim-checklist [data-criterio-corto] { display: none; }
 .sim-checklist li small { font-size: .75rem; font-variant-numeric: tabular-nums; }
 .sim-checklist li.listo { color: var(--ok); font-weight: 750; }
 .sim-coach .sim-checklist-nota { margin-top: .35rem; color: var(--tinta-suave); font-size: .78rem; }
@@ -1354,7 +1342,9 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   flex-direction: column;
   overflow: hidden;
   background: var(--fondo);
-  padding: 0;
+  /* en horizontal, la escena queda fuera del notch (como antes de
+     viewport-fit=cover); lo de adentro ya no suma los márgenes laterales */
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
 .sim-practica-pantalla.sim-fs-activa:fullscreen { background: var(--fondo); }
 
@@ -1448,21 +1438,21 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
    resto del ancho, centrados si sobra lugar y debajo de los botones si no */
 .sim-practica-pantalla.sim-fs-activa .sim-carteles {
   top: calc(.55rem + env(safe-area-inset-top));
-  left: env(safe-area-inset-left);
-  right: calc(15rem + env(safe-area-inset-right));
+  left: 0;
+  right: 15rem;
   align-items: flex-start;
 }
 .sim-practica-pantalla.sim-fs-activa .sim-toast { max-width: 100%; }
 @media (min-width: 1000px) {
   .sim-practica-pantalla.sim-fs-activa .sim-carteles {
-    left: calc(15rem + env(safe-area-inset-left));
+    left: 15rem;
     align-items: center;
   }
 }
 @media (max-width: 600px) {
   .sim-practica-pantalla.sim-fs-activa .sim-carteles {
     top: calc(3.6rem + env(safe-area-inset-top));
-    right: env(safe-area-inset-right);
+    right: 0;
     align-items: center;
   }
 }
@@ -1476,7 +1466,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   z-index: 5;
   display: flex;
   gap: .5rem;
-  padding: .55rem calc(.6rem + env(safe-area-inset-right)) calc(.55rem + env(safe-area-inset-bottom)) calc(.6rem + env(safe-area-inset-left));
+  padding: .55rem .6rem calc(.55rem + env(safe-area-inset-bottom));
   background: transparent;
   border: 0;
 }
@@ -1509,7 +1499,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 .mapa-examen { margin-top: .75rem; padding: .45rem .65rem .7rem; border: 1px solid var(--borde); border-radius: 12px; background: var(--tarjeta); }
 .mapa-examen summary { display: flex; align-items: center; cursor: pointer; font-weight: 750; }
 .mapa-examen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: .3rem; margin-top: .55rem; }
-.mapa-examen-grid button { position: relative; min-width: 44px; border: 1px solid var(--borde); border-radius: 8px; background: var(--superficie); color: var(--tinta-suave); cursor: pointer; }
+.mapa-examen-grid button { position: relative; min-width: 44px; border: 1px solid var(--borde-control); border-radius: 8px; background: var(--superficie); color: var(--tinta-suave); cursor: pointer; }
 .mapa-examen-grid button.respondido { border-color: var(--ok); color: var(--ok); background: var(--ok-fondo); }
 .mapa-examen-grid button.marcado::after { content: '⚑'; content: '⚑' / ''; position: absolute; top: -6px; right: -3px; font-size: .75rem; color: var(--regular); }
 #marcar[aria-pressed="true"] { background: var(--aviso-fondo); color: var(--aviso-texto); }
@@ -1550,7 +1540,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 
 @media (max-width: 700px) {
   body:not(.sim-practica) { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
-  .site-header { flex-wrap: nowrap; min-height: 58px; padding: .45rem .65rem; }
+  .site-header { flex-wrap: nowrap; min-height: 58px; padding: .45rem .65rem; padding-top: calc(.45rem + env(safe-area-inset-top)); }
   .brand { order: 1; }
   .brand span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .btn-tema { order: 2; width: 44px; height: 44px; }
@@ -1641,11 +1631,42 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
     box-shadow: var(--sombra-alta);
   }
   .quiz-acciones .btn { flex: 1 1 0; min-width: 0; padding-inline: .6rem; }
-  /* que el foco del teclado no quede debajo de la barra fija */
-  .opcion { scroll-margin-bottom: calc(63px + 5rem + env(safe-area-inset-bottom)); }
+  /* que el foco del teclado no quede debajo de la barra de acción; la
+     navegación de abajo ya la reserva el scroll-padding del html */
+  .opcion { scroll-margin-bottom: 5rem; }
   .quiz-veredicto:not(:empty) { display: block; flex: 1 0 100%; font-size: .95rem; }
-  .img-senal-quiz { height: 160px; }
+  .img-senal-quiz, .senal-img-error-quiz { height: 160px; }
   .catalogo-resumen { align-items: stretch; flex-direction: column; }
+}
+
+/* ===== Barras fijas y foco del teclado (WCAG 2.4.11) =====
+   El encabezado pegajoso, las pestañas de la teoría y, en el celular, la
+   barra de navegación de abajo no tapan el control que recibe el foco:
+   scroll-padding les reserva el lugar. En pantallas bajas (celular acostado,
+   zoom al 200 %) ocuparían media pantalla: ahí encabezado, navegación y
+   pestañas quedan en su lugar y se van con el scroll. Nada de esto alcanza a
+   la práctica del simulador ni a su pantalla completa (body.sim-practica,
+   .sim-fs-activa), que tienen su propio armado. */
+html:not(:has(body.sim-practica)) { scroll-padding-top: 5rem; }
+@media (min-width: 951px) {
+  html:has(body.teo-activa) { scroll-padding-top: 9rem; }
+}
+@media (max-width: 700px) {
+  html:not(:has(body.sim-practica)) { scroll-padding-top: 4.5rem; scroll-padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+}
+@media (max-height: 500px) {
+  html:not(:has(body.sim-practica)) { scroll-padding-top: .5rem; scroll-padding-bottom: .5rem; }
+  body:not(.sim-practica) .site-header,
+  body:not(.sim-practica) .teo-tabs { position: static; }
+}
+@media (max-height: 500px) and (max-width: 700px) {
+  body:not(.sim-practica) { padding-bottom: 0; }
+  body:not(.sim-practica) .site-header { flex-wrap: wrap; }
+  body:not(.sim-practica) .site-header nav { position: static; padding-bottom: 0; box-shadow: none; }
+  /* la barra de acción del quiz sigue a mano, ahora contra el borde de abajo;
+     el lugar para el foco lo reservan las opciones, no el html */
+  .quiz-acciones { bottom: calc(.5rem + env(safe-area-inset-bottom)); }
+  .opcion { scroll-margin-bottom: calc(5rem + env(safe-area-inset-bottom)); }
 }
 
 @media (max-width: 380px) {
@@ -1672,10 +1693,104 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   .sim-checklist { grid-template-columns: 1fr 1fr; }
 }
 
+/* Simulador en el celular en vertical, fuera del modo juego: coach compacto
+   (paso + instrucción), checklist en una fila de cuatro marcas, "Repetir
+   paso" y "Más opciones" en una línea y el HUD sobre el lienzo, en una
+   franja de arriba que el dibujo deja libre (RESERVA_HUD_REM), para que la
+   escena y los seis controles entren sin desplazar la página. simulador.js aplica con la misma consulta
+   (CONSULTA_VERTICAL) la cámara recortada. La pantalla completa no cambia:
+   todo va bajo :not(.sim-fs-activa). */
+@media (max-width: 700px) and (orientation: portrait) {
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-layout {
+    grid-template-areas:
+      "coach"
+      "stage";
+  }
+  /* el HUD comparte el área de la escena: arriba a la izquierda del lienzo,
+     sobre la franja que el dibujo reserva (2rem; si crece, subir la reserva) */
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-layout > .sim-hud-datos {
+    grid-area: stage;
+    align-self: start;
+    justify-self: start;
+    width: auto;
+    z-index: 4;
+    margin: .3rem;
+    gap: .2rem;
+    pointer-events: none;
+  }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-dato {
+    padding: .12rem .35rem;
+    font-size: .75rem;
+    background: var(--sim-texto-fondo);
+    color: var(--sim-texto);
+  }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-volante img { width: 18px; height: 18px; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-stage .sim-canvas { max-height: 42vh; }
+  /* los seis controles con el alto mínimo cómodo para el pulgar (44 px) */
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-tactil { gap: .3rem; padding: .35rem; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-boton { min-height: 44px; }
+
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .35rem .45rem;
+    padding: .5rem .6rem;
+  }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-paso,
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist-wrap { grid-column: 1 / -1; }
+  /* "PASO 2 DE 6" y la instrucción en el mismo renglón */
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-paso { display: block; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-paso-num { display: inline; margin-right: .35rem; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach h2 { display: inline; font-size: .95rem; line-height: 1.25; }
+
+  /* checklist: cuatro marcas con rótulo corto; el texto completo, el estado
+     y el detalle siguen para el lector de pantalla */
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist-wrap h3,
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist-nota,
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist [data-criterio-texto],
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist li small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist li {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: .2rem;
+    min-width: 0;
+    padding: .12rem .1rem;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+    font-size: .75rem;
+  }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist li.listo { border-color: var(--ok); }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist [data-criterio-corto] { display: inline; }
+
+  /* "Repetir paso" (o las dos acciones del libre) y "Más opciones" en una
+     línea; abierto, "Más opciones" pasa a ocupar la fila de abajo */
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-primarias { grid-column: 1; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-primarias:not(.una-accion) { grid-template-columns: 1fr 1fr; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-mas { grid-column: 2; border-top: 0; padding-top: 0; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-mas[open] { grid-column: 1 / -1; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-mas summary { padding-inline: .4rem; }
+}
+
 @media (max-width: 390px) {
     .teo-indicadores { gap: .2rem; }
   .sim-coach-acciones { grid-template-columns: 1fr; }
   .sim-coach-acciones .btn.texto { grid-column: auto; }
+  /* celular en vertical, modo libre: "Pedir una pista" y "Evaluar" ocupan
+     la fila entera y "Más opciones" baja a la siguiente (tres en una línea
+     no entran a 320 px) */
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-primarias:not(.una-accion) { grid-column: 1 / -1; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-primarias:not(.una-accion) + .sim-coach-mas { grid-column: 1 / -1; }
   .revision-resumen { gap: .35rem; }
   .revision-resumen div { padding: .7rem .25rem; }
 }

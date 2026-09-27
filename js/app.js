@@ -3,11 +3,11 @@
 // el contenido en data/*.json.
 import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
-import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar, buscarSenales } from './data.js';
+import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar, buscarSenales, rutaImagenWebp, rutasParaPrecargar } from './data.js';
 import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from './quiz.js';
 import { contarParaRepasar, contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from './ruta.js';
-import { borrarSesion, cargarParking, cargarResumen, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, resultadoParaMostrar, sesionParaContinuar, sesionSinTerminar, tendenciaExamenes, textoSesiones } from './progreso.js';
+import { borrarSesion, cargarParking, cargarResumen, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, pedirPersistencia, resultadoParaMostrar, sesionParaContinuar, sesionSinTerminar, tendenciaExamenes, textoSesiones } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
 import { limpiarSimulador, vistaSimulador } from './estacionamiento/simulador.js';
 
@@ -140,7 +140,7 @@ function fieldsetEnfoque(historial) {
   if (!historial || !Object.keys(historial.items).length) return '';
   return `<fieldset>
           <legend>Qué practicar</legend>
-          <label><input type="radio" name="enfoque" value="recomendado" checked> Recomendado (primero lo que fallaste y lo que no viste)</label>
+          <label><input type="radio" name="enfoque" value="recomendado" checked> Recomendado (primero lo que toca repasar y lo que no viste)</label>
           <label><input type="radio" name="enfoque" value="fallos"> <span data-enfoque="fallos">Solo las que fallé</span></label>
           <label><input type="radio" name="enfoque" value="nuevas"> <span data-enfoque="nuevas">Nunca vistas</span></label>
           <label><input type="radio" name="enfoque" value="azar"> Al azar</label>
@@ -176,6 +176,95 @@ function rearmarUno(item) {
   return nuevo === item ? rebarajarItem(item) : nuevo;
 }
 
+// ---------- imágenes de las señales ----------
+
+// WebP con el PNG de respaldo (contrato WebP): <picture> elige solo. El
+// decodificado asíncrono no frena el dibujo de la vista.
+function imagenSenal(ruta, { clase, alt = '', perezosa = false }) {
+  const webp = rutaImagenWebp(ruta);
+  return `<picture class="senal-img">${webp ? `<source type="image/webp" srcset="${escapar(webp)}">` : ''}<img class="${clase}" src="${escapar(ruta)}" alt="${escapar(alt)}" decoding="async"${perezosa ? ' loading="lazy"' : ''}></picture>`;
+}
+
+let webpSoportado = null;
+function soportaWebp() {
+  if (!webpSoportado) {
+    webpSoportado = new Promise(resolver => {
+      const prueba = new Image();
+      prueba.onload = () => resolver(prueba.width > 0);
+      prueba.onerror = () => resolver(false);
+      prueba.src = 'data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==';
+    });
+  }
+  return webpSoportado;
+}
+
+// Precarga de todas las imágenes de la sesión (desde el ítem actual), en el
+// formato que va a elegir <picture>: avanzar no espera la descarga. Se
+// guardan las referencias para que el navegador no las descarte.
+const precargadas = new Map();
+async function precargarImagenes(items, desde = 0) {
+  if (!items.some(i => i.img)) return;
+  for (const url of rutasParaPrecargar(items, desde, await soportaWebp())) {
+    if (precargadas.has(url)) continue;
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    precargadas.set(url, img);
+  }
+}
+
+// Si la imagen de una señal no carga, primero se prueba el PNG (por si falla
+// solo el WebP); si tampoco, queda un aviso del mismo tamaño con Reintentar.
+// Escucha en captura porque el error de una imagen no burbujea.
+function vigilarImagenes(contenedor) {
+  contenedor.addEventListener('error', e => {
+    const img = e.target;
+    const marco = img.parentElement;
+    if (img.tagName !== 'IMG' || !marco?.classList.contains('senal-img')) return;
+    const webp = marco.querySelector('source');
+    if (webp) {
+      webp.remove(); // el <img> vuelve a elegir, ahora el PNG
+      return;
+    }
+    const opciones = { clase: img.className, alt: img.getAttribute('alt') || '', perezosa: img.loading === 'lazy' };
+    const ruta = img.getAttribute('src');
+    const aviso = el(`<div class="senal-img-error ${escapar(opciones.clase.replace('img-senal-', 'senal-img-error-'))}">
+      <span>No se pudo cargar la imagen</span>
+      <button type="button" class="btn secundario btn-chico">Reintentar</button>
+    </div>`);
+    const texto = aviso.querySelector('span');
+    const boton = aviso.querySelector('button');
+    // Se prueba antes de volver a dibujarla: si sigue sin cargar, el aviso
+    // y el foco en Reintentar quedan donde estaban (aria-disabled y no
+    // disabled, que en algunos navegadores le saca el foco al botón).
+    let probando = false;
+    boton.addEventListener('click', async () => {
+      if (probando) return;
+      probando = true;
+      boton.setAttribute('aria-disabled', 'true');
+      texto.textContent = 'Cargando la imagen…';
+      const candidatas = [(await soportaWebp()) && rutaImagenWebp(ruta), ruta].filter(Boolean);
+      const probar = i => {
+        const prueba = new Image();
+        prueba.onload = () => {
+          const teniaFoco = aviso.contains(document.activeElement);
+          aviso.replaceWith(el(imagenSenal(ruta, opciones)));
+          if (teniaFoco) app.querySelector('h1')?.focus({ preventScroll: true });
+        };
+        prueba.onerror = () => {
+          if (i + 1 < candidatas.length) return probar(i + 1);
+          texto.textContent = 'No se pudo cargar la imagen';
+          boton.removeAttribute('aria-disabled');
+          probando = false;
+        };
+        prueba.src = candidatas[i];
+      };
+      probar(0);
+    });
+    marco.replaceWith(aviso);
+  }, true);
+}
+
 function conectarDescartar(v, vista) {
   v.querySelector('[data-descartar-sesion]')?.addEventListener('click', () => {
     descartarSesion();
@@ -185,21 +274,26 @@ function conectarDescartar(v, vista) {
 
 // ---------- vistas ----------
 
+// Línea de progreso de la portada: una sola y solo con datos propios; sin
+// nada practicado, no se muestra. La portada no espera el banco: hasta que
+// llega, no cuenta lo que queda para repasar (lo completa precargarDatos).
+function lineaProgreso(resumen = cargarResumen()) {
+  const progreso = partesProgreso(resumen, datos ? contarParaRepasar(leerHistorial(), datos) : 0);
+  const hayUltimo = !!resultadoParaMostrar(resultadoEnMemoria, resultadoGuardadoOk);
+  return progreso.length || hayUltimo
+    ? `<p class="home-progreso">${progreso.length ? `<span data-progreso>Tu progreso: ${progreso.join(' · ')}${hayUltimo ? ' · ' : ''}</span>` : ''}${hayUltimo ? '<a href="#/resultado">Ver tu último resultado</a>' : ''}</p>`
+    : '';
+}
+
 function vistaInicio() {
   const resumen = cargarResumen();
   const parking = cargarParking();
   const nombresParking = { paralelo: 'Paralelo', oblicuo: 'Oblicuo', perpendicular: 'Perpendicular' };
-  // Una sola línea y solo con datos propios; sin nada practicado, no se muestra.
-  const progreso = partesProgreso(resumen, contarParaRepasar(leerHistorial(), datos));
-  const hayUltimo = !!resultadoParaMostrar(resultadoEnMemoria, resultadoGuardadoOk);
-  const lineaProgreso = progreso.length || hayUltimo
-    ? `<p class="home-progreso">${progreso.length ? `Tu progreso: ${progreso.join(' · ')}${hayUltimo ? ' · ' : ''}` : ''}${hayUltimo ? '<a href="#/resultado">Ver tu último resultado</a>' : ''}</p>`
-    : '';
   const v = el(`<section data-titulo-pestana="Prepará tu examen de conducir">
     <div class="home-intro">
       <h1>Prepará tu examen de conducir</h1>
       <p class="subtitulo">Elegí una actividad o empezá por la guía de estacionamiento.</p>
-      ${lineaProgreso}
+      ${lineaProgreso(resumen)}
     </div>
     ${tarjetaContinuar()}
     <article class="home-featured">
@@ -486,7 +580,7 @@ function renderPregunta(sesion, opts) {
     </div>
     <div class="panel">
       <h1 class="enunciado${esMayusculas(item.enunciado) ? ' mayus' : ''}">${escapar(item.enunciado)}</h1>
-      ${item.img ? `<img class="img-senal-quiz" src="${escapar(item.img)}" alt="${escapar(item.alt || '')}">` : ''}
+      ${item.img ? imagenSenal(item.img, { clase: 'img-senal-quiz', alt: item.alt || '' }) : ''}
       <ul class="lista-opciones" role="list">
         ${item.opciones.map((_, i) => `<li><button type="button" class="opcion ${elegida === i ? 'elegida' : ''}" data-i="${i}" aria-pressed="${elegida === i}" aria-keyshortcuts="${i + 1} ${letra(i)}"><span class="letra" aria-hidden="true">${letra(i)}</span><span class="opcion-texto">${escapar(textoOpcion(item, i))}</span></button></li>`).join('')}
       </ul>
@@ -526,8 +620,10 @@ function renderPregunta(sesion, opts) {
   const veredicto = v.querySelector('.quiz-veredicto');
   const montadoEn = performance.now();
 
-  const siguienteItem = sesion.items[sesion.actual + 1];
-  if (siguienteItem?.img) new Image().src = siguienteItem.img; // precarga: sin espera al avanzar
+  // Al empezar (o retomar) un examen o una práctica de señales se precargan
+  // todas sus imágenes; en los ítems siguientes ya están pedidas.
+  precargarImagenes(sesion.items, sesion.actual);
+  vigilarImagenes(v);
 
   // Además del color, cada opción corregida lleva su rótulo (sirve también
   // con colores forzados). La línea corta repite el resultado en la barra
@@ -710,7 +806,7 @@ function renderResultado(sesion, opts) {
   const tarjeta = d => `
         <div class="item-revision ${d.acierto ? 'ok' : 'mal'}">
           <p><strong>${d.n}.</strong> ${escapar(d.item.enunciado)} ${d.acierto ? '✔' : '✘'}</p>
-          ${d.item.img ? `<img src="${escapar(d.item.img)}" alt="${escapar(nombreDeSenal(d.item) || d.item.alt || '')}" loading="lazy">` : ''}
+          ${d.item.img ? imagenSenal(d.item.img, { clase: 'img-senal-revision', alt: nombreDeSenal(d.item) || d.item.alt || '', perezosa: true }) : ''}
           ${d.respuesta === null ? '<p class="resp-mal">Sin responder</p>'
             : d.acierto ? `<p class="resp-ok">${letra(d.respuesta)} — ${escapar(textoOpcion(d.item, d.respuesta))}</p>`
             : `<p><span class="resp-mal">${letra(d.respuesta)} — ${escapar(textoOpcion(d.item, d.respuesta))}</span></p>`}
@@ -749,6 +845,7 @@ function renderResultado(sesion, opts) {
       <div class="resumen-revision">${aciertos.map(tarjeta).join('')}</div>
     </details>` : ''}
   </section>`);
+  vigilarImagenes(v);
   const detallesAciertos = v.querySelector('.revision-aciertos');
   v.querySelectorAll('[data-filtro]').forEach(b => b.addEventListener('click', () => {
     const todo = b.dataset.filtro === 'todo';
@@ -819,6 +916,7 @@ function vistaCatalogo(params = new URLSearchParams()) {
   </section>`);
 
   const grilla = v.querySelector('#grilla');
+  vigilarImagenes(grilla);
   const contador = v.querySelector('#contador');
   const fCat = v.querySelector('#f-cat');
   const fQ = v.querySelector('#f-q');
@@ -883,7 +981,7 @@ function vistaCatalogo(params = new URLSearchParams()) {
     }
     grilla.replaceChildren(...visibles.map(s => el(`
       <figure class="tarjeta-senal">
-        <img class="img-senal-cat" src="${escapar(s.img)}" alt="" loading="lazy">
+        ${imagenSenal(s.img, { clase: 'img-senal-cat', perezosa: true })}
         <figcaption>${escapar(s.nombre)}
           <span class="cat">${escapar(s.categoria)}</span>
           ${s.descripcion ? `<details class="senal-detalle"><summary>Ver explicación</summary><span class="desc">${escapar(s.descripcion)}</span></details>` : ''}
@@ -949,7 +1047,9 @@ async function navegar() {
     return;
   }
 
-  const necesitaDatos = !['/estacionamiento', '/simulador'].includes(ruta);
+  // La portada y el estacionamiento no usan el banco: se dibujan sin esperarlo.
+  const vista = rutas[ruta] || vistaInicio;
+  const necesitaDatos = ![vistaInicio, vistaEstacionamiento, vistaSimulador].includes(vista);
   if (necesitaDatos && !datos) {
     try {
       datos = await cargarDatos();
@@ -959,8 +1059,34 @@ async function navegar() {
     }
     if (turno !== turnoNavegacion) return;
   }
-  const vista = rutas[ruta] || vistaInicio;
   render(vista(params));
+  if (vista === vistaInicio && !datos) precargarDatos(turno);
+}
+
+// Desde la portada, el banco se baja en segundo plano: la práctica que se
+// elija abre sin esperar y la línea de progreso suma lo que queda para
+// repasar. Si falla, la portada sigue igual y la próxima pantalla reintenta.
+function precargarDatos(turno) {
+  cargarDatos().then(d => {
+    datos = d;
+    const intro = turno === turnoNavegacion && app.querySelector('.home-intro');
+    if (!intro) return;
+    const html = lineaProgreso();
+    const vieja = intro.querySelector('.home-progreso');
+    const nueva = html ? el(html) : null;
+    if (!nueva || (vieja && vieja.textContent === nueva.textContent)) return;
+    if (!vieja) {
+      intro.querySelector('.subtitulo').after(nueva);
+      return;
+    }
+    // Solo cambia el tramo "Tu progreso: …": el enlace "Ver tu último
+    // resultado" sigue siendo el mismo nodo y no pierde el foco.
+    const tramo = nueva.querySelector('[data-progreso]');
+    const previo = vieja.querySelector('[data-progreso]');
+    if (!tramo) return;
+    if (previo) previo.replaceWith(tramo);
+    else vieja.prepend(tramo);
+  }).catch(() => { /* sin conexión: la portada no lo necesita */ });
 }
 
 window.addEventListener('hashchange', navegar);
@@ -988,6 +1114,133 @@ document.querySelector('[data-skip]')?.addEventListener('click', e => {
   contenido?.scrollIntoView({ block: 'start' });
 });
 
+// ---------- sin conexión ----------
+
+// sw.js guarda la app para abrirla sin conexión. Solo en https o en
+// localhost (con file:// no hay service worker); sin soporte, nada cambia.
+function registrarServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  if (location.protocol !== 'https:' && !(location.protocol === 'http:' && local)) return;
+  const registrar = () => navigator.serviceWorker.register('sw.js').catch(() => { /* con conexión funciona igual */ });
+  if (document.readyState === 'complete') registrar();
+  else window.addEventListener('load', registrar, { once: true });
+}
+
+// Opción del pie: guardar de una vez las señales visibles (las 137 de la app,
+// no las 321 de la carpeta) para estudiarlas sin conexión. Se piden a través
+// del service worker, que las guarda (caché primero para img/). Se guarda lo
+// que pinta la interfaz: X.webp junto a cada X.png o, si el navegador no
+// muestra WebP, X.png (soportaWebp, la misma prueba que usa la precarga). Tamaño aproximado del total, según el formato
+// (test-offline lo compara con los archivos).
+const MB_SENALES = { webp: 0.6, png: 1.9 };
+const SIMULTANEAS = 4;
+
+function textoMB(mb) {
+  return `${mb.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0MB`;
+}
+
+// { ruta, bytes } de la imagen, o null si no llegó. Si todavía no está el
+// .webp, el .png.
+async function bajarSenal(s, formato) {
+  const rutas = formato === 'webp' ? [s.img.replace(/\.png$/, '.webp'), s.img] : [s.img];
+  for (const ruta of rutas) {
+    try {
+      const res = await fetch(ruta);
+      if (res.ok) return { ruta, bytes: (await res.blob()).size };
+    } catch { /* sin conexión: se prueba la siguiente o se cuenta como faltante */ }
+  }
+  return null;
+}
+
+// Las bajadas que de verdad quedaron en la caché: con el almacenamiento lleno
+// (o en navegación privada) fetch responde bien, pero el service worker no
+// logra guardar la copia. Lo que falta se mira una vez más al rato, por si el
+// service worker todavía la estaba guardando.
+async function contarGuardadas(bajadas) {
+  const faltantes = async lista => {
+    const hallada = await Promise.all(lista.map(b => caches.match(b.ruta, { ignoreSearch: true }).catch(() => null)));
+    return lista.filter((b, i) => !hallada[i]);
+  };
+  let faltan = await faltantes(bajadas);
+  if (faltan.length) {
+    await new Promise(resolver => setTimeout(resolver, 1000));
+    faltan = await faltantes(faltan);
+  }
+  const guardadas = bajadas.filter(b => !faltan.includes(b));
+  return { cantidad: guardadas.length, bytes: guardadas.reduce((n, b) => n + b.bytes, 0) };
+}
+
+async function iniciarGuardarSenales() {
+  const caja = document.querySelector('[data-guardar-senales]');
+  if (!caja || !('serviceWorker' in navigator) || !('caches' in window)) return;
+  const boton = caja.querySelector('button');
+  const barra = caja.querySelector('progress');
+  const estado = caja.querySelector('[role="status"]');
+  const formato = await soportaWebp() ? 'webp' : 'png';
+  boton.textContent = `Guardar las señales para estudiar sin conexión (≈\u00a0${textoMB(MB_SENALES[formato])})`;
+  // Solo cuando el service worker controla la página: si no, no quedarían guardadas.
+  const mostrar = () => { caja.hidden = !navigator.serviceWorker.controller; };
+  mostrar();
+  navigator.serviceWorker.addEventListener('controllerchange', mostrar);
+
+  boton.addEventListener('click', async () => {
+    boton.disabled = true;
+    estado.textContent = 'Preparando la lista de señales…';
+    try {
+      if (!datos) datos = await cargarDatos();
+    } catch {
+      estado.textContent = 'No se pudo: revisá tu conexión y probá de nuevo.';
+      boton.disabled = false;
+      return;
+    }
+    pedirPersistencia();
+    const senales = senalesTodas(datos);
+    let siguiente = 0;
+    const bajadas = [];
+    barra.max = senales.length;
+    barra.value = 0;
+    barra.hidden = false;
+    estado.textContent = `Guardando ${senales.length} señales…`;
+    const trabajar = async () => {
+      while (siguiente < senales.length) {
+        const bajada = await bajarSenal(senales[siguiente++], formato);
+        if (bajada) bajadas.push(bajada);
+        barra.value++;
+      }
+    };
+    await Promise.all(Array.from({ length: SIMULTANEAS }, trabajar));
+    const guardadas = await contarGuardadas(bajadas);
+    barra.hidden = true;
+    boton.disabled = false;
+    const peso = textoMB(Math.max(0.1, guardadas.bytes / 1048576));
+    estado.textContent = guardadas.cantidad === senales.length
+      ? `Listo: ${guardadas.cantidad} señales guardadas (${peso}). Ya podés practicarlas sin conexión.`
+      : bajadas.length === senales.length
+        ? `Se guardaron ${guardadas.cantidad} de ${senales.length}: el navegador no dejó guardar el resto (puede faltar espacio o estar en navegación privada).`
+        : `Se guardaron ${guardadas.cantidad} de ${senales.length}. Revisá tu conexión y tocá de nuevo para completar.`;
+  });
+}
+
+// Aviso discreto mientras no hay conexión, entre el encabezado y el
+// contenido. Con conexión queda vacío (y sin ocupar lugar), así el cambio se
+// anuncia al aparecer.
+function iniciarAvisoConexion() {
+  const aviso = document.createElement('p');
+  aviso.className = 'aviso-conexion';
+  aviso.setAttribute('role', 'status');
+  document.getElementById('contenido')?.before(aviso);
+  const actualizar = () => {
+    aviso.textContent = navigator.onLine === false ? 'Sin conexión: podés seguir con lo que ya está guardado.' : '';
+  };
+  window.addEventListener('online', actualizar);
+  window.addEventListener('offline', actualizar);
+  actualizar();
+}
+
 iniciarTema();
 window.__appLista = true; // lo mira el aviso de carga de index.html
 navegar();
+registrarServiceWorker();
+iniciarGuardarSenales();
+iniciarAvisoConexion();

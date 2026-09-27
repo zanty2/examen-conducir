@@ -4,7 +4,7 @@
 import { CONFIG } from './config.js';
 import {
   esquinasAuto, esquinasRect, centroAuto, dentroDeRect,
-  distanciaOBB, difAngulo, chocanOBB,
+  distanciaOBB, difAngulo, chocanOBB, distPuntoSegmento,
 } from './fisica.js';
 import { obstaculosColision } from './escenarios.js';
 
@@ -101,6 +101,67 @@ export function crearRegistroContactos(pausa = 1.2) {
     reiniciar() { ultimo = -Infinity; },
     guardar() { return ultimo; },
     restaurar(valor) { ultimo = valor; },
+  };
+}
+
+// Recorrido del intento para el resultado: el eje trasero cada `intervalo`
+// segundos del reloj del intento. Si pasa de `maximo` puntos se queda con uno
+// de cada dos y duplica el intervalo, así un intento largo sigue entrando
+// entero en `maximo` puntos. Con el auto quieto no suma puntos (un rato
+// leyendo no le quita detalle al dibujo). guardar/restaurar acompañan a
+// "Repetir paso".
+export function crearGrabadorRecorrido(maximo = 900, intervalo = 0.1) {
+  let puntos = [], cada = intervalo, ultimo = -Infinity;
+  return {
+    registrar(tiempo, est) {
+      if (tiempo - ultimo < cada - 1e-9) return false;
+      const previo = puntos[puntos.length - 1];
+      if (previo && Math.hypot(est.x - previo.x, est.y - previo.y) < 0.02) return false;
+      ultimo = tiempo;
+      puntos.push({ x: est.x, y: est.y });
+      if (puntos.length > maximo) {
+        puntos = puntos.filter((_, i) => i % 2 === 0);
+        cada *= 2;
+      }
+      return true;
+    },
+    get puntos() { return puntos; },
+    reiniciar() { puntos = []; cada = intervalo; ultimo = -Infinity; },
+    guardar() { return { puntos: puntos.slice(), cada, ultimo }; },
+    restaurar(g) { puntos = g.puntos.slice(); cada = g.cada; ultimo = g.ultimo; },
+  };
+}
+
+// Dónde marcar un contacto: la esquina del auto más cercana al obstáculo.
+export function puntoDeContacto(est, obstaculo, cfg = CONFIG) {
+  const ux = Math.cos(obstaculo.ang), uy = Math.sin(obstaculo.ang);
+  const distancia = p => {
+    const dx = p.x - obstaculo.cx, dy = p.y - obstaculo.cy;
+    const fueraL = Math.max(0, Math.abs(dx * ux + dy * uy) - obstaculo.largo / 2);
+    const fueraA = Math.max(0, Math.abs(-dx * uy + dy * ux) - obstaculo.ancho / 2);
+    return Math.hypot(fueraL, fueraA);
+  };
+  const { x, y } = esquinasAuto(est, cfg).reduce((a, b) => (distancia(b) < distancia(a) ? b : a));
+  return { x, y };
+}
+
+function distanciaAPolilinea(p, linea) {
+  if (linea.length === 1) return Math.hypot(p.x - linea[0].x, p.y - linea[0].y);
+  let min = Infinity;
+  for (let i = 1; i < linea.length; i++) min = Math.min(min, distPuntoSegmento(p, linea[i - 1], linea[i]).d);
+  return min;
+}
+
+// Texto que acompaña (y reemplaza, para el lector de pantalla) el dibujo del
+// resultado: cuánto se apartó el intento del recorrido ideal y los contactos.
+export function resumenRecorrido(propio, ideal, contactos = 0) {
+  const desvio = propio.length && ideal.length
+    ? propio.reduce((max, p) => Math.max(max, distanciaAPolilinea(p, ideal)), 0) : 0;
+  const metros = n => n.toFixed(1).replace('.', ',');
+  const cierre = contactos ? `${plural(contactos, 'contacto, marcado', 'contactos, marcados')} con una cruz` : 'sin contactos';
+  return {
+    desvio,
+    texto: `Tu recorrido del eje trasero contra el ideal: te apartaste hasta ${metros(desvio)} m del ideal; ${cierre}.`,
   };
 }
 

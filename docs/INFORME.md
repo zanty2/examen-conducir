@@ -30,6 +30,7 @@ Web estática (HTML + CSS + JS vanilla, sin dependencias ni build) en la carpeta
 | [web/data/preguntas.json](web/data/preguntas.json) | 135 preguntas con trazabilidad al DOCX |
 | [web/data/senales.json](web/data/senales.json) | 263 señales con categoría, subcategoría y fuente (manual CABA o app) |
 | web/img/senales/*.png | 263 recortes (224 del PDF oficial a 220 dpi + 39 de los videos de la app) |
+| web/img/senales/*.webp | Desde el 2026-09-26: copia WebP de cada una de las 137 visibles, la que se muestra (el PNG queda de respaldo) |
 | [web/test/test.mjs](web/test/test.mjs) | Pruebas de integridad de datos y lógica |
 
 Para correrla: `python3 -m http.server 8742 --directory web` y abrir `http://localhost:8742` (los JSON no cargan por `file://`).
@@ -300,6 +301,9 @@ El dueño decidió conservarlas tal cual y no marcar ninguna como duplicada (el 
   videos de la app (`img/senales/app-*.png`). Los **textos explicativos** (`descripcion`) de las 137
   se transcribieron de la app. 123 registros guardan además el nombre que usa la app (`nombreApp`), que
   el catálogo usa para buscar pero no muestra.
+- Desde la etapa 4, la interfaz muestra cada una de esas imágenes en WebP (`X.webp` junto a `X.png`, generado
+  con `herramientas/convertir_senales_webp.mjs`): es solo un cambio de formato de la misma imagen, con la misma
+  procedencia y atribución. `data/senales.json` sigue apuntando a los PNG.
 
 **Simulador**
 
@@ -314,6 +318,8 @@ El dueño decidió conservarlas tal cual y no marcar ninguna como duplicada (el 
 - `vercel.json` corre `node test/test.mjs` en el build: si la suite falla, el deploy no sale.
 - La suite incluye una huella del contenido visible (`test/huella-contenido.json`: respuestas correctas y
   nombres de las señales visibles) para detectar cambios accidentales; se regenera solo con aprobación del dueño.
+- Desde la etapa 4 la web es instalable y funciona sin conexión (service worker propio, `sw.js`, que solo pide
+  al mismo origen); no hay analítica ni envío de datos a terceros. Detalle en `docs/REDISENO_UX_2026-08-25_AL_27.md` §13.7.
 
 ### Pendientes del dueño
 
@@ -322,3 +328,5 @@ El dueño decidió conservarlas tal cual y no marcar ninguna como duplicada (el 
 3. Redacción legal del pie sobre las 39 imágenes y los textos explicativos que vienen de la app
    (hoy el pie atribuye las imágenes solo al manual del GCBA bajo CC BY 2.5 AR).
 4. Si el catálogo muestra el nombre de la app como alias visible.
+5. Si se agrega un nivel "tamaño examen" al estacionamiento (espacio más corto) y cualquier cambio en los textos
+   de la teoría.
