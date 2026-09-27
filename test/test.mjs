@@ -707,21 +707,38 @@ console.log('— Historial y qué practicar —');
   {
     const DIA = 24 * 60 * 60 * 1000;
     check(repaso.INTERVALOS_DIAS.join() === '0,1,2,4,7', 'cajas de Leitner a 0, 1, 2, 4 y 7 días');
+    // Los días son de calendario, en hora local: "vuelve en N días" es desde las 0:00 de ese día.
+    const diaLocal = (t, dias) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + dias); return d.getTime(); };
     const hl = normalizarHistorial(null);
-    const t0 = Date.UTC(2026, 8, 1, 12);
+    const t0 = new Date(2026, 8, 1, 12).getTime();
     anotar(hl, item('q010'), true, t0);
-    check(hl.items.q010.caja === 2 && hl.items.q010.proxima === t0 + DIA, 'lo nuevo acertado entra en la caja 2 y vuelve al día siguiente');
+    check(hl.items.q010.caja === 2 && hl.items.q010.proxima === diaLocal(t0, 1) && hl.items.q010.proxima === new Date(2026, 8, 2).getTime(),
+      'lo nuevo acertado entra en la caja 2 y vuelve al día siguiente, desde las 0:00');
     const cajas = [];
     for (const [i, dias] of [[1, 2], [2, 4], [3, 7], [4, 7]]) {
       anotar(hl, item('q010'), true, t0 + i * DIA);
       cajas.push(hl.items.q010.caja);
-      check(hl.items.q010.proxima === t0 + i * DIA + dias * DIA, `acierto ${i + 1}: vuelve a los ${dias} días`);
+      check(hl.items.q010.proxima === diaLocal(t0 + i * DIA, dias), `acierto ${i + 1}: vuelve a los ${dias} días`);
     }
     check(cajas.join() === '3,4,5,5', `cada acierto sube una caja hasta la 5 (${cajas})`);
     anotar(hl, item('q010'), false, t0 + 10 * DIA);
-    check(hl.items.q010.caja === 1 && hl.items.q010.proxima === t0 + 10 * DIA && estadoDe(hl, 'q010') === 'pendiente',
+    check(hl.items.q010.caja === 1 && hl.items.q010.proxima <= t0 + 10 * DIA && estadoDe(hl, 'q010') === 'pendiente',
       'al fallar vuelve a la caja 1 y toca enseguida');
     check(hl.items.q010.vistas === 6 && hl.items.q010.fallos === 1, 'las cajas no cambian cómo se cuentan vistas y fallos');
+
+    // Quien practica todos los días a la misma hora repasa al día siguiente: 23 h 50 min después ya toca.
+    {
+      const hd = normalizarHistorial(null);
+      anotar(hd, item('q001'), true, new Date(2026, 8, 1, 20, 15).getTime());
+      const par = [{ id: 'q001' }, { id: 'q002' }];
+      const primera = ahora => elegirPorEnfoque(par, 1, { enfoque: 'recomendado', historial: hd, tipo: 'pregunta', ahora })[0].id;
+      let bien = true;
+      for (let rep = 0; rep < 20; rep++) {
+        bien = bien && primera(new Date(2026, 8, 2, 20, 5).getTime()) === 'q001' && primera(new Date(2026, 8, 2, 0, 0).getTime()) === 'q001'
+          && primera(new Date(2026, 8, 1, 23, 59).getTime()) === 'q002';
+      }
+      check(bien, 'lo acertado ayer a las 20:15 ya toca hoy a las 20:05 (y desde las 0:00), no antes');
+    }
 
     // Recomendado: vencido (caja 1 antes que las altas), después lo nuevo, después lo que todavía no toca.
     const mini = ['q001', 'q002', 'q003', 'q004', 'q005'].map(id => ({ id }));
@@ -760,7 +777,7 @@ console.log('— Historial y qué practicar —');
     check(Object.keys(migrado.items).join() === 'q001,q002,q003,q004,q005'
       && Object.keys(viejo.items).every(k => ['vistas', 'fallos', 'ultimoFallo', 'ultimaVista'].every(c => migrado.items[k][c] === viejo.items[k][c])),
       'migración: se conservan todas las entradas con sus vistas, fallos y fechas');
-    check(migrado.items.q001.caja === 2 && migrado.items.q001.proxima === 500 + DIA, 'migración: lo acertado la última vez va a la caja 2');
+    check(migrado.items.q001.caja === 2 && migrado.items.q001.proxima === diaLocal(500, 1), 'migración: lo acertado la última vez va a la caja 2');
     check(migrado.items.q002.caja === 1 && migrado.items.q002.proxima === 900, 'migración: lo fallado la última vez va a la caja 1 y toca ya');
     check(migrado.items.q003.caja === 2 && migrado.items.q004.caja === 2, 'una caja corrupta se deduce de nuevo');
     check(migrado.items.q005.caja === 4 && migrado.items.q005.proxima === 600 + 4 * DIA, 'una caja válida se respeta');

@@ -15,8 +15,16 @@ export const ENFOQUES = ['recomendado', 'fallos', 'nuevas', 'azar'];
 // días; al fallar, vuelve a la caja 1, que toca enseguida.
 export const INTERVALOS_DIAS = [0, 1, 2, 4, 7];
 const CAJA_MAXIMA = INTERVALOS_DIAS.length;
-const DIA_MS = 24 * 60 * 60 * 1000;
-const proximaDe = (caja, desde) => desde + INTERVALOS_DIAS[caja - 1] * DIA_MS;
+
+// Los días son de calendario (hora local): lo acertado hoy a las 20:15 vuelve
+// a tocar desde mañana a las 0:00, no recién a las 20:15. Así quien practica
+// todos los días a la misma hora repasa al día siguiente y no al otro.
+function proximaDe(caja, desde) {
+  const dia = new Date(desde);
+  dia.setHours(0, 0, 0, 0);
+  dia.setDate(dia.getDate() + INTERVALOS_DIAS[caja - 1]);
+  return dia.getTime();
+}
 
 // Las preguntas equivalentes (misma pregunta y misma respuesta con otra
 // redacción) comparten estado; las de mismo enunciado con otra respuesta, no.
@@ -190,8 +198,10 @@ export function elegirPorEnfoque(pool, n, { enfoque = 'azar', historial = null, 
     const vistas = conEstado.filter(x => x.estado !== 'nueva');
     const vencidas = unaPorClave(vistas.filter(x => entrada(x).proxima <= ahora));
     const resto = unaPorClave(vistas.filter(x => entrada(x).proxima > ahora));
-    const porCaja = (a, b) => entrada(a).caja - entrada(b).caja || entrada(a).proxima - entrada(b).proxima;
-    const porProxima = (a, b) => entrada(a).proxima - entrada(b).proxima;
+    // Con días de calendario, lo visto el mismo día empata en la próxima
+    // fecha: desempata lo que se vio hace más tiempo.
+    const porProxima = (a, b) => entrada(a).proxima - entrada(b).proxima || entrada(a).ultimaVista - entrada(b).ultimaVista;
+    const porCaja = (a, b) => entrada(a).caja - entrada(b).caja || porProxima(a, b);
     orden = [...vencidas.unicas.sort(porCaja), ...en('nueva'), ...resto.unicas.sort(porProxima), ...vencidas.repetidas, ...resto.repetidas];
   }
   return barajar(orden.slice(0, n).map(x => x.r));
