@@ -1,9 +1,12 @@
 // Service worker: la práctica sigue funcionando sin conexión.
 //
 // - Código y datos (navegación, JS, CSS, JSON): RED PRIMERO. Si la red
-//   responde, se usa y se actualiza la copia; si falla o tarda más de
-//   TOPE_RED_MS, se usa la copia guardada. Así no hay que versionar nada
-//   para publicar: con conexión, siempre llega lo último.
+//   responde, se usa y se actualiza la copia; si falla, se usa la copia
+//   guardada. Así no hay que versionar nada para publicar: con conexión,
+//   siempre llega lo último.
+// - Solo la navegación tiene tope (TOPE_RED_MS). Si la página sale de la
+//   copia, el resto de esa carga también: los imports entre módulos no llevan
+//   ?v y mezclar un módulo nuevo con uno viejo rompe el enlace de exports.
 // - Imágenes (img/): CACHÉ PRIMERO. Cada señal queda guardada la primera
 //   vez que se ve (o con "Guardar las señales…" del pie).
 // - Solo GET del mismo origen y respuestas 200; la copia se guarda sin ?v.
@@ -88,8 +91,16 @@ function desdeCache(request) {
   });
 }
 
+// Clientes (pestañas) cuya página salió de la copia guardada: sus JS, CSS y
+// JSON también salen de la copia, para que la carga sea de una sola versión.
+const cargasDesdeCopia = new Set();
+
 function redPrimero(event) {
   const request = event.request;
+  const navegacion = request.mode === 'navigate';
+  if (!navegacion && event.clientId && cargasDesdeCopia.has(event.clientId)) {
+    return desdeCache(request).then(res => res || fetch(request));
+  }
   let terminar;
   event.waitUntil(new Promise(resolver => { terminar = resolver; }));
   const red = fetch(request).then(res => {
@@ -106,19 +117,24 @@ function redPrimero(event) {
   });
   return new Promise(resolver => {
     let listo = false;
-    const responder = res => {
-      if (res && !listo) {
-        listo = true;
-        resolver(res);
-      }
+    const responder = (res, deLaCopia) => {
+      if (!res || listo) return;
+      listo = true;
+      if (deLaCopia && navegacion && event.resultingClientId) cargasDesdeCopia.add(event.resultingClientId);
+      resolver(res);
     };
-    const espera = setTimeout(() => { desdeCache(request).then(responder); }, TOPE_RED_MS);
+    const copiaO = alternativa => desdeCache(request).then(res => {
+      if (res) responder(res, true);
+      else responder(alternativa, false);
+    });
+    // Sin tope para JS, CSS y JSON: si tardan, se espera (como sin service worker).
+    const espera = navegacion ? setTimeout(() => { copiaO(null); }, TOPE_RED_MS) : null;
     red.then(res => {
       clearTimeout(espera);
-      responder(res);
+      responder(res, false);
     }, () => {
       clearTimeout(espera);
-      desdeCache(request).then(res => responder(res || Response.error()));
+      copiaO(Response.error());
     });
   });
 }

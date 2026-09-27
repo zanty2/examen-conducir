@@ -365,17 +365,34 @@ async function probarServiceWorkerSimulado() {
   sw.ponerRed(() => Promise.reject(new TypeError('sin red')));
   e = await evento('fetch', { request: pedido('js/app.js?v=100') });
   check((await e.respondio).cuerpo === 'app nueva', archivo, 'sin red, el JS sale de la caché (ignoreSearch)');
-  // Red lenta: pasado el tope, la copia; la red igual actualiza.
+  // Página lenta: pasado el tope, la copia; la red igual actualiza.
   let soltar;
   sw.ponerRed(() => new Promise(r => { soltar = r; }));
-  e = await evento('fetch', { request: pedido('data/preguntas.json') });
+  e = await evento('fetch', { request: pedido('', { mode: 'navigate' }), resultingClientId: 'lenta' });
   await esperas();
-  check(sw.relojes.some(r => r.vivo && r.ms <= 4000), archivo, 'la red tiene un tope de ~3,5 s');
+  check(sw.relojes.some(r => r.vivo && r.ms <= 4000), archivo, 'la navegación tiene un tope de ~3,5 s');
   sw.disparar();
-  check((await e.respondio).cuerpo.startsWith('precache'), archivo, 'si la red tarda, responde la caché');
-  soltar(respuesta('preguntas nuevas'));
+  check((await e.respondio).cuerpo.startsWith('precache'), archivo, 'si la página tarda, responde la copia');
+  soltar(respuesta('index nuevo'));
   await e.terminar();
-  check(almacen.get(armazon).get(`${origen}/data/preguntas.json`).cuerpo === 'preguntas nuevas', archivo, 'la respuesta tardía de la red actualiza la copia');
+  check(almacen.get(armazon).get(`${origen}/`).cuerpo === 'index nuevo', archivo, 'la respuesta tardía de la red actualiza la copia');
+  // …y el resto de esa carga sale de la copia aunque la red ya responda: una sola versión.
+  sw.pedidos.length = 0;
+  sw.ponerRed(() => Promise.resolve(respuesta('dom nuevo')));
+  e = await evento('fetch', { request: pedido('js/dom.js'), clientId: 'lenta' });
+  check((await e.respondio).cuerpo.startsWith('precache') && !sw.pedidos.length, archivo, 'si la página salió de la copia, sus módulos también (no se mezclan versiones)');
+  e = await evento('fetch', { request: pedido('js/dom.js'), clientId: 'otra' });
+  check((await e.respondio).cuerpo === 'dom nuevo', archivo, 'las demás pestañas siguen con red primero');
+  await e.terminar();
+  // Módulos y datos lentos: sin tope, se espera la red (no se mezcla un módulo viejo con uno nuevo).
+  sw.relojes.length = 0;
+  sw.ponerRed(() => new Promise(r => { soltar = r; }));
+  e = await evento('fetch', { request: pedido('js/progreso.js'), clientId: 'normal' });
+  await esperas();
+  check(!sw.relojes.some(r => r.vivo), archivo, 'JS, CSS y JSON no tienen tope: si tardan, se espera la red');
+  soltar(respuesta('progreso nuevo'));
+  check((await e.respondio).cuerpo === 'progreso nuevo', archivo, 'el módulo lento llega de la red');
+  await e.terminar();
   // Un 404 no se guarda.
   sw.ponerRed(() => Promise.resolve(respuesta('no está', { status: 404 })));
   e = await evento('fetch', { request: pedido('js/nuevo.js') });
@@ -385,7 +402,7 @@ async function probarServiceWorkerSimulado() {
   // Navegación sin red a una ruta sin copia: la de ./
   sw.ponerRed(() => Promise.reject(new TypeError('sin red')));
   e = await evento('fetch', { request: pedido('index.html', { mode: 'navigate' }) });
-  check((await e.respondio).cuerpo === `precache ${origen}/`, archivo, 'sin red, la navegación abre la copia de ./');
+  check((await e.respondio).cuerpo === 'index nuevo', archivo, 'sin red, la navegación abre la copia de ./');
   e = await evento('fetch', { request: pedido('js/nada.js') });
   check((await e.respondio).error === true, archivo, 'sin red ni copia, error de red');
 
