@@ -64,6 +64,11 @@ function figuraSimulador(tipo, paso, indice) {
   </figure>`;
 }
 
+// El guiado arranca desde la pose con la que empieza el paso (índice 0…n-1).
+function enlacePracticarPaso(tipo, sufijoSentido, indice) {
+  return `#/simulador?ejercicio=${tipo}&modo=guiado${sufijoSentido}&iniciar=1&paso=${indice + 1}`;
+}
+
 function seccionTipo(tipo, sufijoSentido) {
   return `
     <div class="teo-resumen">
@@ -95,6 +100,8 @@ function seccionTipo(tipo, sufijoSentido) {
       <div class="teo-stepper-acciones">
         <button type="button" class="btn secundario btn-flecha" data-paso-anterior disabled aria-label="Paso anterior" title="Paso anterior"><span aria-hidden="true">←</span></button>
         <a class="btn teo-practicar" href="#/simulador?ejercicio=${tipo.id}&modo=guiado${sufijoSentido}&iniciar=1">Practicar ahora</a>
+        <a class="btn secundario teo-practicar-paso" data-practicar-paso aria-describedby="teo-contador-${tipo.id}"
+           href="${enlacePracticarPaso(tipo.id, sufijoSentido, 0)}">Practicar este paso</a>
         <button type="button" class="btn btn-flecha" data-paso-siguiente aria-label="Paso siguiente" title="Paso siguiente"><span aria-hidden="true">→</span></button>
       </div>
     </div>
@@ -172,6 +179,8 @@ function crearGestorPreviews(raiz) {
         sentidoPrediccion: fotograma.sentidoPrediccion,
         distancias: [],
         completada: fotograma.completada,
+        // por dónde pasó el eje trasero desde el inicio hasta este paso
+        trazos: [{ puntos: fotograma.recorrido, token: 'sim-guia' }],
       });
     } catch (err) {
       const lienzo = preview.querySelector('.teo-sim-preview-lienzo');
@@ -251,6 +260,7 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
         <span><i class="ajeno" aria-hidden="true"></i>Otros autos</span>
         <span><i class="objetivo" aria-hidden="true"></i>Espacio</span>
         <span><i class="marca" aria-hidden="true"></i>Referencia, cuando aparezca</span>
+        <span><i class="recorrido" aria-hidden="true"></i>Recorrido del eje trasero</span>
       </div>
       ${datos.tipos.map(t => `
         <div class="panel teo-cuerpo" id="teo-panel-${t.id}" role="tabpanel"
@@ -299,6 +309,7 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
       const siguiente = stepper.querySelector('[data-paso-siguiente]');
       const contador = stepper.querySelector('[data-paso-actual]');
       const anuncio = stepper.querySelector('[data-paso-anuncio]');
+      const practicarPaso = stepper.querySelector('[data-practicar-paso]');
 
       // Un solo anuncio por cambio: con las flechas el foco va al título del
       // paso (que lleva "Paso N de M" como descripción); con los números el
@@ -311,6 +322,7 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
         anterior.disabled = indice === 0;
         siguiente.disabled = indice === pasos.length - 1;
         guardarPasoParking(tipo, indice);
+        practicarPaso.setAttribute('href', enlacePracticarPaso(tipo, sufijoSentido, indice));
         const tab = cont.querySelector(`#teo-tab-${tipo}`);
         if (tab?.getAttribute('aria-selected') === 'true') actualizarUrl(tipo, indice);
         gestor?.solicitar(pasos[indice].querySelector('[data-preview]'));

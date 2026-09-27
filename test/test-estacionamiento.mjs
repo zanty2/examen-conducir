@@ -12,13 +12,16 @@ import {
 import { ESCENARIOS, obstaculosColision, R_GIRO } from '../js/estacionamiento/escenarios.js';
 import {
   criteriosManiobra, evaluar, maniobraCompleta, estadoEnObjetivo, crearRegistroContactos,
-  detectarContacto, resumenIntento, contarSentido,
+  detectarContacto, resumenIntento, contarSentido, crearGrabadorRecorrido, puntoDeContacto, resumenRecorrido,
 } from '../js/estacionamiento/evaluacion.js';
 import { crearGuia } from '../js/estacionamiento/guia.js';
 import { cantidadPasosIlustrados, chip } from '../js/estacionamiento/teoria.js';
-import { generarFotogramasGuia } from '../js/estacionamiento/fotogramas-guia.js';
-import { crearPintor } from '../js/estacionamiento/dibujo.js';
-import { crearMandos, duracionCartel, presentarChecklist, textoMejores } from '../js/estacionamiento/simulador.js';
+import { generarFotogramasGuia, poseInicialPaso } from '../js/estacionamiento/fotogramas-guia.js';
+import { crearPintor, encuadre, tamanoRotulo } from '../js/estacionamiento/dibujo.js';
+import {
+  crearMandos, duracionCartel, presentarChecklist, textoMejores, pasoPedido, crearAnunciador, crearEscritorAnuncios, GUARDA_REPETIR_MS,
+  CONSULTA_VERTICAL, recorteVertical, RESERVA_HUD_REM,
+} from '../js/estacionamiento/simulador.js';
 import { cargarParking, guardarResultadoParking, mejoresParkingPorModo } from '../js/progreso.js';
 
 let fallos = 0;
@@ -125,18 +128,27 @@ function probarEscenarios() {
 
 /* ------------------- autopiloto que sigue la guía ------------------- */
 
-function conducirSegunGuia(esc, factorVel = 1) {
-  const est = crearEstado(esc.inicio);
+const ALINEAR_DESDE = 2 * Math.PI / 180;
+
+// `paso` (1…n): arranca como "Practicar este paso", desde la pose con la
+// que empieza ese paso y con la guía en esa fase.
+// `centrar`: en el último paso ("centrate en el espacio") corrige el ángulo
+// con tramos cortos y un poco de volante, como haría una persona. Sin eso
+// aplica las recetas tal cual; solo se usa donde la suite lo declara.
+function conducirSegunGuia(esc, factorVel = 1, paso = 1, centrar = false) {
+  const inicio = poseInicialPaso(esc, paso);
+  const est = { ...inicio.est };
   const stats = { colisiones: 0, cambiosSentido: 0, cambiosVolante: 0, segundos: 0, primerSentido: 0 };
   const obst = obstaculosColision(esc).map(esquinasRect);
   const dt = CONFIG.fisica.pasoDt;
   const vTope = CONFIG.fisica.vMaxAdelante * factorVel;
-  let fase = 0;
+  let fase = inicio.fase;
   let signoMarcha = 0; // mismo conteo de cambios de sentido que el simulador
   let quieto = 0; // el cierre exige parada sostenida, como en la interfaz
   // la guía de la interfaz acompaña al autopiloto: siguiendo las
   // instrucciones nunca vuelve atrás ni se desfasa
   const guia = crearGuia(esc);
+  guia.irAFase(inicio.fase);
   let guiaCoherente = true;
 
   for (let t = 0; t < 90; t += dt) {
@@ -153,7 +165,14 @@ function conducirSegunGuia(esc, factorVel = 1) {
       const haciaAdentro = alineado ? { avanzar: true, enderezar: true } : { atras: true, enderezar: true };
       const haciaAfuera = alineado ? { atras: true, enderezar: true } : { avanzar: true, enderezar: true };
       if (Math.abs(est.v) > 0.5) ent = { freno: true, enderezar: true };
-      else if (g.desvioLong < -0.25) ent = haciaAdentro;
+      else if (centrar && Math.abs(g.difAngulo) > ALINEAR_DESDE) {
+        // primero queda derecho con un tramo corto y despacio
+        ent = { ...(g.desvioLong < 0 ? haciaAdentro : haciaAfuera) };
+        delete ent.enderezar;
+        const sentido = ent.avanzar ? 1 : -1;
+        if (Math.abs(est.v) > 0.6) { delete ent.avanzar; delete ent.atras; }
+        ent[-Math.sign(g.difAngulo) * sentido > 0 ? 'der' : 'izq'] = true;
+      } else if (g.desvioLong < -0.25) ent = haciaAdentro;
       else if (g.desvioLong > 0.25) ent = haciaAfuera;
       else ent = { freno: true, enderezar: true };
     } else {
@@ -210,6 +229,77 @@ function probarAutopiloto() {
   }
 }
 
+/* ---------------- practicar un paso suelto desde la teoría ---------------- */
+
+// Quien arranca quieto en la línea amarilla y gira a fondo sin moverse
+// empieza el arco antes que el recorrido continuo del fotograma y termina a
+// −3,7°, con una esquina 5–7 cm fuera del margen: ahí "centrate" pide un
+// retoque de volante. Es la única práctica por paso que lo necesita.
+const CENTRAR_CON_VOLANTE = { paralelo: [3] };
+
+function probarPracticarPaso() {
+  console.log('— Practicar un paso —');
+  let pasos = 0;
+  for (const esc of Object.values(ESCENARIOS)) {
+    const fotogramas = generarFotogramasGuia(esc);
+    const uno = poseInicialPaso(esc, 1);
+    check(uno.fase === 0 && JSON.stringify(uno.est) === JSON.stringify(crearEstado(esc.inicio)), `${esc.id}: el paso 1 arranca en la pose inicial`);
+    for (let n = 1; n <= esc.guia.length; n++) {
+      pasos++;
+      const inicio = poseInicialPaso(esc, n);
+      if (n > 1) {
+        // el fotograma del paso anterior, después de frenar sin tocar el volante
+        const foto = fotogramas[n - 2].est;
+        const auto = esquinasAuto(inicio.est);
+        check(inicio.fase === n - 1 && inicio.est.v === 0 && inicio.est.delta === foto.delta
+          && Math.hypot(inicio.est.x - foto.x, inicio.est.y - foto.y) < 0.5
+          && Math.abs(difAngulo(inicio.est.rumbo, foto.rumbo)) < 5 * Math.PI / 180
+          && esc.guia[n - 2].hecho(inicio.est, CONFIG) && !obstaculosColision(esc).map(esquinasRect).some(o => chocanOBB(auto, o)),
+        `${esc.id} paso ${n}: arranca quieto donde frena el fotograma del paso ${n - 1}, con el volante como quedó`);
+      }
+      const centrar = (CENTRAR_CON_VOLANTE[esc.id] || []).includes(n);
+      for (const factor of [1, 0.6]) {
+        const et = `${esc.id} desde el paso ${n} (vel ×${factor})`;
+        const literal = conducirSegunGuia(esc, factor, n);
+        const literalOk = evaluar(literal.est, esc, literal.stats).completada;
+        // la lista de excepciones es exacta: si un paso deja de necesitarla
+        // (o empieza a necesitarla), la suite lo marca
+        check(literalOk !== centrar,
+          `${et}: ${centrar ? 'figura en CENTRAR_CON_VOLANTE pero las recetas tal cual ya completan' : 'las recetas tal cual completan la maniobra'}`);
+        const { est, stats, guiaCoherente } = centrar ? conducirSegunGuia(esc, factor, n, true) : literal;
+        const res = evaluar(est, esc, stats);
+        check(stats.colisiones === 0, `${et}: el autopiloto no choca (hubo ${stats.colisiones})`);
+        check(res.completada, `${et}: el autopiloto completa la maniobra`);
+        check(guiaCoherente, `${et}: la guía lo acompaña sin desfasarse`);
+      }
+    }
+    check(poseInicialPaso(esc, 99).fase === esc.guia.length - 1 && poseInicialPaso(esc, 0).fase === 0,
+      `${esc.id}: un paso fuera de rango se limita a los que hay`);
+  }
+  check(pasos === 14, `se prueban los 14 pasos (${pasos})`);
+
+  // el parámetro paso=N de #/simulador
+  const par = ESCENARIOS.paralelo;
+  const q = texto => new URLSearchParams(texto);
+  check(pasoPedido(q('paso=3'), par, 'guiado') === 3 && pasoPedido(q('paso=6'), par, 'guiado') === 6, 'paso=N válido en guiado');
+  check([q(''), q('paso=0'), q('paso=7'), q('paso=2.5'), q('paso=abc')].every(p => pasoPedido(p, par, 'guiado') === null),
+    'paso vacío, fuera de rango o no entero: maniobra completa');
+  check(pasoPedido(q('paso=3'), par, 'libre') === null, 'en libre no hay pasos');
+
+  const sim = readFileSync(new URL('../js/estacionamiento/simulador.js', import.meta.url), 'utf8');
+  check(/if \(final && !resultadoGuardado && !desdePaso\) \{\s*guardarResultadoParking\(/.test(sim),
+    'practicar desde un paso no guarda la nota como mejor intento');
+  check(/const desdePaso = guiado && pasoElegido > 1 \? pasoElegido : null;/.test(sim), 'el paso 1 es la maniobra completa y sí cuenta');
+  check(/id="sim-ver-guia" href="\$\{enlaceGuia\(esc\.id, espejo, faseInicial \+ 1\)\}">Ver este paso en la guía<\/a>/.test(sim)
+    && /escribirAtributo\(elVerGuia, 'href', enlaceGuia\(esc\.id, espejoActivo, guia\.fase \+ 1\)\)/.test(sim),
+    '"Ver este paso en la guía" sigue al paso actual y conserva el sentido');
+  check(/iniciar=1\$\{desdePaso \? `&paso=\$\{desdePaso\}` : ''\}/.test(sim), 'al cambiar de lado, el enlace de la práctica conserva el paso');
+  const teoria = readFileSync(new URL('../js/estacionamiento/teoria.js', import.meta.url), 'utf8');
+  check(/data-practicar-paso/.test(teoria) && /practicarPaso\.setAttribute\('href', enlacePracticarPaso\(tipo, sufijoSentido, indice\)\)/.test(teoria)
+    && /&modo=guiado\$\{sufijoSentido\}&iniciar=1&paso=\$\{indice \+ 1\}/.test(teoria),
+    '"Practicar este paso" sigue al paso visible, en guiado y con el sentido');
+}
+
 /* ------------ fotogramas teóricos producidos por el simulador ------------ */
 
 function probarFotogramasGuia() {
@@ -243,7 +333,32 @@ function probarFotogramasGuia() {
 
     const final = fotogramas.at(-1).est;
     check(maniobraCompleta(final, esc), `${esc.id}: el último fotograma es una maniobra válida`);
+
+    // el trazo de cada fotograma: el eje trasero desde el inicio hasta la pose
+    fotogramas.forEach((fotograma, i) => {
+      const r = fotograma.recorrido || [];
+      const etiqueta = `${esc.id} paso ${i + 1}`;
+      check(r.length >= 2 && r[0].x === esc.inicio.x && r[0].y === esc.inicio.y,
+        `${etiqueta}: el recorrido arranca en la pose inicial (${r.length} puntos)`);
+      const ultimo = r.at(-1) || {};
+      check(ultimo.x === fotograma.est.x && ultimo.y === fotograma.est.y, `${etiqueta}: el recorrido termina en el eje trasero del fotograma`);
+      check(r.every(pt => [pt.x, pt.y, pt.rumbo].every(Number.isFinite) && pt.x >= 0 && pt.y >= 0 && pt.x <= esc.mundo.ancho && pt.y <= esc.mundo.alto),
+        `${etiqueta}: puntos del recorrido finitos y dentro del escenario`);
+      if (i > 0) {
+        const previo = fotogramas[i - 1].recorrido;
+        const comun = previo.slice(0, -1);
+        check(r.length >= previo.length && comun.every((pt, j) => pt.x === r[j].x && pt.y === r[j].y),
+          `${etiqueta}: el recorrido sigue al del paso anterior`);
+      }
+      const saltos = r.slice(1, -1).map((pt, j) => Math.hypot(pt.x - r[j].x, pt.y - r[j].y));
+      check(saltos.every(d => d <= 0.35), `${etiqueta}: puntos cada ~0,1 s (salto máximo ${Math.max(0, ...saltos).toFixed(2)} m)`);
+    });
+    check(fotogramas.at(-1).recorrido.length < 900, `${esc.id}: el recorrido ideal es liviano (${fotogramas.at(-1).recorrido.length} puntos)`);
   }
+  const fuenteTeoria = readFileSync(new URL('../js/estacionamiento/teoria.js', import.meta.url), 'utf8');
+  check(/trazos: \[\{ puntos: fotograma\.recorrido, token: 'sim-guia' \}\]/.test(fuenteTeoria)
+    && /<i class="recorrido" aria-hidden="true"><\/i>Recorrido del eje trasero/.test(fuenteTeoria),
+    'la teoría dibuja el recorrido en --sim-guia y la leyenda lo nombra');
 
   const paralelo = generarFotogramasGuia(ESCENARIOS.paralelo);
   check(paralelo[0].holgura >= 0.5 && paralelo[0].holgura <= 0.9,
@@ -352,6 +467,15 @@ function contraste(a, b) {
   return (claro + 0.05) / (oscuro + 0.05);
 }
 
+// Color resultante de pintar `capa` (rgba o #rrggbb) sobre `fondo` (#rrggbb).
+function componer(capa, fondo) {
+  const m = /^rgba\(\s*(\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\s*\)$/.exec(capa ?? '');
+  if (!m || !/^#[0-9a-f]{6}$/i.test(fondo ?? '')) return capa;
+  const a = Number(m[4]);
+  const base = [1, 3, 5].map(i => parseInt(fondo.slice(i, i + 2), 16));
+  return '#' + base.map((c, i) => Math.round(Number(m[i + 1]) * a + c * (1 - a)).toString(16).padStart(2, '0')).join('');
+}
+
 function probarContrastes() {
   console.log('— Contraste de la escena —');
   const temas = leerTemas();
@@ -375,6 +499,12 @@ function probarContrastes() {
     minimo('contorno de los otros autos', sobreCalzada('sim-ajeno-borde'));
     minimo('contorno de la silueta guía', sobreCalzada('sim-guia'));
     minimo('auto propio', sobreCalzada('sim-auto'));
+    // el recorrido de los fotogramas cruza la calzada y el espacio marcado
+    minimo('recorrido del eje trasero sobre la calzada', sobreCalzada('sim-guia'));
+    minimo('recorrido del eje trasero sobre el espacio', contraste(t['sim-guia'], componer(t['sim-objetivo-fondo'], t['sim-calzada'])));
+    // resultado: tu recorrido (color del auto) y la cruz de cada contacto
+    minimo('tu recorrido sobre el espacio', contraste(t['sim-auto'], componer(t['sim-objetivo-fondo'], t['sim-calzada'])));
+    minimo('cruz de contacto sobre la calzada', sobreCalzada('sim-peligro'));
     // el anillo de foco se dibuja sobre la página y, en pantalla completa,
     // sobre la calzada (botones flotantes)
     for (const fondo of ['fondo', 'tarjeta', 'superficie', 'sim-calzada']) {
@@ -605,6 +735,190 @@ function probarSimuladorLiviano() {
   }
 }
 
+/* ------------- tu recorrido contra el ideal en el resultado ------------- */
+
+function probarRecorridoIntento() {
+  console.log('— Recorrido del intento en el resultado —');
+  const fuente = readFileSync(new URL('../js/estacionamiento/simulador.js', import.meta.url), 'utf8');
+  // el lienzo chico tiene el alto fijo en px: se repinta al girar el
+  // teléfono o cambiar el tema con el resultado abierto
+  check(/function pintarRecorridoResultado\(\) \{\s*paletaRecorrido = paletaActual\(\);/.test(fuente)
+    && /if \(!overlay\.hidden && paletaActual\(\) !== paletaRecorrido\) pintarRecorridoResultado\(\);/.test(fuente)
+    && /const onResize = \(\) => \{\s*aplicarCamara\(\);\s*if \(!overlay\.hidden\) pintarRecorridoResultado\(\);/.test(fuente),
+  'el recorrido del resultado se vuelve a pintar al redimensionar y al cambiar el tema');
+  const dt = CONFIG.fisica.pasoDt;
+  // un intento de 20 minutos sigue entrando en 900 puntos, de punta a punta
+  const g = crearGrabadorRecorrido();
+  let t = 0;
+  for (; t < 1200; t += dt) g.registrar(t, { x: t / 100, y: 1 });
+  check(g.puntos.length <= 900 && g.puntos.length > 400, `un intento largo queda en ${g.puntos.length} puntos (máximo 900)`);
+  check(g.puntos[0].x === 0 && 12 - g.puntos.at(-1).x < 0.5, 'conserva el principio y llega hasta el final del intento');
+  const corto = crearGrabadorRecorrido();
+  for (let u = 0; u < 3; u += dt) corto.registrar(u, { x: u, y: 0 });
+  check(corto.puntos.length >= 29 && corto.puntos.length <= 31, `un punto cada 0,1 s (${corto.puntos.length} en 3 s)`);
+  const copia = corto.guardar();
+  for (let u = 3; u < 6; u += dt) corto.registrar(u, { x: u, y: 0 });
+  corto.restaurar(copia);
+  check(corto.puntos.length === copia.puntos.length && corto.registrar(3.2, { x: 3.2, y: 0 }),
+    '"Repetir paso" vuelve el recorrido al snapshot y sigue grabando desde ahí');
+  const quieto = crearGrabadorRecorrido();
+  for (let u = 0; u < 600; u += dt) quieto.registrar(u, { x: 5, y: 5 });
+  for (let u = 600; u < 603; u += dt) quieto.registrar(u, { x: 5 + (u - 600), y: 5 });
+  check(quieto.puntos.length >= 29 && quieto.puntos.length <= 32,
+    `diez minutos quieto no suman puntos ni le quitan detalle al recorrido (${quieto.puntos.length} puntos)`);
+
+  // el recorrido del autopiloto contra el ideal: casi no se aparta
+  const esc = ESCENARIOS.paralelo;
+  const ideal = generarFotogramasGuia(esc).at(-1).recorrido;
+  const propio = ideal.map(p => ({ x: p.x, y: p.y + 0.3 }));
+  const r = resumenRecorrido(propio, ideal, 0);
+  check(Math.abs(r.desvio - 0.3) < 0.02 && r.texto === 'Tu recorrido del eje trasero contra el ideal: te apartaste hasta 0,3 m del ideal; sin contactos.',
+    `el resumen dice cuánto se apartó del ideal (${r.texto})`);
+  check(/1 contacto, marcado con una cruz\.$/.test(resumenRecorrido(propio, ideal, 1).texto)
+    && /2 contactos, marcados con una cruz\.$/.test(resumenRecorrido(propio, ideal, 2).texto), 'y los contactos, en singular o plural');
+  check(resumenRecorrido(ideal, ideal).desvio < 1e-9, 'el ideal contra sí mismo no se aparta');
+
+  // la cruz va en la esquina del auto que tocó
+  const autoA = esc.refs.autoA;
+  const tocando = { x: autoA.cx - CONFIG.auto.largo / 2 - (CONFIG.auto.largo - CONFIG.auto.voladizoTras) + 0.05, y: autoA.cy, rumbo: 0, v: 0, delta: 0 };
+  const marca = puntoDeContacto(tocando, autoA);
+  check(Math.abs(marca.x - (autoA.cx - CONFIG.auto.largo / 2 + 0.05)) < 1e-9, `el contacto con el auto de adelante se marca en la trompa (x ${marca.x.toFixed(2)})`);
+
+  const sim = readFileSync(new URL('../js/estacionamiento/simulador.js', import.meta.url), 'utf8');
+  const pasoSim = cuerpoFuncion(sim, 'pasoSim');
+  check(/recorrido\.registrar\(tiempo, est\);/.test(pasoSim) && /marcasContacto\.push\(puntoDeContacto\(/.test(pasoSim),
+    'el paso de física graba el recorrido y dónde se tocó');
+  check(/recorrido: recorrido\.guardar\(\), marcasContacto: marcasContacto\.slice\(\)/.test(sim) && /recorrido\.restaurar\(snap\.recorrido\);/.test(sim),
+    'los snapshots de "Repetir paso" llevan el recorrido y los contactos');
+  check(/<figure class="sim-recorrido">\s*<canvas aria-hidden="true"><\/canvas>\s*<figcaption>[^]*?\$\{escapar\(textoTrazo\)\}/.test(sim),
+    'el resultado muestra el dibujo con un texto que lo resume (el lienzo, oculto al lector)');
+  check(/trazos: \[\{ puntos: ideal, token: 'sim-guia', discontinuo: true \}, \{ puntos: propio, token: 'sim-auto' \}\],\s*contactos: marcasContacto/.test(sim),
+    'el ideal va en --sim-guia de puntos, tu recorrido en --sim-auto y los contactos con una cruz');
+}
+
+/* ------------------ simulador en el celular en vertical ------------------ */
+
+// Bloque @media completo (con sus reglas anidadas) a partir de su consulta.
+function bloqueMedia(css, consulta) {
+  const i = css.indexOf(`@media ${consulta} {`);
+  if (i < 0) return '';
+  let nivel = 0;
+  for (let j = css.indexOf('{', i); j < css.length; j++) {
+    if (css[j] === '{') nivel++;
+    else if (css[j] === '}' && --nivel === 0) return css.slice(css.indexOf('{', i) + 1, j);
+  }
+  return '';
+}
+
+function probarCelularVertical() {
+  console.log('— Simulador en el celular en vertical —');
+  const ventana = globalThis.window;
+  try {
+    for (const dpr of [1, 2]) {
+      globalThis.window = { devicePixelRatio: dpr };
+      for (const esc of Object.values(ESCENARIOS)) {
+        const r = recorteVertical(esc);
+        const canvas = { getContext: () => ({}), clientWidth: 347, style: {}, parentElement: { clientWidth: 347, clientHeight: 600 } };
+        const pintor = crearPintor(canvas, esc.mundo);
+        const escalaMundo = pintor.escala;
+        check(pintor.recorte === null, `${esc.id}: el pintor arranca sin recorte (la teoría lo usa así)`);
+        check(encuadre(pintor, crearEstado(esc.inicio)).e === escalaMundo, `${esc.id}: sin recorte, el encuadre es el mundo entero`);
+        pintor.recorte = r;
+        pintor.reservaArriba = RESERVA_HUD_REM * 16;
+        pintor.redimensionar();
+        const alto = parseFloat(canvas.style.height);
+        const franja = pintor.reservaArriba * dpr;
+        check(alto <= 262 && pintor.escala > escalaMundo * 1.15,
+          `${esc.id} (dpr ${dpr}): el recorte agranda la escena (${(pintor.escala / escalaMundo).toFixed(2)}×) y el lienzo mide ${alto.toFixed(0)} px de alto a 347 px de ancho`);
+        const obstaculos = esc.obstaculos.filter(o => o.tipo === 'auto');
+        const recorrido = generarFotogramasGuia(esc).at(-1).recorrido;
+        for (const espejo of [false, true]) {
+          pintor.espejo = espejo;
+          const et = `${esc.id} ${espejo ? '←' : '→'} (dpr ${dpr})`;
+          // un punto del mundo en píxeles del lienzo, con el espejo como en pintarEscena
+          const enLienzo = (f, pt) => ({
+            x: f.offX + (espejo ? esc.mundo.ancho - pt.x : pt.x) * f.e,
+            y: f.offY + pt.y * f.e,
+          });
+          const adentro = (f, pts) => pts.every(pt => {
+            const q = enLienzo(f, pt);
+            return q.x >= -0.5 && q.y >= -0.5 && q.x <= canvas.width + 0.5 && q.y <= canvas.height + 0.5;
+          });
+          const f = encuadre(pintor, crearEstado(esc.inicio));
+          check(obstaculos.every(o => adentro(f, esquinasRect(o))), `${et}: la cámara no esconde ningún auto estacionado`);
+          check(esc.veredas.every(v => {
+            const borde = v.cy < esc.mundo.alto / 2 ? v.cy + v.ancho / 2 : v.cy - v.ancho / 2;
+            return adentro(f, [{ x: r.x0, y: borde }, { x: r.x1, y: borde }]);
+          }), `${et}: los dos cordones quedan a la vista`);
+          check(adentro(f, esquinasRect(esc.objetivo)) && adentro(f, esquinasAuto(crearEstado(esc.inicio))),
+            `${et}: se ven el espacio y el auto al arrancar`);
+          check(recorrido.every(pt => adentro(f, esquinasAuto(pt))), `${et}: el auto se ve en todo el recorrido ideal`);
+          // la franja del HUD (todo el ancho, aunque el texto del volante sea
+          // el más largo) no tapa autos, espacio, recorrido, flecha ni cordones
+          const bajoFranja = pts => pts.every(pt => enLienzo(f, pt).y >= franja - 0.5);
+          const s = esc.decorado.sentido;
+          check(bajoFranja(obstaculos.flatMap(esquinasRect)) && bajoFranja(esquinasRect(esc.objetivo))
+            && bajoFranja(esquinasAuto(crearEstado(esc.inicio))) && bajoFranja(recorrido.flatMap(pt => esquinasAuto(pt)))
+            && bajoFranja([{ x: s.x, y: s.y - 0.4 }])
+            && bajoFranja(esc.veredas.filter(v => v.cy < esc.mundo.alto / 2).map(v => ({ x: r.x0, y: v.cy + v.ancho / 2 - 0.15 }))),
+          `${et}: la franja del HUD no tapa nada de la escena ni el cordón de arriba`);
+          // si el auto sale del recorte, el encuadre se abre para mostrarlo
+          const esquina = { x: 0.1 + CONFIG.auto.voladizoTras, y: esc.mundo.alto / 2, rumbo: 0, v: 0, delta: 0 };
+          const abierto = encuadre(pintor, esquina);
+          check(adentro(abierto, esquinasAuto(esquina)) && obstaculos.every(o => adentro(abierto, esquinasRect(o))),
+            `${et}: con el auto contra el borde del mundo, el encuadre lo incluye sin perder los autos`);
+        }
+      }
+    }
+  } finally {
+    globalThis.window = ventana;
+    if (ventana === undefined) delete globalThis.window;
+  }
+
+  // los rótulos de distancia nunca bajan de 12 px CSS
+  check(tamanoRotulo(10, 1) === 12 && tamanoRotulo(10, 2) === 24 && tamanoRotulo(40, 1) === 0.62 * 40,
+    'rótulos del lienzo: 0,62 m de alto con un piso de 12 px CSS');
+  const dibujo = readFileSync(new URL('../js/estacionamiento/dibujo.js', import.meta.url), 'utf8');
+  check(/const tam = tamanoRotulo\(e, dpr\);\s*ctx\.font = `600 \$\{tam\}px/.test(dibujo), 'los rótulos de distancia usan el piso de tamaño');
+
+  const sim = readFileSync(new URL('../js/estacionamiento/simulador.js', import.meta.url), 'utf8');
+  const teoria = readFileSync(new URL('../js/estacionamiento/teoria.js', import.meta.url), 'utf8');
+  check(!/recorte/.test(teoria), 'la teoría no usa la cámara recortada: los fotogramas muestran el mundo entero');
+  check(/pintor\.recorte = vertical \? recorteVertical\(esc\) : null;/.test(sim) && /matchMedia\(CONSULTA_VERTICAL\)/.test(sim),
+    'el simulador recorta solo en el celular en vertical');
+  check(/async function entrarFs\(\) \{\s*fsActiva = true;[^]*?pintor\.ajustarAlto = true;[^]*?await /.test(sim),
+    'al entrar en pantalla completa, ajustarAlto se fija antes de los await');
+  check(/if \(!r \|\| p\.ajustarAlto\) return \{ e: p\.escala, offX: p\.offX, offY: p\.offY \};/.test(dibujo),
+    'en pantalla completa el recorte no se aplica: el modo juego no cambia');
+
+  const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
+  const bloque = bloqueMedia(css, CONSULTA_VERTICAL);
+  const reglas = [...bloque.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, cuerpo]) => ({ sel: sel.replace(/\/\*[^]*?\*\//g, '').trim(), cuerpo }));
+  check(reglas.length > 10, `el CSS tiene el bloque del celular en vertical con la misma consulta que el simulador (${reglas.length} reglas)`);
+  check(reglas.every(r => r.sel.split(',').every(parte => parte.trim().startsWith('.sim-practica-pantalla:not(.sim-fs-activa) '))),
+    'todas las reglas del celular en vertical excluyen el modo juego');
+  const regla = sel => reglas.find(r => r.sel === `.sim-practica-pantalla:not(.sim-fs-activa) ${sel}`)?.cuerpo || '';
+  check(/grid-area:\s*stage/.test(regla('.sim-layout > .sim-hud-datos')) && /pointer-events:\s*none/.test(regla('.sim-layout > .sim-hud-datos')),
+    'el HUD va sobre la franja de arriba del lienzo sin tapar toques');
+  check(/grid-template-columns:\s*repeat\(4,/.test(regla('.sim-checklist')), 'la checklist va en una fila de cuatro marcas');
+  check(/display:\s*inline/.test(regla('.sim-checklist [data-criterio-corto]'))
+    && reglas.some(r => r.sel.includes('.sim-checklist [data-criterio-texto]') && /clip-path:\s*inset\(50%\)/.test(r.cuerpo)),
+  'se ve el rótulo corto y el nombre completo queda para el lector de pantalla');
+  check(/grid-column:\s*1;/.test(regla('.sim-coach-primarias')) && /grid-column:\s*2;/.test(regla('.sim-coach-mas')),
+    '"Repetir paso" y "Más opciones" en una línea');
+  // a 390 px o menos, en libre, las dos acciones van solas en su fila y
+  // "Más opciones" abajo (la regla del vertical es más específica que la
+  // de una columna del bloque de 390 px, así que hay que decirlo ahí)
+  const angosto = bloqueMedia(css, '(max-width: 390px)');
+  check(/\.sim-practica-pantalla:not\(\.sim-fs-activa\) \.sim-coach-primarias:not\(\.una-accion\) \{ grid-column: 1 \/ -1; \}/.test(angosto)
+    && /\.sim-coach-primarias:not\(\.una-accion\) \+ \.sim-coach-mas \{ grid-column: 1 \/ -1; \}/.test(angosto)
+    && css.indexOf('@media (max-width: 390px)') > css.indexOf(`@media ${CONSULTA_VERTICAL}`),
+  'a 390 px o menos, en libre, "Más opciones" baja a su propia fila');
+  check(/<span aria-hidden="true" data-criterio-corto>/.test(sim), 'el rótulo corto de cada criterio es solo visual');
+  check(/\.sim-selector-card,\s*\.sim-modos label \{[^}]*border-color:\s*var\(--borde-control, var\(--borde\)\);/.test(css),
+    'las tarjetas del selector usan --borde-control (con --borde de respaldo)');
+}
+
 /* --------------- accesibilidad del simulador y la teoría --------------- */
 
 function probarAccesibilidad() {
@@ -646,12 +960,65 @@ function probarAccesibilidad() {
   const reglas = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, cuerpo]) => ({ sel: sel.trim(), cuerpo }));
   const etiquetas = /\.sim-boton small|\.sim-checklist li|\.sim-dato\b|\.sim-paso-num|\.teo-chip\b/;
   for (const { sel, cuerpo } of reglas) {
-    if (!etiquetas.test(sel) || /sim-fs-activa/.test(sel)) continue;
+    // el modo juego tiene sus propios tamaños; el celular en vertical
+    // (:not(.sim-fs-activa)) sí respeta el mínimo
+    if (!etiquetas.test(sel) || /(?<!:not\()\.sim-fs-activa/.test(sel)) continue;
     const tam = cuerpo.match(/font-size:\s*([\d.]+)rem/);
     if (tam) check(Number(tam[1]) >= 0.75, `${sel}: etiqueta de al menos .75rem (${tam[1]}rem)`);
   }
   check(reglas.some(r => /^\.sim-checklist li small$/.test(r.sel) && /font-size:\s*\.75rem/.test(r.cuerpo)),
     'el detalle de la checklist no hereda el achique de <small> (en el celular daba .64rem)');
+
+  // avisos: una región viva fija, fuera de los carteles, que no satura
+  check(/<p class="visualmente-oculto" id="sim-anuncio" aria-live="polite"><\/p>/.test(sim)
+    && !/class="sim-carteles">[^]*?id="sim-anuncio"[^]*?<\/div>\s*<\/div>\s*<\/div>/.test(sim),
+  'hay una región viva oculta y fija para los avisos, fuera de los carteles');
+  check(/id="sim-toast" aria-hidden="true"/.test(sim) && !/id="sim-aviso-paso"[^>]*role=/.test(sim) && !/id="sim-toast"[^>]*role=/.test(sim),
+    'los carteles visuales no son regiones vivas (el del choque, aria-hidden; el del paso conserva su botón)');
+  check(/function toast\([^)]*\) \{\s*anunciar\(texto\);/.test(sim) && /function avisarPaso\([^]*?anunciar\(texto\);[^]*?\n  \}/.test(sim),
+    'toast() y avisarPaso() escriben en la región viva');
+  const escritos = [];
+  const anunciar = crearAnunciador(t => escritos.push(t), 5000);
+  anunciar('Tocaste otro auto.', 0);
+  anunciar('Tocaste otro auto.', 1200);
+  anunciar('Paso 2 de 6 · Retrocedé.', 1300);
+  anunciar('Tocaste otro auto.', 6000);
+  check(escritos.join(' | ') === 'Tocaste otro auto. | Paso 2 de 6 · Retrocedé. | Tocaste otro auto.',
+    `el mismo aviso no se repite antes de 5 s; uno distinto sale enseguida (${escritos.join(' | ')})`);
+  // dos avisos en la misma vuelta (cambio de paso + toast) se leen los dos
+  const region = { textContent: 'viejo' };
+  const timers = [];
+  const escribirRegion = crearEscritorAnuncios(region, 60, fn => { timers.push(fn); return timers.length; }, () => {});
+  escribirRegion('Paso 3 de 6 · Girá a fondo');
+  escribirRegion('Empezaste a girar demasiado pronto.');
+  check(region.textContent === '', 'la región viva se vacía antes de escribir');
+  timers.at(-1)();
+  check(region.textContent === 'Paso 3 de 6 · Girá a fondo. Empezaste a girar demasiado pronto.',
+    `los avisos que llegan juntos se juntan en vez de pisarse (${region.textContent})`);
+  escribirRegion('Tocaste otro auto.');
+  timers.at(-1)();
+  check(region.textContent === 'Tocaste otro auto.', 'el siguiente anuncio ya no arrastra los anteriores');
+  check(/const anunciar = crearAnunciador\(escritorAnuncios\);/.test(sim) && /escritorAnuncios\.cancelar\(\);/.test(sim),
+    'el simulador usa el escritor que junta avisos y lo cancela al salir');
+
+  // checklist: el estado se lee como texto, no como aria-label de un <li>
+  check(/<span class="visualmente-oculto" data-criterio-estado><\/span>/.test(sim)
+    && /escribirTexto\(fila\.estado, `, \$\{item\.estado\}`\)/.test(sim) && !/fila\.li, 'aria-label'/.test(sim),
+  'cada criterio dice "listo" o "pendiente" con texto oculto');
+  const vista = presentarChecklist(criteriosManiobra(crearEstado(ESCENARIOS.paralelo.inicio), ESCENARIOS.paralelo, {}));
+  check(vista.items.every(i => i.estado === (i.ok ? 'listo' : 'pendiente')), 'el estado de cada criterio sale de presentarChecklist');
+
+  // resultado: foco en el título, descripción y Espacio sostenido
+  check(/<h2 id="sim-res-titulo" tabindex="-1">/.test(sim) && /panelResultado\.querySelector\('#sim-res-titulo'\)\.focus\(\)/.test(sim),
+    'al abrir el resultado el foco va al título');
+  check(/describe: `sim-res-nota sim-res-resumen\$\{desdePaso \? ' sim-res-paso' : ''\} sim-res-recomendacion`/.test(sim)
+    && /<p class="sim-nota-paso" id="sim-res-paso">/.test(sim) && /describe: 'sim-res-diagnostico'/.test(sim)
+    && /panelResultado\.setAttribute\('aria-describedby', describe\)/.test(sim)
+    && ['sim-res-nota', 'sim-res-resumen', 'sim-res-recomendacion', 'sim-res-diagnostico'].every(id => sim.includes(`id="${id}"`)),
+  'el diálogo se describe con la nota, el resumen, el aviso de que un paso suelto no cuenta y la recomendación (o el diagnóstico)');
+  check(GUARDA_REPETIR_MS === 400 && /#sim-repetir'\)\?\.addEventListener\('click', \(\) => \{\s*[^]*?if \(performance\.now\(\) - abiertoEn < GUARDA_REPETIR_MS\) return;/.test(sim),
+    '"Repetir maniobra" ignora los clics de los primeros 400 ms (Espacio sostenido)');
+  check(/const enLista = focos\.includes\(document\.activeElement\);/.test(sim), 'Mayús+Tab desde el título sigue dentro del diálogo');
 }
 
 /* ------------------ mejor intento guiado y libre ------------------ */
@@ -701,8 +1068,9 @@ function probarMejoresPorModo() {
     guardarResultadoParking('paralelo', 50, 'libre', false); // sin almacenamiento no rompe
 
     const fuente = readFileSync(new URL('../js/estacionamiento/simulador.js', import.meta.url), 'utf8');
-    check(/guiado && res\.nota >= 80 \? `<a class="btn" href="\$\{enlaceSelector\(esc\.id, false, espejoActivo\)\}&iniciar=1">Probalo sin ayuda<\/a>`/.test(fuente),
-      'con 80 o más en guiado, el resultado invita a probar en libre con el mismo sentido');
+    check(/const invitaLibre = guiado && !desdePaso && res\.nota >= 80;/.test(fuente)
+      && /\$\{invitaLibre \? `<a class="btn" href="\$\{enlaceSelector\(esc\.id, false, espejoActivo\)\}&iniciar=1">Probalo sin ayuda<\/a>`/.test(fuente),
+      'con 80 o más en la maniobra guiada completa, el resultado invita a probar en libre con el mismo sentido');
     check(/guardarResultadoParking\(esc\.id, res\.nota, guiado \? 'guiado' : 'libre', usoAyudas\)/.test(fuente),
       'el simulador guarda el modo y si en libre se usaron ayudas');
   } finally {
@@ -715,12 +1083,15 @@ export function probar() {
   probarFisica();
   probarEscenarios();
   probarAutopiloto();
+  probarPracticarPaso();
   probarFotogramasGuia();
   probarMandos();
   probarContrastes();
   probarEvaluacion();
   probarMejoresPorModo();
   probarSimuladorLiviano();
+  probarRecorridoIntento();
+  probarCelularVertical();
   probarAccesibilidad();
   return fallos;
 }

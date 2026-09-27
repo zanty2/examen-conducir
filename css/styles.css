@@ -988,6 +988,25 @@ kbd {
 }
 .sim-nota span { font-size: 1.1rem; color: var(--tinta-suave); font-weight: 600; }
 .sim-resumen-intento { margin: -.3rem 0 .6rem; color: var(--tinta-suave); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sim-nota-paso { margin: 0 0 .6rem; color: var(--tinta-suave); font-size: .9rem; }
+/* tu recorrido contra el ideal, debajo de la recomendación */
+.sim-recorrido { margin: .8rem 0; }
+.sim-recorrido canvas {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--sim-calzada);
+}
+.sim-recorrido figcaption { display: grid; gap: .3rem; margin-top: .45rem; font-size: .88rem; color: var(--tinta-suave); }
+.sim-recorrido-leyenda { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+.sim-recorrido-leyenda > span { display: inline-flex; align-items: center; gap: .35rem; }
+.sim-recorrido-leyenda i { display: inline-block; width: 1.1rem; height: 0; flex: 0 0 auto; font-style: normal; }
+.sim-recorrido-leyenda i.propio { border-top: 3px solid var(--sim-auto); }
+.sim-recorrido-leyenda i.ideal { border-top: 3px dashed var(--sim-guia); }
+.sim-recorrido-leyenda i.contacto { width: auto; height: auto; color: var(--sim-peligro); font-weight: 900; }
 .sim-aspectos { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .sim-aspectos li {
   display: grid;
@@ -1195,6 +1214,7 @@ main:has(.teo-pagina) { max-width: 1180px; }
 .teo-preview-leyenda i.ajeno { background: var(--sim-ajeno); box-shadow: inset 0 0 0 1.5px var(--sim-ajeno-borde); }
 .teo-preview-leyenda i.objetivo { background: var(--sim-objetivo-fondo); border: 1.5px dashed var(--sim-objetivo); }
 .teo-preview-leyenda i.marca { width: .22rem; border-radius: 1px; background: var(--sim-amarillo); box-shadow: 0 0 0 1.5px var(--sim-ribete); }
+.teo-preview-leyenda i.recorrido { width: 1rem; height: .22rem; border-radius: 2px; background: var(--sim-guia); }
 .teo-leyenda-global {
   margin: .15rem 0 .75rem;
   color: var(--tinta-suave);
@@ -1238,10 +1258,20 @@ main:has(.teo-pagina) { max-width: 1180px; }
   align-items: center;
   justify-content: center;
 }
-.teo-stepper-acciones { grid-template-columns: auto minmax(0, 1fr) auto; }
+/* con lugar, las dos prácticas van juntas entre las flechas */
+.teo-stepper-acciones { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; }
 .teo-stepper-acciones [data-paso-anterior] { grid-column: 1; justify-self: start; }
-.teo-practicar { grid-column: 2; justify-self: center; width: min(100%, 280px); }
-.teo-stepper-acciones [data-paso-siguiente] { grid-column: 3; justify-self: end; }
+.teo-practicar { grid-column: 2; justify-self: end; width: min(100%, 260px); }
+.teo-practicar-paso { grid-column: 3; justify-self: start; width: min(100%, 260px); }
+.teo-stepper-acciones [data-paso-siguiente] { grid-column: 4; justify-self: end; }
+/* en el celular las flechas y "Practicar ahora" quedan como estaban y
+   "Practicar este paso" ocupa una segunda fila completa */
+@media (max-width: 700px) {
+  .teo-stepper-acciones { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .teo-practicar { justify-self: center; width: min(100%, 280px); }
+  .teo-stepper-acciones [data-paso-siguiente] { grid-column: 3; }
+  .teo-practicar-paso { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; width: auto; }
+}
 .teo-apoyos { display: grid; gap: .55rem; }
 .teo-error-titulo { color: var(--tinta); }
 
@@ -1258,6 +1288,7 @@ main:has(.teo-pagina) { max-width: 1180px; }
   padding: .8rem;
   min-height: 44px;
   border: 1px solid var(--borde);
+  border-color: var(--borde-control, var(--borde));
   border-radius: 12px;
   cursor: pointer;
   background: var(--superficie);
@@ -1328,6 +1359,8 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   font-size: .9rem;
 }
 .sim-checklist li > span:first-child { font-weight: 900; }
+/* el rótulo corto solo se ve en el celular en vertical */
+.sim-checklist [data-criterio-corto] { display: none; }
 .sim-checklist li small { font-size: .75rem; font-variant-numeric: tabular-nums; }
 .sim-checklist li.listo { color: var(--ok); font-weight: 750; }
 .sim-coach .sim-checklist-nota { margin-top: .35rem; color: var(--tinta-suave); font-size: .78rem; }
@@ -1733,10 +1766,104 @@ html:not(:has(body.sim-practica)) { scroll-padding-top: 5rem; }
   .sim-checklist { grid-template-columns: 1fr 1fr; }
 }
 
+/* Simulador en el celular en vertical, fuera del modo juego: coach compacto
+   (paso + instrucción), checklist en una fila de cuatro marcas, "Repetir
+   paso" y "Más opciones" en una línea y el HUD sobre el lienzo, en una
+   franja de arriba que el dibujo deja libre (RESERVA_HUD_REM), para que la
+   escena y los seis controles entren sin desplazar la página. simulador.js aplica con la misma consulta
+   (CONSULTA_VERTICAL) la cámara recortada. La pantalla completa no cambia:
+   todo va bajo :not(.sim-fs-activa). */
+@media (max-width: 700px) and (orientation: portrait) {
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-layout {
+    grid-template-areas:
+      "coach"
+      "stage";
+  }
+  /* el HUD comparte el área de la escena: arriba a la izquierda del lienzo,
+     sobre la franja que el dibujo reserva (2rem; si crece, subir la reserva) */
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-layout > .sim-hud-datos {
+    grid-area: stage;
+    align-self: start;
+    justify-self: start;
+    width: auto;
+    z-index: 4;
+    margin: .3rem;
+    gap: .2rem;
+    pointer-events: none;
+  }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-dato {
+    padding: .12rem .35rem;
+    font-size: .75rem;
+    background: var(--sim-texto-fondo);
+    color: var(--sim-texto);
+  }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-volante img { width: 18px; height: 18px; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-stage .sim-canvas { max-height: 42vh; }
+  /* los seis controles con el alto mínimo cómodo para el pulgar (44 px) */
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-tactil { gap: .3rem; padding: .35rem; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-boton { min-height: 44px; }
+
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .35rem .45rem;
+    padding: .5rem .6rem;
+  }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-paso,
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist-wrap { grid-column: 1 / -1; }
+  /* "PASO 2 DE 6" y la instrucción en el mismo renglón */
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-paso { display: block; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-paso-num { display: inline; margin-right: .35rem; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach h2 { display: inline; font-size: .95rem; line-height: 1.25; }
+
+  /* checklist: cuatro marcas con rótulo corto; el texto completo, el estado
+     y el detalle siguen para el lector de pantalla */
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist-wrap h3,
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist-nota,
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist [data-criterio-texto],
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist li small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist li {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: .2rem;
+    min-width: 0;
+    padding: .12rem .1rem;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+    font-size: .75rem;
+  }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist li.listo { border-color: var(--ok); }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist [data-criterio-corto] { display: inline; }
+
+  /* "Repetir paso" (o las dos acciones del libre) y "Más opciones" en una
+     línea; abierto, "Más opciones" pasa a ocupar la fila de abajo */
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-primarias { grid-column: 1; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-primarias:not(.una-accion) { grid-template-columns: 1fr 1fr; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-mas { grid-column: 2; border-top: 0; padding-top: 0; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-mas[open] { grid-column: 1 / -1; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-mas summary { padding-inline: .4rem; }
+}
+
 @media (max-width: 390px) {
     .teo-indicadores { gap: .2rem; }
   .sim-coach-acciones { grid-template-columns: 1fr; }
   .sim-coach-acciones .btn.texto { grid-column: auto; }
+  /* celular en vertical, modo libre: "Pedir una pista" y "Evaluar" ocupan
+     la fila entera y "Más opciones" baja a la siguiente (tres en una línea
+     no entran a 320 px) */
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-primarias:not(.una-accion) { grid-column: 1 / -1; }
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-primarias:not(.una-accion) + .sim-coach-mas { grid-column: 1 / -1; }
   .revision-resumen { gap: .35rem; }
   .revision-resumen div { padding: .7rem .25rem; }
 }
