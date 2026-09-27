@@ -192,7 +192,7 @@ function lineaProgreso(resumen = cargarResumen()) {
   const progreso = partesProgreso(resumen, datos ? contarParaRepasar(leerHistorial(), datos) : 0);
   const hayUltimo = !!resultadoParaMostrar(resultadoEnMemoria, resultadoGuardadoOk);
   return progreso.length || hayUltimo
-    ? `<p class="home-progreso">${progreso.length ? `Tu progreso: ${progreso.join(' · ')}${hayUltimo ? ' · ' : ''}` : ''}${hayUltimo ? '<a href="#/resultado">Ver tu último resultado</a>' : ''}</p>`
+    ? `<p class="home-progreso">${progreso.length ? `<span data-progreso>Tu progreso: ${progreso.join(' · ')}${hayUltimo ? ' · ' : ''}</span>` : ''}${hayUltimo ? '<a href="#/resultado">Ver tu último resultado</a>' : ''}</p>`
     : '';
 }
 
@@ -982,8 +982,17 @@ function precargarDatos(turno) {
     const vieja = intro.querySelector('.home-progreso');
     const nueva = html ? el(html) : null;
     if (!nueva || (vieja && vieja.textContent === nueva.textContent)) return;
-    if (vieja) vieja.replaceWith(nueva);
-    else intro.querySelector('.subtitulo').after(nueva);
+    if (!vieja) {
+      intro.querySelector('.subtitulo').after(nueva);
+      return;
+    }
+    // Solo cambia el tramo "Tu progreso: …": el enlace "Ver tu último
+    // resultado" sigue siendo el mismo nodo y no pierde el foco.
+    const tramo = nueva.querySelector('[data-progreso]');
+    const previo = vieja.querySelector('[data-progreso]');
+    if (!tramo) return;
+    if (previo) previo.replaceWith(tramo);
+    else vieja.prepend(tramo);
   }).catch(() => { /* sin conexión: la portada no lo necesita */ });
 }
 
