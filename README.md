@@ -17,7 +17,10 @@ estacionamiento con teoría por pasos y simulador 2D.
 - **Examen:** 50 preguntas + 20 señales, revisable antes de entregar (mapa, marcado, resumen).
 - **Estacionamiento:** tres maniobras marcha atrás (paralelo, oblicuo 45°, perpendicular 90°),
   14 pasos de teoría cuyos fotogramas se generan con el propio simulador, y práctica guiada o libre
-  con coach, checklist y evaluación.
+  con coach, checklist y evaluación. Cada paso de la teoría se puede practicar suelto.
+- **Sin conexión:** app instalable (`manifest.webmanifest`, íconos en `img/iconos/`) con un service
+  worker propio (`sw.js`) que prioriza la red para el código y los datos y guarda las imágenes a medida
+  que se ven. El pie ofrece guardar de una vez las 137 señales.
 
 ## Rutas
 
@@ -36,16 +39,19 @@ estacionamiento con teoría por pasos y simulador 2D.
   `bn` blanco y negro, `pag` página) viven en el hash, así que se pueden compartir y sobreviven al volver.
 - `#/estacionamiento?tipo=paralelo&paso=1&sentido=izq` — teoría por pasos (`tipo`, `paso`; `sentido`
   solo se conserva para volver a la práctica del mismo lado).
-- `#/simulador?ejercicio=paralelo&modo=guiado&sentido=der&iniciar=1` — práctica. `ejercicio`:
+- `#/simulador?ejercicio=paralelo&modo=guiado&sentido=der&iniciar=1&paso=3` — práctica. `ejercicio`:
   `paralelo` | `oblicuo` | `perpendicular`; `modo`: `guiado` | `libre`; `sentido`: `der` | `izq`
-  (escena espejada); `iniciar=1` salta el selector.
+  (escena espejada); `iniciar=1` salta el selector; `paso=N` (solo en guiado, 1…6 en el paralelo y 1…4 en
+  los otros) arranca desde la pose con la que empieza ese paso. Ese intento no cuenta como mejor nota;
+  `paso=1` o un número fuera de rango practican la maniobra completa. Lo usa "Practicar este paso" de la teoría.
 
 ## Módulos
 
 - `js/app.js` — vistas, router, resultado y catálogo; `js/ruta.js` — rutas hash con parámetros.
 - `js/progreso.js` — progreso local versionado (claves `examen-conducir:*`, con migración
   automática desde el prototipo), detección de sesiones a medias y último resultado.
-- `js/data.js` — carga y filtros (`preguntasParaExamen`, `senalesTodas`, `buscarSenales`, …).
+- `js/data.js` — carga y filtros (`preguntasParaExamen`, `senalesTodas`, `buscarSenales`, …),
+  `rutaImagenWebp` y `rutasParaPrecargar` (al empezar o retomar una sesión se precargan sus imágenes).
 - `js/quiz.js` — lógica pura de práctica y examen: opciones barajadas con referenciales fijas
   (`OPCION_REFERENCIAL`, `presentarOpcion`), distractores de la misma familia, `GRUPOS_PREGUNTAS`
   (una por grupo en el examen), `armarExamenCompleto`, `nuevaTanda`, `rearmarItems`, `desgloseResultado`,
@@ -59,7 +65,7 @@ estacionamiento con teoría por pasos y simulador 2D.
   El reintento del final de la tanda no recupera el fallo: lo pendiente se resuelve en otra tanda.
   Repetición espaciada con cajas de Leitner (0/1/2/4/7 días de calendario; al fallar, vuelve a la caja 1).
   "Recomendado" trae primero lo fallado y después, uno y uno, los repasos vencidos y lo nunca visto; al
-  final, lo que todavía no toca.
+  final, lo que todavía no toca. Con progreso guardado se pide almacenamiento persistente (`pedirPersistencia`).
 - `js/estacionamiento/` — `config`, `fisica`, `escenarios`, `guia`, `evaluacion`
   (`detectarContacto`, `crearRegistroContactos`, `holguraAutos`, `contarSentido`), `dibujo`,
   `fotogramas-guia` (14 fotogramas deterministas), `teoria`, `simulador` (`crearMandos`,
@@ -76,7 +82,23 @@ estacionamiento con teoría por pasos y simulador 2D.
   - HUD, coach y checklist se refrescan a ~8 Hz y solo escriben lo que cambió; el lienzo usa
     `devicePixelRatio` con tope 2;
   - el stepper de la teoría hace un solo anuncio por cambio de paso.
+
+  Desde la etapa 4:
+  - cada fotograma de la teoría dibuja el recorrido del eje trasero hasta ese paso (`recorrido` en
+    `fotogramas-guia.js`, color `--sim-guia`), y el resultado del simulador muestra tu recorrido contra el
+    ideal, con una cruz en cada contacto (`crearGrabadorRecorrido`, `resumenRecorrido`);
+  - "Practicar este paso" (teoría) y "Ver este paso en la guía" (simulador), con `poseInicialPaso`;
+  - en el celular en vertical (`CONSULTA_VERTICAL`) la escena y los seis controles entran sin desplazar
+    la página: coach compacto, checklist en una fila y el HUD en una franja arriba del dibujo. La pantalla
+    completa no cambia;
+  - los avisos se anuncian por una región viva (`crearEscritorAnuncios`) y el Espacio sostenido no reinicia
+    el resultado (`GUARDA_REPETIR_MS`).
 - `js/dom.js`, `js/tema.js` — utilidades de DOM y tema claro/oscuro.
+- `sw.js` — service worker: red primero (con tope de 3,5 s solo para la página) para navegación, JS, CSS y
+  JSON; caché primero para `img/`. `PRECACHE` tiene que coincidir con lo que carga la app (la suite lo
+  comprueba). El interruptor de apagado de emergencia está en [`CLAUDE.md`](CLAUDE.md).
+- `herramientas/convertir_senales_webp.mjs` — regenera los `.webp` de las señales (necesita `cwebp`) y el
+  volante de 96 px (`sips`, macOS).
 
 ## Ejecutar en local
 
@@ -85,10 +107,20 @@ python3 -m http.server 8742 --directory .
 ```
 
 Abrir <http://localhost:8742>. No usar `file://`: la aplicación carga JSON. Al cambiar el CSS o
-un JS de entrada, subir el `?v=N` de `index.html` (hoy `v=36`). El `?v` no alcanza a los módulos que
+un JS de entrada, subir el `?v=N` de `index.html` (hoy `v=38`). El `?v` no alcanza a los módulos que
 importa `js/app.js` (se piden sin versión): en producción los revalida el `Cache-Control` de
 `vercel.json`, pero este servidor no lo manda, así que después de cambiar de rama hay que recargar sin
-caché (Cmd+Shift+R) o el navegador puede mezclar módulos viejos y nuevos.
+caché (Cmd+Shift+R) o el navegador puede mezclar módulos viejos y nuevos. En `localhost` el service
+worker también se registra: si algo parece viejo, en las herramientas del navegador (Application) usar
+"Unregister" y "Clear site data".
+
+Para regenerar las imágenes WebP después de cambiar un PNG de señal:
+
+```bash
+node herramientas/convertir_senales_webp.mjs
+```
+
+Si la imagen corregida conserva su nombre, subir también `VERSION_IMAGENES` en `sw.js`.
 
 ## Pruebas
 
@@ -102,9 +134,15 @@ repetido), nueva tanda y repetición, sesiones y resultado, búsqueda del catál
 escenarios, autopiloto a dos velocidades, los 14 fotogramas de teoría, mandos y variante
 espejada, contraste de la escena en los dos temas y evaluación, historial y "Qué practicar",
 relanzamiento de lo fallado, versión de la sesión, guía que vuelve atrás, mejores por modo y tamaño
-mínimo de las etiquetas del simulador (.75rem). Además:
+mínimo de las etiquetas del simulador (.75rem). Desde la etapa 4 también: WebP, imagen de la señal
+(lugar, precarga y reintento), cajas de repetición espaciada con reloj simulado, bordes de los controles
+y barras fijas, practicar un paso, recorrido del intento, simulador en vertical, y en `test/test-offline.mjs`
+el service worker (lista de precarga contra el grafo de imports y estrategias simuladas con caché, red y
+reloj falsos), el manifest y sus íconos, las cabeceras de `vercel.json`, Open Graph, `robots.txt` y
+`sitemap.xml`. Además:
 
-- rechaza `??=`, `||=` y `&&=` en `js/` (el techo de sintaxis es ES2020);
+- rechaza `??=`, `||=` y `&&=` en `js/` (el techo de sintaxis es ES2020) y compila cada módulo con `node --check`;
+- exige que los dos bloques del tema oscuro de `styles.css` declaren las mismas variables con los mismos valores;
 - compara el contenido visible (respuestas correctas y nombres de señales) contra la huella de
   `test/huella-contenido.json` y comprueba las decisiones del dueño verificables sin navegador;
   la huella se regenera solo a propósito, con aprobación del dueño.
@@ -116,7 +154,9 @@ simulador: después de ⇄, "Izq." gira a la izquierda en pantalla y el HUD dice
 
 Push a `main` publica en producción (integración Git de Vercel); pushear una rama genera un
 deployment de preview. `vercel.json` hace que el build corra `node test/test.mjs`: si la suite
-falla, el deploy no se publica. Alternativa por CLI desde esta carpeta: `vercel deploy` (preview) y
+falla, el deploy no se publica. Además fija cabeceras: `nosniff`, `Referrer-Policy`,
+`X-Frame-Options: DENY`, `no-cache` para `sw.js` y el manifest, revalidación para `/js/*` y un día de
+caché (más una semana de `stale-while-revalidate`) para `/img/*`. Alternativa por CLI desde esta carpeta: `vercel deploy` (preview) y
 `vercel deploy --prod`. El paquete `../web-examen-conducir.zip` es solo una copia alternativa
 del sitio (no se usa para publicar).
 
