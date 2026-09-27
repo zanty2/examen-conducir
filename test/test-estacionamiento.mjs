@@ -739,6 +739,13 @@ function probarSimuladorLiviano() {
 
 function probarRecorridoIntento() {
   console.log('— Recorrido del intento en el resultado —');
+  const fuente = readFileSync(new URL('../js/estacionamiento/simulador.js', import.meta.url), 'utf8');
+  // el lienzo chico tiene el alto fijo en px: se repinta al girar el
+  // teléfono o cambiar el tema con el resultado abierto
+  check(/function pintarRecorridoResultado\(\) \{\s*paletaRecorrido = paletaActual\(\);/.test(fuente)
+    && /if \(!overlay\.hidden && paletaActual\(\) !== paletaRecorrido\) pintarRecorridoResultado\(\);/.test(fuente)
+    && /const onResize = \(\) => \{\s*aplicarCamara\(\);\s*if \(!overlay\.hidden\) pintarRecorridoResultado\(\);/.test(fuente),
+  'el recorrido del resultado se vuelve a pintar al redimensionar y al cambiar el tema');
   const dt = CONFIG.fisica.pasoDt;
   // un intento de 20 minutos sigue entrando en 900 puntos, de punta a punta
   const g = crearGrabadorRecorrido();

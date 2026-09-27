@@ -13,7 +13,7 @@ import {
   resumenIntento, contarSentido, crearGrabadorRecorrido, puntoDeContacto, resumenRecorrido,
 } from './evaluacion.js';
 import { crearGuia } from './guia.js';
-import { crearPintor, pintarEscena } from './dibujo.js';
+import { crearPintor, pintarEscena, paletaActual } from './dibujo.js';
 import { fotogramasGuia, poseInicialPaso } from './fotogramas-guia.js';
 
 let instancia = null;
@@ -694,7 +694,11 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     };
   }
 
+  // Se vuelve a pintar si cambia el ancho (girar el teléfono) o el tema con
+  // el resultado abierto: el alto del lienzo chico queda fijo en píxeles.
+  let paletaRecorrido = null;
   function pintarRecorridoResultado() {
+    paletaRecorrido = paletaActual();
     const lienzo = panelResultado.querySelector('.sim-recorrido canvas');
     if (!lienzo) return;
     try {
@@ -918,10 +922,14 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
       est, ayudas, guiaDibujo: guiado ? guiaDibujo : {}, marcaVisible: !guiado,
       prediccion: ayudas, sentidoPrediccion, distancias: distanciasCercanas(), completada: terminada,
     });
+    if (!overlay.hidden && paletaActual() !== paletaRecorrido) pintarRecorridoResultado();
     raf = requestAnimationFrame(frame);
   }
 
-  const onResize = () => aplicarCamara();
+  const onResize = () => {
+    aplicarCamara();
+    if (!overlay.hidden) pintarRecorridoResultado();
+  };
   window.addEventListener('resize', onResize);
 
   instancia = {
