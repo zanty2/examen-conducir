@@ -285,6 +285,7 @@ function entornoSw() {
   const almacen = new Map(); // nombre → Map(clave → respuesta)
   const relojes = [];
   const pedidos = [];
+  const modos = []; // cache: de cada fetch del service worker
   let red = () => Promise.reject(new TypeError('sin red'));
   const respuesta = (cuerpo, { status = 200, type = 'basic' } = {}) => ({ cuerpo, status, type, clone() { return respuesta(cuerpo, { status, type }); } });
   const url = x => (typeof x === 'string' ? x : x.url);
@@ -318,7 +319,7 @@ function entornoSw() {
   const contexto = createContext({
     self, caches, URL, Promise, Response: { error: () => ({ error: true }) },
     Request: function Request(u, init) { this.url = u; this.cache = init && init.cache; },
-    fetch: req => { pedidos.push(url(req)); return red(req); },
+    fetch: (req, init) => { pedidos.push(url(req)); modos.push(init && init.cache); return red(req); },
     setTimeout: (f, ms) => { relojes.push({ f, ms, vivo: true }); return relojes.length - 1; },
     clearTimeout: i => { if (relojes[i]) relojes[i].vivo = false; },
   });
@@ -335,7 +336,7 @@ function entornoSw() {
     url: ruta.startsWith('http') ? ruta : `${origen}/${ruta}`, method, mode, headers: { has: h => rango && h === 'range' },
   });
   return {
-    almacen, relojes, pedidos, respuesta, evento, pedido, esperas, origen,
+    almacen, relojes, pedidos, modos, respuesta, evento, pedido, esperas, origen,
     ponerRed: f => { red = f; },
     disparar: () => { for (const r of relojes) if (r.vivo) { r.vivo = false; r.f(); } },
   };
@@ -367,17 +368,39 @@ async function probarServiceWorkerSimulado() {
   sw.ponerRed(() => Promise.reject(new TypeError('sin red')));
   e = await evento('fetch', { request: pedido('js/app.js?v=100') });
   check((await e.respondio).cuerpo === 'app nueva', archivo, 'sin red, el JS sale de la caché (ignoreSearch)');
-  // Página lenta: pasado el tope, la copia; la red igual actualiza.
+  // Página rápida: llega de la red y actualiza la copia de ./
+  sw.ponerRed(() => Promise.resolve(respuesta('index nuevo')));
+  e = await evento('fetch', { request: pedido('', { mode: 'navigate' }), resultingClientId: 'rapida' });
+  check((await e.respondio).cuerpo === 'index nuevo', archivo, 'con red, la página llega de la red');
+  await e.terminar();
+  check(almacen.get(armazon).get(`${origen}/`).cuerpo === 'index nuevo', archivo, 'la página que llegó de la red actualiza la copia');
+  // Página lenta: pasado el tope, la copia; la respuesta tardía no se guarda.
   let soltar;
   sw.ponerRed(() => new Promise(r => { soltar = r; }));
   e = await evento('fetch', { request: pedido('', { mode: 'navigate' }), resultingClientId: 'lenta' });
   await esperas();
   check(sw.relojes.some(r => r.vivo && r.ms <= 4000), archivo, 'la navegación tiene un tope de ~3,5 s');
   sw.disparar();
-  check((await e.respondio).cuerpo.startsWith('precache'), archivo, 'si la página tarda, responde la copia');
-  soltar(respuesta('index nuevo'));
+  check((await e.respondio).cuerpo === 'index nuevo', archivo, 'si la página tarda, responde la copia');
+  soltar(respuesta('index tardío'));
   await e.terminar();
-  check(almacen.get(armazon).get(`${origen}/`).cuerpo === 'index nuevo', archivo, 'la respuesta tardía de la red actualiza la copia');
+  check(almacen.get(armazon).get(`${origen}/`).cuerpo === 'index nuevo', archivo,
+    'la respuesta tardía de una página servida desde la copia no se guarda (no queda un index nuevo con módulos viejos)');
+  // Pasado el tope y sin copia, se sigue esperando la red, y esa respuesta sí se guarda.
+  sw.relojes.length = 0;
+  sw.ponerRed(() => new Promise(r => { soltar = r; }));
+  e = await evento('fetch', { request: pedido('js/estacionamiento/nuevo.js', { mode: 'navigate' }), resultingClientId: 'sin-copia' });
+  const sinCopia = almacen.get(armazon).get(`${origen}/`);
+  almacen.get(armazon).delete(`${origen}/`);
+  await esperas();
+  sw.disparar();
+  await esperas();
+  soltar(respuesta('página sin copia'));
+  check((await e.respondio).cuerpo === 'página sin copia', archivo, 'sin copia, la página lenta llega de la red aunque pase el tope');
+  await e.terminar();
+  check(almacen.get(armazon).get(`${origen}/js/estacionamiento/nuevo.js`)?.cuerpo === 'página sin copia', archivo, 'y esa respuesta se guarda');
+  almacen.get(armazon).delete(`${origen}/js/estacionamiento/nuevo.js`);
+  almacen.get(armazon).set(`${origen}/`, sinCopia);
   // …y el resto de esa carga sale de la copia aunque la red ya responda: una sola versión.
   sw.pedidos.length = 0;
   sw.ponerRed(() => Promise.resolve(respuesta('dom nuevo')));
@@ -424,6 +447,7 @@ async function probarServiceWorkerSimulado() {
   await e.terminar();
   const imagenes = [...almacen.keys()].find(n => /^examen-conducir-imagenes-v\d+$/.test(n));
   check(imagenes && almacen.get(imagenes).has(`${origen}/img/senales/pare.webp`), archivo, 'la señal vista queda en la caché de imágenes');
+  check(sw.modos.at(-1) === 'no-cache', archivo, "la señal que falta se pide con cache: 'no-cache' (no guarda la versión vieja de la caché HTTP)", String(sw.modos.at(-1)));
   sw.ponerRed(() => Promise.resolve(respuesta('señal cambiada')));
   e = await evento('fetch', { request: pedido('img/senales/pare.webp') });
   check((await e.respondio).cuerpo === 'señal' && sw.pedidos.length === 1, archivo, 'una señal guardada sale de la caché sin pedir a la red');

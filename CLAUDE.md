@@ -187,11 +187,16 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
 
 - **Código y datos** (navegación, JS, CSS, JSON): **red primero**. Si la red responde, se usa y se actualiza
   la copia (`examen-conducir-armazon-v<VERSION_ARMAZON>`); si falla o da 5xx, se usa la copia. Así, publicar no
-  exige versionar nada: con conexión siempre llega lo último.
+  exige versionar nada: si la página responde antes del tope, llega lo último. Con la red más lenta que el tope
+  se sigue viendo la versión guardada hasta una visita con mejor conexión.
 - Solo la **navegación** tiene tope (`TOPE_RED_MS` = 3,5 s). Si la página sale de la copia, el resto de esa carga
   también (`cargasDesdeCopia`), porque los imports entre módulos no llevan `?v` y mezclar versiones rompe los exports.
+  Por lo mismo, la respuesta tardía de esa página **no se guarda**: un `index.html` nuevo junto a módulos viejos
+  sería la mezcla que se quiere evitar.
 - **Imágenes** (`img/`): **caché primero** (`examen-conducir-imagenes-v<VERSION_IMAGENES>`). Cada señal queda
-  guardada la primera vez que se ve o con "Guardar las señales…" del pie.
+  guardada la primera vez que se ve o con "Guardar las señales…" del pie. Si falta la copia se pide con
+  `cache: 'no-cache'`: `vercel.json` deja `img/` un día (y una semana más de `stale-while-revalidate`) en la caché
+  HTTP, y sin eso el service worker nuevo guardaría la imagen vieja aunque se haya subido `VERSION_IMAGENES`.
 - Solo GET del mismo origen, sin `Range`, y respuestas 200; la copia se guarda sin `?v` ni `#`.
 - `PRECACHE` lista lo necesario para abrir sin conexión. `test-offline.mjs` la compara con lo que referencia
   `index.html`, el **grafo real de imports** desde `js/app.js`, los JSON que piden esos módulos y los íconos del

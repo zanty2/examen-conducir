@@ -3,12 +3,16 @@
 // - Código y datos (navegación, JS, CSS, JSON): RED PRIMERO. Si la red
 //   responde, se usa y se actualiza la copia; si falla o da un error del
 //   servidor (5xx), se usa la copia guardada. Así no hay que versionar nada
-//   para publicar: con conexión, siempre llega lo último.
+//   para publicar: si la página responde antes del tope, llega lo último.
 // - Solo la navegación tiene tope (TOPE_RED_MS). Si la página sale de la
 //   copia, el resto de esa carga también: los imports entre módulos no llevan
-//   ?v y mezclar un módulo nuevo con uno viejo rompe el enlace de exports.
+//   ?v y mezclar un módulo nuevo con uno viejo rompe el enlace de exports. Por
+//   lo mismo, la respuesta tardía de esa página no se guarda: la versión nueva
+//   llega entera en la próxima visita con buena conexión.
 // - Imágenes (img/): CACHÉ PRIMERO. Cada señal queda guardada la primera
-//   vez que se ve (o con "Guardar las señales…" del pie).
+//   vez que se ve (o con "Guardar las señales…" del pie). Si falta la copia,
+//   se pide con cache: 'no-cache', para no guardar la versión vieja que el
+//   navegador tenga en su caché HTTP (vercel.json deja img/ un día y más).
 // - Solo GET del mismo origen y respuestas 200; la copia se guarda sin ?v.
 //
 // Si se corrige una imagen conservando su nombre, subir VERSION_IMAGENES.
@@ -103,36 +107,35 @@ function redPrimero(event) {
   }
   let terminar;
   event.waitUntil(new Promise(resolver => { terminar = resolver; }));
-  const red = fetch(request).then(res => {
-    if (guardable(res)) {
-      const copia = res.clone();
-      caches.open(ARMAZON).then(cache => cache.put(clave(request.url), copia)).then(terminar, terminar);
-    } else {
-      terminar();
-    }
-    return res;
-  }, err => {
-    terminar();
-    throw err;
-  });
+  const red = fetch(request);
   return new Promise(resolver => {
     let listo = false;
+    // Se responde una sola vez. La copia se actualiza solo con la respuesta
+    // de la red que se usó: si la página ya salió de la copia, una respuesta
+    // tardía no se guarda (dejaría un index.html nuevo junto a módulos viejos).
     const responder = (res, deLaCopia) => {
-      if (!res || listo) return;
+      if (!res || listo) return false;
       listo = true;
       if (deLaCopia && navegacion && event.resultingClientId) cargasDesdeCopia.add(event.resultingClientId);
+      if (!deLaCopia && guardable(res)) {
+        const copia = res.clone();
+        caches.open(ARMAZON).then(cache => cache.put(clave(request.url), copia)).then(terminar, terminar);
+      } else {
+        terminar();
+      }
       resolver(res);
+      return true;
     };
     const copiaO = alternativa => desdeCache(request).then(res => {
-      if (res) responder(res, true);
-      else responder(alternativa, false);
+      if (responder(res, true) || !alternativa) return; // sin copia al vencer el tope: se sigue esperando la red
+      if (!responder(alternativa, false)) terminar();
     });
     // Sin tope para JS, CSS y JSON: si tardan, se espera (como sin service worker).
     const espera = navegacion ? setTimeout(() => { copiaO(null); }, TOPE_RED_MS) : null;
     red.then(res => {
       clearTimeout(espera);
       if (res.status >= 500) copiaO(res); // caída del servidor: mejor la copia
-      else responder(res, false);
+      else if (!responder(res, false)) terminar();
     }, () => {
       clearTimeout(espera);
       copiaO(Response.error());
@@ -142,7 +145,7 @@ function redPrimero(event) {
 
 function cachePrimero(event) {
   const request = event.request;
-  return caches.match(clave(request.url), { ignoreSearch: true }).then(guardada => guardada || fetch(request).then(res => {
+  return caches.match(clave(request.url), { ignoreSearch: true }).then(guardada => guardada || fetch(request, { cache: 'no-cache' }).then(res => {
     if (guardable(res)) {
       const copia = res.clone();
       event.waitUntil(caches.open(IMAGENES).then(cache => cache.put(clave(request.url), copia)));
