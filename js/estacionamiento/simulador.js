@@ -277,10 +277,11 @@ function enlaceSelector(id, guiado, espejo) {
 }
 
 const TEXTO_LIBRE = 'Entrá al espacio marcado, alineá el auto y frená.';
-// El nombre accesible es la palabra visible (Voice Access la encuentra); el
-// cambio de texto ya dice el estado, sin aria-pressed encima.
+// "⛶ Ampliar" lleva la palabra (⛶ es poco conocido); en pantalla completa
+// queda solo ✕, con "Reducir" como texto oculto y title. El cambio de texto
+// ya dice el estado, sin aria-pressed encima.
 const TEXTO_AMPLIAR = '<span aria-hidden="true">⛶</span> Ampliar';
-const TEXTO_REDUCIR = '<span aria-hidden="true">✕</span> Reducir';
+const TEXTO_REDUCIR = '<span aria-hidden="true">✕</span><span class="visualmente-oculto">Reducir</span>';
 
 // Escrituras en el DOM solo si el valor cambió: el refresco corre varias
 // veces por segundo y casi siempre no cambió nada.
@@ -309,8 +310,8 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
 
   const v = el(`<section class="sim sim-practica-pantalla">
     <div class="sim-topbar">
-      <a class="btn secundario btn-chico" id="sim-a-guia" href="${enlaceGuia(esc.id, espejo)}">← Guía</a>
-      <div><h1>${escapar(esc.nombre)} · ${guiado ? 'Guiado' : 'Libre'}${desdePaso ? ` · desde el paso ${desdePaso}` : ''} <span id="sim-titulo-sentido">${espejo ? '· ←' : ''}</span></h1></div>
+      <a class="btn secundario btn-chico" id="sim-a-guia" href="${enlaceGuia(esc.id, espejo, guiado ? faseInicial + 1 : null)}"><span aria-hidden="true">←</span> Guía</a>
+      <div><h1>${escapar(esc.nombre)} · ${guiado ? 'Guiado' : 'Libre'}${desdePaso ? ` · desde el paso ${desdePaso}` : ''}<span class="visualmente-oculto" id="sim-titulo-sentido">${espejo ? ', hacia la izquierda' : ''}</span></h1></div>
       <div class="sim-topbar-acciones">
         <button type="button" class="btn secundario btn-chico sim-solo-fs" id="sim-reset"
                 title="Reiniciar el intento"><span aria-hidden="true">↺</span> Reiniciar</button>
@@ -360,21 +361,20 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
           <ul class="sim-checklist">
             ${['dentro', 'alineado', 'distancia', 'detenido'].map(id => `<li data-criterio="${id}"><span aria-hidden="true" data-criterio-marca>○</span><span data-criterio-texto></span><span aria-hidden="true" data-criterio-corto>${CRITERIOS_CORTOS[id]}</span><span class="visualmente-oculto" data-criterio-estado></span><small></small></li>`).join('')}
           </ul>
-          <p class="sim-checklist-nota" id="sim-checklist-nota" hidden>Los otros tres se evalúan cuando estés dentro del espacio.</p>
+          <p class="sim-checklist-nota visualmente-oculto" id="sim-checklist-nota" hidden>Los otros tres se evalúan cuando estés dentro del espacio.</p>
         </div>
         <div class="sim-coach-acciones sim-coach-primarias ${guiado ? 'una-accion' : ''}">
           ${guiado
-            ? '<button type="button" class="btn secundario" id="sim-reintentar">Repetir paso</button>'
-            : '<button type="button" class="btn" id="sim-ayuda">Pedir una pista</button><button type="button" class="btn secundario" id="sim-evaluar">Evaluar</button>'}
+            ? '<button type="button" class="btn secundario" id="sim-reintentar"><span aria-hidden="true">↺</span> Repetir paso</button>'
+            : '<button type="button" class="btn" id="sim-ayuda"><span aria-hidden="true">💡</span> Pista</button><button type="button" class="btn secundario" id="sim-evaluar">Evaluar</button>'}
         </div>
         <details class="sim-coach-mas">
-          <summary>Más opciones</summary>
+          <summary><span aria-hidden="true">⋯</span> Más<span class="visualmente-oculto"> opciones</span></summary>
           <div class="sim-coach-acciones sim-coach-secundarias">
             ${guiado
               ? '<button type="button" class="btn secundario" id="sim-evaluar">Evaluar</button>'
-              : '<button type="button" class="btn secundario" id="sim-reintentar">Reiniciar intento</button>'}
+              : '<button type="button" class="btn secundario" id="sim-reintentar"><span aria-hidden="true">↺</span> Reiniciar</button>'}
             <button type="button" class="btn secundario" id="sim-referencias" aria-pressed="${guiado}">${guiado ? 'Ocultar referencias' : 'Mostrar referencias'}</button>
-            ${guiado ? `<a class="btn texto" id="sim-ver-guia" href="${enlaceGuia(esc.id, espejo, faseInicial + 1)}">Ver este paso en la guía</a>` : ''}
             <a class="btn texto" id="sim-cambiar" href="${enlaceSelector(esc.id, guiado, espejo)}">Cambiar práctica</a>
           </div>
         </details>
@@ -441,7 +441,8 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
   const elVolanteEstado = v.querySelector('#sim-volante-estado');
   const elEstadoTexto = v.querySelector('#sim-estado-texto');
   const elChecklistNota = v.querySelector('#sim-checklist-nota');
-  const elVerGuia = v.querySelector('#sim-ver-guia');
+  // "← Guía" de la barra: en guiado cae en el paso actual
+  const elAGuia = v.querySelector('#sim-a-guia');
   const overlay = v.querySelector('#sim-overlay');
   const panelResultado = overlay.querySelector('.sim-resultado');
   const obst = obstaculosColision(esc);
@@ -575,7 +576,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     if (guiado) {
       escribirTexto(elPasoNum, `Paso ${guia.fase + 1} de ${esc.guia.length}`);
       escribirTexto(elCoachTitulo, esc.guia[guia.fase].texto);
-      escribirAtributo(elVerGuia, 'href', enlaceGuia(esc.id, espejoActivo, guia.fase + 1));
+      escribirAtributo(elAGuia, 'href', enlaceGuia(esc.id, espejoActivo, guia.fase + 1));
     } else {
       escribirTexto(elCoachTitulo, TEXTO_LIBRE);
     }
@@ -618,7 +619,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
       Object.assign(est, previo);
       est.v = 0;
       if (!contacto.examen) {
-        if (avisosBorde.registrar(tiempo)) toast('Llegaste al borde de la zona de práctica. Volvé con las ruedas rectas y retomá la referencia.');
+        if (avisosBorde.registrar(tiempo)) toast('Borde de la zona: volvé con las ruedas rectas.');
       } else if (contactos.registrar(tiempo)) {
         stats.colisiones++;
         marcasContacto.push(puntoDeContacto(est, obst[contacto.indice], cfg));
@@ -761,7 +762,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     if (!guiado) { reiniciar(); wrap.focus(); return; }
     const fase = guia.fase;
     restaurar(snapshots.get(fase) || snapshots.get(faseInicio), fase);
-    toast(`Paso ${fase + 1} reiniciado desde su referencia inicial.`);
+    toast(`Paso ${fase + 1} reiniciado.`);
     wrap.focus();
   }
 
@@ -775,12 +776,11 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     mandos.espejo = espejoActivo;
     pintor.espejo = espejoActivo;
     liberarEntradas();
-    v.querySelector('#sim-a-guia').href = enlaceGuia(esc.id, espejoActivo);
+    escribirAtributo(elAGuia, 'href', enlaceGuia(esc.id, espejoActivo, guiado ? guia.fase + 1 : null));
     v.querySelector('#sim-cambiar').href = enlaceSelector(esc.id, guiado, espejoActivo);
-    if (elVerGuia) elVerGuia.href = enlaceGuia(esc.id, espejoActivo, guia.fase + 1);
     btnSentido.setAttribute('aria-pressed', String(espejoActivo));
     v.querySelector('#sim-sentido-flecha').textContent = espejoActivo ? '←' : '→';
-    v.querySelector('#sim-titulo-sentido').textContent = espejoActivo ? '· ←' : '';
+    v.querySelector('#sim-titulo-sentido').textContent = espejoActivo ? ', hacia la izquierda' : '';
     // el deep link sigue al estado sin recargar la vista
     history.replaceState(null, '', `#/simulador?ejercicio=${esc.id}&modo=${guiado ? 'guiado' : 'libre'}&sentido=${espejoActivo ? 'izq' : 'der'}&iniciar=1${desdePaso ? `&paso=${desdePaso}` : ''}`);
     wrap.focus();
@@ -797,6 +797,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     document.body.classList.add('sim-fs');
     v.classList.add('sim-fs-activa');
     btnFs.innerHTML = TEXTO_REDUCIR;
+    btnFs.title = 'Reducir';
     try { await v.requestFullscreen({ navigationUI: 'hide' }); } catch { /* fallback CSS */ }
     try { await screen.orientation.lock('landscape'); } catch { /* no soportado */ }
     quietoFuera = 0;
@@ -810,6 +811,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     document.body.classList.remove('sim-fs');
     v.classList.remove('sim-fs-activa');
     btnFs.innerHTML = TEXTO_AMPLIAR;
+    btnFs.removeAttribute('title');
     try { screen.orientation.unlock(); } catch { /* no soportado */ }
     ocultarAviso();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});

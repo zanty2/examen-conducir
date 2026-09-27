@@ -1289,13 +1289,12 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 .sim-checklist [data-criterio-corto] { display: none; }
 .sim-checklist li small { font-size: .75rem; font-variant-numeric: tabular-nums; }
 .sim-checklist li.listo { color: var(--ok); font-weight: 750; }
-.sim-coach .sim-checklist-nota { margin-top: .35rem; color: var(--tinta-suave); font-size: .78rem; }
 .sim-coach-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
 .sim-coach-acciones .btn { padding: .55rem .65rem; font-size: .85rem; }
 .sim-coach-acciones .btn.texto { grid-column: 1 / -1; }
 .sim-coach-primarias.una-accion { grid-template-columns: 1fr; }
 .sim-coach-mas { border-top: 1px solid var(--borde); padding-top: .25rem; }
-.sim-coach-mas summary { display: flex; align-items: center; cursor: pointer; color: var(--tinta-suave); font-size: .82rem; font-weight: 750; }
+.sim-coach-mas summary { display: flex; align-items: center; gap: .3rem; cursor: pointer; color: var(--tinta-suave); font-size: .82rem; font-weight: 750; }
 .sim-coach-mas[open] summary { margin-bottom: .45rem; }
 .sim-recomendacion-principal { line-height: 1.5; }
 
@@ -1371,6 +1370,9 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   opacity: .92;
 }
 .sim-practica-pantalla.sim-fs-activa #sim-fs {
+  /* solo ✕: sigue siendo un objetivo de 44 × 44 px */
+  min-width: 44px;
+  min-height: 44px;
   background: var(--sim-texto-fondo);
   color: var(--sim-texto);
   opacity: .92;
@@ -1749,7 +1751,6 @@ html:not(:has(body.sim-practica)) { scroll-padding-top: 5rem; }
   /* checklist: cuatro marcas con rótulo corto; el texto completo, el estado
      y el detalle siguen para el lector de pantalla */
   .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist-wrap h3,
-  .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist-nota,
   .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist [data-criterio-texto],
   .sim-practica-pantalla:not(.sim-fs-activa) .sim-checklist li small {
     position: absolute;

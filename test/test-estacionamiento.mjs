@@ -290,9 +290,11 @@ function probarPracticarPaso() {
   check(/if \(final && !resultadoGuardado && !desdePaso\) \{\s*guardarResultadoParking\(/.test(sim),
     'practicar desde un paso no guarda la nota como mejor intento');
   check(/const desdePaso = guiado && pasoElegido > 1 \? pasoElegido : null;/.test(sim), 'el paso 1 es la maniobra completa y sí cuenta');
-  check(/id="sim-ver-guia" href="\$\{enlaceGuia\(esc\.id, espejo, faseInicial \+ 1\)\}">Ver este paso en la guía<\/a>/.test(sim)
-    && /escribirAtributo\(elVerGuia, 'href', enlaceGuia\(esc\.id, espejoActivo, guia\.fase \+ 1\)\)/.test(sim),
-    '"Ver este paso en la guía" sigue al paso actual y conserva el sentido');
+  check(/id="sim-a-guia" href="\$\{enlaceGuia\(esc\.id, espejo, guiado \? faseInicial \+ 1 : null\)\}">/.test(sim)
+    && /escribirAtributo\(elAGuia, 'href', enlaceGuia\(esc\.id, espejoActivo, guia\.fase \+ 1\)\)/.test(sim)
+    && /escribirAtributo\(elAGuia, 'href', enlaceGuia\(esc\.id, espejoActivo, guiado \? guia\.fase \+ 1 : null\)\)/.test(sim)
+    && !/sim-ver-guia/.test(sim),
+    '"← Guía" es la única puerta a la guía: en guiado sigue al paso actual y conserva el sentido');
   check(/iniciar=1\$\{desdePaso \? `&paso=\$\{desdePaso\}` : ''\}/.test(sim), 'al cambiar de lado, el enlace de la práctica conserva el paso');
   const teoria = readFileSync(new URL('../js/estacionamiento/teoria.js', import.meta.url), 'utf8');
   check(/data-practicar-paso/.test(teoria) && /practicarPaso\.setAttribute\('href', enlacePracticarPaso\(tipo, sufijoSentido, indice\)\)/.test(teoria)
@@ -939,7 +941,9 @@ function probarAccesibilidad() {
   const ampliar = sim.match(/const TEXTO_AMPLIAR = '([^']*)'/)?.[1] || '';
   const reducir = sim.match(/const TEXTO_REDUCIR = '([^']*)'/)?.[1] || '';
   check(sinOculto(ampliar) === 'Ampliar' && sinOculto(reducir) === 'Reducir' && /⛶/.test(ampliar) && /✕/.test(reducir),
-    `⛶ Ampliar / ✕ Reducir se llaman como la palabra visible (${sinOculto(ampliar)} / ${sinOculto(reducir)})`);
+    `⛶ Ampliar / ✕ (Reducir) se llaman "Ampliar" y "Reducir" (${sinOculto(ampliar)} / ${sinOculto(reducir)})`);
+  check(/<span class="visualmente-oculto">Reducir<\/span>/.test(reducir) && /btnFs\.title = 'Reducir';/.test(sim),
+    'en pantalla completa se ve solo ✕; "Reducir" queda como texto oculto y title');
   check(!/id="sim-fs"[^>]*aria-pressed/.test(sim) && !/btnFs\.setAttribute\('aria-pressed'/.test(sim),
     'Ampliar/Reducir cambia de texto, sin aria-pressed encima');
 
