@@ -50,6 +50,12 @@ export function chip(texto, etiqueta = texto) {
   return `<span class="teo-chip"><span aria-hidden="true">${escapar(texto)}</span><span class="visualmente-oculto">${escapar(etiqueta)}</span></span>`;
 }
 
+// El chip del volante lleva el mismo ícono del HUD en lugar de la palabra;
+// "Volante:" queda para el lector de pantalla. chip() no cambia.
+function chipVolante(valor) {
+  return `<span class="teo-chip teo-chip-volante"><img src="img/volante-96.png" alt="" width="18" height="18"><span class="visualmente-oculto">Volante: </span>${escapar(valor)}</span>`;
+}
+
 function marchaAccesible(marcha) {
   return ({ D: 'avance', R: 'marcha atrás', 'D/R': 'avance o marcha atrás' })[marcha] || marcha;
 }
@@ -80,7 +86,7 @@ function seccionTipo(tipo, sufijoSentido) {
 
     <div class="teo-stepper" data-stepper="${tipo.id}">
       <div class="teo-stepper-encabezado">
-        <p class="teo-paso-contador" id="teo-contador-${tipo.id}">Paso <strong data-paso-actual>1</strong> de ${tipo.pasos.length}</p>
+        <p class="teo-paso-contador visualmente-oculto" id="teo-contador-${tipo.id}">Paso <strong data-paso-actual>1</strong> de ${tipo.pasos.length}</p>
         <p class="visualmente-oculto" aria-live="polite" data-paso-anuncio></p>
         <div class="teo-indicadores" role="group" aria-label="Elegir paso">
           ${tipo.pasos.map((p, i) => `<button type="button" data-ir-paso="${i}" aria-label="Paso ${i + 1}: ${escapar(p.titulo)}" ${i === 0 ? 'aria-current="step"' : ''}>${i + 1}</button>`).join('')}
@@ -91,7 +97,7 @@ function seccionTipo(tipo, sufijoSentido) {
         <div class="teo-paso-visual">${figuraSimulador(tipo, p, i)}</div>
         <div class="teo-paso-texto">
           <h2 tabindex="-1" aria-describedby="teo-contador-${tipo.id}">${escapar(p.titulo)}</h2>
-          <div class="teo-chips">${chip('Marcha ' + p.marcha, 'Marcha: ' + marchaAccesible(p.marcha))} ${chip('Volante: ' + p.volante)}</div>
+          <div class="teo-chips">${chip('Marcha ' + p.marcha, 'Marcha: ' + marchaAccesible(p.marcha))} ${chipVolante(p.volante)}</div>
           <p class="teo-instruccion">${escapar(p.texto)}</p>
           <p class="teo-referencia"><strong>Qué mirar:</strong> ${escapar(p.referencia)}</p>
         </div>
@@ -99,16 +105,16 @@ function seccionTipo(tipo, sufijoSentido) {
 
       <div class="teo-stepper-acciones">
         <button type="button" class="btn secundario btn-flecha" data-paso-anterior disabled aria-label="Paso anterior" title="Paso anterior"><span aria-hidden="true">←</span></button>
-        <a class="btn teo-practicar" href="#/simulador?ejercicio=${tipo.id}&modo=guiado${sufijoSentido}&iniciar=1">Practicar ahora</a>
-        <a class="btn secundario teo-practicar-paso" data-practicar-paso aria-describedby="teo-contador-${tipo.id}"
-           href="${enlacePracticarPaso(tipo.id, sufijoSentido, 0)}">Practicar este paso</a>
+        <a class="btn teo-practicar" href="#/simulador?ejercicio=${tipo.id}&modo=guiado${sufijoSentido}&iniciar=1"><span aria-hidden="true">▶︎</span> Practicar</a>
+        <a class="btn secundario teo-practicar-paso" data-practicar-paso aria-describedby="teo-contador-${tipo.id}" hidden
+           href="${enlacePracticarPaso(tipo.id, sufijoSentido, 0)}"><span aria-hidden="true">▶︎</span> Paso <span data-practicar-numero>1</span><span class="visualmente-oculto">: practicar solo este paso</span></a>
         <button type="button" class="btn btn-flecha" data-paso-siguiente aria-label="Paso siguiente" title="Paso siguiente"><span aria-hidden="true">→</span></button>
       </div>
     </div>
 
     <div class="teo-apoyos">
       <details>
-        <summary>Errores frecuentes y cómo corregirlos</summary>
+        <summary><span aria-hidden="true">⚠️</span> Errores frecuentes</summary>
         <div class="teo-errores">${tipo.errores.map(e => `<div class="teo-error">
           <p class="teo-error-titulo">${escapar(e.error)}</p><p>${escapar(e.correccion)}</p>
         </div>`).join('')}</div>
@@ -234,10 +240,9 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
   // quien viene practicando hacia la izquierda vuelve a la práctica igual
   const sufijoSentido = params.get('sentido') === 'izq' ? '&sentido=izq' : '';
   const v = el(`<section class="teo-pagina">
-    <h1>Estacionamiento paso a paso</h1>
-    <p class="subtitulo">Elegí una maniobra; cada imagen muestra cómo debe terminar el paso en el mismo simulador que vas a practicar.</p>
+    <h1>Estacionar</h1>
     <div id="teo-contenido">
-      <div class="estado-carga" role="status"><div class="spinner" aria-hidden="true"></div><p>Cargando contenido…</p></div>
+      <div class="estado-carga" role="status"><div class="spinner" aria-hidden="true"></div><p>Cargando…</p></div>
     </div>
   </section>`);
 
@@ -259,15 +264,14 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
         <span><i class="propio" aria-hidden="true"></i>Tu auto</span>
         <span><i class="ajeno" aria-hidden="true"></i>Otros autos</span>
         <span><i class="objetivo" aria-hidden="true"></i>Espacio</span>
-        <span><i class="marca" aria-hidden="true"></i>Referencia, cuando aparezca</span>
+        <span><i class="marca" aria-hidden="true"></i>Línea amarilla</span>
         <span><i class="recorrido" aria-hidden="true"></i>Recorrido del eje trasero</span>
       </div>
       ${datos.tipos.map(t => `
         <div class="panel teo-cuerpo" id="teo-panel-${t.id}" role="tabpanel"
              aria-labelledby="teo-tab-${t.id}" ${t.id === tipoInicial ? '' : 'hidden'}>
           ${seccionTipo(t, sufijoSentido)}
-        </div>`).join('')}
-      <p class="teo-aviso">${escapar(datos.aviso)}</p>`;
+        </div>`).join('')}`;
 
     let gestor = null;
     const tabs = [...cont.querySelectorAll('[role="tab"]')];
@@ -310,6 +314,7 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
       const contador = stepper.querySelector('[data-paso-actual]');
       const anuncio = stepper.querySelector('[data-paso-anuncio]');
       const practicarPaso = stepper.querySelector('[data-practicar-paso]');
+      const numeroPractica = practicarPaso.querySelector('[data-practicar-numero]');
 
       // Un solo anuncio por cambio: con las flechas el foco va al título del
       // paso (que lleva "Paso N de M" como descripción); con los números el
@@ -323,6 +328,9 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
         siguiente.disabled = indice === pasos.length - 1;
         guardarPasoParking(tipo, indice);
         practicarPaso.setAttribute('href', enlacePracticarPaso(tipo, sufijoSentido, indice));
+        numeroPractica.textContent = String(indice + 1);
+        // en el paso 1 lleva al mismo lugar que "Practicar"
+        practicarPaso.hidden = indice === 0;
         const tab = cont.querySelector(`#teo-tab-${tipo}`);
         if (tab?.getAttribute('aria-selected') === 'true') actualizarUrl(tipo, indice);
         gestor?.solicitar(pasos[indice].querySelector('[data-preview]'));
@@ -351,8 +359,8 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
   function mostrarError(err, reintento) {
     if (!v.isConnected) return;
     const aviso = el(`<div class="estado-error" role="alert">
-      <p><strong>No pudimos cargar la guía.</strong> Revisá tu conexión y tocá Reintentar.</p>
-      <p><button type="button" class="btn">Reintentar</button></p>
+      <p><strong>No pudimos cargar la guía.</strong> Revisá tu conexión.</p>
+      <p><button type="button" class="btn"><span aria-hidden="true">↺</span> Reintentar</button></p>
       <details><summary>Detalle técnico</summary><p>${escapar(err?.message || String(err))}</p></details>
     </div>`);
     const boton = aviso.querySelector('button');

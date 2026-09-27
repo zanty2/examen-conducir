@@ -130,7 +130,7 @@ function probarEscenarios() {
 
 const ALINEAR_DESDE = 2 * Math.PI / 180;
 
-// `paso` (1…n): arranca como "Practicar este paso", desde la pose con la
+// `paso` (1…n): arranca como "▶︎ Paso N", desde la pose con la
 // que empieza ese paso y con la guía en esa fase.
 // `centrar`: en el último paso ("centrate en el espacio") corrige el ángulo
 // con tramos cortos y un poco de volante, como haría una persona. Sin eso
@@ -290,14 +290,16 @@ function probarPracticarPaso() {
   check(/if \(final && !resultadoGuardado && !desdePaso\) \{\s*guardarResultadoParking\(/.test(sim),
     'practicar desde un paso no guarda la nota como mejor intento');
   check(/const desdePaso = guiado && pasoElegido > 1 \? pasoElegido : null;/.test(sim), 'el paso 1 es la maniobra completa y sí cuenta');
-  check(/id="sim-ver-guia" href="\$\{enlaceGuia\(esc\.id, espejo, faseInicial \+ 1\)\}">Ver este paso en la guía<\/a>/.test(sim)
-    && /escribirAtributo\(elVerGuia, 'href', enlaceGuia\(esc\.id, espejoActivo, guia\.fase \+ 1\)\)/.test(sim),
-    '"Ver este paso en la guía" sigue al paso actual y conserva el sentido');
+  check(/id="sim-a-guia" href="\$\{enlaceGuia\(esc\.id, espejo, guiado \? faseInicial \+ 1 : null\)\}">/.test(sim)
+    && /escribirAtributo\(elAGuia, 'href', enlaceGuia\(esc\.id, espejoActivo, guia\.fase \+ 1\)\)/.test(sim)
+    && /escribirAtributo\(elAGuia, 'href', enlaceGuia\(esc\.id, espejoActivo, guiado \? guia\.fase \+ 1 : null\)\)/.test(sim)
+    && !/sim-ver-guia/.test(sim),
+    '"← Guía" es la única puerta a la guía: en guiado sigue al paso actual y conserva el sentido');
   check(/iniciar=1\$\{desdePaso \? `&paso=\$\{desdePaso\}` : ''\}/.test(sim), 'al cambiar de lado, el enlace de la práctica conserva el paso');
   const teoria = readFileSync(new URL('../js/estacionamiento/teoria.js', import.meta.url), 'utf8');
   check(/data-practicar-paso/.test(teoria) && /practicarPaso\.setAttribute\('href', enlacePracticarPaso\(tipo, sufijoSentido, indice\)\)/.test(teoria)
     && /&modo=guiado\$\{sufijoSentido\}&iniciar=1&paso=\$\{indice \+ 1\}/.test(teoria),
-    '"Practicar este paso" sigue al paso visible, en guiado y con el sentido');
+    '"▶︎ Paso N" sigue al paso visible, en guiado y con el sentido');
 }
 
 /* ------------ fotogramas teóricos producidos por el simulador ------------ */
@@ -777,6 +779,7 @@ function probarRecorridoIntento() {
   check(/1 contacto, marcado con una cruz\.$/.test(resumenRecorrido(propio, ideal, 1).texto)
     && /2 contactos, marcados con una cruz\.$/.test(resumenRecorrido(propio, ideal, 2).texto), 'y los contactos, en singular o plural');
   check(resumenRecorrido(ideal, ideal).desvio < 1e-9, 'el ideal contra sí mismo no se aparta');
+  check(r.cifra === '0,3 m del ideal', `bajo el dibujo se ve solo la cifra (${r.cifra})`);
 
   // la cruz va en la esquina del auto que tocó
   const autoA = esc.refs.autoA;
@@ -939,7 +942,9 @@ function probarAccesibilidad() {
   const ampliar = sim.match(/const TEXTO_AMPLIAR = '([^']*)'/)?.[1] || '';
   const reducir = sim.match(/const TEXTO_REDUCIR = '([^']*)'/)?.[1] || '';
   check(sinOculto(ampliar) === 'Ampliar' && sinOculto(reducir) === 'Reducir' && /⛶/.test(ampliar) && /✕/.test(reducir),
-    `⛶ Ampliar / ✕ Reducir se llaman como la palabra visible (${sinOculto(ampliar)} / ${sinOculto(reducir)})`);
+    `⛶ Ampliar / ✕ (Reducir) se llaman "Ampliar" y "Reducir" (${sinOculto(ampliar)} / ${sinOculto(reducir)})`);
+  check(/<span class="visualmente-oculto">Reducir<\/span>/.test(reducir) && /btnFs\.title = 'Reducir';/.test(sim),
+    'en pantalla completa se ve solo ✕; "Reducir" queda como texto oculto y title');
   check(!/id="sim-fs"[^>]*aria-pressed/.test(sim) && !/btnFs\.setAttribute\('aria-pressed'/.test(sim),
     'Ampliar/Reducir cambia de texto, sin aria-pressed encima');
 
@@ -1017,7 +1022,7 @@ function probarAccesibilidad() {
     && ['sim-res-nota', 'sim-res-resumen', 'sim-res-recomendacion', 'sim-res-diagnostico'].every(id => sim.includes(`id="${id}"`)),
   'el diálogo se describe con la nota, el resumen, el aviso de que un paso suelto no cuenta y la recomendación (o el diagnóstico)');
   check(GUARDA_REPETIR_MS === 400 && /#sim-repetir'\)\?\.addEventListener\('click', \(\) => \{\s*[^]*?if \(performance\.now\(\) - abiertoEn < GUARDA_REPETIR_MS\) return;/.test(sim),
-    '"Repetir maniobra" ignora los clics de los primeros 400 ms (Espacio sostenido)');
+    '"↺ Repetir" ignora los clics de los primeros 400 ms (Espacio sostenido)');
   check(/const enLista = focos\.includes\(document\.activeElement\);/.test(sim), 'Mayús+Tab desde el título sigue dentro del diálogo');
 }
 
@@ -1040,9 +1045,11 @@ function probarMejoresPorModo() {
     almacen.set('examen-conducir:estacionamiento', JSON.stringify({ version: 1, pasos: { paralelo: 2 }, intentos: { paralelo: 3 }, mejores: { paralelo: 85 } }));
     const viejo = mejoresParkingPorModo('paralelo');
     check(viejo.guiado === 85 && viejo.libre === null, 'lo guardado antes de separar los modos se lee como guiado');
-    check(visible(textoMejores(viejo)) === 'Mejor intento: Guiado 85 · Libre —', `selector: ${visible(textoMejores(viejo))}`);
+    check(visible(textoMejores(viejo)) === '🏆 Guiado 85 · Libre —', `selector: ${visible(textoMejores(viejo))}`);
     check(/Libre <span aria-hidden="true">—<\/span><span class="visualmente-oculto">sin intentos<\/span>/.test(textoMejores(viejo)),
       'el guion de "sin intentos" tiene texto para lectores de pantalla');
+    check(/^<span aria-hidden="true">🏆<\/span> <span class="visualmente-oculto">Mejor intento: <\/span>Guiado /.test(textoMejores(viejo)),
+      'la 🏆 es decorativa y el lector oye "Mejor intento:"');
     const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
     const bloqueDescendiente = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
       .filter(([, sel, cuerpo]) => /display:\s*block/.test(cuerpo) && /\.sim-selector-card\s+(span|em\s+span)\b/.test(sel));
@@ -1051,7 +1058,7 @@ function probarMejoresPorModo() {
     guardarResultadoParking('paralelo', 70, 'libre', true);
     let m = mejoresParkingPorModo('paralelo');
     check(m.guiado === 85 && m.libre === 70 && m.libreConAyudas, 'un libre con pista queda marcado con ayudas');
-    check(visible(textoMejores(m)) === 'Mejor intento: Guiado 85 · Libre 70 (con ayudas)', `selector: ${visible(textoMejores(m))}`);
+    check(visible(textoMejores(m)) === '🏆 Guiado 85 · Libre 70 (con ayudas)', `selector: ${visible(textoMejores(m))}`);
     guardarResultadoParking('paralelo', 70, 'libre', false);
     check(!mejoresParkingPorModo('paralelo').libreConAyudas, 'a igual nota, el libre sin ayudas reemplaza al que las usó');
     guardarResultadoParking('paralelo', 60, 'libre', true);

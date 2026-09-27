@@ -161,6 +161,8 @@ export function resumenRecorrido(propio, ideal, contactos = 0) {
   const cierre = contactos ? `${plural(contactos, 'contacto, marcado', 'contactos, marcados')} con una cruz` : 'sin contactos';
   return {
     desvio,
+    // lo que se ve debajo del dibujo; el texto completo queda para el lector
+    cifra: `${metros(desvio)} m del ideal`,
     texto: `Tu recorrido del eje trasero contra el ideal: te apartaste hasta ${metros(desvio)} m del ideal; ${cierre}.`,
   };
 }
