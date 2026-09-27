@@ -897,6 +897,57 @@ console.log('— Imagen de la señal: lugar, precarga y reintento —');
     'el aviso de imagen que no cargó ocupa el mismo lugar que la imagen');
 }
 
+console.log('— Bordes de los controles y barras fijas —');
+{
+  const css = readFileSync(join(raiz, 'css/styles.css'), 'utf8');
+  // Tokens por tema, como los resuelve la cascada (igual que el contraste de la escena).
+  const bloques = { ':root': {}, ':root[data-tema="oscuro"]': {}, ':root:not([data-tema="claro"])': {} };
+  for (const [, selector, cuerpo] of css.matchAll(/(:root(?:\[data-tema="oscuro"\]|:not\(\[data-tema="claro"\]\))?)\s*\{([^}]*)\}/g)) {
+    for (const [, nombre, valor] of cuerpo.matchAll(/--([\w-]+):\s*([^;]+);/g)) bloques[selector][nombre] = valor.trim();
+  }
+  const temas = {
+    claro: bloques[':root'],
+    'oscuro (botón)': { ...bloques[':root'], ...bloques[':root[data-tema="oscuro"]'] },
+    'oscuro (sistema)': { ...bloques[':root'], ...bloques[':root:not([data-tema="claro"])'] },
+  };
+  const lum = hex => {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contraste = (a, b) => {
+    if (![a, b].every(c => /^#[0-9a-f]{6}$/i.test(c || ''))) return 0;
+    const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+    return (x + 0.05) / (y + 0.05);
+  };
+  check(temas.claro['borde-control'] === '#8792a2' && temas['oscuro (botón)']['borde-control'] === '#5d6b7d'
+    && temas['oscuro (sistema)']['borde-control'] === '#5d6b7d', '--borde-control: #8792a2 en claro y #5d6b7d en los dos oscuros');
+  // Los controles tienen fondo --superficie y están sobre paneles (--tarjeta).
+  for (const [tema, t] of Object.entries(temas)) {
+    for (const fondo of ['superficie', 'tarjeta']) {
+      const valor = contraste(t['borde-control'], t[fondo]);
+      check(valor >= 3, `${tema}: el borde de los controles contra --${fondo} (${valor.toFixed(2)}:1, mínimo 3:1)`);
+    }
+  }
+  const regla = selector => (css.match(new RegExp(`(?:^|\\n)${selector.replace(/[.*[\]()"]/g, '\\$&')} \\{([^}]*)\\}`)) || [])[1] || '';
+  check(/border: 2px solid var\(--borde-control\)/.test(regla('.opcion')), 'las opciones del quiz usan --borde-control');
+  check(/border: 1px solid var\(--borde-control\)/.test(regla('.controles-catalogo select,\n.controles-catalogo input[type="search"]')), 'el buscador y el select del catálogo usan --borde-control');
+  check(/border: 1px solid var\(--borde-control\)/.test(regla('.mapa-examen-grid button')), 'los botones del mapa del examen usan --borde-control');
+
+  // Pantallas bajas: encabezado, navegación y pestañas se van con el scroll;
+  // el simulador (práctica y pantalla completa) no se toca.
+  const bloquesBajos = [...css.matchAll(/@media \(max-height: 500px\)(?: and \(max-width: 700px\))? \{\n([\s\S]*?)\n\}\n/g)].map(m => m[1]);
+  const bajo = bloquesBajos.join('\n');
+  check(bloquesBajos.length === 2, 'hay un bloque para pantallas bajas y otro para las bajas y angostas');
+  check(/body:not\(\.sim-practica\) \.site-header,\s*body:not\(\.sim-practica\) \.teo-tabs \{ position: static; \}/.test(bajo),
+    'en pantallas bajas el encabezado y las pestañas no quedan fijos');
+  check(/body:not\(\.sim-practica\) \.site-header nav \{ position: static;/.test(bajo) && /body:not\(\.sim-practica\) \{ padding-bottom: 0; \}/.test(bajo),
+    'en pantallas bajas y angostas la navegación de abajo deja de estar fija');
+  check(!/sim-fs|sim-/.test(bajo.replace(/:not\(\.sim-practica\)|:not\(:has\(body\.sim-practica\)\)/g, '')),
+    'el bloque de pantallas bajas no toca el simulador ni su pantalla completa');
+  check(/(?:^|\n)html:not\(:has\(body\.sim-practica\)\) \{ scroll-padding-top: 5rem; \}/.test(css) && /scroll-padding-bottom: calc\(70px/.test(css),
+    'scroll-padding: las barras fijas no tapan el foco (salvo en el simulador)');
+}
+
 console.log('— Búsqueda del catálogo —');
 {
   for (const [texto, id] of [['lomo de burro', 'perfil-irregular-lomada'], ['escuela cerca', 'escolares'],

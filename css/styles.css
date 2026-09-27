@@ -13,6 +13,7 @@
   --tarjeta: #ffffff;
   --superficie: #ffffff;      /* encabezado, pie, opciones, campos */
   --borde: #d8dee7;
+  --borde-control: #8792a2;   /* borde de campos, opciones y mapa: ≥3:1 sobre su fondo */
   --ok: #2e7d32;
   --ok-fondo: #e8f5e9;
   --mal: #c62828;
@@ -68,6 +69,7 @@
     --tarjeta: #182029;
     --superficie: #182029;
     --borde: #2b3644;
+    --borde-control: #5d6b7d;
     --ok: #5fd68b;
     --ok-fondo: #14321f;
     --mal: #ff7b7b;
@@ -122,6 +124,7 @@
   --tarjeta: #182029;
   --superficie: #182029;
   --borde: #2b3644;
+  --borde-control: #5d6b7d;
   --ok: #5fd68b;
   --ok-fondo: #14321f;
   --mal: #ff7b7b;
@@ -489,7 +492,7 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
   width: 100%;
   text-align: left;
   background: var(--superficie);
-  border: 2px solid var(--borde);
+  border: 2px solid var(--borde-control);
   border-radius: 10px;
   padding: .7rem .9rem;
   font-size: 1rem;
@@ -611,7 +614,7 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .controles-catalogo select,
 .controles-catalogo input[type="search"] {
   padding: .5rem .7rem;
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-control);
   border-radius: 8px;
   font-size: .95rem;
   background: var(--superficie);
@@ -1534,7 +1537,7 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 .mapa-examen { margin-top: .75rem; padding: .45rem .65rem .7rem; border: 1px solid var(--borde); border-radius: 12px; background: var(--tarjeta); }
 .mapa-examen summary { display: flex; align-items: center; cursor: pointer; font-weight: 750; }
 .mapa-examen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: .3rem; margin-top: .55rem; }
-.mapa-examen-grid button { position: relative; min-width: 44px; border: 1px solid var(--borde); border-radius: 8px; background: var(--superficie); color: var(--tinta-suave); cursor: pointer; }
+.mapa-examen-grid button { position: relative; min-width: 44px; border: 1px solid var(--borde-control); border-radius: 8px; background: var(--superficie); color: var(--tinta-suave); cursor: pointer; }
 .mapa-examen-grid button.respondido { border-color: var(--ok); color: var(--ok); background: var(--ok-fondo); }
 .mapa-examen-grid button.marcado::after { content: '⚑'; content: '⚑' / ''; position: absolute; top: -6px; right: -3px; font-size: .75rem; color: var(--regular); }
 #marcar[aria-pressed="true"] { background: var(--aviso-fondo); color: var(--aviso-texto); }
@@ -1671,6 +1674,36 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   .quiz-veredicto:not(:empty) { display: block; flex: 1 0 100%; font-size: .95rem; }
   .img-senal-quiz, .senal-img-error-quiz { height: 160px; }
   .catalogo-resumen { align-items: stretch; flex-direction: column; }
+}
+
+/* ===== Barras fijas y foco del teclado (WCAG 2.4.11) =====
+   El encabezado pegajoso, las pestañas de la teoría y, en el celular, la
+   barra de navegación de abajo no tapan el control que recibe el foco:
+   scroll-padding les reserva el lugar. En pantallas bajas (celular acostado,
+   zoom al 200 %) ocuparían media pantalla: ahí encabezado, navegación y
+   pestañas quedan en su lugar y se van con el scroll. Nada de esto alcanza a
+   la práctica del simulador ni a su pantalla completa (body.sim-practica,
+   .sim-fs-activa), que tienen su propio armado. */
+html:not(:has(body.sim-practica)) { scroll-padding-top: 5rem; }
+@media (min-width: 951px) {
+  html:has(body.teo-activa) { scroll-padding-top: 9rem; }
+}
+@media (max-width: 700px) {
+  html:not(:has(body.sim-practica)) { scroll-padding-top: 4.5rem; scroll-padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+}
+@media (max-height: 500px) {
+  html:not(:has(body.sim-practica)) { scroll-padding-top: .5rem; scroll-padding-bottom: .5rem; }
+  body:not(.sim-practica) .site-header,
+  body:not(.sim-practica) .teo-tabs { position: static; }
+}
+@media (max-height: 500px) and (max-width: 700px) {
+  body:not(.sim-practica) { padding-bottom: 0; }
+  body:not(.sim-practica) .site-header { flex-wrap: wrap; }
+  body:not(.sim-practica) .site-header nav { position: static; padding-bottom: 0; box-shadow: none; }
+  /* la barra de acción del quiz sigue a mano, ahora contra el borde de abajo */
+  html:not(:has(body.sim-practica)) { scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+  .quiz-acciones { bottom: calc(.5rem + env(safe-area-inset-bottom)); }
+  .opcion { scroll-margin-bottom: calc(5rem + env(safe-area-inset-bottom)); }
 }
 
 @media (max-width: 380px) {
