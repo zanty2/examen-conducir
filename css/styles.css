@@ -1641,7 +1641,8 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
     background: var(--superficie);
     box-shadow: var(--sombra-alta);
   }
-  .quiz-acciones .btn { flex: 1 1 0; min-width: 0; padding-inline: .6rem; }
+  .quiz-acciones .btn:not(.btn-flecha) { flex: 1 1 0; min-width: 0; padding-inline: .6rem; }
+  .quiz-acciones .btn-flecha { flex: 0 0 auto; }
   /* que el foco del teclado no quede debajo de la barra de acción; la
      navegación de abajo ya la reserva el scroll-padding del html */
   .opcion { scroll-margin-bottom: 5rem; }
