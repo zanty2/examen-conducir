@@ -489,7 +489,10 @@ console.log('— Nombres accesibles y legibilidad —');
   const css = readFileSync(join(raiz, 'css/styles.css'), 'utf8');
   check(/<html lang="es-AR">/.test(html), 'el documento declara lang="es-AR"');
   check(/<a href="#\/" class="brand">/.test(html), 'el logo se llama por su texto visible (sin aria-label "Inicio")');
-  check(html.includes('\u{1F17F}\uFE0F</span>'), '🅿 lleva U+FE0F para mostrarse como emoji, como los otros íconos');
+  // Rediseño 12-2026: la barra usa íconos de línea propios (js/iconos.js) en lugar de emoji de color.
+  const navHtml = html.slice(html.indexOf('<nav aria-label="Secciones">'), html.indexOf('</nav>'));
+  check(!/[\u{1F300}-\u{1FAFF}]/u.test(navHtml) && (navHtml.match(/<svg class="ico"[^>]*aria-hidden="true"/g) || []).length === 5,
+    'la barra de secciones usa los cinco íconos de línea, decorativos, sin emoji de color');
   check(/id="btn-tema"[^>]*title="Modo oscuro"[^]*?<span class="visualmente-oculto">Modo oscuro<\/span>/.test(html) && !/btn\.title\s*=/.test(tema)
     && /setAttribute\('aria-pressed'/.test(tema), 'el botón de tema se llama siempre "Modo oscuro" y usa aria-pressed');
   const tamanos = [...css.matchAll(/\.site-header nav a\s*\{[^}]*?font-size:\s*([\d.]+)rem/g)].map(m => Number(m[1]));

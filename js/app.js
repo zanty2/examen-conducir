@@ -9,6 +9,7 @@ import { contarParaRepasar, contarPorEstado, eleccion, leerHistorial, registrarR
 import { armarRuta, leerRuta, seccionDeQuiz } from './ruta.js';
 import { borrarSesion, cargarParking, cargarResumen, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, pedirPersistencia, resultadoParaMostrar, sesionParaContinuar, sesionSinTerminar, tendenciaExamenes } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
+import { icono } from './iconos.js';
 import { limpiarSimulador, vistaSimulador } from './estacionamiento/simulador.js';
 
 const app = document.getElementById('app');
@@ -113,12 +114,12 @@ async function asegurarDatos({ mostrarError = true } = {}) {
   return location.hash === hash; // si mientras tanto se fue a otra pantalla, no se la pisa
 }
 
-// El mismo emoji de la barra para cada tipo de sesión; un repaso de errores
+// El mismo ícono de la barra para cada tipo de sesión; un repaso de errores
 // toma el de la sesión de la que salió.
-const EMOJI_TIPO = { preguntas: '📝', senales: '🚸', examen: '🎓' };
+const ICONO_TIPO = { preguntas: 'preguntas', senales: 'senales', examen: 'examen' };
 function emojiDeSesion(opts) {
-  const emoji = EMOJI_TIPO[opts?.tipo === 'errores' ? opts.origen?.tipo : opts?.tipo];
-  return emoji ? `<span aria-hidden="true">${emoji}</span> ` : '';
+  const nombre = ICONO_TIPO[opts?.tipo === 'errores' ? opts.origen?.tipo : opts?.tipo];
+  return nombre ? `${icono(nombre)} ` : '';
 }
 
 // Tarjeta para retomar la sesión (la misma que abre #/continuar): portada y
@@ -146,9 +147,9 @@ function tandaNueva(armado) {
 // guardar: sin historial, "Recomendado" sería lo mismo que al azar.
 function fieldsetEnfoque(historial) {
   if (!historial || !Object.keys(historial.items).length) return '';
-  return `<fieldset>
+  return `<fieldset class="chips">
           <legend>Qué practicar</legend>
-          <label><input type="radio" name="enfoque" value="recomendado" checked> <span aria-hidden="true">⭐</span> Recomendado</label>
+          <label><input type="radio" name="enfoque" value="recomendado" checked> ${icono('estrella')} Recomendado</label>
           <label><input type="radio" name="enfoque" value="fallos"> <span data-enfoque="fallos">Falladas</span></label>
           <label><input type="radio" name="enfoque" value="nuevas"> <span data-enfoque="nuevas">Nuevas</span></label>
           <label><input type="radio" name="enfoque" value="azar"> Al azar</label>
@@ -293,45 +294,42 @@ function lineaProgreso(resumen = cargarResumen()) {
     : '';
 }
 
+// Portada: una sola columna, sin tarjetas compitiendo. Arriba, cuatro
+// señales reales como imagen (decorativas); abajo, una lista con cada sección,
+// su ícono de línea y una línea concreta de qué hay adentro.
+const SENALES_PORTADA = ['pare', 'curva-cerrada', 'limite-de-velocidad-maxima', 'estacionamiento'];
+
+function filaPortada(href, nombre, titulo, detalle, extra = '') {
+  return `<li><a class="home-fila" href="${href}">
+        <span class="home-fila-icono">${icono(nombre)}</span>
+        <span class="home-fila-texto"><strong>${titulo}</strong><span>${detalle}</span>${extra}</span>
+        <span class="flecha" aria-hidden="true">→</span>
+      </a></li>`;
+}
+
 function vistaInicio() {
   const resumen = cargarResumen();
   const parking = cargarParking();
   const nombresParking = { paralelo: 'Paralelo', oblicuo: 'Oblicuo', perpendicular: 'Perpendicular' };
-  const v = el(`<section data-titulo-pestana="Prepará tu examen de conducir">
+  const mejores = Object.keys(parking.mejores || {}).length
+    ? `<span class="home-meta">${icono('trofeo')} <span class="visualmente-oculto">Mejores intentos: </span>${Object.entries(parking.mejores).map(([id, nota]) => `${nombresParking[id] || escapar(id)} ${nota}`).join(' · ')}</span>`
+    : '';
+  const v = el(`<section class="home" data-titulo-pestana="Prepará tu examen de conducir">
     <div class="home-intro">
+      <div class="home-senales" aria-hidden="true">${SENALES_PORTADA.map(id => imagenSenal(`img/senales/${id}.png`, { clase: 'home-senal' })).join('')}</div>
       <h1>Prepará tu examen de conducir</h1>
+      <p class="home-bajada">Preguntas, señales y estacionamiento, de a poco y a tu ritmo.</p>
       ${lineaProgreso(resumen)}
     </div>
     ${tarjetaContinuar()}
-    <article class="home-featured">
-      <div>
-        <h2><span aria-hidden="true">🅿️</span> Aprendé a estacionar</h2>
-        ${Object.keys(parking.mejores || {}).length ? `<p class="home-meta"><span aria-hidden="true">🏆</span> <span class="visualmente-oculto">Mejores intentos: </span>${Object.entries(parking.mejores).map(([id, nota]) => `${nombresParking[id] || escapar(id)} ${nota}`).join(' · ')}</p>` : ''}
-        <div class="acciones">
-          <a class="btn" href="#/estacionamiento">Guía</a>
-          <a class="btn secundario" href="#/simulador?ejercicio=paralelo&modo=guiado">Simulador</a>
-        </div>
-      </div>
-    </article>
-    <h2 class="visualmente-oculto">Más formas de practicar</h2>
-    <div class="grid-modos">
-      <a class="tarjeta-modo" href="#/preguntas">
-        <span class="icono" aria-hidden="true">📝</span>
-        <h2>Preguntas</h2>
-      </a>
-      <a class="tarjeta-modo" href="#/senales">
-        <span class="icono" aria-hidden="true">🚸</span>
-        <h2>Señales</h2>
-      </a>
-      <a class="tarjeta-modo" href="#/examen">
-        <span class="icono" aria-hidden="true">🎓</span>
-        <h2>Examen</h2>
-      </a>
-      <a class="tarjeta-modo" href="#/catalogo">
-        <span class="icono" aria-hidden="true">📖</span>
-        <h2>Catálogo</h2>
-      </a>
-    </div>
+    <h2 class="visualmente-oculto">Secciones</h2>
+    <ul class="home-lista" role="list">
+      ${filaPortada('#/preguntas', 'preguntas', 'Preguntas', 'De a diez, con la corrección al toque')}
+      ${filaPortada('#/senales', 'senales', 'Señales', 'Qué indica cada una')}
+      ${filaPortada('#/examen', 'examen', 'Examen', '50 preguntas y 20 señales, corregido al final')}
+      ${filaPortada('#/estacionamiento', 'estacionar', 'Estacionar', 'Guía paso a paso y simulador', mejores)}
+      ${filaPortada('#/catalogo', 'catalogo', 'Catálogo', 'Todas las señales, con su explicación')}
+    </ul>
   </section>`);
   conectarDescartar(v, vistaInicio);
   return v;
@@ -346,12 +344,12 @@ function vistaConfigPreguntas() {
     ${tarjetaContinuar()}
     <form class="panel" id="cfg">
       <div class="opciones-config">
-        <fieldset>
+        <fieldset class="chips">
           <legend>Cantidad</legend>
           <label><input type="radio" name="n" value="10" checked> 10</label>
           <label><input type="radio" name="n" value="25"> 25</label>
           <label><input type="radio" name="n" value="50"> 50</label>
-          <label><input type="radio" name="n" value="${total}"> Todas (${total})</label>
+          <label><input type="radio" name="n" value="${total}"> Todas</label>
         </fieldset>
         ${fieldsetEnfoque(historial)}
       </div>
@@ -388,28 +386,33 @@ function vistaConfigSenales() {
     ${tarjetaContinuar()}
     <form class="panel" id="cfg">
       <div class="opciones-config">
-        <fieldset>
+        <fieldset class="chips">
           <legend>Cantidad</legend>
           <label><input type="radio" name="n" value="10" checked> 10</label>
           <label><input type="radio" name="n" value="20"> 20</label>
           <label><input type="radio" name="n" value="40"> 40</label>
         </fieldset>
-        <fieldset>
-          <legend>Pregunta</legend>
-          <label><input type="radio" name="modo" value="nombre" checked> ¿Qué indica?</label>
-          <label><input type="radio" name="modo" value="categoria"> ¿Qué tipo es? (forma)</label>
-        </fieldset>
-        <fieldset>
-          <legend>Colores</legend>
-          <label><input type="radio" name="color" value="color" checked> A color</label>
-          <label><input type="radio" name="color" value="bn"> Blanco y negro</label>
-        </fieldset>
-        <fieldset>
-          <legend>Categorías</legend>
-          ${categoriasSenales(datos).map(c => `<label><input type="checkbox" name="cat" value="${escapar(c)}" checked> ${escapar(c)}</label>`).join('')}
-        </fieldset>
         ${fieldsetEnfoque(historial)}
       </div>
+      <details class="mas-opciones">
+        <summary><span aria-hidden="true">⋯</span> Más<span class="visualmente-oculto"> opciones</span></summary>
+        <div class="opciones-config">
+          <fieldset class="chips">
+            <legend>Pregunta</legend>
+            <label><input type="radio" name="modo" value="nombre" checked> ¿Qué indica?</label>
+            <label><input type="radio" name="modo" value="categoria"> ¿De qué tipo es?</label>
+          </fieldset>
+          <fieldset class="chips">
+            <legend>Colores</legend>
+            <label><input type="radio" name="color" value="color" checked> A color</label>
+            <label><input type="radio" name="color" value="bn"> Blanco y negro</label>
+          </fieldset>
+          <fieldset class="chips">
+            <legend>Categorías</legend>
+            ${categoriasSenales(datos).map(c => `<label><input type="checkbox" name="cat" value="${escapar(c)}" checked> ${escapar(c)}</label>`).join('')}
+          </fieldset>
+        </div>
+      </details>
       <p class="aviso-sugerida" id="cfg-aviso" role="alert" hidden></p>
       <div class="acciones">
         <button class="btn" type="submit"><span aria-hidden="true">▶︎</span> Empezar</button>
@@ -454,22 +457,25 @@ function vistaConfigExamen() {
   const tendencia = tendenciaExamenes(resumen);
   const v = el(`<section>
     <h1>Examen completo</h1>
-    <p class="subtitulo"><span aria-hidden="true">📝</span> 50 preguntas + <span aria-hidden="true">🚸</span> 20 señales · corrección al final</p>
-    ${tendencia ? `<p class="home-meta"><span aria-hidden="true">📈</span> <span class="visualmente-oculto">Últimos simulacros: </span>${tendencia}</p>` : ''}
+    <p class="subtitulo">50 preguntas y 20 señales. Ves la corrección al final.</p>
+    ${tendencia ? `<p class="home-meta">${icono('tendencia')} <span class="visualmente-oculto">Últimos simulacros: </span>${tendencia}</p>` : ''}
     ${tarjetaContinuar()}
     <form class="panel" id="cfg">
-      <div class="opciones-config">
-        <fieldset>
-          <legend>Orden</legend>
-          <label><input type="radio" name="orden" value="final" checked> Señales al final (como el real)</label>
-          <label><input type="radio" name="orden" value="mezclado"> Mezcladas</label>
-        </fieldset>
-        <fieldset>
-          <legend>Señales</legend>
-          <label><input type="radio" name="color" value="color" checked> A color</label>
-          <label><input type="radio" name="color" value="bn"> Blanco y negro</label>
-        </fieldset>
-      </div>
+      <details class="mas-opciones">
+        <summary><span aria-hidden="true">⋯</span> Más<span class="visualmente-oculto"> opciones</span></summary>
+        <div class="opciones-config">
+          <fieldset class="chips">
+            <legend>Orden</legend>
+            <label><input type="radio" name="orden" value="final" checked> Señales al final</label>
+            <label><input type="radio" name="orden" value="mezclado"> Mezcladas</label>
+          </fieldset>
+          <fieldset class="chips">
+            <legend>Señales</legend>
+            <label><input type="radio" name="color" value="color" checked> A color</label>
+            <label><input type="radio" name="color" value="bn"> Blanco y negro</label>
+          </fieldset>
+        </div>
+      </details>
       <div class="acciones">
         <button class="btn" type="submit"><span aria-hidden="true">▶︎</span> Empezar</button>
       </div>
@@ -574,7 +580,7 @@ function renderPregunta(sesion, opts) {
     <div class="quiz-progreso">
       <span class="quiz-contador">${n} / ${total}</span>
       <div class="barra" role="progressbar" aria-valuenow="${n}" aria-valuemin="1" aria-valuemax="${total}" aria-valuetext="Ítem ${n} de ${total}" aria-label="Progreso"><div style="width:${(n / total) * 100}%"></div></div>
-      <span class="badge ${item.tipo === 'senal' ? 'senal' : 'pregunta'}"><span aria-hidden="true">${item.tipo === 'senal' ? '🚸' : '📝'}</span><span class="visualmente-oculto">${item.tipo === 'senal' ? 'Señal' : 'Pregunta'}</span></span>
+      <span class="badge ${item.tipo === 'senal' ? 'senal' : 'pregunta'}">${icono(item.tipo === 'senal' ? 'senales' : 'preguntas')}<span class="visualmente-oculto">${item.tipo === 'senal' ? 'Señal' : 'Pregunta'}</span></span>
     </div>
     <div class="panel">
       <h1 class="enunciado${esMayusculas(item.enunciado) ? ' mayus' : ''}">${escapar(item.enunciado)}</h1>
@@ -820,9 +826,9 @@ function renderResultado(sesion, opts) {
         <h1>Resultado — ${escapar(opts.titulo)}</h1>
         <p class="resultado-nota">${r.porcentaje}%</p>
         <p>${r.correctas} de ${r.total} correctas</p>
-        ${!opts.feedback && textoDuracion(sesion.tiempo?.ms) ? `<p class="resultado-tiempo"><span aria-hidden="true">⏱</span> <span class="visualmente-oculto">Tiempo: </span>${textoDuracion(sesion.tiempo.ms)}</p>` : ''}
+        ${!opts.feedback && textoDuracion(sesion.tiempo?.ms) ? `<p class="resultado-tiempo">${icono('reloj')} <span class="visualmente-oculto">Tiempo: </span>${textoDuracion(sesion.tiempo.ms)}</p>` : ''}
         ${r.recuperadas.total ? `<p class="resultado-recuperadas">Recuperaste ${r.recuperadas.ok} de ${r.recuperadas.total}</p>` : ''}
-        ${dP.total && dS.total ? `<p class="resultado-desglose"><span aria-hidden="true">📝</span> <span class="visualmente-oculto">Preguntas </span>${dP.ok}/${dP.total} · <span aria-hidden="true">🚸</span> <span class="visualmente-oculto">Señales </span>${dS.ok}/${dS.total}</p>` : ''}
+        ${dP.total && dS.total ? `<p class="resultado-desglose">${icono('preguntas')} <span class="visualmente-oculto">Preguntas </span>${dP.ok}/${dP.total} · ${icono('senales')} <span class="visualmente-oculto">Señales </span>${dS.ok}/${dS.total}</p>` : ''}
         ${categorias.length > 1 ? `<p class="resultado-categorias"><span class="visualmente-oculto">Señales por categoría: </span>${categorias.map(c => `${escapar(c.categoria)} ${c.ok}/${c.total}`).join(' · ')}</p>` : ''}
       </div>
       <div class="acciones" style="justify-content:center">
@@ -873,7 +879,7 @@ function renderResultado(sesion, opts) {
 // ---------- catálogo ----------
 
 // Filtros y página viven en el hash (con replaceState, que no dispara el
-// router): "🚸 Practicar" y su "Salir" vuelven a la misma
+// router): "Practicar" y su "Salir" vuelven a la misma
 // búsqueda. El link del nav abre el catálogo sin filtros.
 function vistaCatalogo(params = new URLSearchParams()) {
   const senales = senalesTodas(datos);
@@ -893,7 +899,7 @@ function vistaCatalogo(params = new URLSearchParams()) {
       <input type="search" id="f-q" placeholder="Buscar señal…" aria-label="Buscar señal por nombre">
       <label class="toggle-bn"><input type="checkbox" id="f-bn"> Blanco y negro</label>
     </div>
-    <div class="catalogo-resumen"><p class="contador-resultados" id="contador" role="status" tabindex="-1"></p><button class="btn secundario btn-chico" type="button" id="practicar-filtro" aria-label="Practicar estas señales"><span aria-hidden="true">🚸</span> Practicar</button></div>
+    <div class="catalogo-resumen"><p class="contador-resultados" id="contador" role="status" tabindex="-1"></p><button class="btn secundario btn-chico" type="button" id="practicar-filtro" aria-label="Practicar estas señales">${icono('senales')} Practicar</button></div>
     <div class="grid-senales" id="grilla"></div>
     <nav class="paginacion" aria-label="Páginas del catálogo">
       <button class="btn secundario btn-flecha" id="pag-ant" aria-label="Página anterior" title="Página anterior"><span aria-hidden="true">←</span></button>
@@ -969,9 +975,10 @@ function vistaCatalogo(params = new URLSearchParams()) {
     grilla.replaceChildren(...visibles.map(s => el(`
       <figure class="tarjeta-senal">
         ${imagenSenal(s.img, { clase: 'img-senal-cat', perezosa: true })}
-        <figcaption>${escapar(s.nombre)}
-          <span class="cat">${escapar(s.categoria)}</span>
-          ${s.descripcion ? `<details class="senal-detalle"><summary><span aria-hidden="true">ⓘ</span>&nbsp;Explicación</summary><span class="desc">${escapar(s.descripcion)}</span></details>` : ''}
+        <figcaption>${s.descripcion
+          ? `<details class="senal-detalle"><summary><span class="senal-nombre">${escapar(s.nombre)}</span><span class="visualmente-oculto">, ver explicación</span></summary><span class="desc">${escapar(s.descripcion)}</span></details>`
+          : `<span class="senal-nombre">${escapar(s.nombre)}</span>`}
+          ${fCat.value ? '' : `<span class="cat">${escapar(s.categoria)}</span>`}
         </figcaption>
       </figure>`)));
   }

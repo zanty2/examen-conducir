@@ -35,7 +35,9 @@ y la etapa 4 (sin conexión, imágenes livianas, repetición espaciada y simulad
   palabra corta y solo la reemplaza en controles universales (✕, ←, →, ⋯). **Todo control que quede solo
   con ícono lleva nombre accesible** (`aria-label` o `<span class="visualmente-oculto">`) que empieza por
   lo que se ve; cada emoji o glifo decorativo va con `aria-hidden="true"`; nada depende solo del color;
-  objetivos táctiles de 44 px o más. Glifos de texto para que Android no los pinte como emoji de color:
+  objetivos táctiles de 44 px o más. Desde el rediseño del 04-12-2026 los conceptos de la barra y de la
+  portada se dibujan con **íconos de línea propios** (`js/iconos.js`, `icono(nombre)`, siempre
+  `aria-hidden`) en vez de emoji de color; los demás glifos de la tabla siguen igual. Glifos de texto para que Android no los pinte como emoji de color:
   ✓ ✗ (U+2713/U+2717, nunca ✔ ✘) y ▶︎ con U+FE0E. Vocabulario (no agregar otro ícono para lo mismo):
 
   | Concepto | Ícono | Nombre accesible |
@@ -86,7 +88,7 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
 
 - `index.html` — armazón, navegación, pie (el botón de guardar señales y "ⓘ Información" plegado, con el aviso
   del municipio y las fuentes) y carga de recursos. Cache-busting
-  `?v=N` (hoy `v=40`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
+  `?v=N` (hoy `v=41`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
   un JS de entrada**, porque si no el navegador sigue sirviendo la versión vieja. El `?v` renueva solo
   esos dos archivos: los módulos que importa `app.js` se piden sin versión y dependen de que se
   revaliden en cada carga (`vercel.json` declara `Cache-Control: public, max-age=0, must-revalidate`
@@ -98,6 +100,10 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   elegido con el botón), `canonical`, Open Graph y `twitter:card` con `img/compartir.png` (1200 × 630, URL absoluta),
   favicon `img/iconos/favicon-32.png`, `apple-touch-icon` de 180 y un `<noscript>`. El título de la pestaña en la
   portada sale de `data-titulo-pestana` de la vista; en el resto, "<h1> — Práctica de examen de conducir".
+- `js/iconos.js` — íconos de línea (SVG en línea, mismo trazo): preguntas, señales, examen, catálogo,
+  estacionar, trofeo, reloj, tendencia, estrella y aviso. Agregar uno nuevo acá, no un emoji.
+- `fuentes/` — Bricolage Grotesque (SIL OFL, `OFL.txt`), solo para títulos; la precarga `index.html` y
+  la guarda el service worker. Tokens `--fuente-titulo` y `--fuente-texto` en `css/styles.css`.
 - `sw.js` — service worker propio (ver "Sin conexión: service worker" más abajo). Lo registra
   `registrarServiceWorker()` al final de `js/app.js`, solo en https o en `localhost`.
 - `manifest.webmanifest` — app instalable: `name` "Prepará tu examen de conducir", `short_name` "Examen",
