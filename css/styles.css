@@ -2,36 +2,26 @@
    Todos los colores salen de estas variables: el modo oscuro sólo las
    redefine. Hay dos bloques oscuros iguales a propósito: uno sigue al
    sistema y el otro entra cuando la persona elige el tema con el botón. */
-/* Tipografía propia, servida desde el mismo sitio (nada de terceros):
-   Bricolage Grotesque (SIL OFL, ver fuentes/OFL.txt) solo en títulos; el
-   texto corrido sigue con la fuente del sistema, que carga al instante. */
-@font-face {
-  font-family: "Bricolage Grotesque";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 200 800;
-  src: url("../fuentes/bricolage-grotesque.woff2") format("woff2-variations"),
-       url("../fuentes/bricolage-grotesque.woff2") format("woff2");
-}
-
+/* Tipografía: la del sistema en todo el sitio (dirección de Juice-1, 12-2026),
+   sin archivos de fuentes ni pedidos extra. */
 :root {
   color-scheme: light;
-  --fuente-titulo: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fuente-titulo: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --fuente-texto: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --rojo: #c62828;
   --azul: #1f4f99;
   --amarillo: #f6c500;
-  --tinta: #1b1d21;
-  --tinta-suave: #565b62;
-  --fondo: #f3f1ec;
+  --tinta: #171717;
+  --tinta-suave: #575753;
+  --fondo: #f1f0ec;
   --tarjeta: #ffffff;
-  --superficie: #fbfaf7;      /* encabezado, pie, opciones, campos */
-  --borde: #e2ded5;
-  --borde-control: #8792a2;   /* borde de campos, opciones y mapa: ≥3:1 sobre su fondo */
-  --ok: #2e7d32;
-  --ok-fondo: #e8f5e9;
-  --mal: #c62828;
-  --mal-fondo: #fdecea;
+  --superficie: #f1f0ec;      /* encabezado, pie, opciones, campos */
+  --borde: #e2e2de;
+  --borde-control: #80807a;   /* borde de campos, opciones y mapa: ≥3:1 sobre su fondo */
+  --ok: #2d6a4f;
+  --ok-fondo: #eef5f0;
+  --mal: #9e2a2b;
+  --mal-fondo: #f9efee;
   --regular: #b26a00;
   --aviso-fondo: #fff8e1;
   --aviso-borde: #f0c36d;
@@ -39,18 +29,18 @@
   --badge-senal-fondo: #fff3cd;
   --badge-senal-texto: #7a5b00;
   --badge-pregunta-fondo: #e3ecf9;
-  --btn-fondo: #1b1d21;       /* fondo del botón principal y del nav activo */
-  --btn-texto: #fbfaf7;
-  --btn-sec-fondo: #ebe8e1;
-  --opcion-hover: #f7f5f0;
+  --btn-fondo: #171717;       /* fondo del botón principal y del nav activo */
+  --btn-texto: #ffffff;
+  --btn-sec-fondo: #e8e7e2;
+  --opcion-hover: #f8f8f6;
   --elegida-fondo: #e9eff9;
-  --foco: #1f4f99;            /* anillo de foco: ≥3:1 sobre fondo, tarjeta y calzada */
+  --foco: #171717;            /* anillo de foco: ≥3:1 sobre fondo, tarjeta y calzada */
   --senal-fondo: transparent;  /* recuadro detrás de cada señal */
   --senal-brillo: 1;           /* atenuación de las señales */
   --invertir-logo: none;
   --radio: 14px;
-  --sombra: 0 1px 2px rgba(27, 29, 33, .05);
-  --sombra-alta: 0 10px 30px rgba(27, 29, 33, .08);
+  --sombra: 0 1px 2px rgba(0, 0, 0, .04);
+  --sombra-alta: 0 -4px 12px rgba(0, 0, 0, .07);
   /* --- simulador y teoría de estacionamiento --- */
   --sim-calzada: #b9bfc7;
   --sim-vereda: #dde2e8;
@@ -77,17 +67,17 @@
   :root:not([data-tema="claro"]) {
     color-scheme: dark;
     --azul: #7fadee;
-    --tinta: #ecebe6;
-    --tinta-suave: #a9a79f;
-    --fondo: #121315;
-    --tarjeta: #1b1d20;
-    --superficie: #16181b;
-    --borde: #2d3034;
+    --tinta: #f1f0ec;
+    --tinta-suave: #a9a9a3;
+    --fondo: #161614;
+    --tarjeta: #20201d;
+    --superficie: #161614;
+    --borde: #2e2e2a;
     --borde-control: #5d6b7d;
-    --ok: #5fd68b;
-    --ok-fondo: #14321f;
-    --mal: #ff7b7b;
-    --mal-fondo: #3a1b1d;
+    --ok: #52b788;
+    --ok-fondo: #1a2921;
+    --mal: #e07a7a;
+    --mal-fondo: #2c1b1b;
     --regular: #e3a857;
     --aviso-fondo: #33280f;
     --aviso-borde: #6b5620;
@@ -95,17 +85,17 @@
     --badge-senal-fondo: #3a3212;
     --badge-senal-texto: #f4d97a;
     --badge-pregunta-fondo: #17293f;
-    --btn-fondo: #ecebe6;
-    --btn-texto: #16181b;
-    --btn-sec-fondo: #272a2f;
-    --opcion-hover: #202327;
+    --btn-fondo: #f1f0ec;
+    --btn-texto: #161614;
+    --btn-sec-fondo: #2e2e2a;
+    --opcion-hover: #252522;
     --elegida-fondo: #1c2b41;
-    --foco: #8ec5ff;
+    --foco: #f1f0ec;
     --senal-fondo: #e9edf2;
     --senal-brillo: .93;
     --invertir-logo: invert(1);
     --sombra: 0 1px 2px rgba(0, 0, 0, .4);
-    --sombra-alta: 0 10px 30px rgba(0, 0, 0, .45);
+    --sombra-alta: 0 -4px 14px rgba(0, 0, 0, .35);
     /* --- simulador y teoría de estacionamiento --- */
     --sim-calzada: #262d36;
     --sim-vereda: #39424e;
@@ -132,17 +122,17 @@
 :root[data-tema="oscuro"] {
   color-scheme: dark;
   --azul: #7fadee;
-  --tinta: #ecebe6;
-  --tinta-suave: #a9a79f;
-  --fondo: #121315;
-  --tarjeta: #1b1d20;
-  --superficie: #16181b;
-  --borde: #2d3034;
+  --tinta: #f1f0ec;
+  --tinta-suave: #a9a9a3;
+  --fondo: #161614;
+  --tarjeta: #20201d;
+  --superficie: #161614;
+  --borde: #2e2e2a;
   --borde-control: #5d6b7d;
-  --ok: #5fd68b;
-  --ok-fondo: #14321f;
-  --mal: #ff7b7b;
-  --mal-fondo: #3a1b1d;
+  --ok: #52b788;
+  --ok-fondo: #1a2921;
+  --mal: #e07a7a;
+  --mal-fondo: #2c1b1b;
   --regular: #e3a857;
   --aviso-fondo: #33280f;
   --aviso-borde: #6b5620;
@@ -150,17 +140,17 @@
   --badge-senal-fondo: #3a3212;
   --badge-senal-texto: #f4d97a;
   --badge-pregunta-fondo: #17293f;
-  --btn-fondo: #ecebe6;
-  --btn-texto: #16181b;
-  --btn-sec-fondo: #272a2f;
-  --opcion-hover: #202327;
+  --btn-fondo: #f1f0ec;
+  --btn-texto: #161614;
+  --btn-sec-fondo: #2e2e2a;
+  --opcion-hover: #252522;
   --elegida-fondo: #1c2b41;
-  --foco: #8ec5ff;
+  --foco: #f1f0ec;
   --senal-fondo: #e9edf2;
   --senal-brillo: .93;
   --invertir-logo: invert(1);
   --sombra: 0 1px 2px rgba(0, 0, 0, .4);
-  --sombra-alta: 0 10px 30px rgba(0, 0, 0, .45);
+  --sombra-alta: 0 -4px 14px rgba(0, 0, 0, .35);
   /* --- simulador y teoría de estacionamiento --- */
   --sim-calzada: #262d36;
   --sim-vereda: #39424e;
@@ -2023,3 +2013,148 @@ h1 + .subtitulo { margin-top: .35rem; }
 }
 /* si "Más opciones" es lo primero del panel (examen), sin la línea de arriba */
 .panel > .mas-opciones:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+
+/* ======================================================================
+   DIRECCIÓN JUICE-1 (12-2026)
+   Propuesta generada con Juice-1 (MagicPath) a partir del sitio publicado
+   y portada a mano a este sistema: papel gris cálido, superficies blancas,
+   tinta casi negra, fuente del sistema, íconos en recuadros grandes, quiz
+   sin tarjeta alrededor, corrección con color + glifo y la barra de abajo
+   blanca con la sección activa en una píldora. La escena del simulador no
+   cambia (sus tokens --sim-* siguen igual).
+   ====================================================================== */
+h1, h2, h3 { letter-spacing: -.015em; }
+
+/* encabezado del mismo papel que la página, más alto, con la marca en un círculo */
+.site-header { background: var(--fondo); border-bottom-color: var(--borde); min-height: 64px; }
+.brand { gap: .75rem; font-size: 1rem; letter-spacing: -.012em; }
+.brand-icon {
+  box-sizing: content-box;
+  width: 20px;
+  height: 20px;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--opcion-hover);
+}
+.btn-tema { width: 44px; height: 44px; border-radius: 12px; color: var(--tinta); }
+.btn-tema:hover { background: var(--btn-sec-fondo); }
+
+/* paneles: superficie blanca, radio amplio, sin sombra */
+.panel { background: var(--tarjeta); border-color: var(--borde); border-radius: 16px; }
+
+/* botones: el principal casi negro y rectangular con radio, el secundario blanco */
+.btn { border-radius: 14px; min-height: 48px; font-weight: 700; }
+.btn.secundario { background: var(--tarjeta); border: 1px solid var(--borde); color: var(--tinta); }
+.btn.secundario:hover { background: var(--opcion-hover); }
+.btn.texto { color: var(--tinta-suave); }
+.btn.texto:hover { color: var(--tinta); background: var(--btn-sec-fondo); }
+
+/* ---------- portada ---------- */
+.home { max-width: 720px; }
+.home-intro h1 { font-size: clamp(2rem, 9.5vw, 2.6rem); line-height: 1.05; letter-spacing: -.03em; max-width: 12ch; }
+.home-bajada { font-size: 1.06rem; line-height: 1.4; }
+.home-progreso { font-size: .9rem; }
+.home-fila { gap: 1.25rem; min-height: 100px; padding: 1.1rem .4rem 1.2rem; border-radius: 0; }
+.home-fila:hover { background: var(--btn-sec-fondo); }
+.home-fila-icono { width: 64px; height: 64px; border-radius: 15px; border-color: var(--borde); }
+.home-fila-icono .ico { width: 28px; height: 28px; }
+.home-fila strong { font-size: 1.25rem; font-weight: 700; letter-spacing: -.02em; }
+.home-fila-texto { gap: .3rem; }
+.home-fila-texto > span { font-size: 1rem; line-height: 1.3; }
+.home-fila .flecha { color: var(--tinta); font-size: 1.4rem; }
+
+/* ---------- quiz: sin tarjeta alrededor, opciones blancas ---------- */
+.quiz-progreso { font-weight: 700; color: var(--tinta); font-variant-numeric: tabular-nums; }
+.quiz-progreso .badge { background: transparent; color: var(--tinta-suave); }
+.barra { background: var(--borde); }
+section > .quiz-progreso + .panel {
+  background: transparent;
+  border: 0;
+  padding: .6rem 0 0;
+}
+.enunciado { font-size: clamp(1.25rem, 5vw, 1.5rem); line-height: 1.3; margin: .4rem 0 1.4rem; }
+.enunciado.mayus { font-weight: 700; letter-spacing: -.005em; }
+.lista-opciones { gap: .75rem; }
+.opcion {
+  gap: .9rem;
+  min-height: 64px;
+  padding: .85rem 1rem;
+  border: 1.5px solid var(--borde-control);
+  border-radius: 15px;
+  background: var(--tarjeta);
+  align-items: center;
+}
+.opcion:hover:not(:disabled) { border-color: var(--tinta); background: var(--tarjeta); }
+.opcion .letra {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--opcion-hover);
+  border: 1px solid var(--borde);
+  font-family: inherit;
+  font-size: .88rem;
+  color: var(--tinta-suave);
+  flex-shrink: 0;
+}
+.opcion.elegida { border-color: var(--tinta); background: var(--tarjeta); }
+.opcion.elegida .letra { background: var(--tinta); border-color: var(--tinta); color: var(--tarjeta); }
+.opcion:disabled:not(.correcta):not(.incorrecta) { opacity: .72; }
+.opcion.correcta { border: 2px solid var(--ok); background: var(--ok-fondo); }
+.opcion.incorrecta { border: 2px solid var(--mal); background: var(--mal-fondo); }
+.opcion.correcta .letra { background: var(--ok); border-color: var(--ok); color: var(--tarjeta); }
+.opcion.incorrecta .letra { background: var(--mal); border-color: var(--mal); color: var(--tarjeta); }
+.opcion.correcta .opcion-texto, .opcion.incorrecta .opcion-texto { font-weight: 600; }
+.pastilla-resultado { border: 0; background: transparent; padding: 0; margin-top: .2rem; font-weight: 700; }
+
+/* ---------- resultado ---------- */
+.resultado-encabezado { text-align: left; }
+.resultado-nota { font-size: clamp(3rem, 14vw, 4rem); line-height: 1; letter-spacing: -.04em; }
+.resultado-tiempo, .resultado-desglose { justify-content: flex-start; }
+.item-revision { background: var(--tarjeta); border-radius: 15px; }
+
+/* ---------- catálogo: tarjetas blancas, filtros como píldoras ---------- */
+.grid-senales { gap: .75rem; }
+.tarjeta-senal { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 16px; padding: 1rem .75rem; box-shadow: none; }
+.tarjeta-senal figcaption { font-size: .95rem; }
+.senal-nombre { font-weight: 700; }
+.chips label, .opciones-config .chips label { background: var(--tarjeta); border-color: var(--borde-control); border-radius: 14px; }
+
+/* ---------- teoría de estacionamiento: control segmentado ---------- */
+.teo-tabs {
+  background: var(--btn-sec-fondo);
+  border-radius: 16px;
+  padding: 4px;
+  gap: 2px;
+}
+.teo-tabs [role="tab"] { border: 0; border-radius: 12px; background: transparent; color: var(--tinta-suave); min-height: 48px; }
+.teo-tabs [role="tab"][aria-selected="true"] { background: var(--tarjeta); color: var(--tinta); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
+.teo-stepper { background: var(--tarjeta); border-color: var(--borde); border-radius: 16px; }
+
+/* ---------- celular: barra de abajo blanca con la sección activa en una píldora ---------- */
+@media (max-width: 700px) {
+  .site-header nav { background: var(--tarjeta); box-shadow: 0 -4px 12px rgba(0, 0, 0, .07); border-top: 0; }
+  .site-header nav a { font-weight: 500; color: var(--tinta-suave); }
+  .site-header nav a[aria-current="page"] { font-weight: 700; }
+  .site-header nav a[aria-current="page"] .nav-icon { background: var(--btn-sec-fondo); padding: .25rem 1rem; }
+  /* "Siguiente" a lo ancho, oscuro, sin caja alrededor */
+  .quiz-acciones { border: 0; background: transparent; box-shadow: none; padding: 0; }
+  .quiz-acciones .btn:not(.btn-flecha) { min-height: 56px; font-size: 1.05rem; }
+}
+.home-intro h1 { max-width: 11em; }
+/* resultado: sin tarjeta; el título chico y el porcentaje grande, botones apilados */
+.panel:has(> .resultado-encabezado) { background: transparent; border: 0; padding: .4rem 0 1rem; }
+.resultado-encabezado { padding-top: 0; }
+.resultado-encabezado h1 { font-size: 1rem; font-weight: 600; color: var(--tinta-suave); letter-spacing: 0; margin-bottom: .4rem; }
+.resultado-encabezado > p { margin: .25rem 0; }
+@media (max-width: 700px) {
+  .panel:has(> .resultado-encabezado) > .acciones { flex-direction: column; align-items: stretch; }
+}
+.item-revision { border: 1px solid var(--borde); border-left-width: 4px; box-shadow: none; }
+/* en oscuro el volante se invierte con filter, y el círculo con él: se le da el
+   color opuesto para que quede #252522 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) .brand-icon { background: #dadadd; }
+}
+:root[data-tema="oscuro"] .brand-icon { background: #dadadd; }
