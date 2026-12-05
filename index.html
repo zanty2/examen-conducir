@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Examen">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#182029" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16181b" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Prepará tu examen de conducir</title>
 <meta name="description" content="Practicá para el examen de conducir: preguntas, señales de tránsito, simulacro de examen y simulador de estacionamiento.">
@@ -27,7 +27,8 @@
 <meta name="twitter:title" content="Prepará tu examen de conducir">
 <meta name="twitter:description" content="Preguntas, señales de tránsito, simulacro de examen y simulador de estacionamiento.">
 <meta name="twitter:image" content="https://examen-conducir.vercel.app/img/compartir.png">
-<link rel="stylesheet" href="css/styles.css?v=40">
+<link rel="preload" href="fuentes/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/styles.css?v=41">
 <link rel="icon" href="img/iconos/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="img/iconos/apple-touch-icon.png" sizes="180x180">
 <script>
@@ -47,11 +48,11 @@
     <span>Examen de conducir</span>
   </a>
   <nav aria-label="Secciones">
-    <a href="#/preguntas"><span class="nav-icon" aria-hidden="true">📝</span><span>Preguntas</span></a>
-    <a href="#/senales"><span class="nav-icon" aria-hidden="true">🚸</span><span>Señales</span></a>
-    <a href="#/examen"><span class="nav-icon" aria-hidden="true">🎓</span><span>Examen</span></a>
-    <a href="#/catalogo"><span class="nav-icon" aria-hidden="true">📖</span><span>Catálogo</span></a>
-    <a href="#/estacionamiento"><span class="nav-icon" aria-hidden="true">🅿️</span><span>Estacionar</span></a>
+    <a href="#/preguntas"><span class="nav-icon"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 5.5h15v10h-8l-4.5 3.5v-3.5h-2.5z"/><path d="M10.2 8.9a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.3"/><path d="M12 13.6v.01"/></svg></span><span>Preguntas</span></a>
+    <a href="#/senales"><span class="nav-icon"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8.5" r="5.5"/><path d="M12 14v7M9 21h6"/><path d="M9.5 8.5h5"/></svg></span><span>Señales</span></a>
+    <a href="#/examen"><span class="nav-icon"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 3h6v3H9z"/><path d="m8.8 13.2 2.3 2.3 4.2-4.6"/></svg></span><span>Examen</span></a>
+    <a href="#/catalogo"><span class="nav-icon"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6.5c-1.8-1.4-4.6-2-8-1.6v13.5c3.4-.4 6.2.2 8 1.6 1.8-1.4 4.6-2 8-1.6V4.9c-3.4-.4-6.2.2-8 1.6z"/><path d="M12 6.5V20"/></svg></span><span>Catálogo</span></a>
+    <a href="#/estacionamiento"><span class="nav-icon"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M10 16.5v-9h2.8a2.6 2.6 0 0 1 0 5.2H10"/></svg></span><span>Estacionar</span></a>
   </nav>
   <button type="button" id="btn-tema" class="btn-tema" aria-pressed="false" title="Modo oscuro">
     <svg class="icono-sol" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
@@ -93,7 +94,7 @@
   </details>
 </footer>
 
-<script type="module" src="js/app.js?v=40"></script>
+<script type="module" src="js/app.js?v=41"></script>
 <script>
   // Si a los 12 s la aplicación no arrancó (un módulo que no cargó o un
   // navegador sin soporte), el spinner se reemplaza por un aviso.

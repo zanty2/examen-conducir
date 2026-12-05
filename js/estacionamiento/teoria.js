@@ -7,6 +7,7 @@ import { cargarParking, guardarPasoParking } from '../progreso.js';
 import { ESCENARIOS } from './escenarios.js';
 import { fotogramasGuia } from './fotogramas-guia.js';
 import { crearPintor, pintarEscena } from './dibujo.js';
+import { icono } from '../iconos.js';
 
 let datosCache = null;
 let cargaPendiente = null;
@@ -114,7 +115,7 @@ function seccionTipo(tipo, sufijoSentido) {
 
     <div class="teo-apoyos">
       <details>
-        <summary><span aria-hidden="true">⚠️</span> Errores frecuentes</summary>
+        <summary>${icono('aviso')} Errores frecuentes</summary>
         <div class="teo-errores">${tipo.errores.map(e => `<div class="teo-error">
           <p class="teo-error-titulo">${escapar(e.error)}</p><p>${escapar(e.correccion)}</p>
         </div>`).join('')}</div>

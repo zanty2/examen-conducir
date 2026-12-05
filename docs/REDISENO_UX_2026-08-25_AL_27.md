@@ -966,3 +966,32 @@ las dos (`82d6a91`) y la caché `?v=40`.
 - La segunda frase del aviso de la teoría («En la vía pública, seguí la señalización y las indicaciones
   del examinador.») pasó al párrafo de «ⓘ Información», para que la indicación de seguridad no se pierda.
 - Falta la revisión manual en un teléfono Android real (barra entre 701 y 780 px, glifos ✓ ✗ ▶︎).
+
+### 13.9 Rediseño «que no parezca hecha por IA» — 4 de diciembre (rama `claude/project-thread-5toqq9`)
+
+Pedido del dueño: que la página se vea más trabajada y profesional, menos «hecha por IA», y que sea más
+sencilla de usar. Referencia: el video «Unslopping a vibecoded website» (@koppkev, 17-11-2026), que
+aplica diez pasos sobre una portada: *Declutter, Spacing, Copy, Alignment, Font, Font size, Imagery,
+Navigation dropdown, Arrow shift button, Reveal hero*. Cómo se tradujo acá:
+
+- **Despejar**: la portada deja la tarjeta con degradé «Aprendé a estacionar» (con dos botones) y la
+  grilla de cuatro tarjetas iguales; queda una sola lista de cinco filas, una por sección. En señales y
+  examen, lo que casi nadie cambia (tipo de pregunta, colores, categorías, orden) se pliega en «⋯ Más»;
+  arriba queda la cantidad y «▶︎ Empezar».
+- **Aire y alineación**: una columna alineada a la izquierda, líneas finas en lugar de cajas con sombra,
+  fieldsets sin recuadro y opciones como fichas en una fila.
+- **Texto concreto**: cada fila dice qué hay adentro («De a diez, con la corrección al toque», «50
+  preguntas y 20 señales, corregido al final»…). El título de la portada no cambia.
+- **Tipografía**: Bricolage Grotesque (SIL OFL, servida desde `fuentes/`, nada de terceros) solo en
+  títulos; el texto corrido sigue con la fuente del sistema. Títulos más medidos y con interletra ajustada.
+- **Imagen**: cuatro señales reales arriba del título (decorativas) y, en lugar de emoji de color, íconos
+  de línea propios (`js/iconos.js`) con el mismo vocabulario de siempre: un concepto, un ícono.
+- **Color**: papel cálido (`--fondo` #f3f1ec), tinta casi negra y botón principal oscuro en píldora; el
+  azul queda para enlaces y foco. El oscuro, con los mismos criterios, igual en los dos bloques.
+- **Movimiento**: la flecha de cada fila se corre al pasar o enfocar, y la lista aparece una vez de abajo
+  hacia arriba (nada con `prefers-reduced-motion`).
+- **Catálogo**: el nombre de la señal es el que abre la explicación (se va el «ⓘ Explicación» repetido en
+  cada tarjeta) y la categoría solo se muestra con «Todas las categorías».
+- **Sin cambios**: datos, rutas, lógica de práctica, examen y repaso, simulador y teoría (salvo el ícono
+  de «Errores frecuentes»). El simulador conserva 🏆 y 💡 (los cubre su suite). Capturas antes/después en
+  [`rediseno-2026-12/`](rediseno-2026-12/).
