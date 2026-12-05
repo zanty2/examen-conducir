@@ -991,8 +991,8 @@ console.log('— Bordes de los controles y barras fijas —');
     const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
     return (x + 0.05) / (y + 0.05);
   };
-  check(temas.claro['borde-control'] === '#8792a2' && temas['oscuro (botón)']['borde-control'] === '#5d6b7d'
-    && temas['oscuro (sistema)']['borde-control'] === '#5d6b7d', '--borde-control: #8792a2 en claro y #5d6b7d en los dos oscuros');
+  check(temas.claro['borde-control'] === '#80807a' && temas['oscuro (botón)']['borde-control'] === '#5d6b7d'
+    && temas['oscuro (sistema)']['borde-control'] === '#5d6b7d', '--borde-control: #80807a en claro y #5d6b7d en los dos oscuros');
   // Los controles tienen fondo --superficie y están sobre paneles (--tarjeta).
   for (const [tema, t] of Object.entries(temas)) {
     for (const fondo of ['superficie', 'tarjeta']) {

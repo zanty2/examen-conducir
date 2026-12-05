@@ -36,7 +36,6 @@ const PRECACHE = [
   'data/explicaciones.json',
   'data/preguntas.json',
   'data/senales.json',
-  'fuentes/bricolage-grotesque.woff2',
   'img/iconos/apple-touch-icon.png',
   'img/iconos/favicon-32.png',
   'img/iconos/icono-192.png',

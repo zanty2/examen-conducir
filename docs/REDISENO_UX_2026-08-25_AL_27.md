@@ -995,3 +995,15 @@ Navigation dropdown, Arrow shift button, Reveal hero*. Cómo se tradujo acá:
 - **Sin cambios**: datos, rutas, lógica de práctica, examen y repaso, simulador y teoría (salvo el ícono
   de «Errores frecuentes»). El simulador conserva 🏆 y 💡 (los cubre su suite). Capturas antes/después en
   [`rediseno-2026-12/`](rediseno-2026-12/).
+
+## Propuesta de Juice-1 (05-12-2026)
+
+El dueño pidió que Juice-1 (modelo de diseño de MagicPath) propusiera un rediseño de todo el sitio, partiendo
+del rediseño "hecho a mano" ya publicado. Se generaron 3 portadas (eligió la v3, "aireada, tipo libreta") y,
+con esa de referencia, quiz, resultado, catálogo y guía de estacionar. Los HTML de Juice no se copiaron: el bloque
+"DIRECCIÓN JUICE-1" de `css/styles.css` traslada su sistema a mano (papel #f1f0ec, superficies blancas, tinta
+#171717, fuente del sistema en vez de Bricolage Grotesque, íconos en recuadros de 64 px, quiz sin tarjeta,
+corrección con color y glifo, resultado sin tarjeta con botones apilados, control segmentado en la teoría y la
+barra de abajo blanca). Se dejó afuera lo que chocaba con las reglas: los textos y datos que Juice inventó
+(errores del resultado, nombres de señales, textos de la guía), el filtro "Todas" y el "1 / 3" del catálogo, y
+los bordes demasiado claros de las opciones (`--borde-control` pasó a #80807a para seguir en 3:1).

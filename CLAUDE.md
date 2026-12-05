@@ -88,7 +88,7 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
 
 - `index.html` — armazón, navegación, pie (el botón de guardar señales y "ⓘ Información" plegado, con el aviso
   del municipio y las fuentes) y carga de recursos. Cache-busting
-  `?v=N` (hoy `v=41`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
+  `?v=N` (hoy `v=42` en `css/styles.css` y `v=41` en `js/app.js`): **subirlo cada vez que cambie el CSS o
   un JS de entrada**, porque si no el navegador sigue sirviendo la versión vieja. El `?v` renueva solo
   esos dos archivos: los módulos que importa `app.js` se piden sin versión y dependen de que se
   revaliden en cada carga (`vercel.json` declara `Cache-Control: public, max-age=0, must-revalidate`
@@ -96,14 +96,15 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   de rama, recargar sin caché, o un submódulo viejo rompe los imports. Incluye una
   vigilancia de 12 s: si la app no arrancó (`window.__appLista`), el spinner se reemplaza por un
   aviso con Reintentar. En el `<head>`: viewport con `viewport-fit=cover`, `manifest.webmanifest`,
-  `theme-color` claro (`#ffffff`) y oscuro (`#182029`; `js/tema.js` los pisa con el `--superficie` del tema
+  `theme-color` claro (`#f1f0ec`) y oscuro (`#161614`; `js/tema.js` los pisa con el `--superficie` del tema
   elegido con el botón), `canonical`, Open Graph y `twitter:card` con `img/compartir.png` (1200 × 630, URL absoluta),
   favicon `img/iconos/favicon-32.png`, `apple-touch-icon` de 180 y un `<noscript>`. El título de la pestaña en la
   portada sale de `data-titulo-pestana` de la vista; en el resto, "<h1> — Práctica de examen de conducir".
 - `js/iconos.js` — íconos de línea (SVG en línea, mismo trazo): preguntas, señales, examen, catálogo,
   estacionar, trofeo, reloj, tendencia, estrella y aviso. Agregar uno nuevo acá, no un emoji.
-- `fuentes/` — Bricolage Grotesque (SIL OFL, `OFL.txt`), solo para títulos; la precarga `index.html` y
-  la guarda el service worker. Tokens `--fuente-titulo` y `--fuente-texto` en `css/styles.css`.
+- Tipografía: la del sistema en todo el sitio (`--fuente-titulo` y `--fuente-texto` en `css/styles.css`); desde la
+  dirección de Juice-1 (12-2026) no hay archivos de fuentes. El bloque "DIRECCIÓN JUICE-1" al final de
+  `css/styles.css` porta a mano los HTML que generó Juice-1 (portada, quiz, resultado, catálogo y guía).
 - `sw.js` — service worker propio (ver "Sin conexión: service worker" más abajo). Lo registra
   `registrarServiceWorker()` al final de `js/app.js`, solo en https o en `localhost`.
 - `manifest.webmanifest` — app instalable: `name` "Prepará tu examen de conducir", `short_name` "Examen",
