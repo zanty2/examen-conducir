@@ -88,7 +88,7 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
 
 - `index.html` — armazón, navegación, pie (el botón de guardar señales y "ⓘ Información" plegado, con el aviso
   del municipio y las fuentes) y carga de recursos. Cache-busting
-  `?v=N` (hoy `v=41`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
+  `?v=N` (hoy `v=42`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
   un JS de entrada**, porque si no el navegador sigue sirviendo la versión vieja. El `?v` renueva solo
   esos dos archivos: los módulos que importa `app.js` se piden sin versión y dependen de que se
   revaliden en cada carga (`vercel.json` declara `Cache-Control: public, max-age=0, must-revalidate`
@@ -116,8 +116,10 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   (`safe-area-inset-left/right`); adentro de la pantalla completa los carteles y los controles no los vuelven a
   sumar. La suite lo comprueba; en un iPhone real conviene mirarlo después de tocar estas reglas.
 - `css/styles.css` — sistema visual, tokens de tema (`--foco`, `--sim-*`), responsive, teoría y simulador.
-- `js/app.js` — vistas principales, router, resultado (errores primero, desglose, "Nuevo examen" /
-  "Otra tanda" / "↺ Repetir" / "Repasar errores", "Recuperaste X de Y"), catálogo y aviso antes de pisar una sesión a medias.
+- `js/app.js` — vistas principales, router, resultado (errores primero, desglose; con errores el botón principal es
+  "Repasar errores (N)", después "Nuevo examen" / "Otra tanda" / "↺ Repetir"; "↺ En el segundo intento: X de Y"),
+  catálogo y aviso antes de pisar una sesión a medias. En la práctica, en el celular, al responder la página sube lo
+  justo (`mostrarCorreccionEntera`) para que la opción correcta y la explicación queden arriba de la barra fija.
   El quiz vive en `#/continuar` (recargar lo retoma; abre la sesión guardada aunque venga de otra pestaña)
   y el resultado en `#/resultado`, que reemplaza al quiz en el historial (`history.replaceState`). Sin
   almacenamiento, la sesión y el resultado quedan en memoria durante la visita. La portada suma, solo con
