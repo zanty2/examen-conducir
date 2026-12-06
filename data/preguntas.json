@@ -1,5 +1,5 @@
 {
- "version": "2026-07-26",
+ "version": "2026-12-06",
  "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx (preguntas en negrita, respuestas correctas en rojo)",
  "total": 135,
  "preguntas": [
@@ -104,7 +104,7 @@
    "numeroFuente": "9",
    "texto": "Qué significa la doble línea continua amarilla?",
    "opciones": [
-    "Es una señalización que se utiliza únicamente para dividir los sentidos decirculación.",
+    "Es una señalización que se utiliza únicamente para dividir los sentidos de circulación.",
     "Indica para ambos sentidos de circulación que no debe ser traspasada ni se puede circular sobre ella.",
     "Significa que sólo pueden circular vehículos particulares."
    ],
@@ -128,8 +128,8 @@
    "numeroFuente": "11",
    "texto": "De noche, dentro de la ciudad ¿está permitido utilizar la luz de largo alcance o luces altas?",
    "opciones": [
-    "Sí, pero únicamente cuando circule a más de 40 kilómetros por hora y la víano esté iluminada.",
-    "Sí, cuando la vía esté insuficientemente iluminada, siempre que observe queno hay posibilidad de producir encandilamientos.",
+    "Sí, pero únicamente cuando circule a más de 40 kilómetros por hora y la vía no esté iluminada.",
+    "Sí, cuando la vía esté insuficientemente iluminada, siempre que observe que no hay posibilidad de producir encandilamientos.",
     "No, dentro de la ciudad está prohibida su utilización"
    ],
    "correcta": 2,
@@ -248,9 +248,9 @@
    "numeroFuente": "21",
    "texto": "En un incidente de tránsito ¿qué significa que el conductor es considerado responsable por impericia?",
    "opciones": [
-    "Que no ha respondido adecuadamente a una circunstancia del tránsitopor falta de conocimiento o práctica en la conducción.",
+    "Que no ha respondido adecuadamente a una circunstancia del tránsito por falta de conocimiento o práctica en la conducción.",
     "Que ha realizado un acto con su vehículo que las reglas de prudenciaindican no hacer, o sea, que ha actuado peligrosamente.",
-    "Que ha tenido una conducta negligente al circular con un vehículo en malestado."
+    "Que ha tenido una conducta negligente al circular con un vehículo en mal estado."
    ],
    "correcta": 0,
    "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
@@ -260,8 +260,8 @@
    "numeroFuente": "21",
    "texto": "Según la Ley Nº 24.449, ¿qué indica un cordón pintado de color rojo?",
    "opciones": [
-    "Que está prohibido estacionar, pudiendo efectuarse la detención paraascenso y descenso de pasajeros.",
-    "Que ese un espacio reservadoal estacionamiento exclusivo de vehículosdestinados a servicio de emergencia.",
+    "Que está prohibido estacionar, pudiendo efectuarse la detención para ascenso y descenso de pasajeros.",
+    "Que ese un espacio reservado al estacionamiento exclusivo de vehículos destinados a servicio de emergencia.",
     "Que está prohibido estacionar o detenerse al costado de la acera."
    ],
    "correcta": 2,
@@ -273,7 +273,7 @@
    "texto": "Según la Ley Nº 24.449, ¿qué indica un cordón pintado de color amarillo?",
    "opciones": [
     "Indica que sólo está prohibido estacionar, pudiendo efectuarse detenciones para ascenso y descenso de carga y pasajeros.",
-    "Indica que es un lugar reservado para el estacionamiento exclusivo devehículos destinados al transporte de pasajeros.",
+    "Indica que es un lugar reservado para el estacionamiento exclusivo de vehículos destinados al transporte de pasajeros.",
     "Indica que está prohibido estacionar o detenerse al costado de la acera."
    ],
    "correcta": 0,
@@ -345,8 +345,8 @@
    "texto": "Si al aproximarse a una bocacalle sin semáforo, Ud. advierte que un peatón pretende efectuar el cruce desde su izquierda hacia su derecha, ¿qué deberá hacer?",
    "opciones": [
     "Cederle el paso, pues el peatón tiene prioridad",
-    "Avanzar a velocidad precautoria, pues sólo tiene prioridad aquel que vienepor la derecha.",
-    "La prioridad de paso es del vehículo ya que su marcha es más difícil decontrolar."
+    "Avanzar a velocidad precautoria, pues sólo tiene prioridad aquel que viene por la derecha.",
+    "La prioridad de paso es del vehículo ya que su marcha es más difícil de controlar."
    ],
    "correcta": 0,
    "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
@@ -357,8 +357,8 @@
    "texto": "Todo usuario de la vía pública debe, como premisa básica:",
    "opciones": [
     "Asumir la obligación de no generar peligro innecesario",
-    "Acreditar experiencia de manejo en vehículos, que por su categoría delicencia le corresponda, no menor a un año",
-    "Concurrir a cursos de actualización en temática vial, con una frecuencia nomayor a seis meses."
+    "Acreditar experiencia de manejo en vehículos, que por su categoría de licencia le corresponda, no menor a un año",
+    "Concurrir a cursos de actualización en temática vial, con una frecuencia no mayor a seis meses."
    ],
    "correcta": 0,
    "fuente": "2024 MATERIAL DE ESTUDIO AUTO.docx"
@@ -476,7 +476,7 @@
    "numeroFuente": "39",
    "texto": "¿Qué vehículo puede realizar el remolque de otro vehículo averiado en la vía pública?",
    "opciones": [
-    "Cualquier vehículo que posea potencia suficiente para remolcar a otrovehículo y un elemento para asirlo firmemente sin riesgo alguno.",
+    "Cualquier vehículo que posea potencia suficiente para remolcar a otro vehículo y un elemento para asirlo firmemente sin riesgo alguno.",
     "Cualquier vehículo que posea al menos algún tipo de elemento para asirlofirmemente sin riesgo.",
     "Sólo los vehículos destinados a ese fin."
    ],
@@ -714,7 +714,7 @@
   {
    "id": "q060",
    "numeroFuente": "59",
-   "texto": "Cuando vemos las luces rojas de un vehículo ¿qué significado tienen en cuantoal sentido de dirección de marcha del mismo?",
+   "texto": "Cuando vemos las luces rojas de un vehículo ¿qué significado tienen en cuanto al sentido de dirección de marcha del mismo?",
    "opciones": [
     "Que está ubicado para circular en la misma dirección que nosotros.",
     "Que viene hacia nosotros.",
@@ -775,7 +775,7 @@
   {
    "id": "q065",
    "numeroFuente": "64",
-   "texto": "EN CASO DE REMOCIÓN DE VEHÍCULO HACIA EL CORRALÓN MUNICIPAL POR UNA INFRACCIÓN ¿QUIÉN DEBE HACERSECARGO DEL PAGO DE LA GRÚA PARA SU LIBERACIÓN?",
+   "texto": "EN CASO DE REMOCIÓN DE VEHÍCULO HACIA EL CORRALÓN MUNICIPAL POR UNA INFRACCIÓN ¿QUIÉN DEBE HACERSE CARGO DEL PAGO DE LA GRÚA PARA SU LIBERACIÓN?",
    "opciones": [
     "El infractor",
     "La municipalidad",
@@ -787,7 +787,7 @@
   {
    "id": "q066",
    "numeroFuente": "65",
-   "texto": "PARA CIRCULAR EN LA VÍA PÚBLICA ¿ES OBLIGATORIO PATENTAR Y UTILIZAR LA CHAPA PATENTE EN TODOS LOSVEHÍCULOS?",
+   "texto": "PARA CIRCULAR EN LA VÍA PÚBLICA ¿ES OBLIGATORIO PATENTAR Y UTILIZAR LA CHAPA PATENTE EN TODOS LOS VEHÍCULOS?",
    "opciones": [
     "No",
     "Si, con la chapa patente colocada.",
@@ -823,7 +823,7 @@
   {
    "id": "q069",
    "numeroFuente": "68",
-   "texto": "INGERIR ALIMENTOS ANTES DE CONDUCIR PUEDE AFECTAR NEGATIVAMENTE A LA CONDUCCIÓN. POR TANTO, ANTES DEINICIAR UN VIAJE Y PARA EVITAR LA APARICIÓN DE SUEÑO DEBE:",
+   "texto": "INGERIR ALIMENTOS ANTES DE CONDUCIR PUEDE AFECTAR NEGATIVAMENTE A LA CONDUCCIÓN. POR TANTO, ANTES DE INICIAR UN VIAJE Y PARA EVITAR LA APARICIÓN DE SUEÑO DEBE:",
    "opciones": [
     "Abstenerse de ingerir alimentos para viajar en ayunas.",
     "Ingerir alimentos de alto contenido en grasas, que dan mayor vitalidad.",
@@ -847,7 +847,7 @@
   {
    "id": "q071",
    "numeroFuente": "69",
-   "texto": "¿QUIÉN ES EL RESPONSABLE CIVIL POR UN ACCIDENTE DE TRÁNSITO PRODUCIDO POR UN MENOR DE EDAD POSEEDOR DEUNA LICENCIA DE CONDUCTOR?",
+   "texto": "¿QUIÉN ES EL RESPONSABLE CIVIL POR UN ACCIDENTE DE TRÁNSITO PRODUCIDO POR UN MENOR DE EDAD POSEEDOR DE UNA LICENCIA DE CONDUCTOR?",
    "opciones": [
     "El que lo acompaña.",
     "El que firmó la autorización para obtener la licencia.",
@@ -968,7 +968,7 @@
   {
    "id": "q081",
    "numeroFuente": "79",
-   "texto": "SI AL APROXIMARSE A UNA BOCACALLE SIN SEMÁFORO, USTED ADVIERTE QUE UN PEATÓN PRETENDE EFECTUAR ELCRUCE DESDE SU IZQUIERDA HACIA SU DERECHA, ¿QUÉ DEBERIA HACER?",
+   "texto": "SI AL APROXIMARSE A UNA BOCACALLE SIN SEMÁFORO, USTED ADVIERTE QUE UN PEATÓN PRETENDE EFECTUAR EL CRUCE DESDE SU IZQUIERDA HACIA SU DERECHA, ¿QUÉ DEBERIA HACER?",
    "opciones": [
     "Cederle el paso, pues el peatón tiene prioridad.",
     "Avanzar a velocidad precautoria, pues sólo tiene prioridad aquel que viene por la derecha.",
@@ -1175,7 +1175,7 @@
   {
    "id": "q098",
    "numeroFuente": "96",
-   "texto": "PARA EFECTUAR LAS MANIOBRAS DE ADELANTAMIENTO POR EL CARRIL IZQUIERDO EN UNA AUTOPISTA, ¿CUÁL ES LAVELOCIDAD MÁXIMA QUE PUEDE ALCANZAR?",
+   "texto": "PARA EFECTUAR LAS MANIOBRAS DE ADELANTAMIENTO POR EL CARRIL IZQUIERDO EN UNA AUTOPISTA, ¿CUÁL ES LA VELOCIDAD MÁXIMA QUE PUEDE ALCANZAR?",
    "opciones": [
     "150 km/h.",
     "130 km/h.",
@@ -1223,7 +1223,7 @@
   {
    "id": "q102",
    "numeroFuente": "100",
-   "texto": "SI PARA ADELANTAR DEBE INVADIR UN CARRIL EXCLUSIVO PARA ÓMNIBUS Y TAXIS; ¿LE ESTÁ PERMITIDO REALIZAR LAMANIOBRA?",
+   "texto": "SI PARA ADELANTAR DEBE INVADIR UN CARRIL EXCLUSIVO PARA ÓMNIBUS Y TAXIS; ¿LE ESTÁ PERMITIDO REALIZAR LA MANIOBRA?",
    "opciones": [
     "No, porque está prohibido utilizar dicho carril",
     "Sí, cuando la línea longitudinal del lado exterior de este carril sea continúa.",
@@ -1235,7 +1235,7 @@
   {
    "id": "q103",
    "numeroFuente": "101",
-   "texto": "SI USTED SE ENCUENTRA CIRCULANDO EN UNA RUTA Y OBSERVA VARIOS VEHÍCULOS ENCOLUMNADOS, LA PRIORIDAD DEPASO PARA EL ADELANTAMIENTO LA TIENE:",
+   "texto": "SI USTED SE ENCUENTRA CIRCULANDO EN UNA RUTA Y OBSERVA VARIOS VEHÍCULOS ENCOLUMNADOS, LA PRIORIDAD DE PASO PARA EL ADELANTAMIENTO LA TIENE:",
    "opciones": [
     "El que circula último en la columna.",
     "El que circula inmediatamente detrás del primero.",
@@ -1283,7 +1283,7 @@
   {
    "id": "q107",
    "numeroFuente": "105",
-   "texto": "ANTE UN CONTROL DE TRÁNSITO, ¿PUEDO NEGARME A DETENER MI VEHÍCULO Y A SOMETERME A UN TEST DEALCOHOLEMIA?",
+   "texto": "ANTE UN CONTROL DE TRÁNSITO, ¿PUEDO NEGARME A DETENER MI VEHÍCULO Y A SOMETERME A UN TEST DE ALCOHOLEMIA?",
    "opciones": [
     "Sí, puedo evadir el control y negarme a realizar el test de alcoholemia porque es un derecho consagrado en la Constitución Nacional.",
     "No, porque es deber de todo conductor sujetarse a las pruebas o exámenes expresamente autorizados, destinados a determinar su aptitud para conducir y su estado de intoxicación alcohólica.",
@@ -1343,7 +1343,7 @@
   {
    "id": "q112",
    "numeroFuente": "110",
-   "texto": "DESPUÉS DE REALIZAR UN ADELANTAMIENTO ¿ TIENE USTED LA OBLIGACIÓN DE SEÑALIZAR LA MANIOBRA DE VOLVER ALCARRIL DERECHO?",
+   "texto": "DESPUÉS DE REALIZAR UN ADELANTAMIENTO ¿ TIENE USTED LA OBLIGACIÓN DE SEÑALIZAR LA MANIOBRA DE VOLVER AL CARRIL DERECHO?",
    "opciones": [
     "Sí, porque altero de nuevo mi posición en la calzada",
     "No, porque cumplo sencillamente con una obligación.",
@@ -1355,7 +1355,7 @@
   {
    "id": "q113",
    "numeroFuente": "111",
-   "texto": "LAS PLACAS DE IDENTIFICACIÓN DE DOMINIO (CHAPAS PATENTE) ¿ESTÁ PERMITIDO UBICARLAS EN LA LUNETA TRASERADEL VEHÍCULO U OTRO LUGAR QUE NOSOTROS DESEAMOS?",
+   "texto": "LAS PLACAS DE IDENTIFICACIÓN DE DOMINIO (CHAPAS PATENTE) ¿ESTÁ PERMITIDO UBICARLAS EN LA LUNETA TRASERA DEL VEHÍCULO U OTRO LUGAR QUE NOSOTROS DESEAMOS?",
    "opciones": [
     "Si, siempre que sean bien visibles.",
     "Sí, pero solo la placa trasera.",
@@ -1379,7 +1379,7 @@
   {
    "id": "q115",
    "numeroFuente": "113",
-   "texto": "ANTE UN EVENTUAL CONTROL DE TRÁNSITO EN VÍA PÚBLICA, DE CONSTATAR LA AUTORIDAD DE CONTROL ALGÚN TIPO DEFALTA POR PARTE DEL CONDUCTOR, EL PAGO DE LA MULTA (SANCIÓN) PODRÁ EFECTUARSE:",
+   "texto": "ANTE UN EVENTUAL CONTROL DE TRÁNSITO EN VÍA PÚBLICA, DE CONSTATAR LA AUTORIDAD DE CONTROL ALGÚN TIPO DE FALTA POR PARTE DEL CONDUCTOR, EL PAGO DE LA MULTA (SANCIÓN) PODRÁ EFECTUARSE:",
    "opciones": [
     "En ese mismo momento y ante la autoridad de control si ésta lo requiere.",
     "Ante el Tribunal de Faltas que lo determina como sanción a aplicar.",
@@ -1488,7 +1488,7 @@
   {
    "id": "q124",
    "numeroFuente": "122",
-   "texto": "SI CONDUCE UN AUTOMÓVIL QUE TENGA AIR-BAG EN LA PARTE DELANTERA, ¿ES OBLIGATORIO ABROCHARSE ELCINTURÓN DE SEGURIDAD? SELECCIONE UNA:",
+   "texto": "SI CONDUCE UN AUTOMÓVIL QUE TENGA AIR-BAG EN LA PARTE DELANTERA, ¿ES OBLIGATORIO ABROCHARSE EL CINTURÓN DE SEGURIDAD? SELECCIONE UNA:",
    "opciones": [
     "No, porque el vehículo dispone de un dispositivo de seguridad pasiva análoga.",
     "Sólo para el acompañante del asiento delantero, el conductor además de ir tomado del volante cuenta con la protección adicional del air-bag.",
@@ -1620,7 +1620,7 @@
   {
    "id": "q135",
    "numeroFuente": "133",
-   "texto": "ANTE LA APROXIMACIÓN DE UN VEHÍCULO DE EMERGENCIA CON SUS SIRENAS ENCENDIDAS ¿HACIA QUE SECTOR ESRECOMENDABLE APARTARSE?",
+   "texto": "ANTE LA APROXIMACIÓN DE UN VEHÍCULO DE EMERGENCIA CON SUS SIRENAS ENCENDIDAS ¿HACIA QUE SECTOR ES RECOMENDABLE APARTARSE?",
    "opciones": [
     "Siempre a la izquierda.",
     "Sobre la derecha.",

@@ -565,6 +565,24 @@ async function revisarVersion(guardado) {
   app.querySelector('.panel')?.before(el(`<p class="aviso-sugerida" role="status">Contenido actualizado: ${partes.join(', ')}.</p>`));
 }
 
+// En el celular la barra de acción va fija abajo y tapaba la explicación (lo
+// que más enseña) y a veces la opción correcta. Después de responder se sube
+// lo justo para que se vean arriba de la barra, sin que la opción correcta se
+// vaya debajo del encabezado.
+function mostrarCorreccionEntera(correcta, feedback, barra) {
+  if (!window.matchMedia('(max-width: 700px)').matches || !correcta) return;
+  const tope = (document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0) + 8;
+  const abajoBarra = parseFloat(getComputedStyle(barra).bottom) || 0;
+  const fondoVisible = window.innerHeight - abajoBarra - barra.offsetHeight - 12;
+  const contenido = feedback.textContent.trim() ? feedback : correcta;
+  const falta = contenido.getBoundingClientRect().bottom - fondoVisible;
+  const margen = correcta.getBoundingClientRect().top - tope;
+  const desplazar = Math.min(falta, margen);
+  if (desplazar <= 4) return;
+  const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollBy({ top: desplazar, behavior: quieto ? 'auto' : 'smooth' });
+}
+
 function renderPregunta(sesion, opts) {
   const item = sesion.items[sesion.actual];
   const n = sesion.actual + 1;
@@ -691,6 +709,7 @@ function renderPregunta(sesion, opts) {
       // En pantallas anchas no hay barra fija: se acerca "Siguiente" sin saltos.
       if (window.matchMedia('(min-width: 701px)').matches) barra.scrollIntoView({ block: 'nearest' });
     }
+    if (opts.feedback) mostrarCorreccionEntera(botones[item.correcta], fb, barra);
   }));
 
   btnSig.addEventListener('click', () => {
@@ -827,14 +846,14 @@ function renderResultado(sesion, opts) {
         <p class="resultado-nota">${r.porcentaje}%</p>
         <p>${r.correctas} de ${r.total} correctas</p>
         ${!opts.feedback && textoDuracion(sesion.tiempo?.ms) ? `<p class="resultado-tiempo">${icono('reloj')} <span class="visualmente-oculto">Tiempo: </span>${textoDuracion(sesion.tiempo.ms)}</p>` : ''}
-        ${r.recuperadas.total ? `<p class="resultado-recuperadas">Recuperaste ${r.recuperadas.ok} de ${r.recuperadas.total}</p>` : ''}
+        ${r.recuperadas.total ? `<p class="resultado-recuperadas"><span aria-hidden="true">↺</span> En el segundo intento: ${r.recuperadas.ok} de ${r.recuperadas.total}</p>` : ''}
         ${dP.total && dS.total ? `<p class="resultado-desglose">${icono('preguntas')} <span class="visualmente-oculto">Preguntas </span>${dP.ok}/${dP.total} · ${icono('senales')} <span class="visualmente-oculto">Señales </span>${dS.ok}/${dS.total}</p>` : ''}
         ${categorias.length > 1 ? `<p class="resultado-categorias"><span class="visualmente-oculto">Señales por categoría: </span>${categorias.map(c => `${escapar(c.categoria)} ${c.ok}/${c.total}`).join(' · ')}</p>` : ''}
       </div>
       <div class="acciones" style="justify-content:center">
-        ${armadoNuevo ? `<button class="btn" id="nueva">${base.tipo === 'examen' ? 'Nuevo examen' : 'Otra tanda'}</button>` : ''}
+        ${errores.length ? `<button class="btn" id="errores">Repasar errores (${errores.length})</button>` : ''}
+        ${armadoNuevo ? `<button class="btn${errores.length ? ' secundario' : ''}" id="nueva">${base.tipo === 'examen' ? 'Nuevo examen' : 'Otra tanda'}</button>` : ''}
         ${opts.tipo !== 'examen' ? '<button class="btn secundario" id="repetir"><span aria-hidden="true">↺</span> Repetir</button>' : ''}
-        ${errores.length ? '<button class="btn secundario" id="errores">Repasar errores</button>' : ''}
         <a class="btn secundario" href="#/">Inicio</a>
       </div>
       <p class="aviso-sugerida" id="aviso-carga" role="alert" hidden></p>
