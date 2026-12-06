@@ -8,6 +8,7 @@ import { ESCENARIOS } from './escenarios.js';
 import { fotogramasGuia } from './fotogramas-guia.js';
 import { crearPintor, pintarEscena } from './dibujo.js';
 import { icono } from '../iconos.js';
+import { NIVEL_DE_MANIOBRA } from '../juego/vista.js';
 
 let datosCache = null;
 let cargaPendiente = null;
@@ -71,12 +72,12 @@ function figuraSimulador(tipo, paso, indice) {
   </figure>`;
 }
 
-// El guiado arranca desde la pose con la que empieza el paso (índice 0…n-1).
-function enlacePracticarPaso(tipo, sufijoSentido, indice) {
-  return `#/simulador?ejercicio=${tipo}&modo=guiado${sufijoSentido}&iniciar=1&paso=${indice + 1}`;
+// Cada maniobra tiene su nivel en el simulador (js/juego/vista.js).
+function enlaceNivel(tipo, como = false) {
+  return `#/simulador?nivel=${NIVEL_DE_MANIOBRA[tipo]}${como ? '&como=1' : ''}`;
 }
 
-function seccionTipo(tipo, sufijoSentido) {
+function seccionTipo(tipo) {
   return `
     <div class="teo-resumen">
       <p class="teo-cuando">${escapar(tipo.cuando)}</p>
@@ -106,9 +107,8 @@ function seccionTipo(tipo, sufijoSentido) {
 
       <div class="teo-stepper-acciones">
         <button type="button" class="btn secundario btn-flecha" data-paso-anterior disabled aria-label="Paso anterior" title="Paso anterior"><span aria-hidden="true">←</span></button>
-        <a class="btn teo-practicar" href="#/simulador?ejercicio=${tipo.id}&modo=guiado${sufijoSentido}&iniciar=1"><span aria-hidden="true">▶︎</span> Practicar</a>
-        <a class="btn secundario teo-practicar-paso" data-practicar-paso aria-describedby="teo-contador-${tipo.id}" hidden
-           href="${enlacePracticarPaso(tipo.id, sufijoSentido, 0)}"><span aria-hidden="true">▶︎</span> Paso <span data-practicar-numero>1</span><span class="visualmente-oculto">: practicar solo este paso</span></a>
+        <a class="btn teo-practicar" href="${enlaceNivel(tipo.id)}"><span aria-hidden="true">▶︎</span> Practicar</a>
+        <a class="btn secundario teo-ver-como" href="${enlaceNivel(tipo.id, true)}">${icono('pista')} Ver cómo<span class="visualmente-oculto"> se hace en el simulador</span></a>
         <button type="button" class="btn btn-flecha" data-paso-siguiente aria-label="Paso siguiente" title="Paso siguiente"><span aria-hidden="true">→</span></button>
       </div>
     </div>
@@ -242,6 +242,7 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
   const sufijoSentido = params.get('sentido') === 'izq' ? '&sentido=izq' : '';
   const v = el(`<section class="teo-pagina">
     <h1>Estacionar</h1>
+    <p class="teo-ir-simulador"><a class="btn secundario btn-chico" href="#/simulador"><span aria-hidden="true">▶︎</span> Simulador por niveles</a></p>
     <div id="teo-contenido">
       <div class="estado-carga" role="status"><div class="spinner" aria-hidden="true"></div><p>Cargando…</p></div>
     </div>
@@ -271,7 +272,7 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
       ${datos.tipos.map(t => `
         <div class="panel teo-cuerpo" id="teo-panel-${t.id}" role="tabpanel"
              aria-labelledby="teo-tab-${t.id}" ${t.id === tipoInicial ? '' : 'hidden'}>
-          ${seccionTipo(t, sufijoSentido)}
+          ${seccionTipo(t)}
         </div>`).join('')}`;
 
     let gestor = null;
@@ -314,8 +315,6 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
       const siguiente = stepper.querySelector('[data-paso-siguiente]');
       const contador = stepper.querySelector('[data-paso-actual]');
       const anuncio = stepper.querySelector('[data-paso-anuncio]');
-      const practicarPaso = stepper.querySelector('[data-practicar-paso]');
-      const numeroPractica = practicarPaso.querySelector('[data-practicar-numero]');
 
       // Un solo anuncio por cambio: con las flechas el foco va al título del
       // paso (que lleva "Paso N de M" como descripción); con los números el
@@ -328,10 +327,6 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
         anterior.disabled = indice === 0;
         siguiente.disabled = indice === pasos.length - 1;
         guardarPasoParking(tipo, indice);
-        practicarPaso.setAttribute('href', enlacePracticarPaso(tipo, sufijoSentido, indice));
-        numeroPractica.textContent = String(indice + 1);
-        // en el paso 1 lleva al mismo lugar que "Practicar"
-        practicarPaso.hidden = indice === 0;
         const tab = cont.querySelector(`#teo-tab-${tipo}`);
         if (tab?.getAttribute('aria-selected') === 'true') actualizarUrl(tipo, indice);
         gestor?.solicitar(pasos[indice].querySelector('[data-preview]'));

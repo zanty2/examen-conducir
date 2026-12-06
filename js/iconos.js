@@ -23,6 +23,8 @@ const TRAZOS = {
   tendencia: '<path d="M4 18 9.5 12l3.5 3.5L20 8"/><path d="M15 8h5v5"/>',
   // Recomendado
   estrella: '<path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>',
+  // Pista: lamparita
+  pista: '<path d="M9 17.5h6M10 20.5h4"/><path d="M12 3.5a5.5 5.5 0 0 0-3.2 10c.7.5 1.2 1.3 1.2 2.2v1.8h4v-1.8c0-.9.5-1.7 1.2-2.2A5.5 5.5 0 0 0 12 3.5z"/>',
   // Errores frecuentes
   aviso: '<path d="M12 4.5 20.5 19h-17z"/><path d="M12 10v4M12 16.6v.01"/>',
 };

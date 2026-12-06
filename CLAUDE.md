@@ -24,11 +24,16 @@ y la etapa 4 (sin conexión, imágenes livianas, repetición espaciada y simulad
   "133 preguntas y 137 señales disponibles" y **sin** las tarjetas Aprender/Practicar/Corregir.
 - Filtros del catálogo **no pegajosos** (no acompañan el scroll).
 - Paginación del catálogo y stepper de la teoría **solo con flechas**, cada una con `aria-label`.
-- Pantalla completa del simulador = escena + controles + **↺ Reiniciar** + **✕** + cartel del paso.
-  **Sin ⇄** en pantalla completa (el cambio de lado vive en la barra normal del juego).
+- **Simulador por niveles** (pedido del dueño, 06-12-2026): el simulador es el juego «¿Cómo salís de esta?»
+  traído a la web, **sin su medición**. Cinco niveles, del más fácil al más difícil (45°, 90°, paralelo, «Te
+  encerraron», «La última cochera»), y la ayuda «Ver cómo se hace» (la solución manejada por el motor, paso a
+  paso) con «Probalo vos» (el recorrido marcado en el piso). Reemplazó al simulador guiado/libre con pantalla
+  completa, ⇄ y checklist (quedan en la historia de git). El juego publicado aparte (`../juego/`, comosalis) sigue
+  su camino con su medición; este no manda nada a nadie.
 - Commit `bab1066`: **ninguna mención de fuentes en la interfaz**, solo en el pie de página.
   Ni la corrección ni el catálogo citan fuentes ni notas internas.
-- En pantalla completa se bloquea la orientación **horizontal** donde el navegador lo permite.
+- El juego se puede jugar en **horizontal**: solo al acostar el celular o con el botón (gira la capa por CSS;
+  sirve con la rotación bloqueada y dentro de Instagram).
 - **Página simple** (27-09-2026): poco texto, sin distracciones; preferir íconos que se entiendan solos
   antes que explicaciones largas. Cualquier agregado tiene que justificar el lugar que ocupa.
   Uso principal: celular Android. **Un concepto, un ícono en todo el sitio**; el ícono acompaña a una
@@ -48,15 +53,16 @@ y la etapa 4 (sin conexión, imágenes livianas, repetición espaciada y simulad
   | Repetir / Reiniciar / Reintentar | ↺ (nunca ↻ ni 🔁) | la palabra visible |
   | Volver / Anterior / ir a la guía | ← | «Volver», «Anterior» (aria-label si va sola), «Guía» |
   | Siguiente / página o paso siguiente | → | «Siguiente», «Página siguiente», «Paso siguiente» |
-  | Lado de la maniobra | → / ← (y ⇄ en el botón del juego) | «Derecha» / «Izquierda» |
+  | Lado de la maniobra | → / ← | «Derecha» / «Izquierda» |
   | Correcta / incorrecta | ✓ / ✗ | oculto «Correcta:» / «Tu respuesta:» cuando va solo |
   | Marcar para revisar | ⚐ / ⚑ | «Marcar» (con `aria-pressed`) / «Ir a marcada» |
   | Mejor intento de estacionamiento | 🏆 | oculto «Mejores intentos:» / «Mejor intento:» |
   | Tiempo del simulacro · tendencia | ⏱ · 📈 | oculto «Tiempo:» · «Últimos simulacros:» |
-  | Pista / consejo · Recomendado | 💡 · ⭐ | «Pista» · «Recomendado» (en la recomendación del resultado, 💡 es decorativo) |
+  | Pista / consejo («Ver cómo se hace») · Recomendado | 💡 (`icono('pista')`) · ⭐ | «Pista» · «Recomendado» (en la recomendación del resultado, 💡 es decorativo) |
   | Información / explicación plegada | ⓘ | «Información» · «Explicación» |
   | Errores frecuentes · Más opciones | ⚠️ · ⋯ | «Errores frecuentes» · «Más» + oculto « opciones» |
-  | Pantalla completa | ⛶ Ampliar / ✕ | «Ampliar» / oculto «Reducir» (y `title`) |
+  | Deshacer (volver a la última parada) | ↶ | «Deshacer: volver a la última parada» |
+  | Niveles del simulador · Más opciones del juego | ← · ⋯ | «Niveles» · «Más opciones» |
   | Volante · Teclado | `img/volante-96.png` · ⌨️ | oculto «Volante:» · «Teclado» |
 - **Lo legal y el municipio, al mínimo** (27-09-2026): todo vive plegado en "ⓘ Información" del pie
   (aviso de uso educativo y municipio, fuentes, referencias aproximadas del simulador) y solo se ve si
@@ -88,7 +94,7 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
 
 - `index.html` — armazón, navegación, pie (el botón de guardar señales y "ⓘ Información" plegado, con el aviso
   del municipio y las fuentes) y carga de recursos. Cache-busting
-  `?v=N` (hoy `v=41`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
+  `?v=N` (hoy `v=42`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
   un JS de entrada**, porque si no el navegador sigue sirviendo la versión vieja. El `?v` renueva solo
   esos dos archivos: los módulos que importa `app.js` se piden sin versión y dependen de que se
   revaliden en cada carga (`vercel.json` declara `Cache-Control: public, max-age=0, must-revalidate`
@@ -115,7 +121,8 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   horizontal el `body` y la pantalla completa del simulador dejan los laterales del notch
   (`safe-area-inset-left/right`); adentro de la pantalla completa los carteles y los controles no los vuelven a
   sumar. La suite lo comprueba; en un iPhone real conviene mirarlo después de tocar estas reglas.
-- `css/styles.css` — sistema visual, tokens de tema (`--foco`, `--sim-*`), responsive, teoría y simulador.
+- `css/styles.css` — sistema visual, tokens de tema (`--foco`, `--sim-*` de la teoría, `--juego-*` del simulador),
+  responsive, teoría y simulador (todo lo del juego va bajo `.juego` y `.juego-*`).
 - `js/app.js` — vistas principales, router, resultado (errores primero, desglose, "Nuevo examen" /
   "Otra tanda" / "↺ Repetir" / "Repasar errores", "Recuperaste X de Y"), catálogo y aviso antes de pisar una sesión a medias.
   El quiz vive en `#/continuar` (recargar lo retoma; abre la sesión guardada aunque venga de otra pestaña)
@@ -129,7 +136,7 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   worker controlando la página, baja las 137 visibles en el formato que pinta la interfaz (`soportaWebp()`) y
   cuenta lo que de verdad quedó en la caché.
 - `js/ruta.js` — rutas hash con parámetros: `tipo`, `paso`, `sentido` (teoría); `ejercicio`, `modo`,
-  `sentido`, `iniciar`, `paso` (simulador); `cat`, `q`, `bn`, `pag` (catálogo). `seccionDeQuiz()` marca en la
+  `nivel`, `como` (simulador; `ejercicio=…&iniciar=1` de los enlaces viejos abre el nivel de esa maniobra); `cat`, `q`, `bn`, `pag` (catálogo). `seccionDeQuiz()` marca en la
   navegación la sección de la que salió el quiz.
 - `js/progreso.js` — persistencia local versionada. Claves `examen-conducir:sesion-activa`, `:resumen`,
   `:estacionamiento` (migran automáticamente desde las viejas `boceto-ux:*`) y `:ultimo-resultado`
@@ -186,44 +193,33 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   - `accionDeTecla()`: atajos opcionales del quiz (1-4/A-D, Enter, ←/→, M), sin repetición de tecla.
 - `data/` — preguntas (135 crudas / 133 utilizables), señales (321 almacenadas / 137 visibles) y
   contenido de estacionamiento. **No se modifica como efecto secundario de otra tarea.**
-- `js/estacionamiento/` — física, escenarios, guía, evaluación, dibujo, teoría, simulador y `fotogramas-guia.js`:
-  - `config.js`: `CONFIG.fisica.autocentrado = 0` (el volante queda donde se lo deja; se endereza con E / "Recto").
-  - `evaluacion.js`: `detectarContacto()` distingue el borde de la zona de práctica (detiene el auto, no
-    cuenta como choque) de los obstáculos; `crearRegistroContactos()` cuenta un contacto sostenido una sola
-    vez y se reinicia con el intento. El aspecto "Distancia a los otros autos" usa `holguraAutos` (solo autos,
-    no el cordón); el criterio "Distancia segura" de la checklist sigue exigiendo 0,10 m contra todo.
-    `contarSentido()` cuenta los movimientos (tramos en un mismo sentido, sin el avance de aproximación) y la
-    usan el simulador y el autopiloto de pruebas.
-  - `escenarios.js`: el paralelo es una calle de una mano (sin línea central). Cada escenario define
-    `deVueltaAlCarril`; desde el paso del giro, la guía vuelve atrás (`irAFase`) si el alumno sale a realinearse.
-  - `simulador.js`: `pasoPedido()` lee `paso=N` (1…n, solo en guiado; fuera de rango se ignora) y el
-    intento arranca desde `poseInicialPaso(esc, N)` con la guía en esa fase (`paso=1` es la maniobra
-    completa); el título dice "· desde el paso N",
-    el intento **no cuenta como mejor nota** y el resultado ofrece "↺ Repetir paso N" y "Maniobra
-    completa". "← Guía" de la barra del juego vuelve a la teoría en el paso actual (en guiado). En la
-    teoría, "▶︎ Paso N" (`[data-practicar-paso]`) se actualiza con el paso activo y va junto a "▶︎ Practicar"
-    entre las flechas (en el paso 1 se oculta), también a 320 px.
-    Celular en vertical (`CONSULTA_VERTICAL`, la misma consulta que el CSS: `(max-width: 700px) and
-    (orientation: portrait)`): coach compacto, checklist en una fila de cuatro marcas, cámara recortada a
-    donde pasa algo y el HUD en una franja libre arriba del dibujo (`RESERVA_HUD_REM`), para que la escena y
-    los seis controles entren sin desplazar la página; la pantalla completa no cambia (todo va bajo
-    `:not(.sim-fs-activa)`). Resultado: "Tu recorrido contra el ideal" (`crearGrabadorRecorrido` de
-    `evaluacion.js`, eje trasero cada 0,1 s, hasta 900 puntos, sin puntos con el auto quieto; `puntoDeContacto`
-    marca cada contacto con una cruz; `resumenRecorrido` da el texto para el lector). Avisos por una región
-    viva (`crearEscritorAnuncios`: dos avisos en la misma vuelta se leen los dos) y "↺ Repetir" ignora
-    los clics los primeros `GUARDA_REPETIR_MS` (el Espacio del freno puede seguir apretado).
-    `crearMandos(espejo)` traduce izquierda/derecha según el sentido; `duracionCartel(texto)`
-    da a los carteles de pantalla completa entre 5 y 12 s según el largo. El cartel del paso reaparece si el
-    auto queda quieto fuera del espacio y se puede fijar tocándolo. `presentarChecklist()` muestra 0 de 4 mientras
-    el auto no está dentro del espacio (solo presentación). HUD, coach y checklist se refrescan cada 125 ms y
-    solo escriben lo que cambió. El resultado muestra "N movimientos · T s · K contactos"; el selector,
-    "🏆 Guiado · Libre" (oculto «Mejor intento:», `textoMejores`), y con 80 o más en guiado se ofrece
-    "Probalo sin ayuda".
+- `js/estacionamiento/` — la **teoría** (guía paso a paso): física, escenarios, evaluación, dibujo, teoría y
+  `fotogramas-guia.js`. El simulador viejo (`simulador.js`, `guia.js`) se quitó el 06-12-2026.
+  - `config.js`: `CONFIG.fisica.autocentrado = 0`.
+  - `evaluacion.js`: lo usan los fotogramas (`estadoEnObjetivo`, `holguraMinima`, `maniobraCompleta`); el resto
+    (nota, checklist, contactos, recorrido) quedó de la práctica vieja y lo cubren sus pruebas.
+  - `escenarios.js`: el paralelo es una calle de una mano (sin línea central).
+  - `teoria.js`: "▶︎ Practicar" abre el nivel de esa maniobra y "💡 Ver cómo" lo abre en «Ver cómo se hace»
+    (`NIVEL_DE_MANIOBRA` de `js/juego/vista.js`), los dos entre las flechas, también a 320 px. Arriba, "▶︎ Simulador
+    por niveles" lleva a la lista.
   - `fotogramas-guia.js`: cada fotograma guarda `recorrido`, el eje trasero desde el inicio hasta esa pose;
     la teoría lo dibuja con el token `--sim-guia` (el trazo del paso). `poseInicialPaso(esc, n)` es la pose del
     paso anterior después de frenar hasta quedar quieto (tomar el fotograma con v = 0 dejaba el auto torcido).
   - `dibujo.js`: `pintor.espejo` dibuja la escena invertida con `sentido=izq`; la paleta sale de los tokens `--sim-*`;
     `devicePixelRatio` con tope 2.
+- `js/juego/` — **simulador por niveles** (viene de `../juego/`, sin `medicion.js`). Lógica pura separada del DOM:
+  - `geometria.js` (rectángulos redondeados, distancia exacta), `fisica.js` (bicicleta con dirección delantera,
+    sedán 4,40 × 1,76 m, giro 35°, contacto exacto por bisección), `partida.js` (un intento: movimientos,
+    deshacer, victoria tras 0,5 s quieto), `niveles.js` (los 5 niveles; el número sale del orden de `NIVELES`),
+    `soluciones.js` (**generado**: no editar a mano), `demostracion.js` («Ver cómo se hace» y el paso de la guía).
+  - `entrada.js` (volante arrastrado o flechas; pedal deslizable o botones; teclado), `sonido.js` (Web Audio, sin
+    archivos), `almacen.js` (ajustes y mejores en `examen-conducir:simulador:*`), `dibujo.js` (escena con los
+    tokens `--juego-*`; capa fija que se repinta si cambia el tema) y `vista.js` (la lista `#/simulador`, la capa
+    `.juego` que tapa la página con `body.juego-activo`, el HUD, los paneles y el bucle a 120 Hz).
+  - Ganar con la guía no deja récord: el panel propone «Ahora sin la guía». La portada muestra «🏆 N de 5 niveles».
+  - **Al cambiar la geometría de un nivel**: `node herramientas/resolver_niveles.mjs <nivel> --rapido` para conocer
+    el mínimo, poner ese `par` y después `node herramientas/resolver_niveles.mjs` (≈ 6 min) para guardar las
+    soluciones. La suite falla si el `par` no coincide o si una solución deja de ganar con el motor.
 - `vercel.json` — el build de Vercel corre `node test/test.mjs`: **si la suite falla, el deploy no se publica.**
   Cabeceras: en todo el sitio `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`
   y `X-Frame-Options: DENY`; `sw.js` y `manifest.webmanifest` con `no-cache`; `/js/*` con `public, max-age=0,
@@ -302,19 +298,16 @@ Para volver a encenderlo: restaurar `sw.js` desde git (`git show <commit>:sw.js`
   ilustraciones manuales paralelas.**
 - Cada fotograma: coordenadas finitas, dentro del escenario, sin colisiones, holgura ≥ 0,10 m y objetivo
   de fase cumplido; el último completa la maniobra.
-- El coach muestra una sola instrucción visible por paso.
-- Checklist de cierre con cuatro criterios: dentro del espacio, alineado, distancia segura y detenido.
-  Los contactos cuentan para la evaluación pero no son un quinto requisito. Fuera del espacio se muestra 0 de 4.
-- En guiado, "Repetir paso" restaura el snapshot de la fase actual, no toda la maniobra. Si la guía vuelve
-  atrás, los snapshots de los pasos posteriores se descartan y se toman de nuevo al llegar.
-- El autopiloto de pruebas completa las tres maniobras a dos velocidades sin colisiones.
-- El sentido invertido (`sentido=izq`) es **solo presentación**: física, escenarios, guía y evaluación no cambian.
-  Los enlaces entre guía y práctica conservan el sentido.
+- El simulador: física realista (dirección delantera, radio de giro real, nada de rotar sobre el centro); la forma
+  dibujada es la que choca y un toque termina el intento; cada nivel tiene su enlace y una solución guardada que
+  gana con el motor del juego (la que muestra «Ver cómo se hace»); los niveles del examen (45° y 90°) solo
+  cuentan marcha atrás.
+- El sentido invertido de la teoría (`sentido=izq`) es **solo presentación**.
 - Deep links reproducibles; tema claro/oscuro; responsive; táctil cómodo; teclado, ARIA, foco y
   `prefers-reduced-motion` (estas últimas condiciones se revisan además a mano).
 - No cambiar respuestas, preguntas, señales ni atribuciones como efecto secundario de un cambio visual.
 - No presentar la técnica de estacionamiento como norma universal: depende del vehículo, el espacio y la jurisdicción.
-- Ejecutar la suite completa tras tocar rutas, contenido, física, escenarios, guía, evaluación, teoría o simulador.
+- Ejecutar la suite completa tras tocar rutas, contenido, física, escenarios, evaluación, teoría o simulador.
 
 ### Reglas que la suite hace cumplir
 
@@ -330,7 +323,9 @@ Para volver a encenderlo: restaurar `sw.js` desde git (`git show <commit>:sw.js`
   nombre requiere aprobación del dueño; recién entonces se regenera la huella a propósito y se commitea
   junto con el cambio de datos. La misma red de seguridad comprueba las decisiones del dueño que se
   pueden verificar sin navegador.
-- Sin notas internas ni fuentes en la interfaz; enlaces a la guía que conservan el sentido; mandos espejados coherentes.
+- Sin notas internas ni fuentes en la interfaz.
+- **Simulador por niveles** (`test/test-juego.mjs`): física, contactos, victoria, encuadres, cámara, la solución
+  de cada nivel a dos velocidades, «Ver cómo se hace», nombres accesibles del HUD y que nada en `js/juego/` use la red.
 - **Módulos que cargan**: cada archivo de `js/` pasa por `node --check` (una declaración repetida en un módulo
   ES deja sin cargar toda la app).
 - **`PRECACHE` completa** (ver "Sin conexión: service worker") y `sw.js` sin sintaxis ni métodos posteriores a ES2020.
@@ -340,12 +335,9 @@ Para volver a encenderlo: restaurar `sw.js` desde git (`git show <commit>:sw.js`
 
 ### Chequeos manuales antes de publicar
 
-- Simulador, después de ⇄: **Izq. gira a la izquierda en pantalla y el HUD dice izquierda** (y lo mismo con Der.),
-  con teclado y con los botones táctiles.
-- Pantalla completa en el celular: escena, controles en las esquinas, ↺, ✕ y cartel del paso; sin ⇄.
+- Simulador en el celular: manejar con el volante y el pedal, ganar un nivel, tocar algo, ↶, «Ver cómo se hace» y
+  «Probalo vos»; acostar el celular y probar el botón de horizontal.
 - Tema claro y oscuro de la escena; foco visible; quiz en celular con la barra de acción fija.
-- Simulador en un celular en vertical (360 × 640): escena y seis controles sin desplazar la página, en las tres
-  maniobras (el alto se estimó sin navegador: perpendicular ≈ 560 px, oblicuo ≈ 528, paralelo ≈ 469).
 - Sin conexión, en un navegador real: abrir una vez con conexión, cortar la red (modo avión o DevTools) y recargar
   portada, práctica, teoría y simulador; "Guardar señales sin conexión" y el aviso "Sin conexión".
 

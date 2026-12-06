@@ -1110,18 +1110,7 @@ check(estacionamiento.tipos.reduce((n, tipo) => n + tipo.pasos.length, 0) === 14
 check(estacionamiento.tipos.every(tipo => tipo.preparacion.length === 3),
   'cada maniobra concentra preparación y seguridad en 3 puntos');
 
-const fuenteSimulador = readFileSync(join(raiz, 'js/estacionamiento/simulador.js'), 'utf8');
 const fuenteTeoria = readFileSync(join(raiz, 'js/estacionamiento/teoria.js'), 'utf8');
-check(!fuenteSimulador.includes('id="sim-mensaje"'),
-  'el coach muestra una sola instrucción por paso');
-check(!fuenteSimulador.includes('Sin intentos todavía'),
-  'el selector no repite estados vacíos');
-check(/class="sim-carteles">\s*<div class="sim-aviso-paso"[^]*?id="sim-toast"[^]*?<\/div>\s*<\/div>/.test(fuenteSimulador),
-  'el cartel del paso y el aviso de choques se apilan en un mismo contenedor');
-check(!fuenteSimulador.includes('href="#/estacionamiento?'),
-  'los enlaces a la guía conservan el sentido de la práctica');
-check(/addEventListener\('change'[^]*?#sim-selector-guia'\)\.href = enlaceGuia\(/.test(fuenteSimulador),
-  'en el selector, "← Guía" sigue el ejercicio y el sentido elegidos en pantalla');
 check(!fuenteTeoria.includes('<summary>Referencias visuales</summary>'),
   'la guía no repite las referencias de cada paso');
 check(!fuenteTeoria.includes('Resultado real del paso en el mismo simulador'),
@@ -1168,6 +1157,8 @@ for (const f of modulos) {
 
 const fallosEstacionamiento = (await import('./test-estacionamiento.mjs')).probar();
 fallos += fallosEstacionamiento;
+
+fallos += (await import('./test-juego.mjs')).probar();
 
 const fallosDecisiones = (await import('./test-decisiones.mjs')).probar();
 fallos += fallosDecisiones;

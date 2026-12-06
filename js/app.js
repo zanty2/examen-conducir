@@ -7,10 +7,12 @@ import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, ba
 import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from './quiz.js';
 import { contarParaRepasar, contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
 import { armarRuta, leerRuta, seccionDeQuiz } from './ruta.js';
-import { borrarSesion, cargarParking, cargarResumen, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, pedirPersistencia, resultadoParaMostrar, sesionParaContinuar, sesionSinTerminar, tendenciaExamenes } from './progreso.js';
+import { borrarSesion, cargarResumen, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, pedirPersistencia, resultadoParaMostrar, sesionParaContinuar, sesionSinTerminar, tendenciaExamenes } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
 import { icono } from './iconos.js';
-import { limpiarSimulador, vistaSimulador } from './estacionamiento/simulador.js';
+import { limpiarSimulador, vistaSimulador } from './juego/vista.js';
+import { NIVELES } from './juego/niveles.js';
+import { cargarMejores } from './juego/almacen.js';
 
 const app = document.getElementById('app');
 let datos = null;
@@ -309,10 +311,9 @@ function filaPortada(href, nombre, titulo, detalle, extra = '') {
 
 function vistaInicio() {
   const resumen = cargarResumen();
-  const parking = cargarParking();
-  const nombresParking = { paralelo: 'Paralelo', oblicuo: 'Oblicuo', perpendicular: 'Perpendicular' };
-  const mejores = Object.keys(parking.mejores || {}).length
-    ? `<span class="home-meta">${icono('trofeo')} <span class="visualmente-oculto">Mejores intentos: </span>${Object.entries(parking.mejores).map(([id, nota]) => `${nombresParking[id] || escapar(id)} ${nota}`).join(' · ')}</span>`
+  const superados = Object.keys(cargarMejores()).filter(id => NIVELES.some(n => n.id === id)).length;
+  const mejores = superados
+    ? `<span class="home-meta">${icono('trofeo')} <span class="visualmente-oculto">Mejores intentos: </span>${superados} de ${NIVELES.length} niveles</span>`
     : '';
   const v = el(`<section class="home" data-titulo-pestana="Prepará tu examen de conducir">
     <div class="home-intro">
@@ -327,7 +328,7 @@ function vistaInicio() {
       ${filaPortada('#/preguntas', 'preguntas', 'Preguntas', 'De a diez, con la corrección al toque')}
       ${filaPortada('#/senales', 'senales', 'Señales', 'Qué indica cada una')}
       ${filaPortada('#/examen', 'examen', 'Examen', '50 preguntas y 20 señales, corregido al final')}
-      ${filaPortada('#/estacionamiento', 'estacionar', 'Estacionar', 'Guía paso a paso y simulador', mejores)}
+      ${filaPortada('#/estacionamiento', 'estacionar', 'Estacionar', 'Guía paso a paso y simulador por niveles', mejores)}
       ${filaPortada('#/catalogo', 'catalogo', 'Catálogo', 'Todas las señales, con su explicación')}
     </ul>
   </section>`);

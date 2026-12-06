@@ -2,7 +2,7 @@
 
 Web estática para practicar el examen teórico de conducir: preguntas multiple choice,
 señales de tránsito, examen completo con revisión, catálogo y una sección de
-estacionamiento con teoría por pasos y simulador 2D.
+estacionamiento con teoría por pasos y un simulador por niveles.
 
 **Producción:** <https://examen-conducir.vercel.app> (proyecto de Vercel enlazado vía `.vercel/`).
 
@@ -16,8 +16,9 @@ estacionamiento con teoría por pasos y simulador 2D.
   respaldo; `data/senales.json` sigue apuntando a los `.png`.
 - **Examen:** 50 preguntas + 20 señales, revisable antes de entregar (mapa, marcado, resumen).
 - **Estacionamiento:** tres maniobras marcha atrás (paralelo, oblicuo 45°, perpendicular 90°),
-  14 pasos de teoría cuyos fotogramas se generan con el propio simulador, y práctica guiada o libre
-  con coach, checklist y evaluación. Cada paso de la teoría se puede practicar suelto.
+  14 pasos de teoría con fotogramas generados por la física, y un simulador por niveles: cinco situaciones del
+  más fácil al más difícil (45°, 90°, paralelo, «Te encerraron», «La última cochera») con la ayuda «Ver cómo
+  se hace» (la solución paso a paso) y «Probalo vos» (el recorrido marcado en el piso).
 - **Sin conexión:** app instalable (`manifest.webmanifest`, íconos en `img/iconos/`) con un service
   worker propio (`sw.js`) que prioriza la red para el código y los datos y guarda las imágenes a medida
   que se ven. El pie ofrece guardar de una vez las 137 señales.
@@ -39,11 +40,9 @@ estacionamiento con teoría por pasos y simulador 2D.
   `bn` blanco y negro, `pag` página) viven en el hash, así que se pueden compartir y sobreviven al volver.
 - `#/estacionamiento?tipo=paralelo&paso=1&sentido=izq` — teoría por pasos (`tipo`, `paso`; `sentido`
   solo se conserva para volver a la práctica del mismo lado).
-- `#/simulador?ejercicio=paralelo&modo=guiado&sentido=der&iniciar=1&paso=3` — práctica. `ejercicio`:
-  `paralelo` | `oblicuo` | `perpendicular`; `modo`: `guiado` | `libre`; `sentido`: `der` | `izq`
-  (escena espejada); `iniciar=1` salta el selector; `paso=N` (solo en guiado, 1…6 en el paralelo y 1…4 en
-  los otros) arranca desde la pose con la que empieza ese paso. Ese intento no cuenta como mejor nota;
-  `paso=1` o un número fuera de rango practican la maniobra completa. Lo usa "▶︎ Paso N" de la teoría.
+- `#/simulador` — lista de niveles. `#/simulador?nivel=cuadra` juega un nivel (`diagonal`, `bateria`, `cuadra`,
+  `encerrado`, `cochera` o el número) y `&como=1` lo abre en «Ver cómo se hace». Los enlaces viejos
+  (`ejercicio=paralelo&…&iniciar=1`) abren el nivel de esa maniobra.
 
 ## Módulos
 
@@ -66,33 +65,11 @@ estacionamiento con teoría por pasos y simulador 2D.
   Repetición espaciada con cajas de Leitner (0/1/2/4/7 días de calendario; al fallar, vuelve a la caja 1).
   "Recomendado" trae primero lo fallado y después, uno y uno, los repasos vencidos y lo nunca visto; al
   final, lo que todavía no toca. Con progreso guardado se pide almacenamiento persistente (`pedirPersistencia`).
-- `js/estacionamiento/` — `config`, `fisica`, `escenarios`, `guia`, `evaluacion`
-  (`detectarContacto`, `crearRegistroContactos`, `holguraAutos`, `contarSentido`), `dibujo`,
-  `fotogramas-guia` (14 fotogramas deterministas), `teoria`, `simulador` (`crearMandos`,
-  `duracionCartel`, `presentarChecklist`). Desde la etapa 2:
-  - el paralelo es una calle de una mano (sin línea central), así las dos variantes de sentido son correctas;
-  - la checklist arranca en 0 de 4 mientras el auto no está dentro del espacio (solo presentación; siguen
-    siendo cuatro criterios);
-  - el resultado muestra "N movimientos · T s · K contactos" (movimientos sin el avance de aproximación;
-    contactos con autos y cordón) y el aspecto "Distancia a los otros autos" mide solo contra los autos;
-  - la guía vuelve atrás cuando el alumno sale a realinearse (`deVueltaAlCarril` en cada escenario);
-  - el progreso guarda el mejor intento por modo (`mejoresPorModo[tipo] = { guiado, libre, libreConAyudas }`,
-    junto a `mejores`); el selector dice "🏆 Guiado · Libre" (oculto «Mejor intento:») y con 80 o más en guiado el
-    resultado ofrece "Probalo sin ayuda";
-  - HUD, coach y checklist se refrescan a ~8 Hz y solo escriben lo que cambió; el lienzo usa
-    `devicePixelRatio` con tope 2;
-  - el stepper de la teoría hace un solo anuncio por cambio de paso.
-
-  Desde la etapa 4:
-  - cada fotograma de la teoría dibuja el recorrido del eje trasero hasta ese paso (`recorrido` en
-    `fotogramas-guia.js`, color `--sim-guia`), y el resultado del simulador muestra tu recorrido contra el
-    ideal, con una cruz en cada contacto (`crearGrabadorRecorrido`, `resumenRecorrido`);
-  - "▶︎ Paso N" (teoría) y "← Guía" del juego, que en guiado cae en el paso actual, con `poseInicialPaso`;
-  - en el celular en vertical (`CONSULTA_VERTICAL`) la escena y los seis controles entran sin desplazar
-    la página: coach compacto, checklist en una fila y el HUD en una franja arriba del dibujo. La pantalla
-    completa no cambia;
-  - los avisos se anuncian por una región viva (`crearEscritorAnuncios`) y el Espacio sostenido no reinicia
-    el resultado (`GUARDA_REPETIR_MS`).
+- `js/estacionamiento/` — la teoría: `config`, `fisica`, `escenarios`, `evaluacion`, `dibujo`,
+  `fotogramas-guia` (14 fotogramas deterministas, con el recorrido del eje trasero) y `teoria`.
+- `js/juego/` — el simulador por niveles (viene del juego «¿Cómo salís de esta?», sin medición): `geometria`,
+  `fisica`, `niveles`, `partida`, `soluciones` (generado con `node herramientas/resolver_niveles.mjs`),
+  `demostracion`, `entrada`, `sonido`, `almacen`, `dibujo` (tokens `--juego-*`) y `vista`.
 - `js/dom.js`, `js/tema.js` — utilidades de DOM y tema claro/oscuro.
 - `sw.js` — service worker: red primero (con tope de 3,5 s solo para la página) para navegación, JS, CSS y
   JSON; caché primero para `img/`. `PRECACHE` tiene que coincidir con lo que carga la app (la suite lo
@@ -148,7 +125,7 @@ reloj falsos), el manifest y sus íconos, las cabeceras de `vercel.json`, Open G
   la huella se regenera solo a propósito, con aprobación del dueño.
 
 Responsive, tacto, foco y lectores de pantalla se revisan además a mano. Chequeo manual del
-simulador: después de ⇄, "Izq." gira a la izquierda en pantalla y el HUD dice izquierda.
+simulador en el celular: manejar, ganar un nivel, tocar algo, ↶, «Ver cómo se hace», «Probalo vos» y horizontal.
 
 ## Despliegue
 
