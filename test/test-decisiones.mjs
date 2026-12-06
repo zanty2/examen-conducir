@@ -260,34 +260,16 @@ function probarCatalogo() {
   }
 }
 
-function probarPantallaCompleta() {
-  console.log('— Decisiones del dueño: pantalla completa del simulador —');
-  const sim = leer('js/estacionamiento/simulador.js');
-  const acciones = sim.match(/<div class="sim-topbar-acciones">([\s\S]*?)<\/div>/);
-  check(acciones && /id="sim-sentido"/.test(acciones[1]) && /id="sim-reset"/.test(acciones[1]) && /id="sim-fs"/.test(acciones[1]),
-    'js/estacionamiento/simulador.js', '⇄ (#sim-sentido), ↺ (#sim-reset) y ✕ (#sim-fs) están en .sim-topbar-acciones',
-    'si cambia la estructura, actualizar este test');
-  const fs = reglasCss(leer('css/styles.css')).filter(r => /sim-fs-activa/.test(r.selector));
-  const display = r => (r.decl.get('display') || '').toLowerCase();
-  // Regla que oculta los botones de la barra salvo algunos: .sim-topbar-acciones > :not(#a):not(#b)
-  const ocultaResto = fs.find(r => /\.sim-topbar-acciones\s*>\s*(?::not\([^)]*\))+\s*$/.test(r.selector) && display(r) === 'none');
-  const exceptuados = ocultaResto ? [...ocultaResto.selector.matchAll(/:not\(([^)]*)\)/g)].map(m => m[1].trim()) : [];
-  // Reglas que nombran al botón (fuera de la que oculta al resto, donde aparece dentro de :not()).
-  const propias = id => fs.filter(r => r !== ocultaResto && new RegExp(`${id}\\b`).test(r.selector.replace(/:not\([^)]*\)/g, '')));
-  const ocultaSentido = propias('#sim-sentido').some(r => display(r) === 'none')
-    || (ocultaResto && !exceptuados.includes('#sim-sentido'));
-  const muestraSentido = propias('#sim-sentido').filter(r => display(r) && display(r) !== 'none');
-  check(ocultaSentido && !muestraSentido.length, 'css/styles.css', 'en pantalla completa el ⇄ (#sim-sentido) está oculto',
-    muestraSentido.length ? muestraSentido.map(r => `${r.selector} { display: ${display(r)} }`).join(' · ') : `excepciones: ${exceptuados.join(', ') || 'ninguna regla'}`);
-  const reset = propias('#sim-reset');
-  check(ocultaResto && exceptuados.includes('#sim-reset') && reset.some(r => display(r) && display(r) !== 'none')
-    && !reset.some(r => display(r) === 'none'),
-  'css/styles.css', 'en pantalla completa el ↺ Reiniciar (#sim-reset) se ve',
-  `excepciones: ${exceptuados.join(', ') || 'ninguna'} · reglas: ${reset.map(r => `${r.selector} { display: ${display(r) || '—'} }`).join(' · ') || 'ninguna'}`);
-  check(ocultaResto && exceptuados.includes('#sim-fs') && !propias('#sim-fs').some(r => display(r) === 'none'),
-    'css/styles.css', 'en pantalla completa el ✕ para salir (#sim-fs) se ve', `excepciones: ${exceptuados.join(', ') || 'ninguna'}`);
-  check(/screen\.orientation\.lock\(\s*['"]landscape['"]\s*\)/.test(sim), 'js/estacionamiento/simulador.js',
-    'pantalla completa bloquea la orientación en horizontal');
+function probarSimuladorPorNiveles() {
+  console.log('— Decisiones del dueño: simulador por niveles —');
+  const vista = leer('js/juego/vista.js');
+  // Pedido del 06-12-2026: el simulador pasa a ser el juego por niveles, con «Ver cómo se hace» como ayuda.
+  check(/data-j="reiniciar" aria-label="Reiniciar"[^>]*><span aria-hidden="true">↺<\/span>/.test(vista), 'js/juego/vista.js',
+    '↺ Reiniciar está siempre a mano en el juego');
+  check(/data-j="como"/.test(vista) && /hayDemostracion\(nivel\) \? `<button[^`]*data-accion="como"/.test(vista), 'js/juego/vista.js',
+    'la ayuda «Ver cómo se hace» está en el HUD y en el aviso del toque');
+  check(/class="demo-cerrar"[^>]*><span aria-hidden="true">✕<\/span>/.test(vista), 'js/juego/vista.js', 'la ayuda se cierra con ✕');
+  check(!/import[^;]*medicion/.test(vista), 'js/juego/vista.js', 'sin medición: el sitio no manda datos a terceros');
 }
 
 function probarFuentes() {
@@ -322,7 +304,7 @@ export function probar() {
   fallosHuella = 0;
   probarPortada();
   probarCatalogo();
-  probarPantallaCompleta();
+  probarSimuladorPorNiveles();
   probarFuentes();
   probarArchivos();
   probarConteos();
