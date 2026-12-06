@@ -68,6 +68,8 @@ y la etapa 4 (sin conexión, imágenes livianas, repetición espaciada y simulad
   37/113, 102/104) y las de mismo enunciado con opciones distintas (86/93 y 118/119/120, cada una con su
   respuesta en rojo) **quedan como están** y no se marcan como duplicadas: 133 utilizables. Decisión del
   26-09-2026. Un simulacro toma como máximo una por grupo (`GRUPOS_PREGUNTAS`); la práctica muestra todas.
+  El 06-12-2026 el dueño aprobó separar 29 palabras pegadas por la copia del documento («queno» → «que no»,
+  «ELCINTURÓN» → «EL CINTURÓN»…) en 23 preguntas: solo espacios, ninguna palabra ni respuesta distinta.
 
 ### Pendientes del dueño (no resolver por cuenta propia)
 
