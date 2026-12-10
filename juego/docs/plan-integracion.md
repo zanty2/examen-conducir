@@ -64,7 +64,8 @@ El sitio unificado conviene armarlo sobre `web/`, sumándole el juego como carpe
    - El simulador guiado y los 14 fotogramas de la teoría se dibujan con el pintor del juego: autos,
      colores, piso y marcas.
    - Si conviene, también con su física, que es la del simulador ampliada (esquinas redondeadas, contacto
-     exacto).
+     exacto). **Hecha el 2026-12-10 solo con el dibujo:** la física queda la del simulador, porque los
+     fotogramas, la checklist y el autopiloto dependen de ella y el cambio no se ve.
    - Se mantienen todos los invariantes de `web/CLAUDE.md`:
      - 14 pasos generados por el simulador, nunca ilustraciones a mano.
      - La checklist de 4 criterios y el coach con una instrucción por paso.

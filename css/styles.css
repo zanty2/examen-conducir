@@ -44,32 +44,36 @@
   --btn-sec-fondo: #ebe8e1;
   --opcion-hover: #f7f5f0;
   --elegida-fondo: #e9eff9;
-  --foco: #1f4f99;            /* anillo de foco: ≥3:1 sobre fondo, tarjeta y calzada */
+  --foco: #1f4f99;            /* anillo de foco: ≥3:1 sobre fondo, tarjeta y superficie */
   --senal-fondo: transparent;  /* recuadro detrás de cada señal */
   --senal-brillo: 1;           /* atenuación de las señales */
   --invertir-logo: none;
   --radio: 14px;
   --sombra: 0 1px 2px rgba(27, 29, 33, .05);
   --sombra-alta: 0 10px 30px rgba(27, 29, 33, .08);
-  /* --- simulador y teoría de estacionamiento --- */
-  --sim-calzada: #b9bfc7;
-  --sim-vereda: #dde2e8;
-  --sim-cordon: #5b6673;
-  --sim-linea: #ffffff;
-  --sim-amarillo: #e2a900;
-  --sim-ribete: #4a3b00;       /* borde de la marca amarilla y de las líneas claras */
-  --sim-auto: #1657a0;
-  --sim-auto-detalle: #0e3a6d;
-  --sim-ajeno: #6c7683;
-  --sim-ajeno-detalle: #49525d;
-  --sim-ajeno-borde: #3d4550;
-  --sim-objetivo: #1b5e20;
-  --sim-objetivo-fondo: rgba(46, 125, 50, .14);
-  --sim-ok: #1b5e20;
-  --sim-peligro: #c62828;
-  --sim-texto: #1c2430;
-  --sim-texto-fondo: rgba(255, 255, 255, .9);
-  --sim-guia: #7b3fb8;
+  /* --- simulador y teoría de estacionamiento ---
+     El mundo del juego «¿Cómo salís de esta?»: asfalto oscuro, auto naranja, la
+     misma escena en los dos temas (los oscuros no la redefinen). La vereda es más
+     oscura que la del juego para que el cordón claro se distinga (≥ 3:1). */
+  --sim-calzada: #3b4048;
+  --sim-vereda: #7f786c;
+  --sim-cordon: #e7e1d4;
+  --sim-linea: #e8e3d6;
+  --sim-amarillo: #f2c230;
+  --sim-ribete: #1d2126;       /* borde de la marca amarilla y de las líneas claras */
+  --sim-auto: #ff6a2b;
+  --sim-auto-detalle: #202a35; /* vidrios del auto propio */
+  --sim-ajeno: #b9c0c8;        /* los estacionados toman colores del juego en orden; este es el de reserva */
+  --sim-ajeno-detalle: #202a35;
+  --sim-ajeno-borde: #aab1ba;  /* contorno claro: un auto negro se ve sobre el asfalto */
+  --sim-objetivo: #b0b5bc;
+  --sim-objetivo-fondo: rgba(61, 220, 132, .06);
+  --sim-ok: #3ddc84;
+  --sim-peligro: #ff5a4f;
+  --sim-texto: #eef0f2;
+  --sim-texto-fondo: rgba(15, 17, 20, .85);
+  --sim-guia: #78c8ff;
+  --sim-foco: #cfe5ff;         /* anillo de foco de lo que flota sobre la escena: ≥3:1 sobre calzada y vereda */
 }
 
 /* modo oscuro automático, salvo que se haya elegido el claro a mano */
@@ -106,25 +110,6 @@
     --invertir-logo: invert(1);
     --sombra: 0 1px 2px rgba(0, 0, 0, .4);
     --sombra-alta: 0 10px 30px rgba(0, 0, 0, .45);
-    /* --- simulador y teoría de estacionamiento --- */
-    --sim-calzada: #262d36;
-    --sim-vereda: #39424e;
-    --sim-cordon: #9aa5b1;
-    --sim-linea: #cfd6de;
-    --sim-amarillo: #e9bb3f;
-    --sim-ribete: #11151a;
-    --sim-auto: #4f92e6;
-    --sim-auto-detalle: #14335c;
-    --sim-ajeno: #77828f;
-    --sim-ajeno-detalle: #515b66;
-    --sim-ajeno-borde: #a3adb8;
-    --sim-objetivo: #5fd68b;
-    --sim-objetivo-fondo: rgba(95, 214, 139, .13);
-    --sim-ok: #5fd68b;
-    --sim-peligro: #ff7b7b;
-    --sim-texto: #e7eef7;
-    --sim-texto-fondo: rgba(15, 20, 27, .88);
-    --sim-guia: #c39bea;
   }
 }
 
@@ -161,25 +146,6 @@
   --invertir-logo: invert(1);
   --sombra: 0 1px 2px rgba(0, 0, 0, .4);
   --sombra-alta: 0 10px 30px rgba(0, 0, 0, .45);
-  /* --- simulador y teoría de estacionamiento --- */
-  --sim-calzada: #262d36;
-  --sim-vereda: #39424e;
-  --sim-cordon: #9aa5b1;
-  --sim-linea: #cfd6de;
-  --sim-amarillo: #e9bb3f;
-  --sim-ribete: #11151a;
-  --sim-auto: #4f92e6;
-  --sim-auto-detalle: #14335c;
-  --sim-ajeno: #77828f;
-  --sim-ajeno-detalle: #515b66;
-  --sim-ajeno-borde: #a3adb8;
-  --sim-objetivo: #5fd68b;
-  --sim-objetivo-fondo: rgba(95, 214, 139, .13);
-  --sim-ok: #5fd68b;
-  --sim-peligro: #ff7b7b;
-  --sim-texto: #e7eef7;
-  --sim-texto-fondo: rgba(15, 20, 27, .88);
-  --sim-guia: #c39bea;
 }
 
 * { box-sizing: border-box; }
@@ -924,10 +890,11 @@ kbd {
 .sim-recorrido figcaption { display: grid; gap: .3rem; margin-top: .45rem; font-size: .88rem; color: var(--tinta-suave); }
 .sim-recorrido-leyenda { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
 .sim-recorrido-leyenda > span { display: inline-flex; align-items: center; gap: .35rem; }
-.sim-recorrido-leyenda i { display: inline-block; width: 1.1rem; height: 0; flex: 0 0 auto; font-style: normal; }
+/* las muestras van sobre asfalto, como el dibujo del recorrido */
+.sim-recorrido-leyenda i { display: inline-block; width: 1.1rem; height: 0; flex: 0 0 auto; font-style: normal; box-shadow: 0 0 0 3px var(--sim-calzada); border-radius: 1px; }
 .sim-recorrido-leyenda i.propio { border-top: 3px solid var(--sim-auto); }
 .sim-recorrido-leyenda i.ideal { border-top: 3px dashed var(--sim-guia); }
-.sim-recorrido-leyenda i.contacto { width: auto; height: auto; color: var(--sim-peligro); font-weight: 900; }
+.sim-recorrido-leyenda i.contacto { width: auto; height: auto; padding: 0 .25rem; border-radius: 4px; box-shadow: none; background: var(--sim-calzada); color: var(--sim-peligro); font-weight: 900; }
 .sim-aspectos { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .sim-aspectos li {
   display: grid;
@@ -1090,10 +1057,11 @@ main:has(.teo-pagina) { max-width: 1180px; }
 .teo-preview-error { margin: 0; padding: 2rem 1rem; color: var(--mal); text-align: center; }
 .teo-preview-leyenda { display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
 .teo-preview-leyenda > span { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
-.teo-preview-leyenda i { display: inline-block; width: .75rem; height: .75rem; border-radius: 3px; flex: 0 0 auto; }
+/* cada muestra va sobre un recuadrito de asfalto, como en la escena (que es oscura en los dos temas) */
+.teo-preview-leyenda i { display: inline-block; width: .75rem; height: .75rem; border-radius: 3px; flex: 0 0 auto; box-shadow: 0 0 0 2px var(--sim-calzada); }
 .teo-preview-leyenda i.propio { background: var(--sim-auto); }
-.teo-preview-leyenda i.ajeno { background: var(--sim-ajeno); box-shadow: inset 0 0 0 1.5px var(--sim-ajeno-borde); }
-.teo-preview-leyenda i.objetivo { background: var(--sim-objetivo-fondo); border: 1.5px dashed var(--sim-objetivo); }
+.teo-preview-leyenda i.ajeno { background: var(--sim-ajeno); box-shadow: inset 0 0 0 1.5px var(--sim-ajeno-borde), 0 0 0 2px var(--sim-calzada); }
+.teo-preview-leyenda i.objetivo { background: linear-gradient(var(--sim-objetivo-fondo), var(--sim-objetivo-fondo)), var(--sim-calzada); border: 1.5px dashed var(--sim-objetivo); }
 .teo-preview-leyenda i.marca { width: .22rem; border-radius: 1px; background: var(--sim-amarillo); box-shadow: 0 0 0 1.5px var(--sim-ribete); }
 .teo-preview-leyenda i.recorrido { width: 1rem; height: .22rem; border-radius: 2px; background: var(--sim-guia); }
 .teo-leyenda-global {
@@ -1405,6 +1373,9 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   cursor: pointer;
 }
 .sim-aviso-paso > button:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+/* lo que flota sobre la escena (oscura en los dos temas) lleva un foco claro */
+.sim-carteles,
+.sim-practica-pantalla.sim-fs-activa { --foco: var(--sim-foco); }
 .sim-aviso-paso.fijo { border-color: var(--azul); box-shadow: 0 0 0 2px var(--azul), var(--sombra); }
 /* ↺ y ✕ flotan arriba a la derecha (unos 14rem): los carteles usan el
    resto del ancho, centrados si sobra lugar y debajo de los botones si no */
@@ -1701,7 +1672,8 @@ html:not(:has(body.sim-practica)) { scroll-padding-top: 5rem; }
     background: var(--sim-texto-fondo);
     color: var(--sim-texto);
   }
-  .sim-practica-pantalla:not(.sim-fs-activa) .sim-volante img { width: 18px; height: 18px; }
+  /* la píldora va sobre la escena y es oscura en los dos temas: el volante, claro */
+  .sim-practica-pantalla:not(.sim-fs-activa) .sim-volante img { width: 18px; height: 18px; filter: invert(1); }
   .sim-practica-pantalla:not(.sim-fs-activa) .sim-stage .sim-canvas { max-height: 42vh; }
   /* los seis controles con el alto mínimo cómodo para el pulgar (44 px) */
   .sim-practica-pantalla:not(.sim-fs-activa) .sim-tactil { gap: .3rem; padding: .35rem; }

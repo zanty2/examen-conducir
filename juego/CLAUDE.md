@@ -371,6 +371,10 @@ npx wrangler@4 deploy                      # publica; la primera vez el dueño h
   - Ya hay visitas reales en el dominio (4 al 10-12; una tocó el teórico). Probablemente sean del
     dueño: para no contarse, apaga «Medición anónima» en Ajustes en sus dispositivos.
 
+- 2026-12-10: **integración en `web/`** (rama `integracion`, commits locales): etapas 1 a 4 hechas. El
+  juego es la sección `/juego/` del sitio y el simulador del teórico se dibuja como el juego (misma
+  escena en los dos temas). Faltan la medición del teórico, la CSP y la publicación del sitio entero, y
+  la documentación unificada.
 
 ## Pendientes del dueño
 

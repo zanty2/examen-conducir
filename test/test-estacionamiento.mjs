@@ -482,6 +482,9 @@ function probarContrastes() {
   console.log('— Contraste de la escena —');
   const temas = leerTemas();
   const nombresSim = Object.keys(temas.oscuro).filter(n => n.startsWith('sim-') || n === 'foco');
+  const hoja = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
+  check(/\.sim-carteles,\s*\.sim-practica-pantalla\.sim-fs-activa\s*\{\s*--foco:\s*var\(--sim-foco\);\s*\}/.test(hoja),
+    'los carteles y la pantalla completa (sobre la escena) usan el foco de la escena');
   check(nombresSim.every(n => temas.oscuro[n] === temas.oscuroSistema[n]),
     'el oscuro del sistema y el del botón usan los mismos colores de escena');
   for (const tema of ['claro', 'oscuro']) {
@@ -507,10 +510,13 @@ function probarContrastes() {
     // resultado: tu recorrido (color del auto) y la cruz de cada contacto
     minimo('tu recorrido sobre el espacio', contraste(t['sim-auto'], componer(t['sim-objetivo-fondo'], t['sim-calzada'])));
     minimo('cruz de contacto sobre la calzada', sobreCalzada('sim-peligro'));
-    // el anillo de foco se dibuja sobre la página y, en pantalla completa,
-    // sobre la calzada (botones flotantes)
-    for (const fondo of ['fondo', 'tarjeta', 'superficie', 'sim-calzada']) {
+    // el anillo de foco de la página va sobre el papel; lo que flota sobre la
+    // escena (carteles y controles de pantalla completa) usa --sim-foco
+    for (const fondo of ['fondo', 'tarjeta', 'superficie']) {
       minimo(`anillo de foco sobre ${fondo}`, contraste(t.foco, t[fondo]));
+    }
+    for (const fondo of ['sim-calzada', 'sim-vereda']) {
+      minimo(`anillo de foco sobre la escena (${fondo})`, contraste(t['sim-foco'], t[fondo]));
     }
   }
 }

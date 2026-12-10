@@ -19,10 +19,16 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
     rótulo genérico del banco («Del material oficial de un municipio…»).
   - 3: el juego vive en `juego/` y se sirve en `/juego/`, con su propia suite. Los links viejos
     `#/cuadra`, `#/encerrado` y `#/cochera` (también con `/como`) redirigen ahí y conservan el `?r=`.
+  - 4: el simulador, los 14 fotogramas y el resultado se dibujan como el juego (`dibujo.js`): asfalto
+    oscuro, veredas con baldosas, auto naranja con parabrisas, techo, luces (y las de marcha atrás) y
+    ruedas delanteras con Ackermann; los estacionados con los colores del juego y un contorno claro; la
+    silueta guía como el auto fantasma del juego. La escena es **la misma en los dos temas**: los bloques
+    oscuros ya no redefinen `--sim-*`. La física, los escenarios, la guía y la evaluación no cambiaron
+    (decisión: los fotogramas, la checklist y el autopiloto dependen de ellas).
 - **Faltan:**
-  - 4: el simulador con el estilo del juego.
   - 5: medición en todo el sitio.
   - 6: CSP, Cloudflare y la redirección de `examen-conducir.vercel.app`.
+  - 7: documentación unificada y `../juego/` archivado.
 - **Decisiones del dueño del 10-12:**
   - Se mide todo el sitio con PostHog: anónimo, con aviso y con apagado. Reemplaza «Sin analítica»;
     se aplica en la etapa 5.
@@ -251,7 +257,9 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   - `fotogramas-guia.js`: cada fotograma guarda `recorrido`, el eje trasero desde el inicio hasta esa pose;
     la teoría lo dibuja con el token `--sim-guia` (el trazo del paso). `poseInicialPaso(esc, n)` es la pose del
     paso anterior después de frenar hasta quedar quieto (tomar el fotograma con v = 0 dejaba el auto torcido).
-  - `dibujo.js`: `pintor.espejo` dibuja la escena invertida con `sentido=izq`; la paleta sale de los tokens `--sim-*`;
+  - `dibujo.js`: `pintor.espejo` dibuja la escena invertida con `sentido=izq`; la paleta sale de los tokens `--sim-*`
+    (iguales en los dos temas) y los autos se dibujan como en el juego (`dibujarAuto`, `dibujarSilueta`; los
+    estacionados toman `COLORES_AJENOS` en orden, solo presentación);
     `devicePixelRatio` con tope 2.
 - `vercel.json` — el build de Vercel corre `node test/test.mjs`: **si la suite falla, el deploy no se publica.**
   Cabeceras: en todo el sitio `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`

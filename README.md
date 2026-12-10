@@ -107,7 +107,7 @@ python3 -m http.server 8742 --directory .
 ```
 
 Abrir <http://localhost:8742>. No usar `file://`: la aplicación carga JSON. Al cambiar el CSS o
-un JS de entrada, subir el `?v=N` de `index.html` (hoy `v=40`). El `?v` no alcanza a los módulos que
+un JS de entrada, subir el `?v=N` de `index.html` (hoy `v=41`). El `?v` no alcanza a los módulos que
 importa `js/app.js` (se piden sin versión): en producción los revalida el `Cache-Control` de
 `vercel.json`, pero este servidor no lo manda, así que después de cambiar de rama hay que recargar sin
 caché (Cmd+Shift+R) o el navegador puede mezclar módulos viejos y nuevos. En `localhost` el service

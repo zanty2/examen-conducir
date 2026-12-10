@@ -136,84 +136,190 @@ function trazarRect(ctx, e, r) {
   ctx.closePath();
 }
 
-// Auto visto desde arriba. `delta` rota las ruedas delanteras (solo jugador).
-function dibujarAuto(ctx, e, pose, colores, delta = null) {
-  const { largo, ancho, distEjes, voladizoTras } = CONFIG.auto;
-  ctx.save();
+/* ------------- autos con el dibujo del juego «¿Cómo salís de esta?» -------------
+   Mismas formas y proporciones que `juego/js/dibujo.js`: sombra, carrocería,
+   parabrisas, techo, ventanillas, luneta y luces. Solo presentación: la física,
+   los escenarios y la evaluación usan el rectángulo de CONFIG.auto. */
+
+const JUEGO = {
+  sombra: 'rgba(0,0,0,0.28)',
+  contorno: 'rgba(0,0,0,0.35)',
+  luzDelantera: '#ffe9a8',
+  luzDelanteraReversa: '#fff6d8',
+  luzTrasera: '#9b2320',
+  luzReversa: '#ffffff',
+  rueda: '#121417',
+  ruedaEncima: 'rgba(14,16,19,0.82)',
+  ruedaBorde: 'rgba(255,255,255,0.5)',
+  veredaJunta: 'rgba(0,0,0,0.07)',
+};
+
+// Los autos estacionados toman, en orden, colores de los autos del juego.
+const COLORES_AJENOS = ['#c8423b', '#b9c0c8', '#3f66b5', '#eef0f2', '#2a2e33', '#4f7d5a', '#cdbb98', '#6b737c'];
+
+const RADIO_AUTO = 0.28;                     // esquinas de la carrocería (m)
+const TROCHA = 1.5;                          // distancia entre ruedas de un eje (m)
+const RUEDA = { largo: 0.62, ancho: 0.2 };   // m
+
+function trazarRedondeado(ctx, x, y, w, h, r) {
+  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.lineTo(x + w - rr, y);
+  ctx.arcTo(x + w, y, x + w, y + rr, rr);
+  ctx.lineTo(x + w, y + h - rr);
+  ctx.arcTo(x + w, y + h, x + w - rr, y + h, rr);
+  ctx.lineTo(x + rr, y + h);
+  ctx.arcTo(x, y + h, x, y + h - rr, rr);
+  ctx.lineTo(x, y + rr);
+  ctx.arcTo(x, y, x + rr, y, rr);
+  ctx.closePath();
+}
+
+function aclarar(hex, k) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) hex = '#888888';
+  const n = parseInt(hex.slice(1), 16);
+  const f = c => Math.round(c + (255 - c) * k);
+  return `rgb(${f((n >> 16) & 255)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+
+// Ángulo de cada rueda delantera (Ackermann), solo para dibujarlas: la física
+// usa un único ángulo (modelo de bicicleta). delta > 0 gira a la derecha.
+function angulosRuedas(delta) {
+  if (Math.abs(delta) < 1e-6) return { izq: 0, der: 0 };
+  const { distEjes } = CONFIG.auto;
+  const R = distEjes / Math.tan(Math.abs(delta));
+  const adentro = Math.atan(distEjes / (R - TROCHA / 2));
+  const afuera = Math.atan(distEjes / (R + TROCHA / 2));
+  return delta > 0 ? { der: adentro, izq: afuera } : { izq: -adentro, der: -afuera };
+}
+
+// Ubica el contexto en el centro del auto, en metros: +x hacia la trompa, +y
+// hacia su derecha. pose.x/y del jugador es el eje trasero; de los otros, el centro.
+function marcoDelAuto(ctx, e, pose) {
+  const { largo, voladizoTras } = CONFIG.auto;
   ctx.translate(pose.x * e, pose.y * e);
   ctx.rotate(pose.rumbo);
-  // pose.x/y del jugador es el eje trasero; para ajenos es el centro
-  const offCentro = pose.esEjeTrasero ? (largo / 2 - voladizoTras) : 0;
-  ctx.translate(offCentro * e, 0);
+  ctx.scale(e, e);
+  if (pose.esEjeTrasero) ctx.translate(largo / 2 - voladizoTras, 0);
+}
 
-  const L = largo * e, W = ancho * e;
-  const radio = 0.35 * e;
-
-  // ruedas (las delanteras giran con el volante)
-  const rw = 0.62 * e, rh = 0.26 * e;
-  const ejeDelX = (distEjes - (largo / 2 - voladizoTras)) * e;
-  const ejeTrasX = -(largo / 2 - voladizoTras) * e;
-  ctx.fillStyle = colores.detalle;
-  if (delta === null) {
-    // ajenos: las cuatro ruedas al ras, debajo de la carrocería
-    for (const lado of [-1, 1]) {
-      ctx.fillRect(ejeDelX - rw / 2, lado * (W / 2 - rh / 2) - rh / 2, rw, rh);
-      ctx.fillRect(ejeTrasX - rw / 2, lado * (W / 2 - rh / 2) - rh / 2, rw, rh);
-    }
-  }
-
-  // carrocería
-  ctx.beginPath();
-  ctx.roundRect(-L / 2, -W / 2, L, W, radio);
-  ctx.fillStyle = colores.cuerpo;
-  ctx.fill();
-  if (colores.borde) {
-    // contorno opaco aunque el cuerpo sea translúcido (silueta guía)
+// Las cuatro ruedas, debajo de la carrocería (asoman apenas), o solo las
+// delanteras por encima del capot, para que se vea hacia dónde apuntan.
+function dibujarRuedas(ctx, delta, encima, px) {
+  const { largo, distEjes, voladizoTras } = CONFIG.auto;
+  const xTras = -largo / 2 + voladizoTras;
+  const xDel = xTras + distEjes;
+  const a = angulosRuedas(delta);
+  const ruedas = encima
+    ? [[xDel, -TROCHA / 2, a.izq], [xDel, TROCHA / 2, a.der]]
+    : [[xTras, -TROCHA / 2, 0], [xTras, TROCHA / 2, 0], [xDel, -TROCHA / 2, a.izq], [xDel, TROCHA / 2, a.der]];
+  for (const [x, y, ang] of ruedas) {
     ctx.save();
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = colores.borde;
-    ctx.lineWidth = Math.max(1, 0.07 * e);
-    ctx.stroke();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    if (encima) {
+      trazarRedondeado(ctx, -RUEDA.largo / 2, -RUEDA.ancho / 2, RUEDA.largo, RUEDA.ancho, 0.06);
+      ctx.fillStyle = JUEGO.ruedaEncima;
+      ctx.fill();
+      ctx.strokeStyle = JUEGO.ruedaBorde;
+      ctx.lineWidth = Math.max(0.025, px);
+      ctx.stroke();
+    } else {
+      trazarRedondeado(ctx, -RUEDA.largo / 2, -RUEDA.ancho / 2 - 0.05, RUEDA.largo, RUEDA.ancho + 0.1, 0.07);
+      ctx.fillStyle = JUEGO.rueda;
+      ctx.fill();
+    }
     ctx.restore();
   }
+}
 
-  // parabrisas y luneta (indican hacia dónde apunta)
-  ctx.fillStyle = colores.detalle;
-  ctx.beginPath();
-  ctx.roundRect(L * 0.06, -W * 0.36, L * 0.16, W * 0.72, 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.roundRect(-L * 0.34, -W * 0.33, L * 0.10, W * 0.66, 2);
-  ctx.fill();
-  // trompa
-  ctx.beginPath();
-  ctx.moveTo(L * 0.40, -W * 0.22);
-  ctx.lineTo(L * 0.50 - radio * 0.4, 0);
-  ctx.lineTo(L * 0.40, W * 0.22);
-  ctx.closePath();
-  ctx.fill();
+// Auto visto desde arriba. opciones: { vidrio, borde (contorno claro de los
+// estacionados, que los separa del asfalto), delta (solo el auto propio: dibuja
+// las ruedas, las delanteras giradas), reversa (luces de marcha atrás) }.
+function dibujarAuto(ctx, e, pose, color, opciones = {}) {
+  const { largo: L, ancho: W } = CONFIG.auto;
+  const px = 1 / e; // un píxel del lienzo, en metros
+  const conRuedas = typeof opciones.delta === 'number';
+  ctx.save();
+  marcoDelAuto(ctx, e, pose);
 
-  // ruedas del jugador: por encima del cuerpo, sobresaliendo y con un borde
-  // claro suave; las delanteras giran con el volante
-  if (delta !== null) {
-    const rwD = 0.80 * e, rhD = 0.34 * e;
-    ctx.fillStyle = colores.detalle;
-    ctx.strokeStyle = 'rgba(255,255,255,.45)';
-    ctx.lineWidth = Math.max(1, 0.07 * e);
-    for (const [ejeX, giro] of [[ejeTrasX, 0], [ejeDelX, delta]]) {
-      for (const lado of [-1, 1]) {
-        ctx.save();
-        ctx.translate(ejeX, lado * (W / 2));
-        ctx.rotate(giro);
-        ctx.beginPath();
-        ctx.roundRect(-rwD / 2, -rhD / 2, rwD, rhD, 0.09 * e);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-      }
-    }
+  // sombra
+  ctx.fillStyle = JUEGO.sombra;
+  trazarRedondeado(ctx, -L / 2 + 0.06, -W / 2 + 0.1, L, W, RADIO_AUTO);
+  ctx.fill();
+  if (conRuedas) dibujarRuedas(ctx, opciones.delta, false, px);
+
+  // carrocería
+  ctx.fillStyle = color;
+  trazarRedondeado(ctx, -L / 2, -W / 2, L, W, RADIO_AUTO);
+  ctx.fill();
+  ctx.strokeStyle = opciones.borde || JUEGO.contorno;
+  ctx.lineWidth = opciones.borde ? Math.max(0.06, 1.2 * px) : Math.max(0.035, px);
+  ctx.stroke();
+
+  // habitáculo, desde la trompa: capot, parabrisas, techo y luneta
+  const capot = L * 0.25, parabrisas = 0.62, techo = L * 0.36, luneta = 0.42;
+  const xf = L / 2;
+  const x1 = xf - capot, x2 = x1 - parabrisas, x3 = x2 - techo, x4 = x3 - luneta;
+  const wi = W / 2 - 0.13;
+  ctx.fillStyle = opciones.vidrio;
+  ctx.beginPath();
+  ctx.moveTo(x1, -wi + 0.06); ctx.lineTo(x1, wi - 0.06);
+  ctx.lineTo(x2, wi); ctx.lineTo(x2, -wi);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = aclarar(color, 0.12);
+  trazarRedondeado(ctx, x3, -wi, techo, wi * 2, 0.12);
+  ctx.fill();
+  ctx.fillStyle = opciones.vidrio;
+  ctx.fillRect(x3 + 0.08, -wi - 0.02, techo - 0.16, 0.09);
+  ctx.fillRect(x3 + 0.08, wi - 0.07, techo - 0.16, 0.09);
+  ctx.beginPath();
+  ctx.moveTo(x3, -wi); ctx.lineTo(x3, wi);
+  ctx.lineTo(x4, wi - 0.08); ctx.lineTo(x4, -wi + 0.08);
+  ctx.closePath(); ctx.fill();
+
+  // luces
+  const luzW = Math.min(0.34, W * 0.2);
+  ctx.fillStyle = opciones.reversa ? JUEGO.luzDelanteraReversa : JUEGO.luzDelantera;
+  trazarRedondeado(ctx, xf - 0.11, -W / 2 + 0.1, 0.07, luzW, 0.03); ctx.fill();
+  trazarRedondeado(ctx, xf - 0.11, W / 2 - 0.1 - luzW, 0.07, luzW, 0.03); ctx.fill();
+  ctx.fillStyle = JUEGO.luzTrasera;
+  trazarRedondeado(ctx, -L / 2 + 0.04, -W / 2 + 0.1, 0.07, luzW, 0.03); ctx.fill();
+  trazarRedondeado(ctx, -L / 2 + 0.04, W / 2 - 0.1 - luzW, 0.07, luzW, 0.03); ctx.fill();
+  if (opciones.reversa) {
+    ctx.fillStyle = JUEGO.luzReversa;
+    trazarRedondeado(ctx, -L / 2 + 0.04, -0.28, 0.06, 0.18, 0.02); ctx.fill();
+    trazarRedondeado(ctx, -L / 2 + 0.04, 0.10, 0.06, 0.18, 0.02); ctx.fill();
   }
 
+  if (conRuedas) dibujarRuedas(ctx, opciones.delta, true, px);
+  ctx.restore();
+}
+
+// Silueta guía (dónde tiene que quedar el auto): como el auto fantasma de la
+// demostración del juego, relleno tenue y contorno discontinuo opaco, más el
+// parabrisas para que se vea hacia dónde apunta.
+function dibujarSilueta(ctx, e, pose, color) {
+  const { largo: L, ancho: W } = CONFIG.auto;
+  const px = 1 / e;
+  ctx.save();
+  marcoDelAuto(ctx, e, pose);
+  trazarRedondeado(ctx, -L / 2, -W / 2, L, W, RADIO_AUTO);
+  ctx.fillStyle = color;
+  ctx.globalAlpha = 0.18;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.setLineDash([0.22, 0.14]);
+  ctx.lineWidth = Math.max(0.07, 1.5 * px);
+  ctx.strokeStyle = color;
+  ctx.stroke();
+  const x1 = L / 2 - L * 0.25, x2 = x1 - 0.62, wi = W / 2 - 0.13;
+  ctx.globalAlpha = 0.45;
+  ctx.beginPath();
+  ctx.moveTo(x1, -wi + 0.06); ctx.lineTo(x1, wi - 0.06);
+  ctx.lineTo(x2, wi); ctx.lineTo(x2, -wi);
+  ctx.closePath(); ctx.fill();
   ctx.restore();
 }
 
@@ -280,13 +386,30 @@ export function pintarEscena(p, esc, opts) {
   const { ancho: MA, alto: MH } = esc.mundo;
   const extenderX = (x1, x2) => [x1 <= 0.01 ? x1 - mx : x1, x2 >= MA - 0.01 ? x2 + mx : x2];
   const extenderY = (y1, y2) => [y1 <= 0.01 ? y1 - my : y1, y2 >= MH - 0.01 ? y2 + my : y2];
+  // lo que se ve del mundo (m), con un metro de sobra; con espejo, x se invierte
+  const vis = {
+    x1: (p.espejo ? MA - (canvas.width - offX) / e : -offX / e) - 1,
+    x2: (p.espejo ? MA + offX / e : (canvas.width - offX) / e) + 1,
+    y1: -offY / e - 1,
+    y2: (canvas.height - offY) / e + 1,
+  };
 
-  // veredas
+  // veredas, con las juntas de las baldosas cada 0,6 m (como en el juego)
   for (const v of esc.veredas) {
     ctx.fillStyle = pal['sim-vereda'];
     const [x1, x2] = extenderX(v.cx - v.largo / 2, v.cx + v.largo / 2);
     const [y1, y2] = extenderY(v.cy - v.ancho / 2, v.cy + v.ancho / 2);
     ctx.fillRect(x1 * e, y1 * e, (x2 - x1) * e, (y2 - y1) * e);
+    const visX1 = Math.max(x1, vis.x1), visX2 = Math.min(x2, vis.x2);
+    const visY1 = Math.max(y1, vis.y1), visY2 = Math.min(y2, vis.y2);
+    ctx.save();
+    ctx.strokeStyle = JUEGO.veredaJunta;
+    ctx.lineWidth = Math.max(0.03 * e, 1);
+    ctx.beginPath();
+    for (let x = Math.ceil(visX1 / 0.6) * 0.6; x < visX2; x += 0.6) { ctx.moveTo(x * e, visY1 * e); ctx.lineTo(x * e, visY2 * e); }
+    for (let y = Math.ceil(visY1 / 0.6) * 0.6; y < visY2; y += 0.6) { ctx.moveTo(visX1 * e, y * e); ctx.lineTo(visX2 * e, y * e); }
+    ctx.stroke();
+    ctx.restore();
   }
 
   // líneas de las bahías
@@ -305,7 +428,7 @@ export function pintarEscena(p, esc, opts) {
   ctx.save();
   ctx.translate(s.x * e, s.y * e);
   ctx.fillStyle = pal['sim-linea'];
-  ctx.globalAlpha = 0.85;
+  ctx.globalAlpha = 0.55; // pintada en el asfalto, como la del juego
   ctx.beginPath();
   ctx.moveTo(0, -0.16 * e); ctx.lineTo(1.6 * e, -0.16 * e); ctx.lineTo(1.6 * e, -0.4 * e);
   ctx.lineTo(2.5 * e, 0); ctx.lineTo(1.6 * e, 0.4 * e); ctx.lineTo(1.6 * e, 0.16 * e);
@@ -319,18 +442,17 @@ export function pintarEscena(p, esc, opts) {
   ctx.fillStyle = pal['sim-objetivo-fondo'];
   ctx.fill();
   ctx.strokeStyle = opts.completada ? pal['sim-ok'] : pal['sim-objetivo'];
-  ctx.lineWidth = (opts.completada ? 0.12 : 0.07) * e;
-  ctx.setLineDash(opts.completada ? [] : [0.5 * e, 0.35 * e]);
+  ctx.lineWidth = Math.max((opts.completada ? 0.12 : 0.08) * e, 1);
+  ctx.setLineDash(opts.completada ? [] : [0.35 * e, 0.25 * e]);
   ctx.stroke();
   ctx.restore();
 
-  // autos ajenos
-  for (const o of esc.obstaculos) {
-    if (o.tipo !== 'auto') continue;
-    dibujarAuto(ctx, e, { x: o.cx, y: o.cy, rumbo: o.ang }, {
-      cuerpo: pal['sim-ajeno'], detalle: pal['sim-ajeno-detalle'], borde: pal['sim-ajeno-borde'],
+  // autos estacionados, cada uno con un color del juego
+  esc.obstaculos.filter(o => o.tipo === 'auto').forEach((o, i) => {
+    dibujarAuto(ctx, e, { x: o.cx, y: o.cy, rumbo: o.ang }, COLORES_AJENOS[i % COLORES_AJENOS.length], {
+      vidrio: pal['sim-ajeno-detalle'], borde: pal['sim-ajeno-borde'],
     });
-  }
+  });
 
   // recorridos del eje trasero, debajo de las referencias y del auto
   const dpr = p.dpr || 1;
@@ -353,14 +475,7 @@ export function pintarEscena(p, esc, opts) {
         { x1: g.lineaX, y1: esc.objetivo.cy - 3.5, x2: g.lineaX, y2: esc.objetivo.cy + 1.5 },
         [0.3 * e, 0.22 * e], pal['sim-guia'], 0.07 * e);
     }
-    if (g.fantasma) {
-      ctx.save();
-      ctx.globalAlpha = 0.35;
-      dibujarAuto(ctx, e, { ...g.fantasma, esEjeTrasero: true }, {
-        cuerpo: pal['sim-guia'], detalle: pal['sim-guia'], borde: pal['sim-guia'],
-      });
-      ctx.restore();
-    }
+    if (g.fantasma) dibujarSilueta(ctx, e, { ...g.fantasma, esEjeTrasero: true }, pal['sim-guia']);
 
     // trayectoria prevista (huellas de las ruedas traseras)
     if (opts.prediccion && Math.abs(est.delta) > 0.02) {
@@ -388,12 +503,11 @@ export function pintarEscena(p, esc, opts) {
       ctx.font = `600 ${tam}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const texto = d.d.toFixed(1) + ' m';
+      const texto = d.d.toFixed(1).replace('.', ',') + ' m'; // coma decimal, como los textos de la guía
       const ancho = ctx.measureText(texto).width + tam * 0.48;
       ctx.globalAlpha = 0.92;
       ctx.fillStyle = pal['sim-texto-fondo'];
-      ctx.beginPath();
-      ctx.roundRect(-ancho / 2, -tam * 0.73, ancho, tam * 1.45, tam * 0.32);
+      trazarRedondeado(ctx, -ancho / 2, -tam * 0.73, ancho, tam * 1.45, tam * 0.32);
       ctx.fill();
       ctx.fillStyle = d.d < 0.35 ? pal['sim-peligro'] : pal['sim-texto'];
       ctx.fillText(texto, 0, 0);
@@ -401,10 +515,10 @@ export function pintarEscena(p, esc, opts) {
     }
   }
 
-  // auto del jugador
-  dibujarAuto(ctx, e, { x: est.x, y: est.y, rumbo: est.rumbo, esEjeTrasero: true }, {
-    cuerpo: pal['sim-auto'], detalle: pal['sim-auto-detalle'],
-  }, est.delta);
+  // auto del jugador, con las ruedas y las luces de marcha atrás si retrocede
+  dibujarAuto(ctx, e, { x: est.x, y: est.y, rumbo: est.rumbo, esEjeTrasero: true }, pal['sim-auto'], {
+    vidrio: pal['sim-auto-detalle'], delta: est.delta, reversa: est.v < -0.05,
+  });
 
   // contactos del intento: una cruz roja con halo, encima de todo
   for (const c of opts.contactos || []) {
