@@ -19,3 +19,16 @@ export function armarRuta(ruta, params = {}) {
 export function seccionDeQuiz(opts) {
   return leerRuta(opts?.volver || '#/').ruta;
 }
+
+// Links viejos del juego, de cuando vivía en la raíz de sacaelregistro.com.ar:
+// #/cuadra, #/encerrado, #/cochera o #/1…#/3 (con /como o sin), y ?n=… en la
+// portada (por si un acortador perdía el fragmento). Mismas claves que
+// nivelDeRuta() de juego/js/niveles.js.
+const NIVELES_DEL_JUEGO = ['1', '2', '3', 'cuadra', 'encerrado', 'cochera'];
+export function esLinkDelJuego(ruta, search = '') {
+  const m = String(ruta || '').match(/^\/([^/]+)(\/como)?\/?$/);
+  if (m) return NIVELES_DEL_JUEGO.includes(m[1].toLowerCase());
+  if (ruta && ruta !== '/') return false;
+  const n = new URLSearchParams(search || '').get('n');
+  return n !== null && NIVELES_DEL_JUEGO.includes(n.trim().toLowerCase());
+}

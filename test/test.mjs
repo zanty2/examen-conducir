@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from '../js/quiz.js';
-import { armarRuta, leerRuta, seccionDeQuiz } from '../js/ruta.js';
+import { armarRuta, esLinkDelJuego, leerRuta, seccionDeQuiz } from '../js/ruta.js';
 import { preguntasParaPractica, buscarSenales, rutaImagenWebp, rutasParaPrecargar } from '../js/data.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
 
@@ -476,10 +476,10 @@ console.log('— Caché de los módulos —');
 {
   // El ?v de index.html renueva solo app.js y styles.css: los módulos que importa app.js
   // se piden sin versión y tienen que revalidarse en cada carga.
-  const vercel = JSON.parse(readFileSync(join(raiz, 'vercel.json'), 'utf8'));
-  const js = (vercel.headers || []).find(h => h.source === '/js/(.*)');
-  const valor = js?.headers.find(h => h.key.toLowerCase() === 'cache-control')?.value || '';
-  check(/max-age=0/.test(valor) && /must-revalidate|no-cache/.test(valor), 'vercel.json revalida /js/* en cada carga');
+  const { encabezadosDe, archivoEncabezados } = await import('../herramientas/encabezados.mjs');
+  const { DESTINO } = await import('../js/medicion.js');
+  const valor = encabezadosDe('/js/estacionamiento/simulador.js', archivoEncabezados(DESTINO.host)).get('cache-control') || '';
+  check(valor === 'public, max-age=0, must-revalidate', 'el _headers del sitio publicado revalida /js/* en cada carga (un solo Cache-Control)', valor);
 }
 
 console.log('— Nombres accesibles y legibilidad —');
@@ -520,10 +520,10 @@ console.log('— Nombres accesibles y legibilidad —');
       `el juego pide la misma versión de la hoja de estilos que el sitio (?v=${version(html)} y ${version(juego)})`);
   }
   {
+    // Los casos (también #/1…#/3 y ?n=) están en test-publicacion.mjs, con esLinkDelJuego() de js/ruta.js.
     const app = readFileSync(join(raiz, 'js/app.js'), 'utf8');
-    const m = app.match(/if \(\/(\^[^\n]*?\$)\/\.test\(ruta\)\) \{\n\s*location\.replace\(`juego\/\$\{location\.search\}\$\{location\.hash\}`\)/);
-    const re = m && new RegExp(m[1].replace(/\\\//g, '/'));
-    check(!!re && ['/cuadra', '/encerrado', '/cochera', '/cochera/como', '/cuadra/'].every(r => re.test(r)) && !['/', '/preguntas', '/simulador'].some(r => re.test(r)),
+    check(/if \(esLinkDelJuego\(ruta, location\.search\)\) \{\n\s*location\.replace\(`juego\/\$\{location\.search\}\$\{location\.hash\}`\)/.test(app)
+      && ['/cuadra', '/encerrado', '/cochera', '/cochera/como', '/cuadra/'].every(r => esLinkDelJuego(r)) && !['/', '/preguntas', '/simulador'].some(r => esLinkDelJuego(r)),
       'los links viejos de los niveles del juego (#/cochera, #/cochera/como) llevan a juego/ con su ?r= y su #');
   }
   check(/id="btn-tema"[^>]*title="Modo oscuro"[^]*?<span class="visualmente-oculto">Modo oscuro<\/span>/.test(html) && !/btn\.title\s*=/.test(tema)
@@ -1208,6 +1208,8 @@ fallos += fallosDecisiones;
 fallos += await (await import('./test-offline.mjs')).probar();
 
 fallos += (await import('./test-medicion.mjs')).probar();
+
+fallos += await (await import('./test-publicacion.mjs')).probar();
 
 if (fallos) {
   console.error(`\n${fallos} fallo(s).`);

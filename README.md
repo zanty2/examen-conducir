@@ -4,7 +4,9 @@ Web estática para practicar el examen teórico de conducir: preguntas multiple 
 señales de tránsito, examen completo con revisión, catálogo y una sección de
 estacionamiento con teoría por pasos y simulador 2D.
 
-**Producción:** <https://examen-conducir.vercel.app> (proyecto de Vercel enlazado vía `.vercel/`).
+**Producción:** <https://examen-conducir.vercel.app> (proyecto de Vercel enlazado vía `.vercel/`). Con la etapa 6 de
+la integración (lista, sin publicar), el sitio entero pasa a <https://sacaelregistro.com.ar> en Cloudflare y el
+dominio de Vercel queda para la mudanza: ver [`PUBLICAR.md`](PUBLICAR.md).
 
 ## Contenido
 
@@ -44,6 +46,10 @@ estacionamiento con teoría por pasos y simulador 2D.
   (escena espejada); `iniciar=1` salta el selector; `paso=N` (solo en guiado, 1…6 en el paralelo y 1…4 en
   los otros) arranca desde la pose con la que empieza ese paso. Ese intento no cuenta como mejor nota;
   `paso=1` o un número fuera de rango practican la maniobra completa. Lo usa "▶︎ Paso N" de la teoría.
+- `/juego/#/cuadra`, `#/encerrado`, `#/cochera` (o `#/1`…`#/3`, con `/como` para «Ver cómo se hace») — el juego.
+  Los links de cuando el juego ocupaba la raíz (`/?r=reel03#/cochera`, `#/3`, `?n=3`) llevan ahí con su `?r=`.
+- `/?r=examen-conducir#traspaso=…` — llegada desde el dominio viejo: `js/traspaso.js` guarda el progreso que trae
+  (sin pisar el de acá) y deja la ruta original.
 
 ## Módulos
 
@@ -109,9 +115,9 @@ python3 -m http.server 8742 --directory .
 ```
 
 Abrir <http://localhost:8742>. No usar `file://`: la aplicación carga JSON. Al cambiar el CSS o
-un JS de entrada, subir el `?v=N` de `index.html` (hoy `v=44`, el mismo que pide `juego/index.html`). El `?v` no alcanza a los módulos que
-importa `js/app.js` (se piden sin versión): en producción los revalida el `Cache-Control` de
-`vercel.json`, pero este servidor no lo manda, así que después de cambiar de rama hay que recargar sin
+un JS de entrada, subir el `?v=N` de `index.html` (hoy `v=45`, el mismo que piden `juego/index.html` y `404.html`). El `?v` no alcanza a los módulos que
+importa `js/app.js` (se piden sin versión): en producción los revalida el `Cache-Control` del
+`_headers`, pero este servidor no lo manda, así que después de cambiar de rama hay que recargar sin
 caché (Cmd+Shift+R) o el navegador puede mezclar módulos viejos y nuevos. En `localhost` el service
 worker también se registra: si algo parece viejo, en las herramientas del navegador (Application) usar
 "Unregister" y "Clear site data".
@@ -123,6 +129,13 @@ node herramientas/convertir_senales_webp.mjs
 ```
 
 Si la imagen corregida conserva su nombre, subir también `VERSION_IMAGENES` en `sw.js`.
+
+Para probar con los encabezados del sitio publicado, la CSP incluida (lo que la CSP frenaría se ve en la consola):
+
+```bash
+node herramientas/servir.mjs 8744              # la carpeta, sin caché
+node herramientas/servir.mjs 8744 --publicar   # publicar/ como Cloudflare (404 incluido)
+```
 
 ## Pruebas
 
@@ -140,9 +153,12 @@ mínimo de las etiquetas del simulador (.75rem). Desde la etapa 4 también: WebP
 (lugar, precarga y reintento), cajas de repetición espaciada con reloj simulado, bordes de los controles
 y barras fijas, practicar un paso, recorrido del intento, simulador en vertical, y en `test/test-offline.mjs`
 el service worker (lista de precarga contra el grafo de imports y estrategias simuladas con caché, red y
-reloj falsos), el manifest y sus íconos, las cabeceras de `vercel.json`, Open Graph, `robots.txt` y
+reloj falsos), el manifest y sus íconos, las cabeceras del `_headers`, Open Graph, `robots.txt` y
 `sitemap.xml`. En `test/test-medicion.mjs`, la medición anónima: el módulo, el apagado compartido con
-el juego, que solo `js/medicion.js` hable con otro servidor, el aviso del pie y dónde se mide. Además:
+el juego, que solo `js/medicion.js` hable con otro servidor, el aviso del pie y dónde se mide. En
+`test/test-publicacion.mjs` (etapa 6): que no haya código ni estilos en línea (lo exige la CSP), el `_headers`,
+lo que se publica, `wrangler.jsonc`, la página 404, los links viejos del juego y la mudanza desde
+`examen-conducir.vercel.app` (traspaso del progreso y apagado del service worker viejo). Además:
 
 - rechaza `??=`, `||=` y `&&=` en `js/` (el techo de sintaxis es ES2020) y compila cada módulo con `node --check`;
 - exige que los dos bloques del tema oscuro de `styles.css` declaren las mismas variables con los mismos valores;
@@ -150,21 +166,40 @@ el juego, que solo `js/medicion.js` hable con otro servidor, el aviso del pie y 
   `test/huella-contenido.json` y comprueba las decisiones del dueño verificables sin navegador;
   la huella se regenera solo a propósito, con aprobación del dueño.
 
+En un navegador de verdad (Chromium sin ventana, con playwright-core y la CSP puesta), sin que nada salga de la compu:
+
+```bash
+node test/test-navegador.mjs              # sitio: CSP, links viejos del juego, traspaso, aviso de carga
+node test/test-navegador.mjs --publicar   # lo mismo sobre publicar/, más la 404
+node juego/test/test-navegador.mjs        # el juego
+```
+
 Responsive, tacto, foco y lectores de pantalla se revisan además a mano. Chequeo manual del
 simulador: después de ⇄, "Izq." gira a la izquierda en pantalla y el HUD dice izquierda.
 
 ## Despliegue
 
-Push a `main` publica en producción (integración Git de Vercel); pushear una rama genera un
-deployment de preview. `vercel.json` hace que el build corra `node test/test.mjs`: si la suite
-falla, el deploy no se publica. Además fija cabeceras: `nosniff`, `Referrer-Policy`,
-`X-Frame-Options: DENY`, `no-cache` para `sw.js` y el manifest, revalidación para `/js/*` y un día de
-caché (más una semana de `stale-while-revalidate`) para `/img/*`. Alternativa por CLI desde esta carpeta: `vercel deploy` (preview) y
-`vercel deploy --prod`. El paquete `../web-examen-conducir.zip` es solo una copia alternativa
+**Con la etapa 6 publicada** (paso a paso, orden y comprobaciones en [`PUBLICAR.md`](PUBLICAR.md); siempre con el OK
+del dueño):
+
+```bash
+node herramientas/preparar-publicacion.mjs   # corre las suites y arma publicar/ con el _headers
+npx wrangler@4 deploy                        # publica en sacaelregistro.com.ar (Cloudflare)
+```
+
+El `_headers` (de `herramientas/encabezados.mjs`) lleva la CSP, `nosniff`, `Referrer-Policy`,
+`X-Frame-Options: DENY`, `Permissions-Policy`, `no-cache` para `sw.js` y el manifest, revalidación para `/js/*` y un
+día de caché (más una semana de `stale-while-revalidate`) para `/img/*`.
+
+Un push a `main` dispara Vercel, que desde la etapa 6 solo publica `dominio-viejo/` en `examen-conducir.vercel.app`:
+la página que traspasa el progreso al dominio nuevo y el service worker que apaga el viejo; el resto redirige
+(`vercel.json`). El build corre `node test/test.mjs`: si la suite falla, no se publica. Hasta publicar la etapa 6,
+`main` sigue siendo el teórico en Vercel. El paquete `../web-examen-conducir.zip` es solo una copia alternativa
 del sitio (no se usa para publicar).
 
 ## Documentación
 
 - [`CLAUDE.md`](CLAUDE.md) — guía operativa e invariantes.
+- [`PUBLICAR.md`](PUBLICAR.md) — cómo se publica el sitio y cómo se muda el dominio viejo.
 - [`docs/REDISENO_UX_2026-08-25_AL_27.md`](docs/REDISENO_UX_2026-08-25_AL_27.md) — cronología del rediseño UX.
 - [`docs/INFORME.md`](docs/INFORME.md) — fuentes, licencias e historia del proyecto.

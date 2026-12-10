@@ -1,12 +1,16 @@
 // SPA mínima por hash. Vistas: inicio, práctica de preguntas, práctica de
 // señales, examen completo y catálogo. La lógica de quiz vive en quiz.js y
 // el contenido en data/*.json.
+// Primero de todo: el progreso que llega del dominio viejo se guarda antes de que
+// progreso.js lo lea y la dirección queda limpia antes de que la lean el router y
+// la medición (ver js/traspaso.js).
+import './traspaso.js';
 import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
 import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar, buscarSenales, rutaImagenWebp, rutasParaPrecargar } from './data.js';
 import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from './quiz.js';
 import { contarParaRepasar, contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
-import { armarRuta, leerRuta, seccionDeQuiz } from './ruta.js';
+import { armarRuta, esLinkDelJuego, leerRuta, seccionDeQuiz } from './ruta.js';
 import { borrarSesion, cargarParking, cargarResumen, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, pedirPersistencia, resultadoParaMostrar, sesionParaContinuar, sesionSinTerminar, tendenciaExamenes } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
 import { icono } from './iconos.js';
@@ -586,7 +590,7 @@ function renderPregunta(sesion, opts) {
   const v = el(`<section class="${opts.bn ? 'bn' : ''}">
     <div class="quiz-progreso">
       <span class="quiz-contador">${n} / ${total}</span>
-      <div class="barra" role="progressbar" aria-valuenow="${n}" aria-valuemin="1" aria-valuemax="${total}" aria-valuetext="Ítem ${n} de ${total}" aria-label="Progreso"><div style="width:${(n / total) * 100}%"></div></div>
+      <div class="barra" role="progressbar" aria-valuenow="${n}" aria-valuemin="1" aria-valuemax="${total}" aria-valuetext="Ítem ${n} de ${total}" aria-label="Progreso"><div></div></div>
       <span class="badge ${item.tipo === 'senal' ? 'senal' : 'pregunta'}">${icono(item.tipo === 'senal' ? 'senales' : 'preguntas')}<span class="visualmente-oculto">${item.tipo === 'senal' ? 'Señal' : 'Pregunta'}</span></span>
     </div>
     <div class="panel">
@@ -622,6 +626,8 @@ function renderPregunta(sesion, opts) {
       </div>
     </details>` : ''}
   </section>`);
+  // El ancho va por CSSOM: la CSP del sitio publicado no deja `style=` en el HTML.
+  v.querySelector('.barra > div').style.width = `${(n / total) * 100}%`;
 
   const botones = [...v.querySelectorAll('.opcion')];
   const barra = v.querySelector('.quiz-acciones');
@@ -843,7 +849,7 @@ function renderResultado(sesion, opts) {
         ${dP.total && dS.total ? `<p class="resultado-desglose">${icono('preguntas')} <span class="visualmente-oculto">Preguntas </span>${dP.ok}/${dP.total} · ${icono('senales')} <span class="visualmente-oculto">Señales </span>${dS.ok}/${dS.total}</p>` : ''}
         ${categorias.length > 1 ? `<p class="resultado-categorias"><span class="visualmente-oculto">Señales por categoría: </span>${categorias.map(c => `${escapar(c.categoria)} ${c.ok}/${c.total}`).join(' · ')}</p>` : ''}
       </div>
-      <div class="acciones" style="justify-content:center">
+      <div class="acciones acciones-centradas">
         ${armadoNuevo ? `<button class="btn" id="nueva">${base.tipo === 'examen' ? 'Nuevo examen' : 'Otra tanda'}</button>` : ''}
         ${opts.tipo !== 'examen' ? '<button class="btn secundario" id="repetir"><span aria-hidden="true">↺</span> Repetir</button>' : ''}
         ${errores.length ? '<button class="btn secundario" id="errores">Repasar errores</button>' : ''}
@@ -1056,9 +1062,10 @@ let turnoNavegacion = 0;
 async function navegar() {
   const turno = ++turnoNavegacion;
   const { ruta, params } = leerRuta(location.hash);
-  // El juego vivía en la raíz: los links viejos de sus niveles (#/cochera, #/cochera/como)
-  // siguen andando y conservan el ?r= del reel.
-  if (/^\/(cuadra|encerrado|cochera)(\/como)?\/?$/.test(ruta)) {
+  // El juego vivía en la raíz: los links viejos de sus niveles (#/cochera, #/cochera/como,
+  // #/3 y ?n=3, la forma por si un acortador perdía el fragmento) siguen andando y
+  // conservan el ?r= del reel.
+  if (esLinkDelJuego(ruta, location.search)) {
     location.replace(`juego/${location.search}${location.hash}`);
     return;
   }

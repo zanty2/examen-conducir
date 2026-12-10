@@ -1,5 +1,0 @@
-# sacaelregistro.com.ar: todo el sitio se puede indexar.
-# Sin este archivo, /robots.txt devolvería la página del juego (el sitio sirve
-# index.html en cualquier dirección) y Cloudflare le antepondría sus reglas.
-User-agent: *
-Allow: /

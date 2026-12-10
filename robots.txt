@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://examen-conducir.vercel.app/sitemap.xml
+Sitemap: https://sacaelregistro.com.ar/sitemap.xml

@@ -12,13 +12,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>Prepará tu examen de conducir</title>
 <meta name="description" content="Practicá para el examen de conducir: preguntas, señales de tránsito, simulacro de examen y simulador de estacionamiento.">
-<link rel="canonical" href="https://examen-conducir.vercel.app/">
+<link rel="canonical" href="https://sacaelregistro.com.ar/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_AR">
-<meta property="og:url" content="https://examen-conducir.vercel.app/">
+<meta property="og:url" content="https://sacaelregistro.com.ar/">
 <meta property="og:title" content="Prepará tu examen de conducir">
 <meta property="og:description" content="Preguntas, señales de tránsito, simulacro de examen y simulador de estacionamiento.">
-<meta property="og:image" content="https://examen-conducir.vercel.app/img/compartir.png">
+<meta property="og:image" content="https://sacaelregistro.com.ar/img/compartir.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -26,19 +26,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Prepará tu examen de conducir">
 <meta name="twitter:description" content="Preguntas, señales de tránsito, simulacro de examen y simulador de estacionamiento.">
-<meta name="twitter:image" content="https://examen-conducir.vercel.app/img/compartir.png">
+<meta name="twitter:image" content="https://sacaelregistro.com.ar/img/compartir.png">
 <link rel="preload" href="fuentes/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/styles.css?v=44">
+<link rel="stylesheet" href="css/styles.css?v=45">
 <link rel="icon" href="img/iconos/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="img/iconos/apple-touch-icon.png" sizes="180x180">
-<script>
-  // Se aplica el tema guardado antes de pintar, para que no aparezca un
-  // destello claro al abrir la página de noche.
-  try {
-    var t = localStorage.getItem('tema');
-    if (t === 'claro' || t === 'oscuro') document.documentElement.dataset.tema = t;
-  } catch (e) { /* navegación privada: queda el tema del sistema */ }
-</script>
+<script src="js/tema-inicial.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#contenido" data-skip>Saltar al contenido</a>
@@ -69,7 +62,7 @@
 
 <main id="contenido" tabindex="-1">
   <div id="app">
-    <noscript><div class="estado-error"><p><strong>Activá JavaScript</strong> y recargá la página.</p></div><style>.estado-carga { display: none; }</style></noscript>
+    <noscript><div class="estado-error"><p><strong>Activá JavaScript</strong> y recargá la página.</p></div></noscript>
     <div class="estado-carga" role="status">
       <div class="spinner" aria-hidden="true"></div>
       <p>Cargando…</p>
@@ -97,22 +90,8 @@
   </details>
 </footer>
 
-<script type="module" src="js/app.js?v=44"></script>
-<script>
-  // Si a los 12 s la aplicación no arrancó (un módulo que no cargó o un
-  // navegador sin soporte), el spinner se reemplaza por un aviso.
-  setTimeout(function () {
-    var carga = document.querySelector('#app .estado-carga');
-    if (window.__appLista || !carga) return;
-    var aviso = document.createElement('div');
-    aviso.className = 'estado-error';
-    aviso.setAttribute('role', 'alert');
-    aviso.innerHTML = '<p><strong>La página no terminó de cargar.</strong> Revisá tu conexión.</p>'
-      + '<p><button class="btn" type="button"><span aria-hidden="true">↺</span> Reintentar</button></p>';
-    aviso.querySelector('button').addEventListener('click', function () { location.reload(); });
-    carga.parentNode.replaceChild(aviso, carga);
-  }, 12000);
-</script>
+<script type="module" src="js/app.js?v=45"></script>
+<script src="js/aviso-carga.js"></script>
 </body>
 </html>
 <!-- deploy: git -->

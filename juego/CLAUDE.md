@@ -65,14 +65,14 @@ tema, la medición, la tipografía y dos imágenes (lista `DEL_SITIO` de la suit
 | `js/almacen.js` | Ajustes y mejores intentos en `localStorage` (todo con try/catch). |
 | `../../js/medicion.js` | **Del sitio desde la etapa 5** (antes era `js/medicion.js` del juego): la medición anónima de todo el sitio con PostHog, por su API de captura y sin la librería. La clave del proyecto va en `DESTINO`. Lo único que usa la red. |
 | `js/principal.js` | Arranque, rutas, HUD, paneles, ajustes, repetición, eventos de medición y bucle (física fija a 120 Hz). Pone los íconos de `../../js/iconos.js` (`icono()` y los `data-icono` del HTML) y arranca el tema con `../../js/tema.js`. |
-| `js/tema-inicial.js` | Aplica el tema guardado antes de pintar: el script en línea del sitio, en un archivo por la CSP. |
+| `../js/tema-inicial.js` | **Del sitio desde la etapa 6** (antes era `js/tema-inicial.js` del juego): aplica el tema guardado antes de pintar, en un archivo por la CSP. Lo cargan `../index.html` y `index.html`. |
 | `img/` | `compartir.png` (1200 × 630, la del link compartido). La pestaña y el ícono de iOS son los del sitio (`../img/iconos/`); `icono.svg` e `icono-180.png` quedan solo para `generar-imagenes.mjs`. |
 | `herramientas/resolver.mjs` | Buscador: mínimo de movimientos y, entre esas, la de menos cambios de volante (solo a fondo o derecho si alcanza) → `js/soluciones.js`. `--rapido`: solo el mínimo. |
 | `herramientas/servir.mjs` | Levanta el servidor del sitio (`../../herramientas/servir.mjs`, todas las interfaces, sin caché) en el 8743: todo `web/`, con el juego en `/juego/`. |
 | `herramientas/generar-imagenes.mjs` | Regenera `img/compartir.png` (con `imagen-compartir.html`: el nivel 3 y su maniobra) e `img/icono-180.png`. Usa playwright-core. |
-| `herramientas/preparar-publicacion.mjs` | **Se frena desde el 2026-12-10:** el juego usa archivos del sitio y se publica el sitio entero. Antes corría la suite, armaba `publicar/` con la lista cerrada `index.html`, `robots.txt`, `css/`, `js/`, `img/` más `_headers`, y listaba lo pendiente. |
-| `herramientas/encabezados.mjs` | Arma el `_headers` de Cloudflare: CSP con el destino de la medición y encabezados de seguridad. |
-| `../../juego/wrangler.jsonc` | Configuración de Cloudflare (Worker solo con archivos estáticos, nombre `sacaelregistro`). No se mudó: pasa al sitio en la etapa 6. |
+| `../herramientas/preparar-publicacion.mjs` | **Del sitio desde la etapa 6** (el del juego se borró): corre la suite del sitio y la del juego y arma `../publicar/` con el sitio entero, el juego en `juego/`, más `_headers`. |
+| `../herramientas/encabezados.mjs` | **Del sitio desde la etapa 6** (antes `herramientas/encabezados.mjs`): arma el `_headers` de Cloudflare, con la CSP de todo el sitio. |
+| `../wrangler.jsonc` | **Del sitio desde la etapa 6:** el mismo Worker `sacaelregistro`, ahora con el sitio entero, `"404-page"` y sin `workers.dev`. La configuración vieja quedó en `../../juego/`. |
 | `test/repeticion.mjs` | Juega una lista de tramos con el motor del juego, como un jugador. |
 
 ### Física (no volver a un modelo arcade)
@@ -211,8 +211,8 @@ API de captura con unas líneas propias. **Desde la etapa 5 es la medición de t
 - Lo único que sale a la red es la medición anónima del sitio (`../../js/medicion.js`): sin datos personales,
   apagable en Ajustes (o en el pie del sitio) y nunca desde la compu ni sin clave. Las suites controlan que
   ningún otro módulo use la red.
-- Lo público del juego es `index.html`, `robots.txt`, `css/`, `js/` e `img/`, más lo del sitio que lista la suite;
-  se publica con el sitio entero (etapa 6 del plan).
+- Lo público del juego es `index.html`, `css/`, `js/` e `img/` (en `/juego/`), más lo del sitio que lista la suite;
+  se publica con el sitio entero (`../PUBLICAR.md`). El `robots.txt` y el sitemap son los del sitio.
 - Nada de código ni estilos en línea en el HTML (`on…=`, `style=`, `<script>` sin `src`): la CSP los bloquea.
 
 ## Relación con el sitio
@@ -226,10 +226,11 @@ un solo apagado para todo.
 
 ## Publicar
 
-> **Desde el 2026-12-10 el juego ya no se publica solo** (`preparar-publicacion.mjs` se frena): usa archivos
-> del sitio y se publica el sitio entero en la etapa 6 del plan. Lo que sigue describe la publicación
-> anterior, que es la que está en el aire en `sacaelregistro.com.ar`, hecha desde `../../juego/` (ahí
-> quedaron `PUBLICAR.md` y `wrangler.jsonc`).
+> **Desde el 2026-12-10 el juego ya no se publica solo:** usa archivos del sitio y se publica el sitio entero
+> (etapa 6 del plan, lista y sin publicar: [`../PUBLICAR.md`](../PUBLICAR.md)). Lo que sigue describe la
+> publicación anterior, que es la que está en el aire en `sacaelregistro.com.ar`, hecha desde `../../juego/`
+> (ahí quedaron su `PUBLICAR.md` y su `wrangler.jsonc`). Al publicar el sitio, el juego pasa de la raíz a
+> `/juego/` y los links viejos de los reels siguen andando (la portada los redirige).
 
 Sitio «Sacá el registro»: dominio `sacaelregistro.com.ar` (NIC Argentina) y `sacaelregistro.com`
 (Cloudflare, redirigido al .com.ar). El juego se sigue llamando «¿Cómo salís de esta?».
@@ -249,7 +250,8 @@ npx wrangler@4 deploy                      # publica; la primera vez el dueño h
   3. Cuando el .com.ar esté activo en Cloudflare, descomentar `routes` en `wrangler.jsonc` (la coma ya está).
   4. En Cloudflare, una Redirect Rule del `sacaelregistro.com` al `.com.ar`.
 - **Link de cada reel:** `https://sacaelregistro.com.ar/?r=reel03#/cochera`. Primero el `?r=`, después el
-  nivel; `#/cochera/como` abre directo «Ver cómo se hace».
+  nivel; `#/cochera/como` abre directo «Ver cómo se hace». Con el sitio publicado, los reels nuevos van directo
+  a `https://sacaelregistro.com.ar/juego/?r=reel04#/cochera` (los viejos siguen andando con una redirección).
 - **Encabezados:** `preparar-publicacion.mjs` escribe `publicar/_headers` con `herramientas/encabezados.mjs`:
   CSP (solo archivos propios y `connect-src` al `host` de PostHog), `nosniff`, `Referrer-Policy`,
   `X-Frame-Options: DENY` y `Permissions-Policy`. Cache-Control queda el de Cloudflare
@@ -408,6 +410,14 @@ npx wrangler@4 deploy                      # publica; la primera vez el dueño h
   suman `seccion: 'juego'`. Suite base 219/219 (3 pruebas menos: el módulo ya no está en `js/` del juego; las
   suyas siguen acá y las nuevas están en `../test/test-medicion.mjs`) y navegador 75/75; peso 46,4 KB propio y
   117,7 KB con lo que toma del sitio.
+
+- 2026-12-10: **etapa 6, seguridad y publicación (lista en local, sin publicar).** El sitio entero se publica con
+  `../herramientas/preparar-publicacion.mjs` y `../wrangler.jsonc` (paso a paso en `../PUBLICAR.md`), con la
+  CSP del juego para todo el sitio. `js/tema-inicial.js` pasó al sitio y `herramientas/encabezados.mjs` también;
+  el `preparar-publicacion.mjs` y el `robots.txt` propios del juego se borraron. La portada del sitio manda a
+  `/juego/` también los links por número (`#/3`, `?n=3`). Suite base 215/215 (4 pruebas menos: las de
+  `tema-inicial.js`, que ahora cubre la suite del sitio) y navegador 75/75 con la CSP puesta por
+  `servir.mjs`; peso 46,1 KB propio y 117,8 KB con lo que toma del sitio.
 
 ## Pendientes del dueño
 

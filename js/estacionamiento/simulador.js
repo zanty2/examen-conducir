@@ -676,7 +676,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
           <span class="sim-recorrido-resumen"><span aria-hidden="true">↔︎ ${escapar(cifraTrazo)}</span><span class="visualmente-oculto">${escapar(textoTrazo)}</span></span>
         </figcaption>
       </figure>
-      <details><summary>Puntaje por aspecto</summary><ul class="sim-aspectos">${res.aspectos.map(a => `<li><span class="sim-aspecto-nombre">${escapar(a.nombre)}</span><span class="sim-barra"><span style="width:${Math.round(a.puntos / a.max * 100)}%"></span></span><span class="sim-aspecto-puntos">${a.puntos}/${a.max}</span><small>${escapar(a.detalle)}</small></li>`).join('')}</ul></details>
+      <details><summary>Puntaje por aspecto</summary><ul class="sim-aspectos">${res.aspectos.map(a => `<li><span class="sim-aspecto-nombre">${escapar(a.nombre)}</span><span class="sim-barra"><span data-ancho="${Math.round(a.puntos / a.max * 100)}"></span></span><span class="sim-aspecto-puntos">${a.puntos}/${a.max}</span><small>${escapar(a.detalle)}</small></li>`).join('')}</ul></details>
       <div class="acciones">
         ${invitaLibre ? `<a class="btn" href="${enlaceSelector(esc.id, false, espejoActivo)}&iniciar=1">Probalo sin ayuda</a>` : ''}
         <button type="button" class="btn${invitaLibre ? ' secundario' : ''}" id="sim-repetir"><span aria-hidden="true">↺</span> ${desdePaso ? `Repetir paso ${desdePaso}` : 'Repetir'}</button>
@@ -735,6 +735,8 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
       });
     }
     panelResultado.innerHTML = html;
+    // El ancho de cada barra va por CSSOM: la CSP del sitio publicado no deja `style=` en el HTML.
+    for (const s of panelResultado.querySelectorAll('[data-ancho]')) s.style.width = `${s.dataset.ancho}%`;
     panelResultado.setAttribute('aria-describedby', describe);
     const abiertoEn = performance.now();
     overlay.hidden = false;

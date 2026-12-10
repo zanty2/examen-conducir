@@ -8,6 +8,11 @@ repositorio solo como referencia histórica: no editar allí. La etapa 1 del pla
 mejoras del 26-09-2026 se trabajó en la rama `etapa-1`, la etapa 2 (práctica y simulador) en la rama `etapa-2`
 y la etapa 4 (sin conexión, imágenes livianas, repetición espaciada y simulador) en la rama `etapa-4`.
 
+> **Etapa 6 de la integración lista, sin publicar (2026-12-10).** Al publicar, el sitio entero (teórico y juego)
+> pasa a `sacaelregistro.com.ar` en Cloudflare y Vercel queda solo para la mudanza de
+> `examen-conducir.vercel.app` (página de traspaso del progreso y service worker de apagado). Paso a paso, orden y
+> comprobaciones en [`PUBLICAR.md`](PUBLICAR.md); cada publicación necesita el OK del dueño.
+
 ## Integración «Sacá el registro» (rama `integracion`, desde el 2026-12-10)
 
 El dueño decidió integrar el teórico y el juego en un solo sitio en `sacaelregistro.com.ar`. Plan por
@@ -28,6 +33,14 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
     (decisión: los fotogramas, la checklist y el autopiloto dependen de ellas).
   - 5: medición anónima de todo el sitio con PostHog (ver «Medición anónima»): el teórico y el juego comparten
     el identificador y una sola elección para apagarla, con el aviso y la casilla en el pie.
+  - 6 (lista en local, **sin publicar**): seguridad y publicación (ver «Publicación»).
+    - Todo el sitio con CSP y sin código ni estilos en línea: los dos scripts de `index.html` pasaron a archivos
+      (`js/tema-inicial.js`, compartido con el juego, y `js/aviso-carga.js`), los anchos de las barras van por
+      CSSOM y el `<style>` del `<noscript>` es `@media (scripting: none)` en `css/styles.css`.
+    - Las cabeceras de `vercel.json` pasaron al `_headers` de Cloudflare.
+    - El service worker usa cachés `sacaelregistro-*`.
+    - `examen-conducir.vercel.app` queda como mudanza: traspasa el progreso y apaga el service worker viejo.
+    - Los links viejos del juego por número (`#/3`, `?n=3`) también van a `/juego/`.
 - **Estilo único (pedido del dueño del 10-12):** todo el sitio, el juego incluido, tiene exactamente el
   estilo publicado en Vercel: estructura, colores del tema claro y del oscuro (los tokens de `main`),
   Bricolage Grotesque en los títulos y la fuente del sistema en el texto. **Sin emoji de color:** los
@@ -43,12 +56,12 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
   - La escena (asfalto, autos, marcas) es el mundo del juego, igual en los dos temas: el dueño confirmó el
     10-12 que no vuelve al dibujo de Vercel. Lo que flota sobre ella usa `--sim-texto-fondo` y `--sim-texto`,
     con el anillo de foco `--sim-foco`.
-  - El juego ya no se publica solo (`juego/herramientas/preparar-publicacion.mjs` se frena): se publica el
-    sitio entero en la etapa 6. Pesa ≈ 46 KB comprimido propio y ≈ 118 KB con lo que toma del sitio
+  - El juego ya no se publica solo: se publica el sitio entero (etapa 6; el `preparar-publicacion.mjs` y el
+    `robots.txt` propios del juego se borraron). Pesa ≈ 46 KB comprimido propio y ≈ 118 KB con lo que toma del sitio
     (tipografía y medición incluidas); la suite del juego pone topes de 60 y 140 KB.
 - **Faltan:**
-  - 6: CSP (con `connect-src` al destino de la medición, como la arma `juego/herramientas/encabezados.mjs`),
-    Cloudflare y la redirección de `examen-conducir.vercel.app`.
+  - Publicar la etapa 6, con el OK del dueño: primero `npx wrangler@4 deploy` y después el push a `main` que muda
+    el dominio viejo ([`PUBLICAR.md`](PUBLICAR.md)).
   - 7: documentación unificada y `../juego/` archivado.
 - **Decisiones del dueño del 10-12:**
   - Se mide todo el sitio con PostHog: anónimo, con aviso y con apagado. Reemplaza «Sin analítica»;
@@ -62,8 +75,12 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
 - **Comandos:**
   - Suites: `node test/test.mjs` (teórico), `node juego/test/test.mjs` y
     `node juego/test/test-navegador.mjs` (juego).
-  - Servidor local de todo el sitio: `node herramientas/servir.mjs 8744` (vista previa «sitio»).
-    `node juego/herramientas/servir.mjs` levanta lo mismo en el 8743, con el juego en `/juego/`.
+  - Servidor local de todo el sitio, con los encabezados del sitio publicado (CSP incluida):
+    `node herramientas/servir.mjs 8744` (vista previa «sitio»); con `--publicar`, sirve `publicar/` como
+    Cloudflare (404 incluido). `node juego/herramientas/servir.mjs` levanta lo mismo en el 8743, con el juego
+    en `/juego/`.
+  - En navegador, con la CSP: `node test/test-navegador.mjs` (y `--publicar` para probar `publicar/`).
+  - Publicar: `node herramientas/preparar-publicacion.mjs` y `npx wrangler@4 deploy` (solo con el OK del dueño).
   - `../Probar juego.command` y la configuración «juego» de `../.claude/launch.json` todavía sirven la
     carpeta vieja `../juego/`, que quedó como historia.
 - **Mientras no se publique**, `main` sigue siendo lo que está en Vercel. Nada se sube a GitHub sin el OK
@@ -157,14 +174,16 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
 - `index.html` — armazón, navegación, pie (el botón de guardar señales, la casilla de la medición anónima y
   "ⓘ Información" plegado, con el aviso del municipio, las fuentes y el detalle de la medición) y carga de
   recursos. Cache-busting
-  `?v=N` (hoy `v=44`, también en `juego/index.html`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
+  `?v=N` (hoy `v=45`, también en `juego/index.html` y `404.html`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
   un JS de entrada**, porque si no el navegador sigue sirviendo la versión vieja. El `?v` renueva solo
   esos dos archivos: los módulos que importa `app.js` se piden sin versión y dependen de que se
-  revaliden en cada carga (`vercel.json` declara `Cache-Control: public, max-age=0, must-revalidate`
-  para `/js/*`). `python3 -m http.server` no manda ese encabezado: al probar en local después de cambiar
-  de rama, recargar sin caché, o un submódulo viejo rompe los imports. Incluye una
-  vigilancia de 12 s: si la app no arrancó (`window.__appLista`), el spinner se reemplaza por un
-  aviso con Reintentar. En el `<head>`: viewport con `viewport-fit=cover`, `manifest.webmanifest`,
+  revaliden en cada carga (el `_headers` del sitio publicado declara `Cache-Control: public, max-age=0,
+  must-revalidate` para `/js/*`). `python3 -m http.server` no manda ese encabezado (`herramientas/servir.mjs`
+  manda `no-store`): al probar en local después de cambiar de rama, recargar sin caché, o un submódulo viejo rompe
+  los imports. **Sin código ni estilos en línea** (lo exige la CSP; la suite lo controla): en el `<head>`,
+  `js/tema-inicial.js` (script clásico, compartido con el juego) aplica el tema guardado antes de pintar, y después
+  de `js/app.js`, `js/aviso-carga.js` vigila 12 s: si la app no arrancó (`window.__appLista`), el spinner se
+  reemplaza por un aviso con Reintentar. En el `<head>`: viewport con `viewport-fit=cover`, `manifest.webmanifest`,
   `theme-color` claro (`#ffffff`) y oscuro (`#182029`; `js/tema.js` los pisa con el `--superficie` del tema
   elegido con el botón), `canonical`, Open Graph y `twitter:card` con `img/compartir.png` (1200 × 630, URL absoluta),
   favicon `img/iconos/favicon-32.png`, `apple-touch-icon` de 180 y un `<noscript>`. El título de la pestaña en la
@@ -184,7 +203,7 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
 - `manifest.webmanifest` — app instalable: `name` "Sacá el registro", `short_name` "Registro",
   `lang` es-AR, `start_url` `./#/`, `display` standalone, íconos de `img/iconos/` (192 y 512 `any`, 512
   `maskable`) y accesos directos a `#/examen` y `#/estacionamiento`. Los íconos se generaron fuera del repo
-  (Pillow); la suite comprueba que cada PNG declarado mida lo que dice. `robots.txt` y `sitemap.xml` (una URL)
+  (Pillow); la suite comprueba que cada PNG declarado mida lo que dice. `robots.txt` y `sitemap.xml` (la portada y `/juego/`)
   acompañan. En la app instalada en iOS el encabezado (y la práctica del simulador, que no lo tiene) deja lugar
   a la barra de estado (`env(safe-area-inset-top)`, que sin `viewport-fit=cover` vale 0). Con `cover`, en
   horizontal el `body` y la pantalla completa del simulador dejan los laterales del notch
@@ -301,41 +320,66 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
     (iguales en los dos temas) y los autos se dibujan como en el juego (`dibujarAuto`, `dibujarSilueta`; los
     estacionados toman `COLORES_AJENOS` en orden, solo presentación);
     `devicePixelRatio` con tope 2.
-- `vercel.json` — el build de Vercel corre `node test/test.mjs`: **si la suite falla, el deploy no se publica.**
-  Cabeceras: en todo el sitio `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`
-  y `X-Frame-Options: DENY`; `sw.js` y `manifest.webmanifest` con `no-cache`; `/js/*` con `public, max-age=0,
-  must-revalidate`; `/img/*` con `public, max-age=86400, stale-while-revalidate=604800` (un día, sin
-  `immutable`: una imagen corregida conserva su nombre).
+- **Publicación** (etapa 6; paso a paso en [`PUBLICAR.md`](PUBLICAR.md)):
+  - `herramientas/encabezados.mjs` — arma el `_headers` de Cloudflare. En todo el sitio: la CSP
+    (`default-src 'self'`, scripts y estilos solo de archivos propios, imágenes propias y `data:`, `connect-src` al
+    sitio y al destino de la medición, sin marcos, plugins, `<base>` ni envíos de formularios), `nosniff`,
+    `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY` y `Permissions-Policy` (sin cámara,
+    micrófono, ubicación ni pagos). `sw.js` y `manifest.webmanifest` con `no-cache`; `/js/*` con `public, max-age=0,
+    must-revalidate`; `/img/*` con `public, max-age=86400, stale-while-revalidate=604800` (un día, sin `immutable`:
+    una imagen corregida conserva su nombre). Lo demás, con el de Cloudflare (`public, max-age=0,
+    must-revalidate`). **Un solo `Cache-Control` por ruta:** Cloudflare junta con coma los de dos reglas.
+    `encabezadosDe()` lo lee como Cloudflare (lo usan `servir.mjs` y las pruebas).
+  - `herramientas/preparar-publicacion.mjs` — corre las dos suites y, si pasan, arma `publicar/` con la lista
+    cerrada `PUBLICO` (sin pruebas, herramientas, documentos ni `dominio-viejo/`) y el `_headers`. Comprueba que
+    esté todo lo que piden las páginas y lo que guarda el service worker, y los límites de Cloudflare.
+  - `wrangler.jsonc` — el Worker `sacaelregistro` (solo archivos estáticos) con `publicar/`, `"404-page"` (no
+    «single-page-application»: devolvería la portada con 200 para una imagen que falta, y el service worker la
+    guardaría), sin `workers.dev` y con `sacaelregistro.com.ar` y `www`.
+  - `404.html` — lo que no existe, con estado 404 y rutas absolutas (se sirve a cualquier profundidad).
+  - `herramientas/servir.mjs` — servidor local con los mismos encabezados (`--publicar`: `publicar/` como Cloudflare).
+  - `vercel.json` y `dominio-viejo/` — lo único que queda en `examen-conducir.vercel.app`. El build corre
+    `node test/test.mjs` (**si la suite falla, el deploy no se publica**) y publica solo `dominio-viejo/`. Su
+    `index.html` traspasa el progreso al dominio nuevo y su `sw.js` apaga el service worker viejo. Todo lo
+    demás redirige con 308 a la misma ruta del dominio nuevo; `/`, `/index.html` y `/sw.js` quedan afuera de la
+    redirección, porque un navegador nunca sigue una redirección para el service worker.
+  - `js/traspaso.js` — recibe el progreso (`#traspaso=…`). Es el primer import de `js/app.js`, antes que
+    `progreso.js` y la medición. Guarda solo las claves que no existen y limpia la dirección.
+  - Links viejos del juego: `esLinkDelJuego()` (`js/ruta.js`) reconoce `#/cuadra`, `#/encerrado`, `#/cochera`,
+    `#/1`…`#/3` (con `/como` o sin) y `?n=…`, y `navegar()` los manda a `juego/` con su `?r=`.
 - `herramientas/convertir_senales_webp.mjs` — genera los `.webp` de las señales y el volante chico.
 - `herramientas/cargar_explicaciones.mjs` — carga en `data/explicaciones.json` líneas "N: texto" (N = número de la
   pregunta en el DOCX); las equivalentes reciben la misma explicación. La lista para el dueño está en
   `../Explicaciones - lista de preguntas.md` (fuera del repo).
 - `test/` — suite completa (`node test/test.mjs`, resultado esperado `Todo OK ✔`): `test.mjs` importa
   `test-estacionamiento.mjs`, `test-decisiones.mjs`, `test-offline.mjs` (service worker, manifest, cabeceras,
-  SEO, persistencia, guardar señales) y `test-medicion.mjs` (medición anónima).
+  SEO, persistencia, guardar señales), `test-medicion.mjs` (medición anónima) y `test-publicacion.mjs` (sin
+  código en línea, `_headers`, lo que se publica, links viejos del juego y la mudanza). Aparte, en Chromium con
+  la CSP puesta: `node test/test-navegador.mjs` (necesita playwright-core; `--publicar` prueba `publicar/`).
 
 ## Sin conexión: service worker
 
 `sw.js` (sin dependencias, ES2020) guarda la app para abrirla sin conexión:
 
 - **Código y datos** (navegación, JS, CSS, JSON): **red primero**. Si la red responde, se usa y se actualiza
-  la copia (`examen-conducir-armazon-v<VERSION_ARMAZON>`); si falla o da 5xx, se usa la copia. Así, publicar no
+  la copia (`sacaelregistro-armazon-v<VERSION_ARMAZON>`); si falla o da 5xx, se usa la copia. Así, publicar no
   exige versionar nada: si la página responde antes del tope, llega lo último. Con la red más lenta que el tope
   se sigue viendo la versión guardada hasta una visita con mejor conexión.
 - Solo la **navegación** tiene tope (`TOPE_RED_MS` = 3,5 s). Si la página sale de la copia, el resto de esa carga
   también (`cargasDesdeCopia`), porque los imports entre módulos no llevan `?v` y mezclar versiones rompe los exports.
   Por lo mismo, la respuesta tardía de esa página **no se guarda**: un `index.html` nuevo junto a módulos viejos
   sería la mezcla que se quiere evitar.
-- **Imágenes** (`img/`): **caché primero** (`examen-conducir-imagenes-v<VERSION_IMAGENES>`). Cada señal queda
+- **Imágenes** (`img/`): **caché primero** (`sacaelregistro-imagenes-v<VERSION_IMAGENES>`). Cada señal queda
   guardada la primera vez que se ve o con "Guardar señales sin conexión" del pie. Si falta la copia se pide con
-  `cache: 'no-cache'`: `vercel.json` deja `img/` un día (y una semana más de `stale-while-revalidate`) en la caché
+  `cache: 'no-cache'`: el `_headers` deja `img/` un día (y una semana más de `stale-while-revalidate`) en la caché
   HTTP, y sin eso el service worker nuevo guardaría la imagen vieja aunque se haya subido `VERSION_IMAGENES`.
 - Solo GET del mismo origen, sin `Range`, y respuestas 200; la copia se guarda sin `?v` ni `#`.
 - `PRECACHE` lista lo necesario para abrir sin conexión. `test-offline.mjs` la compara con lo que referencia
   `index.html`, el **grafo real de imports** desde `js/app.js`, los JSON que piden esos módulos y los íconos del
   manifest: **si se agrega, renombra o quita un módulo JS (o un recurso de `index.html`), la suite falla hasta
   actualizar `PRECACHE`**. Es a propósito.
-- Al activarse borra las cachés `examen-conducir-*` de otras versiones. Subir `VERSION_ARMAZON` solo hace falta
+- Al activarse borra las cachés `sacaelregistro-*` de otras versiones (hasta la etapa 6 eran `examen-conducir-*`: las
+  del dominio viejo las borra la mudanza). Subir `VERSION_ARMAZON` solo hace falta
   si cambia la forma de guardar; `VERSION_IMAGENES`, al corregir una imagen con el mismo nombre.
 - En local funciona en `http://localhost:8742`: después de cambiar de rama, recargar sin caché o, desde las
   herramientas del navegador, "Unregister" y "Clear site data".
@@ -349,7 +393,7 @@ Si el service worker publicado causa un problema (por ejemplo, deja a la gente c
 
    ```js
    'use strict';
-   const PREFIJO = 'examen-conducir-';
+   const PREFIJO = 'sacaelregistro-';
    self.addEventListener('install', () => self.skipWaiting());
    self.addEventListener('activate', event => {
      event.waitUntil(caches.keys()
@@ -364,8 +408,11 @@ Si el service worker publicado causa un problema (por ejemplo, deja a la gente c
 3. Subir el `?v` de `index.html` (cambió `app.js`) y correr `node test/test.mjs`: `test-offline.mjs` reconoce el
    apagado (sin `PRECACHE` y con `registration.unregister()`) y solo verifica que se active sin esperar, borre las
    cachés del sitio y no intercepte pedidos, así la emergencia no queda frenada por el build.
-4. Publicar. En la próxima visita con conexión, el navegador baja el `sw.js` nuevo (se sirve con `no-cache`),
-   borra las cachés y se desregistra; desde la navegación siguiente todo se pide a la red.
+4. Publicar (`PUBLICAR.md`). En la próxima visita con conexión, el navegador baja el `sw.js` nuevo (se sirve con
+   `no-cache`), borra las cachés y se desregistra; desde la navegación siguiente todo se pide a la red.
+
+El del dominio viejo ya es este mismo código, con el prefijo `examen-conducir-`: `dominio-viejo/sw.js` (ver
+«Publicación» en «Arquitectura»).
 
 Para volver a encenderlo: restaurar `sw.js` desde git (`git show <commit>:sw.js`), volver a poner
 `registrarServiceWorker();`, subir `?v` y verificar que la suite pase con las pruebas completas del service worker.
@@ -457,6 +504,15 @@ con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teóri
 - **Medición**: solo `js/medicion.js` tiene direcciones de otros servidores o vías para mandar datos (en `js/`
   y en `juego/js/`); los eventos no llevan preguntas, respuestas ni textos; el aviso del pie (a la vista, fuera
   de «Información») y el apagado compartido con el juego siguen en su lugar.
+- **CSP** (`test-publicacion.mjs`): ninguna página tiene `<script>` sin `src`, `<style>`, `style=`, `on…=` ni
+  `javascript:`; el HTML que arman los módulos (de `js/` y `juego/js/`) tampoco, ni `eval`, `new Function` u hojas de
+  estilo armadas en el momento; cada `<form>` frena el envío (`form-action 'none'`). Un ancho o un color que
+  dependa de un dato va por CSSOM (`el.style.width = …`), que la CSP permite.
+- **Publicación** (`test-publicacion.mjs`): `_headers` dentro de los límites de Cloudflare y con un solo
+  `Cache-Control` por ruta; lo que piden las páginas y lo que guarda el service worker se publica, y nada de
+  pruebas, herramientas ni documentos; `wrangler.jsonc` con `"404-page"`, sin `workers.dev` y con el dominio;
+  `vercel.json` que solo publica `dominio-viejo/` y no redirige `/`, `/index.html` ni `/sw.js`; la mudanza
+  (traspaso con su tope de 1 MB, apagado del service worker viejo) y los links viejos del juego.
 
 ### Chequeos manuales antes de publicar
 
@@ -470,6 +526,8 @@ con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teóri
   portada, práctica, teoría y simulador; "Guardar señales sin conexión" y el aviso "Sin conexión".
 - Medición, en el sitio publicado y con `?medicion=prueba`: la visita aparece en PostHog (Live) marcada como
   prueba y la casilla del pie la apaga (también en el juego).
+- Después de publicar: las comprobaciones de `PUBLICAR.md` (encabezados, 404, links de los reels y la mudanza
+  desde el dominio viejo).
 
 ## Ejecutar y desplegar
 
@@ -478,7 +536,11 @@ python3 -m http.server 8742 --directory .
 node test/test.mjs
 ```
 
-No usar `file://` (la carga de JSON no es portable). Deploy: push a `main` dispara el deploy de
-producción de Vercel; una rama pusheada genera un preview. En ambos casos el build corre la suite
-(`vercel.json`) y un fallo frena la publicación. También sirve `vercel deploy` (preview) y
-`vercel deploy --prod` desde esta carpeta. Nunca `--force` ni sincronizaciones destructivas.
+No usar `file://` (la carga de JSON no es portable). Para probar con los encabezados del sitio publicado (la CSP
+incluida), `node herramientas/servir.mjs 8744`.
+
+**Desde la etapa 6** (al publicarla): el sitio se publica en Cloudflare con `node herramientas/preparar-publicacion.mjs`
+y `npx wrangler@4 deploy`, siempre con el OK del dueño ([`PUBLICAR.md`](PUBLICAR.md)). Un push a `main` solo
+publica `dominio-viejo/` en `examen-conducir.vercel.app` (el build corre la suite y un fallo lo frena); una rama
+pusheada genera un preview de lo mismo. Hasta entonces, `main` sigue siendo el teórico viejo en Vercel. Nunca
+`--force` ni sincronizaciones destructivas.

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sacá el registro</title>
+<link rel="canonical" href="https://sacaelregistro.com.ar/">
+<noscript><meta http-equiv="refresh" content="0; url=https://sacaelregistro.com.ar/?r=examen-conducir"></noscript>
+<style>
+  html { color-scheme: light dark; }
+  body { margin: 0; min-height: 100vh; box-sizing: border-box; padding: 1.5rem; display: grid; place-items: center;
+    font: 1.05rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: center; }
+  a { color: inherit; font-weight: 650; }
+</style>
+</head>
+<body>
+<p>Nos mudamos a <a href="https://sacaelregistro.com.ar/?r=examen-conducir">sacaelregistro.com.ar</a>.</p>
+<script>
+// Lo único que queda en examen-conducir.vercel.app (ver vercel.json): lleva a la
+// gente al dominio nuevo con su progreso. El progreso vive en el localStorage de
+// este dominio, que el nuevo no puede leer: viaja en el fragmento de la dirección
+// (#traspaso=…, nunca llega a un servidor) y lo guarda js/traspaso.js del sitio,
+// sin pisar lo que ya haya allá. Antes de irse se borra la copia sin conexión del
+// sitio viejo. Va escrito acá adentro para no depender de otro pedido.
+(function () {
+  'use strict';
+  var DESTINO = 'https://sacaelregistro.com.ar/';
+  // La medición del sitio nuevo lo registra como «ref». Una comprobación automática
+  // (con ?medicion=prueba) sigue marcada como prueba del otro lado.
+  var ORIGEN = '?r=examen-conducir' + (/[?&]medicion=prueba(&|$)/.test(location.search) ? '&medicion=prueba' : '');
+  var TOPE = 1000000;                  // largo de dirección que aceptan todos los navegadores
+  // Si no entra todo, se deja afuera primero lo que es de paso.
+  var PRESCINDIBLES = ['examen-conducir:sesion-activa', 'boceto-ux:sesion-activa',
+    'examen-conducir:ultimo-resultado', 'examen-conducir:historial'];
+
+  function traspasable(clave) {
+    return clave === 'tema' || clave.indexOf('examen-conducir:') === 0 || clave.indexOf('boceto-ux:') === 0;
+  }
+  function base64url(texto) {
+    return btoa(unescape(encodeURIComponent(texto))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  var datos = {};
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var clave = localStorage.key(i);
+      if (clave && traspasable(clave)) datos[clave] = localStorage.getItem(clave);
+    }
+  } catch (e) { /* sin almacenamiento: se muda sin progreso */ }
+
+  var ruta = /^#\/[^#\s]*$/.test(location.hash) && location.hash.length <= 300 ? location.hash : '';
+  function direccion() {
+    for (var k in datos) {
+      if (Object.prototype.hasOwnProperty.call(datos, k)) {
+        return DESTINO + ORIGEN + '#traspaso=' + base64url(JSON.stringify({ v: 1, ruta: ruta, datos: datos }));
+      }
+    }
+    return DESTINO + ORIGEN + ruta;
+  }
+  var url = direccion();
+  for (var j = 0; url.length > TOPE && j < PRESCINDIBLES.length; j++) {
+    delete datos[PRESCINDIBLES[j]];
+    url = direccion();
+  }
+  if (url.length > TOPE) url = DESTINO + ORIGEN + ruta;
+
+  var ido = false;
+  function irse() {
+    if (ido) return;
+    ido = true;
+    location.replace(url);
+  }
+  var limpiezas = [];
+  try {
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+      limpiezas.push(navigator.serviceWorker.getRegistrations().then(function (lista) {
+        return Promise.all(lista.map(function (r) { return r.unregister(); }));
+      }));
+    }
+    if (window.caches && caches.keys) {
+      limpiezas.push(caches.keys().then(function (nombres) {
+        return Promise.all(nombres.filter(function (n) { return n.indexOf('examen-conducir-') === 0; })
+          .map(function (n) { return caches.delete(n); }));
+      }));
+    }
+  } catch (e) { /* sin service worker ni cachés */ }
+  if (!limpiezas.length) {
+    irse();
+  } else {
+    Promise.all(limpiezas).then(irse, irse);
+    setTimeout(irse, 1500);
+  }
+})();
+</script>
+</body>
+</html>

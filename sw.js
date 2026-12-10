@@ -12,7 +12,8 @@
 // - Imágenes (img/): CACHÉ PRIMERO. Cada señal queda guardada la primera
 //   vez que se ve (o con "Guardar las señales…" del pie). Si falta la copia,
 //   se pide con cache: 'no-cache', para no guardar la versión vieja que el
-//   navegador tenga en su caché HTTP (vercel.json deja img/ un día y más).
+//   navegador tenga en su caché HTTP (el _headers de Cloudflare deja img/ un
+//   día y más; ver herramientas/encabezados.mjs).
 // - Solo GET del mismo origen y respuestas 200; la copia se guarda sin ?v.
 //
 // Si se corrige una imagen conservando su nombre, subir VERSION_IMAGENES.
@@ -21,7 +22,9 @@
 
 const VERSION_ARMAZON = 1;
 const VERSION_IMAGENES = 1;
-const PREFIJO = 'examen-conducir-';
+// Desde la mudanza a sacaelregistro.com.ar (2026-12): en el dominio viejo las
+// cachés se llamaban examen-conducir-* (las borra dominio-viejo/sw.js).
+const PREFIJO = 'sacaelregistro-';
 const ARMAZON = `${PREFIJO}armazon-v${VERSION_ARMAZON}`;
 const IMAGENES = `${PREFIJO}imagenes-v${VERSION_IMAGENES}`;
 const TOPE_RED_MS = 3500;
@@ -44,6 +47,7 @@ const PRECACHE = [
   'img/iconos/icono-maskable-512.png',
   'img/volante-96.png',
   'js/app.js',
+  'js/aviso-carga.js',
   'js/data.js',
   'js/dom.js',
   'js/estacionamiento/config.js',
@@ -61,7 +65,9 @@ const PRECACHE = [
   'js/quiz.js',
   'js/repaso.js',
   'js/ruta.js',
+  'js/tema-inicial.js',
   'js/tema.js',
+  'js/traspaso.js',
   'manifest.webmanifest',
 ];
 

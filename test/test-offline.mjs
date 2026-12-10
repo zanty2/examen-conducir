@@ -1,14 +1,17 @@
-// Sin conexión, instalable y compartir: cabeceras de Vercel, portada que no
-// espera el banco, manifest de la app instalable, service worker (sw.js),
-// aviso de conexión y vista previa al compartir (Open Graph, íconos, robots).
+// Sin conexión, instalable y compartir: cabeceras del sitio publicado (el
+// `_headers` de Cloudflare), portada que no espera el banco, manifest de la app
+// instalable, service worker (sw.js), aviso de conexión y vista previa al compartir
+// (Open Graph, íconos, robots).
 //
-// Lo corre `node test/test.mjs` (que también frena el deploy de Vercel), y se
-// puede correr solo con `node test/test-offline.mjs`.
+// Lo corre `node test/test.mjs` (que también frenan preparar-publicacion.mjs y el
+// deploy de Vercel), y se puede correr solo con `node test/test-offline.mjs`.
 
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve, relative } from 'node:path';
 import { Script, createContext, runInContext } from 'node:vm';
+import { reglasEncabezados } from '../herramientas/encabezados.mjs';
+import { DESTINO } from '../js/medicion.js';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -36,51 +39,33 @@ function pngDeTamano(ruta, ancho, alto, archivo, regla) {
   check(t && t.ancho === ancho && t.alto === alto, archivo, `${regla}: PNG de ${ancho}×${alto}`, t ? `${ruta} mide ${t.ancho}×${t.alto}` : `${ruta} no es PNG`);
 }
 
-// ------------------------------------------------------------- vercel.json
+// ------------------------------------------------- encabezados del sitio
 
-// Claves de primer nivel que usa este sitio (https://openapi.vercel.sh/vercel.json).
-const CLAVES_VERCEL = new Set(['$schema', 'framework', 'installCommand', 'buildCommand', 'outputDirectory', 'headers']);
-
-function cabecera(vercel, source, key) {
-  const regla = (vercel.headers || []).find(h => h.source === source);
-  const h = regla && regla.headers.find(x => x.key.toLowerCase() === key.toLowerCase());
-  return h ? h.value : null;
+// Valor de un encabezado en la regla de una ruta exacta del `_headers`, o null.
+function cabecera(reglas, ruta, nombre) {
+  const regla = reglas.find(([r]) => r === ruta);
+  const par = regla && Object.entries(regla[1]).find(([k]) => k.toLowerCase() === nombre.toLowerCase());
+  return par ? par[1] : null;
 }
 
-function probarVercel() {
-  console.log('— vercel.json: build y cabeceras —');
-  let vercel;
-  try {
-    vercel = JSON.parse(leer('vercel.json'));
-  } catch (err) {
-    check(false, 'vercel.json', 'es JSON válido', err.message);
-    return;
-  }
-  for (const k of Object.keys(vercel)) check(CLAVES_VERCEL.has(k), 'vercel.json', 'solo claves conocidas de primer nivel', k);
-  check(vercel.buildCommand === 'node test/test.mjs', 'vercel.json', 'el build corre la suite');
-  check(vercel.outputDirectory === '.', 'vercel.json', 'publica la raíz del repositorio');
-  check(Array.isArray(vercel.headers), 'vercel.json', 'headers es una lista');
-  for (const regla of vercel.headers || []) {
-    check(typeof regla.source === 'string' && regla.source.startsWith('/'), 'vercel.json', 'cada regla tiene source que empieza con /', JSON.stringify(regla.source));
-    check(Array.isArray(regla.headers) && regla.headers.length > 0, 'vercel.json', `${regla.source}: headers es una lista no vacía`);
-    for (const h of regla.headers || []) {
-      check(Object.keys(h).sort().join() === 'key,value' && typeof h.key === 'string' && typeof h.value === 'string',
-        'vercel.json', `${regla.source}: cada cabecera es { key, value } con textos`, JSON.stringify(h));
-    }
-  }
-  check(cabecera(vercel, '/(.*)', 'X-Content-Type-Options') === 'nosniff', 'vercel.json', 'nosniff en todo el sitio');
-  check(cabecera(vercel, '/(.*)', 'Referrer-Policy') === 'strict-origin-when-cross-origin', 'vercel.json', 'Referrer-Policy en todo el sitio');
-  check(cabecera(vercel, '/(.*)', 'X-Frame-Options') === 'DENY', 'vercel.json', 'X-Frame-Options: DENY en todo el sitio');
-  check(cabecera(vercel, '/(.*)', 'Cache-Control') === null, 'vercel.json', 'la regla global no fija Cache-Control (cada ruta tiene la suya)');
-  const js = cabecera(vercel, '/js/(.*)', 'Cache-Control') || '';
-  check(/max-age=0/.test(js) && /must-revalidate|no-cache/.test(js), 'vercel.json', 'los módulos de /js/ se revalidan en cada carga');
-  check(cabecera(vercel, '/img/(.*)', 'Cache-Control') === 'public, max-age=86400, stale-while-revalidate=604800',
-    'vercel.json', 'las imágenes se guardan un día y se revalidan en segundo plano una semana (sin immutable)');
-  const todas = (vercel.headers || []).flatMap(r => r.headers || []).map(h => h.key.toLowerCase());
+// Las cabeceras que tenía vercel.json cuando el sitio estaba en Vercel, ahora en el
+// `_headers` de Cloudflare (herramientas/encabezados.mjs). La CSP y el formato se
+// prueban en test-publicacion.mjs.
+function probarEncabezados() {
+  console.log('— _headers: cabeceras del sitio publicado —');
+  const reglas = reglasEncabezados(DESTINO.host);
+  check(reglas[0] && reglas[0][0] === '/*', '_headers', 'la primera regla es la de todo el sitio');
+  check(cabecera(reglas, '/*', 'X-Content-Type-Options') === 'nosniff', '_headers', 'nosniff en todo el sitio');
+  check(cabecera(reglas, '/*', 'Referrer-Policy') === 'strict-origin-when-cross-origin', '_headers', 'Referrer-Policy en todo el sitio');
+  check(cabecera(reglas, '/*', 'X-Frame-Options') === 'DENY', '_headers', 'X-Frame-Options: DENY en todo el sitio');
+  check(cabecera(reglas, '/*', 'Cache-Control') === null, '_headers', 'la regla global no fija Cache-Control (Cloudflare juntaría los valores con coma)');
+  const js = cabecera(reglas, '/js/*', 'Cache-Control') || '';
+  check(/max-age=0/.test(js) && /must-revalidate|no-cache/.test(js), '_headers', 'los módulos de /js/ se revalidan en cada carga');
+  check(cabecera(reglas, '/img/*', 'Cache-Control') === 'public, max-age=86400, stale-while-revalidate=604800',
+    '_headers', 'las imágenes se guardan un día y se revalidan en segundo plano una semana (sin immutable)');
   for (const ruta of ['/sw.js', '/manifest.webmanifest']) {
-    check(/no-cache|max-age=0/.test(cabecera(vercel, ruta, 'Cache-Control') || ''), 'vercel.json', `${ruta} se revalida en cada pedido (no-cache)`);
+    check(/no-cache|max-age=0/.test(cabecera(reglas, ruta, 'Cache-Control') || ''), '_headers', `${ruta} se revalida en cada pedido (no-cache)`);
   }
-  check(!todas.includes('content-security-policy'), 'vercel.json', 'sin CSP (sin report-uri nadie se enteraría de lo que bloquea)');
 }
 
 // ------------------------------------------------------ portada sin datos
@@ -223,7 +208,7 @@ function probarApagado(sw) {
     check(false, 'sw.js', 'es un script válido', err.message);
   }
   check(/skipWaiting\(\)/.test(sw), 'sw.js', 'el apagado se activa sin esperar');
-  check(/caches\.delete\(/.test(sw) && /startsWith\('examen-conducir-'\)|startsWith\(PREFIJO\)/.test(sw), 'sw.js', 'el apagado borra las cachés del sitio');
+  check(/caches\.delete\(/.test(sw) && /startsWith\('sacaelregistro-'\)|startsWith\(PREFIJO\)/.test(sw), 'sw.js', 'el apagado borra las cachés del sitio');
   check(!/addEventListener\('fetch'/.test(sw), 'sw.js', 'el apagado no intercepta pedidos');
 }
 
@@ -354,13 +339,15 @@ async function probarServiceWorkerSimulado() {
   const archivo = 'sw.js (simulado)';
   const lista = listaPrecache(leer('sw.js')) || [];
 
-  almacen.set('examen-conducir-armazon-v0', new Map());
+  const prefijo = (leer('sw.js').match(/const PREFIJO = '([^']+)';/) || [])[1];
+  check(prefijo === 'sacaelregistro-', archivo, 'las cachés llevan el nombre del sitio (sacaelregistro-*)', String(prefijo));
+  almacen.set(`${prefijo}armazon-v0`, new Map());
   almacen.set('otra-app', new Map());
   await (await evento('install')).terminar();
-  const armazon = [...almacen.keys()].find(n => /^examen-conducir-armazon-v\d+$/.test(n) && n !== 'examen-conducir-armazon-v0');
+  const armazon = [...almacen.keys()].find(n => n.startsWith(`${prefijo}armazon-v`) && /-v\d+$/.test(n) && n !== `${prefijo}armazon-v0`);
   check(armazon && lista.every(r => almacen.get(armazon).has(new URL(r, `${origen}/`).href)), archivo, 'install guarda todo PRECACHE');
   await (await evento('activate')).terminar();
-  check(!almacen.has('examen-conducir-armazon-v0') && almacen.has('otra-app') && almacen.has(armazon), archivo, 'activate borra solo las cachés viejas propias');
+  check(!almacen.has(`${prefijo}armazon-v0`) && almacen.has('otra-app') && almacen.has(armazon), archivo, 'activate borra solo las cachés viejas propias');
 
   // Red primero: responde la red y se actualiza la copia (sin ?v).
   sw.ponerRed(() => Promise.resolve(respuesta('app nueva')));
@@ -449,7 +436,7 @@ async function probarServiceWorkerSimulado() {
   e = await evento('fetch', { request: pedido('img/senales/pare.webp') });
   check((await e.respondio).cuerpo === 'señal', archivo, 'una señal nueva se pide a la red');
   await e.terminar();
-  const imagenes = [...almacen.keys()].find(n => /^examen-conducir-imagenes-v\d+$/.test(n));
+  const imagenes = [...almacen.keys()].find(n => n.startsWith(`${prefijo}imagenes-v`));
   check(imagenes && almacen.get(imagenes).has(`${origen}/img/senales/pare.webp`), archivo, 'la señal vista queda en la caché de imágenes');
   check(sw.modos.at(-1) === 'no-cache', archivo, "la señal que falta se pide con cache: 'no-cache' (no guarda la versión vieja de la caché HTTP)", String(sw.modos.at(-1)));
   sw.ponerRed(() => Promise.resolve(respuesta('señal cambiada')));
@@ -627,7 +614,7 @@ function probarAvisoYEncabezado() {
 
 // -------------------------------------------------- compartir y buscadores
 
-const SITIO = 'https://examen-conducir.vercel.app/';
+const SITIO = 'https://sacaelregistro.com.ar/';
 
 function probarCompartir() {
   console.log('— Vista previa al compartir, íconos y buscadores —');
@@ -665,19 +652,19 @@ function probarCompartir() {
     const rel = (m[0].match(/rel="([^"]*)"/) || [])[1] || '';
     check(/\b(?:canonical|license|external)\b/.test(rel) || /<a\b/.test(m[0]), 'index.html', 'no carga nada de otros sitios', m[0].slice(0, 120));
   }
-  // robots.txt y sitemap.xml de una URL.
+  // robots.txt y sitemap.xml con la portada y el juego.
   const robots = existsSync(join(raiz, 'robots.txt')) ? leer('robots.txt') : '';
   check(/^User-agent: \*$/m.test(robots) && !/^Disallow: \/\s*$/m.test(robots), 'robots.txt', 'permite indexar el sitio');
   check(robots.includes(`Sitemap: ${SITIO}sitemap.xml`), 'robots.txt', 'apunta al sitemap absoluto');
   const sitemap = existsSync(join(raiz, 'sitemap.xml')) ? leer('sitemap.xml') : '';
   const locs = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]);
   check(/^<\?xml version="1\.0" encoding="UTF-8"\?>/.test(sitemap) && /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/.test(sitemap), 'sitemap.xml', 'sitemap XML válido');
-  check(locs.length === 1 && locs[0] === SITIO, 'sitemap.xml', 'una sola URL: la portada', locs.join(', '));
+  check(locs.length === 2 && locs[0] === SITIO && locs[1] === `${SITIO}juego/`, 'sitemap.xml', 'dos URL: la portada y el juego', locs.join(', '));
 }
 
 export async function probar() {
   fallos = 0;
-  probarVercel();
+  probarEncabezados();
   probarPortadaSinDatos();
   probarManifest();
   probarServiceWorker();

@@ -1,0 +1,29 @@
+// Publicación del sitio entero (el teórico y el juego) en Cloudflare: un Worker que
+// solo sirve archivos estáticos (sin código de servidor: los pedidos son gratis e
+// ilimitados). Es el mismo Worker que publicaba el juego solo desde ../juego/.
+//
+//   node herramientas/preparar-publicacion.mjs   arma ./publicar (corre las suites antes)
+//   npx wrangler@4 deploy                        publica (solo con el OK del dueño)
+//
+// Paso a paso en PUBLICAR.md.
+{
+  "name": "sacaelregistro",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    // Lo arma preparar-publicacion.mjs, con el _headers de seguridad adentro.
+    "directory": "./publicar",
+    // Una dirección que no existe muestra 404.html con estado 404. No «single-page-application»:
+    // devolvería la portada con estado 200 también para una imagen o un JSON que falten, y
+    // el service worker la guardaría como si fuera la imagen.
+    "not_found_handling": "404-page"
+  },
+  // Sin la copia en sacaelregistro.sacaelregistro.workers.dev (la dirección de prueba de
+  // antes del dominio): una sola dirección para el sitio. Para volver a tenerla, true.
+  "workers_dev": false,
+  // El dominio propio. Wrangler crea solo los registros DNS y el certificado de cada uno;
+  // no cargar registros a mano con estos nombres.
+  "routes": [
+    { "pattern": "sacaelregistro.com.ar", "custom_domain": true },
+    { "pattern": "www.sacaelregistro.com.ar", "custom_domain": true }
+  ]
+}

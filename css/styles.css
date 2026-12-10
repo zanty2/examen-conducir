@@ -300,6 +300,9 @@ main:focus { outline: none; }
   padding: 3rem 1rem;
   color: var(--tinta-suave);
 }
+/* Sin JavaScript no hay nada que esperar: queda solo el aviso del <noscript>.
+   (Era un <style> dentro del <noscript>, que la CSP del sitio no deja.) */
+@media (scripting: none) { .estado-carga { display: none; } }
 .estado-error strong { color: var(--mal); }
 .detalle-tecnico { max-width: 60ch; margin: .8rem auto 0; font-size: .85rem; text-align: left; }
 .detalle-tecnico summary { display: inline-flex; align-items: center; cursor: pointer; }
@@ -377,6 +380,7 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .btn.peligro { background: var(--rojo); }
 .btn:disabled { opacity: .55; cursor: not-allowed; }
 .acciones { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.acciones.acciones-centradas { justify-content: center; }
 
 /* respuesta al toque, en reemplazo del resaltado del navegador */
 .btn:active:not(:disabled) { filter: brightness(.9); }

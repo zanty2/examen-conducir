@@ -89,11 +89,19 @@ El sitio unificado conviene armarlo sobre `web/`, sumándole el juego como carpe
      (uno por práctica en vez de uno por pregunta respondida), maniobra terminada en el simulador, señales
      guardadas sin conexión e instalación de la app.
    - El service worker no manda nada. Solo se mide el sitio publicado: las vistas previas de Vercel no.
-6. **Seguridad y publicación.**
-   - CSP para todo el sitio: hay que sacar 2 scripts inline del `index.html` de `web/`.
-   - Las cabeceras de `vercel.json` pasan al `_headers` de Cloudflare.
-   - Service worker con cachés renombradas.
-   - Publicar en `sacaelregistro.com.ar` con el OK del dueño y redirigir `examen-conducir.vercel.app`.
+6. **Seguridad y publicación.** **Lista en local el 2026-12-10; falta publicar, con el OK del dueño**
+   ([`../../PUBLICAR.md`](../../PUBLICAR.md)).
+   - CSP para todo el sitio: hay que sacar 2 scripts inline del `index.html` de `web/`. Hecho: pasaron a
+     `js/tema-inicial.js` y `js/aviso-carga.js`; los anchos de las barras van por CSSOM y el estilo del
+     `<noscript>`, por `@media (scripting: none)`. La suite controla que no vuelva nada en línea, y una prueba en
+     Chromium con la CSP puesta (`test/test-navegador.mjs`) recorre el sitio sin una sola violación.
+   - Las cabeceras de `vercel.json` pasan al `_headers` de Cloudflare. Hecho (`herramientas/encabezados.mjs`),
+     con `Permissions-Policy` y un solo `Cache-Control` por ruta.
+   - Service worker con cachés renombradas. Hecho: `sacaelregistro-*`.
+   - Publicar en `sacaelregistro.com.ar` con el OK del dueño y redirigir `examen-conducir.vercel.app`. Armado:
+     `wrangler.jsonc` con `"404-page"` y sin `workers.dev`; en Vercel queda solo `dominio-viejo/` (página de
+     mudanza y service worker de apagado) y el resto redirige con 308. Orden: primero Cloudflare, después el
+     push a `main`.
 7. **Documentación.** Un solo `CLAUDE.md` y un solo `PUBLICAR.md` para el sitio. `juego/` queda archivado
    como historia.
 
@@ -117,12 +125,16 @@ y un informe al dueño. Las etapas 2 y 4 cambian lo que se ve: se muestran antes
   Hasta publicar, todo vive en la rama `integracion`.
 - **Service worker:** quien ya visitó `examen-conducir.vercel.app` tiene su copia sin conexión. Al
   redirigir el dominio hay que dejar ahí un service worker que se apague solo; el «interruptor» de
-  `web/CLAUDE.md` sirve para eso.
+  `web/CLAUDE.md` sirve para eso. **Resuelto en la etapa 6:** `dominio-viejo/sw.js` es ese interruptor y
+  `vercel.json` no redirige `/sw.js` (un navegador no sigue redirecciones para el service worker); además, la
+  página de mudanza lo desregistra y borra sus cachés antes de irse.
 - **Progreso guardado:** el progreso del teórico (claves `examen-conducir:*`) y la elección sobre la
   medición viven en el `localStorage` de `examen-conducir.vercel.app`, que otro dominio no puede leer. Al
   redirigir, quien llega a `sacaelregistro.com.ar` empieza de cero, salvo que se arme un traspaso (por
   ejemplo, una página en el dominio viejo que pase el progreso en el link de la redirección) o se avise.
-  Visto en la etapa 5.
+  Visto en la etapa 5. **Resuelto en la etapa 6** con esa página: `dominio-viejo/index.html` manda el progreso
+  en el fragmento (`#traspaso=…`, no llega a ningún servidor) y `js/traspaso.js` lo guarda del lado nuevo sin pisar
+  nada. En el dominio viejo no había elección sobre la medición que pasar: `main` nunca midió.
 - **Simulador:** cambiar el dibujo es seguro. Cambiar la física obliga a regenerar los 14 fotogramas y
   volver a validar el autopiloto. Si algo no cierra, el simulador conserva su física y solo cambia el
   dibujo.

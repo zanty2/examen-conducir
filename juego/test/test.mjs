@@ -15,7 +15,8 @@ import { calcularCamara, camaraAPantalla, camaraAMundo } from '../js/dibujo.js';
 import { SOLUCIONES } from '../js/soluciones.js';
 import { prepararDemostracion, describirMovimiento, pasoDeGuia } from '../js/demostracion.js';
 import { crearMedicion, esLocal, leerOrigen, describirEntorno, DESTINO } from '../../js/medicion.js';
-import { archivoEncabezados } from '../herramientas/encabezados.mjs';
+import { archivoEncabezados } from '../../herramientas/encabezados.mjs';
+import { PUBLICO } from '../../herramientas/preparar-publicacion.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 let fallas = 0, pruebas = 0;
@@ -469,7 +470,7 @@ for (const n of NIVELES) {
     try { readFileSync(new URL(`../${ruta}`, import.meta.url)); } catch (e) { existe = false; }
     ok(existe, `index.html referencia un archivo que existe: ${m[1]}`);
   }
-  // Publicación: la CSP del sitio (herramientas/encabezados.mjs) prohíbe código
+  // Publicación: la CSP del sitio (../../herramientas/encabezados.mjs) prohíbe código
   // y estilos escritos dentro del HTML; con uno solo, en el sitio publicado algo deja de andar.
   ok(!/\son[a-z]+\s*=/i.test(html) && !/\sstyle\s*=/i.test(html) && !/<style\b/i.test(html)
     && [...html.matchAll(/<script\b([^>]*)>/gi)].every(m => /\ssrc=/.test(m[1])),
@@ -493,11 +494,15 @@ for (const n of NIVELES) {
     && /<link rel="canonical" href="https:\/\/sacaelregistro\.com\.ar\/juego\/">/.test(html),
     'index.html: título, descripción y dirección para compartir el link');
   ok(!/name="robots"[^>]*noindex/.test(html), 'index.html se puede indexar en buscadores');
-  let robots = '';
-  try { robots = readFileSync(new URL('../robots.txt', import.meta.url), 'utf8'); } catch (e) { robots = ''; }
+  // Desde la etapa 6 se publica el sitio entero (../../herramientas/preparar-publicacion.mjs):
+  // el robots.txt y el sitemap son los del sitio, y el juego va en /juego/.
+  let robots = '', sitemap = '';
+  try { robots = readFileSync(new URL('../../robots.txt', import.meta.url), 'utf8'); } catch (e) { robots = ''; }
+  try { sitemap = readFileSync(new URL('../../sitemap.xml', import.meta.url), 'utf8'); } catch (e) { sitemap = ''; }
   ok(/^User-agent: \*$/m.test(robots) && /^Allow: \/$/m.test(robots) && !/^Disallow: \/\s*$/m.test(robots)
-    && /'robots\.txt'/.test(readFileSync(new URL('../herramientas/preparar-publicacion.mjs', import.meta.url), 'utf8')),
-    'robots.txt propio deja indexar todo y se publica (si no, el sitio devolvería la página del juego)');
+    && sitemap.includes('<loc>https://sacaelregistro.com.ar/juego/</loc>')
+    && PUBLICO.includes('robots.txt') && ['index.html', 'css', 'js', 'img'].every(p => PUBLICO.includes(`juego/${p}`)),
+    'el sitio publica el juego entero en /juego/, lo deja indexar y lo lista en el sitemap');
   const og = meta('og:image');
   let png = null;
   try { png = readFileSync(new URL(`../${og.replace('https://sacaelregistro.com.ar/juego/', '')}`, import.meta.url)); } catch (e) { png = null; }
@@ -518,7 +523,7 @@ for (const n of NIVELES) {
   // Desde la integración el juego toma del sitio los estilos, los íconos, el tema, la
   // tipografía de los títulos y las imágenes de la marca. La lista tiene que estar
   // completa: todo lo de ../ que pide index.html y todo módulo del sitio que se importa.
-  const DEL_SITIO = ['css/styles.css', 'js/iconos.js', 'js/tema.js', 'js/medicion.js', 'fuentes/bricolage-grotesque.woff2', 'img/volante-96.png', 'img/iconos/favicon-32.png'];
+  const DEL_SITIO = ['css/styles.css', 'js/tema-inicial.js', 'js/iconos.js', 'js/tema.js', 'js/medicion.js', 'fuentes/bricolage-grotesque.woff2', 'img/volante-96.png', 'img/iconos/favicon-32.png'];
   const pedidos = new Set();
   for (const m of html.matchAll(/(?:href|src)="\.\.\/([^"#?]+)/g)) {
     if (!m[1].endsWith('/') && !/apple-touch-icon/.test(m[1])) pedidos.add(m[1]);   // el de iOS solo se pide al agregar a inicio
