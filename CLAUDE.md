@@ -1,12 +1,18 @@
-# Guía para Claude Code — repositorio oficial
+# Guía para Claude Code — «Sacá el registro»
 
 Este repositorio (`web/`) es la **fuente oficial** del sitio publicado en <https://sacaelregistro.com.ar>
-(Cloudflare, desde el 2026-12-10). `examen-conducir.vercel.app` sigue conectado a Vercel mediante `.vercel/`
-(no tocar esa carpeta ni recrear el proyecto), pero solo sirve la mudanza al dominio nuevo. Desde el **27 de agosto de 2026**
-contiene el rediseño UX promovido desde `../boceto-ux/`, que queda fuera del
-repositorio solo como referencia histórica: no editar allí. La etapa 1 del plan de
+(Cloudflare, desde el 2026-12-10): el teórico en `/` y el juego de estacionar «¿Cómo salís de esta?» en `/juego/`.
+**Esta es la única guía de los dos** (etapa 7 de la integración, 2026-12-10), y [`PUBLICAR.md`](PUBLICAR.md) es la
+única guía de publicación. `examen-conducir.vercel.app` sigue conectado a Vercel mediante `.vercel/`
+(no tocar esa carpeta ni recrear el proyecto), pero solo sirve la mudanza al dominio nuevo.
+
+Desde el **27 de agosto de 2026** el repositorio contiene el rediseño UX promovido desde `../boceto-ux/`, que queda
+fuera del repositorio solo como referencia histórica: no editar allí. La etapa 1 del plan de
 mejoras del 26-09-2026 se trabajó en la rama `etapa-1`, la etapa 2 (práctica y simulador) en la rama `etapa-2`
-y la etapa 4 (sin conexión, imágenes livianas, repetición espaciada y simulador) en la rama `etapa-4`.
+y la etapa 4 (sin conexión, imágenes livianas, repetición espaciada y simulador) en la rama `etapa-4`. El juego
+nació el 2026-12-01 en `../juego/`, un repositorio aparte que quedó **archivado** el 2026-12-10: ahí no se edita ni
+se publica (su configuración de Cloudflare pasó a llamarse `wrangler.jsonc.archivado`, para que un
+`npx wrangler deploy` desde esa carpeta no pueda pisar el sitio con el juego viejo).
 
 > **Etapa 6 publicada el 2026-12-10, con el OK del dueño.** El sitio entero (teórico y juego) está en
 > `sacaelregistro.com.ar` (Cloudflare, Worker `sacaelregistro`, versión `b4fd4e72`) y `examen-conducir.vercel.app`
@@ -14,10 +20,21 @@ y la etapa 4 (sin conexión, imágenes livianas, repetición espaciada y simulad
 > Paso a paso, comprobaciones y registro de publicaciones en [`PUBLICAR.md`](PUBLICAR.md); cada publicación
 > necesita el OK del dueño.
 
-## Integración «Sacá el registro» (rama `integracion`, desde el 2026-12-10)
+## Reglas de trabajo con el dueño
+
+- Español rioplatense, directo. Si algo es mala idea o los números no dan, decirlo.
+- Avanzar sin consultar en lo reversible (código, estructura, librerías).
+- **Frenar y preguntar** antes de gastar plata, crear cuentas, tocar pagos, **hacer público algo** (publicar, un
+  push a GitHub o cualquier deploy con URL pública, aunque sea de prueba) o definir **nombre y dominio**. Traer
+  opciones; decide el dueño.
+- Al cerrar cada etapa: qué se hizo, cómo se prueba, qué se verificó, qué se supone y qué decisión hace falta.
+- Mantener al día las decisiones y los pendientes de este archivo; la historia va en [`docs/INFORME.md`](docs/INFORME.md).
+- Preguntarle en qué jurisdicción rindió cuando el trabajo llegue a esa parte (lo pide el brief).
+
+## Integración «Sacá el registro» (2026-12-10, terminada)
 
 El dueño decidió integrar el teórico y el juego en un solo sitio en `sacaelregistro.com.ar`. Plan por
-etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
+etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md); las siete se hicieron el 2026-12-10.
 
 - **Etapas hechas:**
   - 1: respaldo.
@@ -42,6 +59,9 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
     - El service worker usa cachés `sacaelregistro-*`.
     - `examen-conducir.vercel.app` queda como mudanza: traspasa el progreso y apaga el service worker viejo.
     - Los links viejos del juego por número (`#/3`, `?n=3`) también van a `/juego/`.
+  - 7: documentación unificada. Esta guía absorbió la del juego (su arquitectura quedó en
+    [`juego/README.md`](juego/README.md) y su registro de estado, en `docs/INFORME.md`, § 21), `PUBLICAR.md` es el
+    único y `../juego/` quedó archivado. `../Probar juego.command` sirve `web/`.
 - **Estilo único (pedido del dueño del 10-12):** todo el sitio, el juego incluido, tiene exactamente el
   estilo publicado en Vercel: estructura, colores del tema claro y del oscuro (los tokens de `main`),
   Bricolage Grotesque en los títulos y la fuente del sistema en el texto. **Sin emoji de color:** los
@@ -60,8 +80,6 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
   - El juego ya no se publica solo: se publica el sitio entero (etapa 6; el `preparar-publicacion.mjs` y el
     `robots.txt` propios del juego se borraron). Pesa ≈ 46 KB comprimido propio y ≈ 118 KB con lo que toma del sitio
     (tipografía y medición incluidas); la suite del juego pone topes de 60 y 140 KB.
-- **Faltan:**
-  - 7: documentación unificada y `../juego/` archivado.
 - **Decisiones del dueño del 10-12:**
   - Se mide todo el sitio con PostHog: anónimo, con aviso y con apagado. Reemplaza «Sin analítica»;
     hecho en la etapa 5 (ver «Medición anónima»).
@@ -81,18 +99,31 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
   - En navegador, con la CSP: `node test/test-navegador.mjs` (y `--publicar` para probar `publicar/`).
   - Publicar: `node herramientas/preparar-publicacion.mjs` y `npx wrangler@4 deploy` (solo con el OK del dueño);
     después, `node test/test-publicado.mjs` comprueba producción con `?medicion=prueba`.
-  - `../Probar juego.command` y la configuración «juego» de `../.claude/launch.json` todavía sirven la
-    carpeta vieja `../juego/`, que quedó como historia. **Nunca publicar desde `../juego/`:** su `wrangler.jsonc`
-    apunta al mismo Worker y pisaría el sitio entero con el juego solo.
+  - `../Probar juego.command` (doble clic) corre `node juego/herramientas/servir.mjs` en el 8743 y abre
+    `http://localhost:8743/juego/`. La vista previa «juego» de `../.claude/launch.json` tiene que correr ese mismo
+    archivo (`web/juego/herramientas/servir.mjs`): si apunta a `../juego/herramientas/servir.mjs`, sirve la carpeta
+    archivada.
+  - **Nunca publicar desde `../juego/`** (archivado): era el mismo Worker y pisaría el sitio entero con el juego viejo.
 - **Push a `main`:** desde la etapa 6 solo publica la mudanza en Vercel (siempre la misma), pero igual nada se
   sube a GitHub sin el OK del dueño (una rama pusheada publica una vista previa).
+- **Git:** se trabaja en la rama local `integracion`, que sale de `main`; GitHub la recibe con
+  `git push origin integracion:main` (un avance directo, con el OK del dueño). La `main` local quedó atrás (en
+  `4d149d6`): no trabajar en ella sin ponerla al día.
 
 ## Orden de lectura
 
 1. Este archivo.
-2. [`docs/REDISENO_UX_2026-08-25_AL_27.md`](docs/REDISENO_UX_2026-08-25_AL_27.md): cronología del rediseño, antes/después y razones, más los cambios posteriores al 27-08.
-3. [`docs/INFORME.md`](docs/INFORME.md): procedencia del contenido, investigación normativa e historia del proyecto.
-4. [`README.md`](README.md): ejecución, rutas, módulos y pruebas.
+2. [`PUBLICAR.md`](PUBLICAR.md), antes de publicar o de subir algo a GitHub.
+3. [`README.md`](README.md): ejecución, rutas, módulos y pruebas del sitio. [`juego/README.md`](juego/README.md):
+   cómo está hecho el juego (módulos, física, niveles, pantallas, controles y «Ver cómo se hace»).
+4. [`juego/docs/contexto-producto.md`](juego/docs/contexto-producto.md): el brief del dueño (por qué el juego va
+   primero, los reels, el cobro). Leerlo antes de trabajar en el juego o en el rumbo del producto.
+5. [`docs/INFORME.md`](docs/INFORME.md): procedencia del contenido, investigación normativa e historia del proyecto
+   (el juego y la integración, en § 21).
+6. [`docs/REDISENO_UX_2026-08-25_AL_27.md`](docs/REDISENO_UX_2026-08-25_AL_27.md): cronología del rediseño, antes/después y razones, más los cambios posteriores al 27-08.
+7. [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md) (el plan de la integración, cumplido) y
+   [`juego/docs/opciones-publicacion.md`](juego/docs/opciones-publicacion.md) (las opciones de nombre, dominio,
+   hosting y medición que se le presentaron al dueño).
 
 ## Decisiones del dueño (no revertir sin preguntar)
 
@@ -155,12 +186,49 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
   respuesta en rojo) **quedan como están** y no se marcan como duplicadas: 133 utilizables. Decisión del
   26-09-2026. Un simulacro toma como máximo una por grupo (`GRUPOS_PREGUNTAS`); la práctica muestra todas.
 
+### Del juego
+
+Registro de decisiones del juego desde el prototipo. Las del 2026-12-10 sobre la integración (medir todo el sitio,
+estilo de Vercel, escena del simulador, casilla en el pie) están en «Integración», más arriba.
+
+| Fecha | Decisión | Por qué |
+|---|---|---|
+| 2026-12-01 | HTML + Canvas 2D + módulos ES, sin dependencias ni compilación. | Carga en segundos con datos móviles y Android de gama media; nada que instalar. |
+| 2026-12-01 | Física propia (bicicleta + rectángulos redondeados + bisección), sin motor de física. | Un motor genérico no da radio de giro real ni contacto al milímetro; esto pesa pocos KB. |
+| 2026-12-01 | Un toque termina el intento; deshacer vuelve a la última parada. | Precisión por centímetros como en el género, sin obligar a rehacer 6 movimientos. |
+| 2026-12-01 | Cámara fija con todo el nivel a la vista. | Se ve la situación entera (sirve para reels) y no marea. |
+| 2026-12-01 | Rutas con fragmento (`#/encerrado`). | Funcionan en cualquier hosting estático. |
+| 2026-12-01 | Nivel 3 = última cochera del pasillo (pared al fondo). | Con lugar para pasarse, el buscador resolvía la cochera en 2 movimientos: no era «muy precisa». |
+| 2026-12-01 | **Veredicto del dueño:** dirección con volante arrastrado (queda por defecto); pedal: deslizar está bien, pero se mantienen las dos opciones. | Lo probó en su celular. |
+| 2026-12-01 | Juego jugable en horizontal: automático al girar el celular y forzado por CSS como opción. | Pedido del dueño: a mucha gente le resulta más cómodo. El forzado cubre la rotación bloqueada y navegadores internos (Instagram) que quizás no giran. |
+| 2026-12-01 | Dentro de Instagram el horizontal se pide con el botón. | El dueño lo probó: el navegador interno de Instagram no gira aunque se acueste el celular; con el botón anduvo. |
+| 2026-12-01 | «Ver cómo se hace»: la solución manejada por el motor del juego, no un video grabado. | Pedido del dueño (no le salía el nivel 3). Pesa < 3 KB, sirve en las dos orientaciones, muestra volante y pedal, y no se desincroniza si cambia la física: la suite la repite. |
+| 2026-12-01 | Soluciones «para enseñar»: mismo mínimo de movimientos, menos cambios de volante y, si alcanza, solo volante a fondo o derecho. | Las anteriores tenían ajustes de 8 cm (17 tramos en el nivel 3). Ahora son 3, 6 y 8 tramos y el nivel 1 es el estacionamiento en paralelo de manual. |
+| 2026-12-01 | El presupuesto de peso se mide comprimido (< 60 KB) en vez de < 120 KB sin comprimir. | Es lo que baja con datos móviles. |
+| 2026-12-01 | Ganar con la guía no deja récord; el panel propone repetirlo sin ayuda. | La meta es que aprenda la maniobra. Seguir la guía da siempre el mínimo, así que el récord y el reto se cumplían solos. |
+| 2026-12-01 | **Veredicto del dueño:** manejar y estacionar se siente bien en el celular; la pregunta del prototipo queda respondida. | Lo probó en su celular, con el nivel 3 incluido. |
+| 2026-12-01 | El nivel 3 queda como está: es «el difícil». | El dueño no podía solo y con la guía lo pasó: la guía es la salida del que se traba y la dificultad es el gancho de «¿cómo salís de esta?». Se revisa si la medición muestra abandono. |
+| 2026-12-01 | **Decisión del dueño:** hosting en Cloudflare y medición con PostHog. La marca «¿Cómo salís?» y el dominio `comosalis.com.ar` **se reemplazaron el 2026-12-09.** | Las opciones y los números están en [`juego/docs/opciones-publicacion.md`](juego/docs/opciones-publicacion.md). Cuentas, compras y publicaciones las hace o autoriza él. |
+| 2026-12-01 | El juego vive en `juego/`, repositorio propio, separado de `web/`. **Reemplazada el 2026-12-10 por la integración.** | `web/` estaba publicado y el prototipo no era público. |
+| 2026-12-04 | CSP estricta en el sitio publicado (`_headers`), armada con el destino de PostHog. Desde la etapa 6 vale para todo el sitio. | Hace cumplir en el navegador el invariante «lo único que sale a la red es la medición». |
+| 2026-12-09 | **Decisión del dueño:** el sitio se llama «Sacá el registro» (`sacaelregistro.com.ar`, más el `.com` redirigido si lo compra). «¿Cómo salís de esta?» queda como nombre del juego y de la serie de reels. | El sitio no es solo el juego: tiene que decir que sirve para practicar el teórico y sacar el registro. |
+| 2026-12-09 | La portada del juego sumó el teórico como «Muy pronto» y medía cuántos lo tocaban (`teorico_interes`). **Se quitó el 2026-12-10**, con el estilo del sitio. | Medía la demanda del teórico antes de integrarlo; con el teórico en la barra de secciones dejó de hacer falta. |
+| 2026-12-10 | **Pedido del dueño:** el juego con exactamente el estilo del sitio publicado en Vercel (estructura, colores de los dos temas y tipografía) y sin emojis, con íconos de línea. El menú pasa a ser una página del sitio. | El juego es una sección más de «Sacá el registro». |
+| 2026-12-10 | La medición del juego pasa a ser la de todo el sitio (`js/medicion.js`): mismo identificador, una sola elección para apagarla y solo desde el sitio publicado (`DESTINO.dominios`). | Etapa 5. Así no se cuentan las vistas previas de Vercel, y quien la apagó en el juego publicado sigue sin contarse en ninguna sección. |
+
 ### Pendientes del dueño (no resolver por cuenta propia)
 
 - Alias visible del nombre de la app (`nombreApp`) en el catálogo (hoy se busca pero no se muestra).
 - Cualquier cambio en los textos de la teoría de estacionamiento.
 - **Explicaciones de las preguntas** (etapa 3): el dueño aporta el contenido; se cargan en
   `data/explicaciones.json` por id. No se inventan ni se completan por cuenta propia.
+- **Juego:** probar el nivel 3 sin la guía (dice si la guía enseña la maniobra o solo lleva de la mano) y decir si
+  la velocidad máxima y la sensibilidad del volante están bien como vienen.
+- **`sacaelregistro.com`:** comprarlo o no (≈ US$11 por año en Cloudflare; es un gasto). Si lo compra, la
+  redirección al `.com.ar` está en `PUBLICAR.md`.
+- Ver si `@sacaelregistro` está libre en Instagram.
+- Abrir `examen-conducir.vercel.app` en un celular que haya usado el teórico viejo y confirmar que llega al dominio
+  nuevo con su progreso: es lo único de la mudanza que no se puede comprobar sin un dispositivo real.
 
 ### En espera hasta que haya algo oficial del municipio (no trabajar)
 
@@ -360,6 +428,59 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   Después de publicar, contra producción y con `?medicion=prueba`: `node test/test-publicado.mjs` (encabezados, CSP
   en cada pantalla, links de los reels, 404, service worker, medición y la mudanza de punta a punta).
 
+## Juego de estacionar (`juego/`)
+
+Es el paso 1 del plan del dueño (brief en [`juego/docs/contexto-producto.md`](juego/docs/contexto-producto.md)): un
+juego de estacionar por niveles, con vista aérea y situaciones reales al estilo de los reels de «¿cómo salís de
+esta?», que se difunde con esos reels. El prototipo tenía que responder **«¿se siente bien manejar y estacionar este
+auto en un celular?»**, y el dueño respondió que sí el 2026-12-01, jugando en su teléfono. Cómo está hecho (módulos,
+física, niveles, pantallas, controles, interfaz y «Ver cómo se hace») está en [`juego/README.md`](juego/README.md).
+
+- **Probar** (desde `web/`):
+
+  ```bash
+  node juego/herramientas/servir.mjs     # el sitio entero en el 8743 (el juego en /juego/), también por Wi-Fi y Tailscale
+  node juego/test/test.mjs               # suite base, sin dependencias → «Todo OK (215 pruebas)»
+  node juego/test/test-navegador.mjs     # Chromium con celular táctil emulado y la CSP → «Navegador OK (75 pruebas)»
+  ```
+
+  - En el celular: el servidor imprime las direcciones de la misma Wi-Fi y de Tailscale; el juego está en
+    `/juego/`. Las IP pueden cambiar. `../Probar juego.command` levanta lo mismo con doble clic.
+  - Para probarlo **dentro de Instagram**, mandarse el link por mensaje directo y abrirlo ahí.
+  - El servidor manda `Cache-Control: no-store`; con `python3 -m http.server` el celular puede quedarse
+    con módulos viejos.
+  - `test-navegador.mjs` usa `playwright-core` de otra carpeta de esta Mac (ver `RUTAS_PLAYWRIGHT`); si no
+    está, se saltea. Con una carpeta como argumento guarda capturas.
+- **Al cambiar la geometría de un nivel:** `node juego/herramientas/resolver.mjs <nivel> --rapido` da el mínimo de
+  movimientos; se actualiza `par` y `node juego/herramientas/resolver.mjs` (≈ 2,5 min) guarda las soluciones que
+  muestra «Ver cómo se hace». Si cambió el nivel 3 o el dibujo, `node juego/herramientas/generar-imagenes.mjs`
+  rehace la imagen para compartir.
+- **Invariantes del juego:**
+  - Física realista: dirección delantera, radio de giro real, nada de rotar sobre el centro. No volver a un modelo
+    arcade.
+  - La forma dibujada es la forma que choca; contacto exacto; un toque termina el intento.
+  - Cada nivel con su URL; reintento instantáneo; composición vertical.
+  - Todo nivel tiene una solución guardada que gana con el motor del juego (la que muestra «Ver cómo se hace»).
+  - Sin dependencias externas; del sitio, solo lo que lista la suite (`DEL_SITIO`); techo ES2020 en `juego/js/`.
+  - Lo único que sale a la red es la medición del sitio (`js/medicion.js`): las suites controlan que ningún otro
+    módulo use la red.
+  - Lo público del juego es `juego/index.html`, `css/`, `js/` e `img/` (en `/juego/`), más lo del sitio que lista la
+    suite; se publica con el sitio entero. El `robots.txt` y el sitemap son los del sitio.
+  - Nada de código ni estilos en línea en el HTML (`on…=`, `style=`, `<script>` sin `src`): la CSP los bloquea.
+- **Ideas anotadas, sin hacer:**
+  - Más niveles, con `resolver.mjs` como herramienta de diseño (la dificultad se mide en movimientos).
+  - URLs lindas (`/cochera` en vez de `#/cochera`) con una página por nivel, para que cada link compartido muestre
+    su propia imagen.
+  - Investigar qué maniobras toma el examen práctico en cada jurisdicción, para niveles «de examen».
+  - Una línea escrita a mano por nivel con «la idea» (p. ej. «como no te podés pasar, das la vuelta y entrás de
+    culata»), además del paso a paso automático.
+  - Con la medición: cuántos abren «Ver cómo se hace» en cada nivel (dice qué nivel frustra) y cuántos lo ganan
+    después sin la guía (dice si enseña).
+  - Dentro de Instagram, que no gira: detectar con el acelerómetro que el jugador acostó el celular y girar solo,
+    eligiendo el sentido. Necesita HTTPS (el sitio publicado ya lo tiene) y en iOS pide permiso.
+  - Cloudflare Web Analytics, gratis, para ver la velocidad real de carga por país y dispositivo. Su script lo
+    inyecta Cloudflare y la CSP lo bloquea: por eso se apagó el 2026-12-10. Para usarlo habría que abrirle la CSP.
+
 ## Sin conexión: service worker
 
 `sw.js` (sin dependencias, ES2020) guarda la app para abrirla sin conexión:
@@ -426,7 +547,7 @@ Decisión del dueño del 2026-12-10 (etapa 5 de la integración): todo el sitio 
 con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teórico y el juego (era el del juego).
 
 - **Cómo:** la API de captura de PostHog con unas líneas propias, sin su librería. El proyecto (región US)
-  descarta la IP y borra ciudad, código postal y coordenadas (ver `juego/CLAUDE.md`, «Estado»). Una medición
+  descarta la IP y borra ciudad, código postal y coordenadas (ver `docs/INFORME.md`, § 21). Una medición
   por página: la arranca `js/app.js` (o `juego/js/principal.js`) con `iniciarMedicion()` y los módulos mandan
   con `medir()`.
 - **Identidad:** un número al azar (UUID v7) en `localStorage` (`estacionar:id`) y una sesión que dura hasta
@@ -434,8 +555,8 @@ con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teóri
   user agent entero y sin los parámetros de la dirección ni de la ruta (la búsqueda del catálogo no sale).
   Las claves conservan el prefijo del juego publicado: no se pierde el regreso de quien ya jugó.
 - **Aviso y apagado:** en el pie, la casilla «Medición anónima de uso, sin datos personales» (oculta hasta que
-  arranca la app) y una línea en «ⓘ Información» con el detalle; en el juego, el aviso del menú y la casilla de
-  Ajustes. **Es una sola elección para todo el sitio** (`estacionar:medir`): apagarla borra el identificador y
+  arranca la app) y una línea en «ⓘ Información» con el detalle; en el juego, el aviso del menú (en vertical) y la
+  casilla de Ajustes («Privacidad»; «Restablecer» no la toca). **Es una sola elección para todo el sitio** (`estacionar:medir`): apagarla borra el identificador y
   la sesión, y prenderla de nuevo empieza otro identificador. Se respeta la que alguien apagó en el juego
   publicado antes de la integración (`estacionar:ajustes` con `medir: false`), que pasa a la clave nueva. Para
   no contarse, el dueño la apaga en sus dispositivos.
@@ -456,9 +577,16 @@ con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teóri
   - `simulador_terminado`, una vez por intento: `maniobra`, `modo`, `ayudas`, `nota`, `movimientos`,
     `segundos`, `contactos`, `desde_paso` y `sentido`.
   - `senales_guardadas` (guardar sin conexión) y `app_instalada`, sin sección: se hacen desde cualquier pantalla.
-  - Los del juego, en `juego/CLAUDE.md` («Medición anónima»).
-- **Pruebas:** `test/test-medicion.mjs` (dentro de `node test/test.mjs`). En el navegador,
-  `window.__medicion.eventos` lista lo registrado en la página (solo lectura).
+  - Los del juego. Lo pide su brief: llegadas (y desde qué reel), niveles jugados y regreso.
+    - `$pageview` al cargar, con `nivel_inicial` y `orientacion`.
+    - `nivel_abierto`, con `desde`: `link`, `menu`, `siguiente` o `navegacion`.
+    - `nivel_ganado`, con movimientos, segundos, intentos, toques, `con_guia` y `record`.
+    - `demostracion_abierta`, con `desde`: `link`, `boton`, `toque` o `victoria`.
+    - `guia_iniciada`, con el porcentaje de la demostración que se vio.
+    - `compartido`.
+- **Pruebas:** `test/test-medicion.mjs` (dentro de `node test/test.mjs`) y las del juego. En el navegador,
+  `window.__medicion.eventos` lista lo registrado en la página (solo lectura); en el juego,
+  `window.__juego.eventos` y `window.__juego.medicionActiva`.
 
 ## Invariantes que no deben romperse
 
@@ -482,6 +610,7 @@ con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teóri
 - No cambiar respuestas, preguntas, señales ni atribuciones como efecto secundario de un cambio visual.
 - No presentar la técnica de estacionamiento como norma universal: depende del vehículo, el espacio y la jurisdicción.
 - Ejecutar la suite completa tras tocar rutas, contenido, física, escenarios, guía, evaluación, teoría o simulador.
+- Los del juego están en «Juego de estacionar».
 
 ### Reglas que la suite hace cumplir
 
@@ -537,6 +666,7 @@ con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teóri
 ```bash
 python3 -m http.server 8742 --directory .
 node test/test.mjs
+node juego/test/test.mjs
 ```
 
 No usar `file://` (la carga de JSON no es portable). Para probar con los encabezados del sitio publicado (la CSP

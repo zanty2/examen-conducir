@@ -1,5 +1,8 @@
 # Plan: integrar el teórico y el juego en «Sacá el registro»
 
+> **Plan cumplido:** las siete etapas se hicieron el 2026-12-10. Lo que sigue quedó como se escribió esa mañana,
+> con cada etapa marcada al terminarla; el estado vigente está en [`../../CLAUDE.md`](../../CLAUDE.md).
+
 Escrito el **10 de diciembre de 2026** a pedido del dueño: integrar de verdad el sitio del teórico
 (`../web/`, publicado en <https://examen-conducir.vercel.app>) con el juego, en `sacaelregistro.com.ar`.
 El juego tiene que quedar como una sección aparte y el simulador de estacionamiento tiene que adoptar el
@@ -104,7 +107,15 @@ El sitio unificado conviene armarlo sobre `web/`, sumándole el juego como carpe
      push a `main`. **Hecho el 2026-12-10:** Worker `b4fd4e72` y push a `main` (`b630d20`), comprobados en
      producción con `test/test-publicado.mjs` (40 de 40).
 7. **Documentación.** Un solo `CLAUDE.md` y un solo `PUBLICAR.md` para el sitio. `juego/` queda archivado
-   como historia.
+   como historia. **Hecha el 2026-12-10:**
+   - [`../../CLAUDE.md`](../../CLAUDE.md) es la guía única: absorbió reglas, decisiones, pendientes, invariantes e
+     ideas del juego.
+   - La referencia técnica del juego quedó en [`../README.md`](../README.md), y su registro de estado, en
+     [`../../docs/INFORME.md`](../../docs/INFORME.md) (§ 21).
+   - [`../../PUBLICAR.md`](../../PUBLICAR.md) es el único y suma la redirección del `.com`, por si el dueño lo compra.
+   - `../../../juego/` quedó archivado: su `wrangler.jsonc` pasó a llamarse `wrangler.jsonc.archivado`, para que
+     no se pueda publicar desde ahí.
+   - `Probar juego.command` sirve `web/`.
 
 Cada etapa termina con la suite completa en verde, capturas en celular (vertical, horizontal e Instagram)
 y un informe al dueño. Las etapas 2 y 4 cambian lo que se ve: se muestran antes de seguir.

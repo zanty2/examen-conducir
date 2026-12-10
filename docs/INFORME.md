@@ -22,16 +22,16 @@ Web estática (HTML + CSS + JS vanilla, sin dependencias ni build) en la carpeta
 
 | Archivo | Qué es |
 |---|---|
-| [web/index.html](web/index.html) | Página única (SPA por hash) |
-| [web/css/styles.css](web/css/styles.css) | Estilos (responsive, B/N vía `filter: grayscale`) |
-| [web/js/app.js](web/js/app.js) | Router y vistas |
-| [web/js/quiz.js](web/js/quiz.js) | Lógica de ítems, sesión, examen (módulo puro, testeable) |
-| [web/js/data.js](web/js/data.js) | Carga/caché de JSON y filtros de banco |
-| [web/data/preguntas.json](web/data/preguntas.json) | 135 preguntas con trazabilidad al DOCX |
-| [web/data/senales.json](web/data/senales.json) | 263 señales con categoría, subcategoría y fuente (manual CABA o app) |
+| [web/index.html](../index.html) | Página única (SPA por hash) |
+| [web/css/styles.css](../css/styles.css) | Estilos (responsive, B/N vía `filter: grayscale`) |
+| [web/js/app.js](../js/app.js) | Router y vistas |
+| [web/js/quiz.js](../js/quiz.js) | Lógica de ítems, sesión, examen (módulo puro, testeable) |
+| [web/js/data.js](../js/data.js) | Carga/caché de JSON y filtros de banco |
+| [web/data/preguntas.json](../data/preguntas.json) | 135 preguntas con trazabilidad al DOCX |
+| [web/data/senales.json](../data/senales.json) | 263 señales con categoría, subcategoría y fuente (manual CABA o app) |
 | web/img/senales/*.png | 263 recortes (224 del PDF oficial a 220 dpi + 39 de los videos de la app) |
 | web/img/senales/*.webp | Desde el 2026-09-26: copia WebP de cada una de las 137 visibles, la que se muestra (el PNG queda de respaldo) |
-| [web/test/test.mjs](web/test/test.mjs) | Pruebas de integridad de datos y lógica |
+| [web/test/test.mjs](../test/test.mjs) | Pruebas de integridad de datos y lógica |
 
 Para correrla: `python3 -m http.server 8742 --directory web` y abrir `http://localhost:8742` (los JSON no cargan por `file://`).
 
@@ -334,3 +334,145 @@ El dueño decidió conservarlas tal cual y no marcar ninguna como duplicada (el 
 En espera hasta que haya algo oficial del municipio (decisión del 27-09-2026): municipio exacto, umbral y tiempo
 del examen, medidas del práctico, las 2 señales ferroviarias del Decreto 196/2025 y la redacción legal detallada
 del pie. Mientras tanto, lo legal queda al mínimo y plegado en "ⓘ Información" del pie.
+
+---
+
+## 21. El juego de estacionar y la integración (2026-12-01 al 2026-12-10)
+
+El 1 de diciembre de 2026 el dueño cambió el orden del producto (brief en `juego/docs/contexto-producto.md`):
+primero un juego web de estacionar, difundido con reels propios; el teórico pasa a ser el segundo módulo y el cobro
+viene cuando haya gente. El juego se hizo en `../juego/`, un repositorio aparte, y el 10 de diciembre se integró a
+este sitio en siete etapas (`juego/docs/plan-integracion.md`).
+
+Lo que sigue es el registro de estado del juego, tal como se llevó en su `CLAUDE.md` hasta la etapa 7, que lo
+unificó con la guía del sitio. Las rutas son las de cada momento: hasta la integración, relativas a `../juego/`
+(archivada el 2026-12-10). Las decisiones del juego están en `CLAUDE.md` («Decisiones del dueño», «Del juego»).
+
+- 2026-12-01: prototipo jugable con 3 niveles, 2 × 2 esquemas de control, repetición para reels.
+  El dueño lo probó en su celular: prefiere el volante arrastrado y pidió jugar en horizontal.
+- 2026-12-01: modo horizontal (automático y forzado). Suite base 121/121 y navegador 43/43 (incluye 60 fps
+  con la CPU 4× más lenta, horizontal acostado y forzado con arrastres táctiles). Sin commits todavía.
+- 2026-12-01: el dueño lo probó dentro de Instagram: no gira solo; con el botón anduvo. Se compactaron
+  menú, ajustes y panel de victoria en horizontal para los altos reales (barra de Chrome ≈ 280 px;
+  barra de Instagram en el forzado). Navegador 49/49.
+- 2026-12-01: el dueño no pudo con el nivel 3 y pidió un tutorial → «Ver cómo se hace» (demostración paso
+  a paso con el motor) y «Probalo vos» (práctica con el recorrido marcado), en vertical y horizontal.
+  Suite base 157/157, navegador 61/61. Sin commits todavía.
+- 2026-12-01: el dueño probó la demostración y la guía en el celular: con la guía pasó el nivel 3. Ganar
+  con la guía dejó de contar como récord (el panel propone hacerlo sin ayuda). Navegador 65/65.
+- 2026-12-01: opciones para publicar (nombre, dominio, hosting, medición y cuándo), con precios y
+  dominios libres consultados ese día, en `juego/docs/opciones-publicacion.md`.
+  No se compró ni creó nada; espera la decisión del dueño.
+- 2026-12-01: el dueño eligió la recomendación completa.
+  - Hecho: la medición anónima (con su apagado en Ajustes y el aviso en el menú), el título y la
+    descripción para compartir, la imagen 1200 × 630, el ícono, la configuración de Cloudflare y el
+    armado de `publicar/`.
+  - Suite base 190/190 y navegador 74/74.
+  - Falta lo del dueño: dominios, cuentas, la clave de PostHog y el OK para publicar.
+- 2026-12-04: publicación lista del lado del código: `PUBLICAR.md` (paso a paso del dueño), `_headers`
+  con CSP, lista de pendientes en `preparar-publicacion.mjs` y `wrangler.jsonc` con la coma de `routes`
+  puesta. Probado en Chromium con la CSP: sin violaciones, con la medición mandando a PostHog. Suite base
+  205/205. No se crearon cuentas ni se publicó.
+- 2026-12-09: el dueño **reabrió el nombre y el dominio**: el sitio no es solo el juego, tiene que
+  decir que sirve para practicar el teórico y sacar el registro. Compra de dominios en pausa. El
+  12-09 `comosalis.com.ar` y `.com` seguían libres, es decir, sin comprar. Candidatos libres en
+  `.com.ar`, `.ar` y `.com`: `sacaelregistro`, `aprobaelexamen` y `renditranquilo`. Libres solo en
+  `.com.ar` y `.ar`: `examenconducir`, `primerregistro`, `registroya`, `turegistro` y `elregistro`.
+- 2026-12-09: el dueño eligió **`sacaelregistro`**.
+  - Cambiados la dirección, la marca y el título para compartir, la imagen 1200 × 630, el Worker y
+    `routes` de `wrangler.jsonc`, las pruebas y `PUBLICAR.md`.
+  - La portada dice «Sacá el registro» arriba y suma la tarjeta del teórico «Muy pronto».
+  - Suite base 205/205 y navegador 75/75.
+- 2026-12-09, noche: el dueño registró `sacaelregistro.com.ar` en NIC (vence el 09-12-2027) y creó la cuenta
+  de Cloudflare. Agregó el dominio a Cloudflare (plan Free, sin registros DNS) y lo delegó en NIC a
+  `alla.ns.cloudflare.com` y `rob.ns.cloudflare.com`: el WHOIS ya lo muestra; falta que NIC lo publique
+  y Cloudflare lo marque Active. Se sumó `robots.txt` (suite base 206/206).
+  - Todavía faltan el `.com`, la clave de PostHog y `wrangler login`.
+- 2026-12-09, 22:35: **primera publicación, con el OK del dueño, en la dirección de prueba**
+  `https://sacaelregistro.sacaelregistro.workers.dev` (ya no responde: desde la etapa 6, `workers_dev: false`).
+  - `wrangler login` lo autorizó el dueño (una sola cuenta).
+  - El subdominio `sacaelregistro.workers.dev` de la cuenta se registró por la API con ese permiso:
+    Wrangler quería usar «juego», el nombre de la carpeta, y estaba tomado.
+  - Versión `8566126a`. Todavía sin la clave de PostHog: no mide.
+  - El certificado de un subdominio nuevo de workers.dev tarda unos minutos.
+- 2026-12-09, noche: **PostHog configurado.**
+  - Región US, proyecto 804934. «Discard client IP data» quedó activado con el OK del dueño, desde su
+    Chrome.
+  - La clave (`phc_rJrX…7D92`) está en `js/medicion.js`.
+  - Se mandaron 7 eventos de prueba desde la casa (`?medicion=prueba`, marcados `prueba: true`):
+    llegaron sin `$ip`. En Live aparecen enseguida; en Events tardaron unos 5 minutos.
+  - PostHog suma la ubicación aproximada desde la IP antes de descartarla: país, provincia, ciudad,
+    código postal y coordenadas, con un radio de 500 km.
+  - Falta publicar de nuevo para que el sitio mida.
+- 2026-12-09, noche: **segunda publicación, con el OK del dueño: el sitio publicado ya mide.**
+  - Versión `cb5bdda9`; solo cambió `js/medicion.js`.
+  - Probado desde el sitio publicado con `?medicion=prueba`: PostHog respondió 200, la CSP no frenó
+    nada y el `$pageview` de `…workers.dev/#/cochera` apareció en Live.
+  - Pendientes del dueño: el `.com`, el mail de Active del `.com.ar` (después hay que sacar las `//`
+    de `routes` y publicar).
+- 2026-12-10, madrugada: **ajustes opcionales de PostHog**, con el OK del dueño y desde su Chrome.
+  - Transformación «Filter Properties» (prioridad 2, después de GeoIP). Borra `$geoip_city_name`,
+    `$geoip_postal_code`, `$geoip_latitude`, `$geoip_longitude`, `$geoip_accuracy_radius` y
+    `$geoip_subdivision_2_*`. Quedan continente, país, provincia (`$geoip_subdivision_1_*`) y huso
+    horario.
+  - Probarla en el editor de PostHog dio 503 por un mantenimiento anunciado. Se verificó con un
+    evento real del sitio publicado: llegó sin ciudad, código postal ni coordenadas.
+  - «Filter out internal and test users»: se sumó `prueba` no definido y se activó para todos los
+    informes nuevos. Con el filtro prendido, Explore esconde los 13 eventos de prueba que hay hasta
+    ahora.
+  - Sigue sin comprarse nada.
+- 2026-12-10, madrugada: **el sitio está en el dominio propio**, con el OK del dueño, después del mail
+  de Active de Cloudflare.
+  - Se activó `routes` en `wrangler.jsonc` y se publicó la versión `32a31418`. Wrangler creó los registros
+    y el certificado de `sacaelregistro.com.ar` y `www` (Google Trust Services, hasta 03-2027).
+  - Comprobado:
+    - HTTPS 200, encabezados de seguridad, `robots.txt`, módulos e imagen.
+    - Como un Android dentro de Instagram: nivel 3 por link en 0,5 s y medición enviada a PostHog
+      (eventos marcados como prueba).
+  - `www` responde (probado contra la IP de Cloudflare); en la Mac del dueño tardó en resolver por la
+    caché de DNS.
+  - **Cloudflare inyecta solo su Web Analytics** (`static.cloudflareinsights.com/beacon.min.js`). La CSP
+    lo bloquea: no mide, pero deja un error en la consola. Se apaga en el panel de Cloudflare (Web
+    Analytics del dominio).
+  - `http://` responde 200 sin redirigir: falta activar «Always Use HTTPS» en Cloudflare.
+  - `workers.dev` sigue activo (`workers_dev: true`); se puede apagar más adelante.
+- 2026-12-10, madrugada: **ajustes de Cloudflare**, con el OK del dueño y desde su Chrome.
+  - «Always Use HTTPS» activado: `http://` redirige con 301 y conserva el `?r=`.
+  - RUM / Web Analytics de Cloudflare: «Disable completely» en Speed → Real user monitoring. Tardó
+    ~1,5 minutos en dejar de inyectarse. Después, el sitio carga sin errores de consola y solo sale
+    a PostHog.
+  - Error propio: un script de comprobación abrió el dominio sin `?medicion=prueba`, y quedaron 3 visitas
+    con `ref = prueba` sin marcar. Se sumó «`ref` distinto de `prueba`» a los filtros de prueba de
+    PostHog: las oculta y deja pasar los eventos sin `ref` (comprobado).
+  - **Toda comprobación automática contra el sitio publicado va con `?medicion=prueba`.**
+  - Ya hay visitas reales en el dominio (4 al 10-12; una tocó el teórico). Probablemente sean del
+    dueño: para no contarse, apaga «Medición anónima» en Ajustes en sus dispositivos.
+- 2026-12-10: **integración en `web/`** (rama `integracion`, commits locales): etapas 1 a 4 hechas. El
+  juego es la sección `/juego/` del sitio y el simulador del teórico se dibuja como el juego (misma
+  escena en los dos temas).
+- 2026-12-10: **el juego con el estilo del sitio** (pedido del dueño): encabezado y barra de secciones,
+  colores de los dos temas, tipografía, botones y tarjetas del sitio, e íconos de línea en vez de emojis.
+  Suite base 222/222 y navegador 75/75; peso 49,8 KB propio y 116,3 KB con lo que toma del sitio. Capturas
+  en celular parado y acostado y en la compu, revisadas contra las de Vercel.
+- 2026-12-10: **etapa 5, la medición en todo el sitio.** `js/medicion.js` pasó a ser la del sitio: el teórico y
+  el juego comparten el identificador y una sola elección para apagarla (la casilla del pie o la de Ajustes), y
+  solo se mide el sitio publicado. Los eventos del juego suman `seccion: 'juego'`. Suite base del juego 219/219
+  (3 pruebas menos: el módulo ya no está en `juego/js/`; las nuevas están en `test/test-medicion.mjs`) y navegador
+  75/75; peso 46,4 KB propio y 117,7 KB con lo que toma del sitio.
+- 2026-12-10: **etapa 6, seguridad y publicación.** El sitio entero se publica con
+  `herramientas/preparar-publicacion.mjs` y `wrangler.jsonc` (paso a paso en `PUBLICAR.md`), con la CSP del juego
+  para todo el sitio. `js/tema-inicial.js` y `herramientas/encabezados.mjs` pasaron del juego al sitio; el
+  `preparar-publicacion.mjs` y el `robots.txt` propios del juego se borraron. La portada del sitio manda a
+  `/juego/` también los links por número (`#/3`, `?n=3`). Suite base del juego 215/215 (4 pruebas menos: las de
+  `tema-inicial.js`, que ahora cubre la suite del sitio) y navegador 75/75 con la CSP puesta por `servir.mjs`;
+  peso 46,1 KB propio y 117,8 KB con lo que toma del sitio.
+- 2026-12-10, tarde: **etapa 6 publicada, con el OK del dueño.** Primero Cloudflare (`npx wrangler@4 deploy`
+  desde `web/`: versión `b4fd4e72`, que reemplazó a la `32a31418` del juego solo) y después el push a `main`
+  (`4d149d6..b630d20`), que dejó `examen-conducir.vercel.app` como mudanza. `test/test-publicado.mjs` lo
+  comprueba en producción con `?medicion=prueba`: 40 de 40 (CSP sin violaciones, links de los reels, 404, service
+  worker, medición marcada como prueba y la mudanza de punta a punta).
+- 2026-12-10, tarde: **etapa 7, documentación unificada.** Un solo `CLAUDE.md` (el del sitio, con el juego en
+  «Juego de estacionar»), un solo `PUBLICAR.md` y la referencia técnica del juego en `juego/README.md`; este
+  registro pasó acá desde el `CLAUDE.md` del juego. `../juego/` quedó archivado: su `wrangler.jsonc` pasó a llamarse
+  `wrangler.jsonc.archivado` (commit `bd7b0ba` de esa carpeta), así un `npx wrangler deploy` desde ahí ya no puede
+  pisar el sitio publicado. `../Probar juego.command` sirve ahora `web/`.

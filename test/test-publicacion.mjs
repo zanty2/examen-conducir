@@ -141,7 +141,7 @@ function probarEncabezados() {
 function probarArmado() {
   console.log('— Lo que se publica (preparar-publicacion.mjs, wrangler.jsonc, 404.html) —');
   const debajo = ruta => PUBLICO.some(p => ruta === p || ruta.startsWith(`${p}/`));
-  for (const nunca of ['test', 'docs', 'herramientas', 'dominio-viejo', 'CLAUDE.md', 'README.md', 'vercel.json', 'wrangler.jsonc', 'juego/test', 'juego/docs', 'juego/herramientas', 'juego/CLAUDE.md', '.vercel', '.git']) {
+  for (const nunca of ['test', 'docs', 'herramientas', 'dominio-viejo', 'CLAUDE.md', 'README.md', 'vercel.json', 'wrangler.jsonc', 'juego/test', 'juego/docs', 'juego/herramientas', 'juego/CLAUDE.md', 'juego/README.md', 'PUBLICAR.md', '.vercel', '.git']) {
     check(!debajo(nunca) && !debajo(`${nunca}/x`), 'herramientas/preparar-publicacion.mjs', `no publica ${nunca}`);
   }
   for (const p of PUBLICO) check(existsSync(join(raiz, p)), 'herramientas/preparar-publicacion.mjs', `lo que publica existe: ${p}`);

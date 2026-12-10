@@ -166,6 +166,9 @@ lo que se publica, `wrangler.jsonc`, la página 404, los links viejos del juego 
   `test/huella-contenido.json` y comprueba las decisiones del dueño verificables sin navegador;
   la huella se regenera solo a propósito, con aprobación del dueño.
 
+El juego tiene su propia suite, también sin dependencias: `node juego/test/test.mjs` (resultado esperado
+`Todo OK (215 pruebas)`). Qué cubre está en [`juego/README.md`](juego/README.md).
+
 En un navegador de verdad (Chromium sin ventana, con playwright-core y la CSP puesta), sin que nada salga de la compu:
 
 ```bash
@@ -203,7 +206,14 @@ del sitio (no se usa para publicar).
 
 ## Documentación
 
-- [`CLAUDE.md`](CLAUDE.md) — guía operativa e invariantes.
-- [`PUBLICAR.md`](PUBLICAR.md) — cómo se publica el sitio y cómo se muda el dominio viejo.
+- [`CLAUDE.md`](CLAUDE.md) — la guía única del sitio y del juego: reglas de trabajo, decisiones del dueño, pendientes,
+  arquitectura e invariantes.
+- [`PUBLICAR.md`](PUBLICAR.md) — cómo se publica el sitio y cómo se muda el dominio viejo (la única guía de publicación).
+- [`juego/README.md`](juego/README.md) — cómo está hecho el juego: módulos, física, niveles, pantallas, controles y
+  «Ver cómo se hace».
+- [`juego/docs/contexto-producto.md`](juego/docs/contexto-producto.md) — el brief del dueño con el que arrancó el juego.
+- [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md) — el plan de la integración del teórico y el
+  juego (cumplido el 2026-12-10); [`juego/docs/opciones-publicacion.md`](juego/docs/opciones-publicacion.md), las
+  opciones de nombre, dominio, hosting y medición.
 - [`docs/REDISENO_UX_2026-08-25_AL_27.md`](docs/REDISENO_UX_2026-08-25_AL_27.md) — cronología del rediseño UX.
-- [`docs/INFORME.md`](docs/INFORME.md) — fuentes, licencias e historia del proyecto.
+- [`docs/INFORME.md`](docs/INFORME.md) — fuentes, licencias e historia del proyecto (el juego, en § 21).

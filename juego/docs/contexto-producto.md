@@ -7,7 +7,8 @@ trabajo**, salidos de pocas búsquedas web: verificarlos antes de apoyar una dec
 Nota agregada al guardarlo: el brief no menciona `../web/`, que ya es un sitio publicado
 (<https://examen-conducir.vercel.app>) con el banco de 133 preguntas, 137 señales, repaso espaciado
 y un simulador de estacionamiento guiado. El HTML original (`simulador_examen_conducir.html`) no está
-en esta carpeta sino en `~/Downloads/`. Ver «Relación con `web/`» en `../CLAUDE.md` del juego.
+en esta carpeta sino en `~/Downloads/`. Así era el 1 de diciembre; desde el 10 de diciembre de 2026 el teórico y
+el juego son un solo sitio en `web/`, con una sola guía: [`../../CLAUDE.md`](../../CLAUDE.md).
 
 ---
 

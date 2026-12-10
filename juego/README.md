@@ -1,0 +1,165 @@
+# Juego de estacionar «¿Cómo salís de esta?»
+
+Referencia técnica del juego, la sección `/juego/` de «Sacá el registro»: vista aérea, el auto lo maneja el
+jugador, situaciones reales al estilo de los reels de «¿cómo salís de esta?».
+
+Este archivo explica cómo está hecho. Lo demás está en la guía única del sitio, [`../CLAUDE.md`](../CLAUDE.md)
+(«Juego de estacionar»): reglas de trabajo, decisiones del dueño, invariantes y cómo se prueba. Cómo se publica está
+en [`../PUBLICAR.md`](../PUBLICAR.md). El brief del producto está en
+[`docs/contexto-producto.md`](docs/contexto-producto.md), y la historia del juego, del prototipo a la integración, en
+[`../docs/INFORME.md`](../docs/INFORME.md) (§ 21). Las rutas de este archivo son relativas a `juego/`, y los
+comandos se corren desde `web/`.
+
+## Arquitectura
+
+HTML + Canvas 2D + módulos ES, sin dependencias externas ni compilación. Lo propio pesa ≈ 46 KB comprimido
+(149 KB sin comprimir) y la suite exige menos de 60 KB comprimido.
+
+Del sitio toma la hoja de estilos, los íconos de línea, el tema, la medición, la tipografía y dos imágenes (lista
+`DEL_SITIO` de la suite). Con eso suma ≈ 118 KB comprimido, y la suite exige menos de 140.
+
+La lógica pura (sin DOM) va separada del navegador para que las pruebas la ejecuten en Node.
+
+| Archivo | Qué hace |
+|---|---|
+| `index.html` | La página del juego. El encabezado, la barra de secciones y el `?v` de la hoja son los de `../index.html`: la suite los compara, así que se cambian en los dos. |
+| `css/juego.css` | Solo acomoda el juego con las variables de `../css/styles.css`: escena, HUD, controles y paneles, en vertical y en horizontal. |
+| `js/geometria.js` | Rectángulos redondeados (núcleo + radio), SAT, distancia exacta entre formas, inclusión en zona. |
+| `js/fisica.js` | Auto (`AUTO`, `MANEJO`), integración y avance con **contacto exacto** (bisección), holgura, trayectoria prevista. |
+| `js/niveles.js` | Los 3 niveles, `crearNivelCochera(parámetros)`, rutas (`nivelDeRuta`, `rutaDe`). |
+| `js/partida.js` | Un intento: movimientos, tiempo, paradas, deshacer, victoria, recorrido para la repetición. |
+| `js/demostracion.js` | «Ver cómo se hace»: maneja la solución guardada con el motor del juego, cuadro por cuadro; pasos con texto, recorrido y marca; qué paso mostrar en la guía. |
+| `js/soluciones.js` | La solución de cada nivel. La genera `herramientas/resolver.mjs`: no editar a mano. |
+| `js/entrada.js` | Controles táctiles (2 esquemas por mitad) y teclado → `{ deltaObjetivo, velVolante, velObjetivo }`. |
+| `js/dibujo.js` | Render: capa fija (suelo, autos estacionados) + auto, zona, guías y medida en cm por cuadro. `calcularCamara` encaja el nivel y lo gira 90° en horizontal. |
+| `js/sonido.js` | Web Audio sin archivos: sensor de estacionamiento, golpe, acorde. |
+| `js/almacen.js` | Ajustes y mejores intentos en `localStorage` (todo con try/catch). |
+| `js/principal.js` | Arranque, rutas, HUD, paneles, ajustes, repetición, eventos de medición y bucle (física fija a 120 Hz). Pone los íconos de `../js/iconos.js` (`icono()` y los `data-icono` del HTML) y arranca el tema con `../js/tema.js`. |
+| `img/` | `compartir.png` (1200 × 630, la del link compartido). La pestaña y el ícono de iOS son los del sitio (`../img/iconos/`); `icono.svg` e `icono-180.png` quedan solo para `generar-imagenes.mjs`. |
+| `herramientas/resolver.mjs` | Buscador: mínimo de movimientos y, entre esas, la de menos cambios de volante (solo a fondo o derecho si alcanza) → `js/soluciones.js`. `--rapido`: solo el mínimo. |
+| `herramientas/servir.mjs` | Levanta el servidor del sitio (`../herramientas/servir.mjs`: todas las interfaces, sin caché, con los encabezados publicados) en el 8743: todo `web/`, con el juego en `/juego/`. |
+| `herramientas/generar-imagenes.mjs` | Regenera `img/compartir.png` (con `imagen-compartir.html`: el nivel 3 y su maniobra) e `img/icono-180.png`. Usa playwright-core. |
+| `test/test.mjs` | Suite base, sin dependencias: física, colisiones exactas, victoria, niveles, rutas, que la solución de cada nivel gane con el motor, y reglas del código (ES2020, nada en línea, sin emojis, red solo para la medición, peso y lo que toma del sitio). |
+| `test/test-navegador.mjs` | Chromium con un celular táctil emulado y la CSP puesta: vertical, horizontal acostado y forzado (también con las medidas de Instagram), fluidez con la CPU 4× más lenta, la guía y la medición. |
+| `test/repeticion.mjs` | Juega una lista de tramos con el motor del juego, como un jugador. |
+
+Lo que usa del sitio, además de la hoja, la tipografía y las imágenes:
+
+- `../js/medicion.js`: la medición anónima de todo el sitio (desde la etapa 5; antes era `js/medicion.js` del
+  juego). Es lo único que usa la red.
+- `../js/tema-inicial.js`: aplica el tema guardado antes de pintar, en un archivo aparte por la CSP (desde la
+  etapa 6). Lo cargan `../index.html` y `index.html`.
+- `../js/iconos.js` y `../js/tema.js`: los íconos de línea y el botón del tema.
+- Para publicar, `../herramientas/preparar-publicacion.mjs` (corre la suite del sitio y la del juego y arma
+  `../publicar/`, con el juego en `juego/`), `../herramientas/encabezados.mjs` (el `_headers` con la CSP) y
+  `../wrangler.jsonc` (el Worker `sacaelregistro`).
+
+### Física (no volver a un modelo arcade)
+
+- Cinemática de bicicleta con dirección en las ruedas de adelante; (x, y) es el **centro del eje trasero**,
+  que siempre avanza en la dirección del auto. El auto no rota sobre su centro: en un lugar justo hay
+  que ir y volver. Posición integrada con el arco exacto en cada paso.
+- Sedán compacto: 4,40 × 1,76 m, entre ejes 2,60, voladizo trasero 0,95, trocha 1,50, esquinas de 0,28 m.
+  Giro máximo 35° → radio del eje trasero 3,72 m, diámetro entre cordones ≈ 10,3 m. Ruedas dibujadas
+  con Ackermann.
+- 10 km/h adelante, 7 atrás; acelera 1,6 m/s², frena 4,5 m/s²; soltar el pedal frena. El volante se
+  puede girar con el auto quieto (dirección asistida) y queda donde se lo deja.
+- **Contacto exacto:** si un paso termina tocando algo, se busca por bisección el instante del contacto
+  y el auto queda ahí (< 1 mm, verificado). Las formas que chocan son las que se dibujan (rectángulos
+  redondeados). Tocar un obstáculo termina el intento; los bordes del encuadre solo frenan.
+- Parte de `../js/estacionamiento/fisica.js`, la del simulador del teórico, copiada y ampliada acá (esquinas
+  redondeadas, contacto exacto, Ackermann). El simulador conserva la suya: sus fotogramas, su checklist y su
+  autopiloto dependen de ella. Desde la etapa 4 sí comparten el dibujo (`../js/estacionamiento/dibujo.js` dibuja
+  los autos como el juego).
+
+### Niveles
+
+Calles en vertical, encuadre 3:4 dentro de la pantalla parada. Ruta por nivel: `#/cuadra`, `#/encerrado`,
+`#/cochera` (también `#/1`…`#/3` y `?n=2`, por si un acortador pierde el fragmento).
+
+| # | Nivel | Situación | Mínimo hallado |
+|---|---|---|---|
+| 1 | Lugar en la cuadra | Paralelo en un hueco de 6,45 m; a ≤ 45 cm del cordón, ±6° | 2 mov. |
+| 2 | Te encerraron | Salir con 40 cm adelante (camioneta) y 40 cm atrás | 4 mov. |
+| 3 | La última cochera | Última del pasillo (5 m): pared al fondo, columna; boca de 2,25 m para 1,76 m; ±4° | 6 mov. |
+
+`par` de cada nivel = movimientos de la solución de `resolver.mjs` (discretización 10 cm / 3°, margen
+3 cm): es «el mínimo que encontramos», no una cota demostrada. **Al cambiar la geometría de un nivel:**
+`node juego/herramientas/resolver.mjs <nivel> --rapido` para conocer el mínimo, actualizar `par` y después
+`node juego/herramientas/resolver.mjs` (≈ 2,5 min; el 3 tarda ≈ 2,3), que guarda las soluciones que muestra «Ver
+cómo se hace». La suite falla si `par` y la solución no coinciden o si la solución deja de ganar con el
+motor del juego.
+
+### Pantalla vertical y horizontal
+
+- **Vertical** (pensada para reels): HUD arriba, escena 3:4, controles abajo.
+- **Horizontal**: si el navegador está acostado, el diseño se reacomoda solo: escena al medio, volante a
+  la izquierda y pedal a la derecha, cada uno con sus botones del HUD arriba. La escena se dibuja girada
+  90° en sentido horario (lo que en el nivel va hacia arriba, en pantalla va hacia la derecha; la vereda
+  de la derecha queda abajo). **La física y los niveles no cambian: solo la cámara.**
+- **Horizontal forzado** (`ajustes.pantalla = 'horizontal'`, botón del HUD o del menú, o en Ajustes): con el
+  navegador parado, `#pantalla` se gira 90° por CSS (para un celular acostado con la parte de arriba a la
+  izquierda). Sirve con la rotación bloqueada y **es el único horizontal dentro de Instagram**: su
+  navegador interno no gira aunque se acueste el celular (probado por el dueño el 2026-12-01).
+  `entrada.js` traduce el puntero (`fijarGiro`): arrastre «a la derecha» del jugador = hacia abajo en la
+  pantalla parada.
+- Menú, ajustes y panel de victoria tienen diseño propio en horizontal y entran sin desplazar desde
+  280 px de alto (Chrome acostado con su barra a la vista) y en el forzado dentro de Instagram
+  (pantalla parada de 360 × 620). Medido en `test-navegador.mjs`. En los dos el menú va compacto: sin el
+  encabezado del sitio y con «← Sacá el registro».
+
+### Controles
+
+Mitad izquierda dirección, mitad derecha pedal (en horizontal, columnas a los costados); Ajustes cambia cada
+una por separado (se guarda):
+
+- Dirección **Volante** (por defecto): arrastre horizontal relativo, 110 px del centro al tope (ajustable).
+  **Flechas**: mantener la de cada lado gira a ritmo de mano (1,2 rad/s de rueda). «Recto» endereza en los dos.
+- Pedal **Deslizar** (por defecto): arrastre vertical relativo, velocidad proporcional (curva ^1,6 para
+  tener más control lento), soltar frena. **Botones**: mantener adelante o atrás.
+- Teclado: flechas/WASD, Shift despacio, C endereza, R reinicia, Z deshace, Enter siguiente, Esc menú.
+
+### Interfaz
+
+- **Estilo del sitio** (pedido del dueño del 2026-12-10): el menú es una página más del sitio (el mismo
+  encabezado y barra de secciones, «Juego» como página actual, los niveles como filas de la portada) y los
+  paneles, botones y tarjetas son los de `../css/styles.css`, en claro y en oscuro. Jugando no se ve el
+  encabezado. **Sin emojis:** íconos de línea de `../js/iconos.js`; solo quedan glifos de texto (✕, →, ←,
+  ▶︎ con U+FE0E). La suite lo controla.
+- HUD: niveles, título, deshacer (volver a la última parada), pista (ver cómo se hace), reiniciar
+  (instantáneo), horizontal y ajustes. Píldora con tiempo y movimientos. Etiqueta en cm al obstáculo más
+  cercano (< 1 m) y sensor con pitidos.
+- El cartel del nivel se va con el primer toque. Los paneles de choque y de victoria se ubican en la
+  mitad de la escena opuesta al punto que hay que ver.
+- **Repetición** (botón del panel de victoria): el intento ganado, sin lo deshecho, en pantalla completa sin
+  HUD ni controles, para grabar la pantalla y armar reels. Las bandas oscuras de arriba y abajo quedan
+  libres para textos.
+- `?fps` en la dirección muestra los cuadros por segundo en el HUD.
+
+### Ver cómo se hace y guía
+
+Pedido del dueño (no le salía el nivel 3): que nadie se frustre sin poder aprender la solución.
+
+- **Dónde se abre:** la pista del HUD, «Ver cómo se hace» en el panel del toque, «Ver cómo» al ganar con más
+  movimientos que el mínimo, la tecla H y la ruta `#/<nivel>/como` (link directo a la solución, por
+  ejemplo para un reel).
+- **Demostración:** la solución de `js/soluciones.js` manejada por el motor del juego a 1,1 m/s (≈ 4 km/h),
+  con pausas al cambiar de sentido. El volante y el pedal de la pantalla se mueven solos (con el esquema
+  elegido). En el piso: el recorrido de cada movimiento (verde adelante, celeste atrás) y un auto
+  fantasma numerado donde frena. Una franja dice «Paso 2 de 6 · Atrás · volante todo a la derecha →
+  todo a la izquierda · hasta la marca 2», con la parte en curso resaltada. Anterior, pausa y siguiente
+  arriba (en horizontal, donde van los botones del HUD); tocar la escena pausa.
+- **«Probalo vos»:** reinicia el nivel con el recorrido marcado. El paso que se muestra sigue a los
+  movimientos del jugador; si está quieto cerca de la marca, ya muestra el siguiente. ✕ saca la guía.
+- **Ganar con la guía** no deja récord ni da el reto por cumplido (seguirla siempre da el mínimo): el
+  panel dice «Lo hiciste con la guía. ¿Te sale sin ayuda?» y su botón principal (y Enter) reinicia sin
+  la guía. Cuenta como guiado todo intento que arrancó con la guía, aunque se la saque en el medio.
+- En vertical la franja va entre el HUD y la escena (no tapa el nivel); en horizontal, arriba de la escena.
+- Los textos salen solos de la solución (tramos < 25 cm no se nombran). Si cambia una solución, cambian.
+
+### Medición
+
+Es la del sitio (`../js/medicion.js`): el juego la arranca con `fijas: { seccion: 'juego' }`, así que todos sus
+eventos dicen `seccion: 'juego'`. Las reglas, los eventos del juego y cómo probarla están en
+[`../CLAUDE.md`](../CLAUDE.md), «Medición anónima». El apagado está en Ajustes («Privacidad») y es la misma
+elección que la casilla del pie del sitio.

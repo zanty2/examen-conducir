@@ -4,6 +4,10 @@ Desde la etapa 6 de la integración (2026-12-10) el sitio entero, con el teóric
 se publica en Cloudflare, en `sacaelregistro.com.ar`. `examen-conducir.vercel.app` queda solo para la mudanza.
 **Cada publicación necesita el OK del dueño.** La primera fue el 2026-12-10 (ver «Registro de publicaciones»).
 
+Esta es la única guía de publicación. La de `../juego/` quedó archivada el 2026-12-10 junto con esa carpeta: publicar
+desde ahí reemplazaría todo el sitio por el juego viejo, solo (por eso su `wrangler.jsonc` pasó a llamarse
+`wrangler.jsonc.archivado`).
+
 | Dirección | Qué sirve | Cómo se publica |
 |---|---|---|
 | `sacaelregistro.com.ar` y `www` | El sitio entero. | Worker `sacaelregistro` de Cloudflare (`wrangler.jsonc`) con lo que arma `herramientas/preparar-publicacion.mjs` en `publicar/`: `npx wrangler@4 deploy`. |
@@ -66,6 +70,9 @@ que ocupaba la raíz de `sacaelregistro.com.ar` y no sabe recibirlo.
 - **Cambios del sitio:** `node herramientas/preparar-publicacion.mjs` y `npx wrangler@4 deploy`. Siguen valiendo las
   reglas del `?v=` y del service worker de `CLAUDE.md`. Después, `node test/test-publicado.mjs` y una fila en el
   registro de abajo.
+- **Si cambió el nivel 3 o el dibujo del juego:** antes de armar, `node juego/herramientas/generar-imagenes.mjs`
+  rehace la imagen que se ve al compartir el link del juego (`juego/img/compartir.png`). Es la misma para todos los
+  niveles: con rutas `#/`, ni los buscadores ni WhatsApp ven el nivel.
 - **Push a `main`:** solo cambia el dominio viejo, que publica siempre lo mismo (`dominio-viejo/`). Sirve para
   guardar el código en GitHub; no publica el sitio.
 
@@ -107,6 +114,23 @@ que ocupaba la raíz de `sacaelregistro.com.ar` y no sabe recibirlo.
 - **La CSP bloquea algo publicado:** aparece como error en la consola. Se arregla en el código, sin
   `unsafe-inline`. Si es urgente, `herramientas/encabezados.mjs` arma la política para el próximo
   `preparar-publicacion.mjs`.
+
+## `sacaelregistro.com` (si el dueño decide comprarlo)
+
+Se decidió tenerlo redirigido al `.com.ar`, pero no está comprado: cuesta ≈ US$11 por año y lo decide el dueño.
+Hoy el nombre no resuelve. Si lo compra, todo se hace en el panel de Cloudflare, sin tocar el código:
+
+1. **Domain Registration → Register Domains:** comprar `sacaelregistro.com` (con tarjeta). Queda agregado a la
+   cuenta solo.
+2. En `sacaelregistro.com` → **DNS → Records**: dos registros **A** con la nube naranja (**Proxied**), nombres `@` y
+   `www`, contenido `192.0.2.1`. Es una dirección de relleno: no llega a ningún lado, solo hace que Cloudflare
+   atienda el pedido y lo redirija.
+3. En `sacaelregistro.com` → **Rules → Redirect Rules → Create rule**:
+   - Cuando: *Hostname* **is in** `sacaelregistro.com` y `www.sacaelregistro.com`.
+   - Entonces: tipo **Dynamic**, expresión `concat("https://sacaelregistro.com.ar", http.request.uri.path)`,
+     código **301**, con **Preserve query string** (así no se pierde el `?r=` de los reels).
+4. Comprobar: `curl -sI "https://sacaelregistro.com/juego/?r=prueba"` responde 301 con
+   `location: https://sacaelregistro.com.ar/juego/?r=prueba`.
 
 ## Links de los reels
 
