@@ -1,0 +1,834 @@
+// Arranque, rutas, pantallas y bucle del juego.
+
+import { NIVELES, nivelDeRuta, rutaDe } from './niveles.js';
+import { crearPartida, objetivoCumplido } from './partida.js';
+import { MANEJO, holgura } from './fisica.js';
+import { crearPintor } from './dibujo.js';
+import { crearEntrada } from './entrada.js';
+import { crearSonido } from './sonido.js';
+import { AJUSTES_INICIALES, cargarAjustes, guardarAjustes, cargarMejores, registrarResultado } from './almacen.js';
+import { hayDemostracion, prepararDemostracion, pasoDeGuia } from './demostracion.js';
+import { crearMedicion } from './medicion.js';
+
+const $ = s => document.querySelector(s);
+const NOMBRE_JUEGO = '¿Cómo salís de esta?';   // el juego (y la serie de reels)
+const MARCA = 'Sacá el registro';              // el sitio: sacaelregistro.com.ar
+const MOSTRAR_FPS = new URLSearchParams(location.search).has('fps');
+
+const manejo = { ...MANEJO };
+let ajustes = cargarAjustes();
+let pintor, entrada, sonido;
+let nivel = null;
+let partida = null;
+let ctrl = { deltaObjetivo: 0, velObjetivo: 0, velVolante: 1 };
+let acumulador = 0;
+let ultimoT = 0;
+let sentidoGuia = 1;
+let inicioNivel = 0;
+let avisoVisible = false;
+let avisoHasta = 0;
+let ultimoHud = 0;
+let fps = { cuadros: 0, desde: 0, valor: 0 };
+let repeticion = null;   // { poses, desde, fin }
+let horizontal = false;  // diseño acostado (celular girado o forzado)
+let girado = false;      // horizontal forzado con el celular parado (giro por CSS)
+let demo = null;         // «Ver cómo se hace» en curso: { datos, t, pausado, terminado, paso }
+let guia = null;         // práctica con el recorrido marcado: { datos, paso }
+let intentoGuiado = false; // el intento en curso tuvo la guía: no cuenta como récord
+const demostraciones = new Map();   // se calculan una vez por nivel
+let medicion;            // eventos anónimos de uso (medicion.js)
+let origenNivel = 'link';  // cómo se llega al próximo nivel que se abre: link | menu | siguiente | navegacion
+let estadisticas = null;   // del nivel abierto, para la medición: { intentos, toques }
+
+const ICONOS = {
+  pausa: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+  seguir: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>',
+  otraVez: '<span aria-hidden="true">↺</span>',
+};
+
+function aplicarManejo() {
+  manejo.vMaxAdelante = ajustes.vMaxKmh / 3.6;
+  manejo.vMaxAtras = manejo.vMaxAdelante * (MANEJO.vMaxAtras / MANEJO.vMaxAdelante);
+}
+
+function vibrar(patron) {
+  try { if (navigator.vibrate) navigator.vibrate(patron); } catch (e) { /* no soportado */ }
+}
+
+function anunciar(texto) {
+  const v = $('#vivo');
+  v.textContent = '';
+  setTimeout(() => { v.textContent = texto; }, 30);
+}
+
+/* ------------------------------ medidas ------------------------------ */
+
+// Orientación: si el navegador está acostado, diseño horizontal. Si está
+// parado pero el jugador eligió «Horizontal», se gira todo por CSS (sirve con
+// la rotación bloqueada y en navegadores internos que no giran).
+function medir() {
+  const ancho = window.innerWidth, alto = window.innerHeight;
+  const raiz = document.documentElement.style;
+  raiz.setProperty('--alto', `${alto}px`);
+  raiz.setProperty('--ancho', `${ancho}px`);
+  const acostado = ancho > alto;
+  girado = ajustes.pantalla === 'horizontal' && !acostado;
+  horizontal = acostado || girado;
+  document.body.classList.toggle('horizontal', horizontal);
+  document.body.classList.toggle('girado', girado);
+  entrada.fijarGiro(girado);
+  actualizarBotonesGirar(acostado);
+  const escena = $('#escena');
+  if (!escena || $('#app').hidden) return;
+  pintor.ajustar(escena.clientWidth, escena.clientHeight, horizontal);
+}
+
+// Con el navegador ya acostado no hay nada que forzar: el botón se esconde.
+function actualizarBotonesGirar(acostado) {
+  const texto = girado ? 'Volver a vertical' : 'Jugar en horizontal';
+  const b = $('#b-girar');
+  b.hidden = acostado && !girado;
+  b.setAttribute('aria-label', texto);
+  b.title = texto;
+  b.classList.toggle('activo', girado);
+  const m = $('#b-girar-menu');
+  m.hidden = acostado && !girado;
+  m.textContent = texto;
+}
+
+function alternarHorizontal() {
+  ajustes.pantalla = ajustes.pantalla === 'horizontal' ? 'auto' : 'horizontal';
+  guardarAjustes(ajustes);
+  medir();
+  if (!$('#hoja-ajustes').hidden) {
+    $(`#hoja-ajustes input[name="pantalla"][value="${ajustes.pantalla}"]`).checked = true;
+  }
+}
+
+/* ------------------------------- rutas ------------------------------- */
+
+// `#/cochera/como` abre el nivel directo en «Ver cómo se hace» (sirve para
+// mandar el link de la solución, por ejemplo desde un reel).
+function enrutar() {
+  const n = nivelDeRuta(location.hash, location.search);
+  if (!n) { mostrarMenu(); return; }
+  abrirNivel(n);
+  if (/\/como\/?$/.test(location.hash)) empezarDemostracion('link');
+}
+
+function orientacionActual() {
+  return girado ? 'forzado' : horizontal ? 'horizontal' : 'vertical';
+}
+
+function mostrarMenu(mensaje = '') {
+  if (repeticion) { repeticion = null; document.body.classList.remove('repitiendo'); $('#fin-repeticion').hidden = true; }
+  limpiarDemostracion();
+  nivel = null;
+  partida = null;
+  entrada.soltar();
+  $('#app').hidden = true;
+  $('#menu').hidden = false;
+  document.title = `${NOMBRE_JUEGO} · ${MARCA}`;
+  const mejores = cargarMejores();
+  const lista = $('#lista-niveles');
+  lista.innerHTML = '';
+  for (const n of NIVELES) {
+    const m = mejores[n.id];
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <a class="tarjeta-nivel" href="${rutaDe(n)}">
+        <span class="tarjeta-numero">${n.numero}</span>
+        <span class="tarjeta-texto">
+          <strong>${n.nombre}</strong>
+          <span>${n.situacion}</span>
+          <span class="tarjeta-dato">${m ? `🏆 ${m.movimientos} mov. · ${formatoTiempo(m.tiempo)}` : `Mínimo: ${n.par} mov.`}</span>
+        </span>
+        <span class="tarjeta-ir" aria-hidden="true">▶︎</span>
+      </a>`;
+    lista.appendChild(li);
+  }
+  $('#menu-mensaje').textContent = mensaje;
+  $('#menu-mensaje').hidden = !mensaje;
+}
+
+function abrirNivel(n) {
+  if (repeticion) { repeticion = null; document.body.classList.remove('repitiendo'); $('#fin-repeticion').hidden = true; }
+  limpiarDemostracion();
+  $('#menu').hidden = true;
+  $('#app').hidden = false;
+  cerrarAjustes();
+  nivel = n;
+  partida = crearPartida(n, { manejo });
+  medir();
+  pintor.fijarNivel(n);
+  entrada.soltar();
+  entrada.sincronizar(partida.est.delta);
+  sentidoGuia = 1;
+  inicioNivel = performance.now();
+  $('#titulo-nivel').textContent = `${n.numero} · ${n.nombre}`;
+  $('#lienzo').setAttribute('aria-label', `${n.nombre}. ${n.situacion} ${n.meta}`);
+  document.title = `${n.nombre} · ${NOMBRE_JUEGO}`;
+  ocultarPanel();
+  mostrarAviso();
+  actualizarHud(true);
+  estadisticas = { intentos: 1, toques: 0 };
+  medicion.evento('nivel_abierto', { nivel: n.id, numero: n.numero, desde: origenNivel, orientacion: orientacionActual() });
+  origenNivel = 'navegacion';
+}
+
+/* ------------------------------ carteles ------------------------------ */
+
+function mostrarAviso() {
+  const a = $('#aviso');
+  a.innerHTML = `<span>${nivel.situacion}</span><span class="aviso-meta">🎯 ${nivel.meta}</span>`;
+  a.hidden = false;
+  avisoVisible = true;
+  avisoHasta = 0;
+}
+
+function ocultarAviso() {
+  if (!avisoVisible) return;
+  avisoVisible = false;
+  $('#aviso').hidden = true;
+}
+
+function nombreObstaculo(o) {
+  if (o.tipo === 'cordon') return 'el cordón';
+  if (o.tipo === 'columna') return 'la columna';
+  if (o.tipo === 'pared') return 'la pared';
+  if (o.modelo === 'pickup' || o.modelo === 'suv') return 'la camioneta';
+  if (o.modelo === 'utilitario') return 'el utilitario';
+  return 'el auto';
+}
+
+function formatoTiempo(s) {
+  return s < 60 ? `${s.toFixed(1).replace('.', ',')} s` : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+}
+
+// El panel va en la mitad de la escena opuesta a `punto` (lo que hay que ver:
+// dónde tocó o dónde quedó el auto).
+function mostrarPanel(html, clase, punto = null) {
+  const p = $('#panel');
+  let lado = '';
+  if (punto) {
+    const q = pintor.aPantalla(punto.x, punto.y);
+    const escena = $('#escena');
+    if (horizontal) { if (q.x > escena.clientWidth * 0.5) lado = ' panel-izquierda'; }
+    else if (q.y > escena.clientHeight * 0.5) lado = ' panel-arriba';
+  }
+  p.className = `panel ${clase}${lado}`;
+  p.innerHTML = html;
+  p.hidden = false;
+  const primero = p.querySelector('button');
+  if (primero) setTimeout(() => primero.focus({ preventScroll: true }), 50);
+}
+
+function ocultarPanel() {
+  $('#panel').hidden = true;
+}
+
+function alTocar() {
+  entrada.soltar();
+  ocultarAviso();
+  sonido.toque();
+  vibrar(70);
+  if (estadisticas) estadisticas.toques++;
+  const nombre = nombreObstaculo(partida.contacto.obstaculo);
+  mostrarPanel(`
+    <p class="panel-titulo">¡Tocaste ${nombre}!</p>
+    <div class="panel-botones panel-botones-fila">
+      <button type="button" class="boton-principal" data-accion="reiniciar">↺ De nuevo</button>
+      <button type="button" class="boton-secundario" data-accion="deshacer" aria-label="Volver a la última parada">↶ Última parada</button>
+      ${hayDemostracion(nivel) ? '<button type="button" class="boton-secundario boton-ancho" data-accion="como">💡 Ver cómo se hace</button>' : ''}
+    </div>`, 'panel-toque', partida.contacto.punto);
+  anunciar(`Tocaste ${nombre}.`);
+}
+
+function alGanar() {
+  entrada.soltar();
+  ocultarAviso();
+  sonido.gano();
+  vibrar([25, 50, 25]);
+  const r = partida.resultado;
+  const titulo = nivel.objetivo.tipo === 'salir' ? '¡Saliste!' : '¡Estacionado!';
+  const cerca = r.holguraMin < 0.3 && isFinite(r.holguraMin)
+    ? `<p class="panel-dato">Pasaste a <strong>${Math.max(0, Math.round(r.holguraMin * 100))} cm</strong> de tocar.</p>` : '';
+  const deshacer = r.deshechos ? ` · ${r.deshechos} ↶` : '';
+  const ultimo = nivel.numero === NIVELES.length;
+  let datos, botones;
+  let record = false;
+  if (intentoGuiado) {
+    // Con la guía no hay récord ni reto: lo que falta es hacerlo sin ayuda.
+    datos = '<p class="panel-dato">Lo hiciste con la guía. ¿Te sale sin ayuda?</p>';
+    botones = `
+      <button type="button" class="boton-principal" data-accion="sinGuia">▶︎ Ahora sin la guía</button>
+      <button type="button" class="boton-secundario" data-accion="reiniciar"><span class="ico" aria-hidden="true">↺</span> Otra vez</button>
+      <button type="button" class="boton-secundario" data-accion="repeticion"><span class="ico" aria-hidden="true">🎬</span> Repetición</button>
+      <button type="button" class="boton-secundario boton-ancho" data-accion="siguiente"><span class="ico" aria-hidden="true">${ultimo ? '☰' : '▶︎'}</span> ${ultimo ? 'Niveles' : 'Siguiente nivel'}</button>`;
+  } else {
+    const previo = cargarMejores()[nivel.id];
+    record = registrarResultado(nivel.id, r);
+    const mejor = record
+      ? (previo ? '<p class="panel-dato">🏆 Nuevo récord</p>' : '')
+      : `<p class="panel-dato">Tu mejor: ${previo.movimientos} mov. · ${formatoTiempo(previo.tiempo)}</p>`;
+    const verComo = hayDemostracion(nivel) ? ' <button type="button" class="enlace" data-accion="como">Ver cómo</button>' : '';
+    const reto = r.movimientos > nivel.par
+      ? `<p class="panel-dato">Se puede en <strong>${nivel.par}</strong>. ¿Te animás?${verComo}</p>`
+      : `<p class="panel-dato">Lo hiciste en el mínimo que encontramos.</p>`;
+    datos = reto + mejor;
+    botones = `
+      <button type="button" class="boton-principal" data-accion="siguiente">${ultimo ? '▶︎ Volver a los niveles' : '▶︎ Siguiente nivel'}</button>
+      <button type="button" class="boton-secundario" data-accion="reiniciar"><span class="ico" aria-hidden="true">↺</span> Otra vez</button>
+      <button type="button" class="boton-secundario" data-accion="repeticion"><span class="ico" aria-hidden="true">🎬</span> Repetición</button>
+      <button type="button" class="boton-secundario boton-ancho" data-accion="compartir"><span class="ico" aria-hidden="true">📤</span> Compartir</button>`;
+  }
+  mostrarPanel(`
+    <p class="panel-titulo">${titulo}</p>
+    <p class="panel-stats"><strong>${r.movimientos}</strong> mov. · ${formatoTiempo(r.tiempo)}${deshacer}</p>
+    ${cerca}${datos}
+    <div class="panel-botones">${botones}
+    </div>`, 'panel-gano', { x: partida.est.x, y: partida.est.y });
+  anunciar(`${titulo} ${r.movimientos} movimientos${intentoGuiado ? ', con la guía' : ''}.`);
+  medicion.evento('nivel_ganado', {
+    nivel: nivel.id, numero: nivel.numero, movimientos: r.movimientos, par: nivel.par,
+    segundos: Math.round(r.tiempo), deshechos: r.deshechos || 0, con_guia: intentoGuiado, record,
+    intentos: estadisticas ? estadisticas.intentos : 1, toques: estadisticas ? estadisticas.toques : 0,
+    orientacion: orientacionActual(),
+  });
+}
+
+/* ------------------------------ acciones ------------------------------ */
+
+function accion(nombre) {
+  if (nombre === 'menu') { location.hash = '#/'; return; }
+  if (!partida) return;
+  if (nombre === 'reiniciar') {
+    if (estadisticas && (partida.movimientos > 0 || partida.estado !== 'jugando')) estadisticas.intentos++;
+    partida.reiniciar();
+    intentoGuiado = !!guia;
+    entrada.soltar();
+    entrada.sincronizar(partida.est.delta);
+    sentidoGuia = 1;
+    ocultarPanel();
+    acumulador = 0;
+    actualizarHud(true);
+  } else if (nombre === 'deshacer') {
+    if (partida.deshacer()) {
+      entrada.soltar();
+      entrada.sincronizar(partida.est.delta);
+      ocultarPanel();
+      actualizarHud(true);
+    }
+  } else if (nombre === 'siguiente') {
+    if (partida.estado !== 'ganado') return;
+    const i = NIVELES.indexOf(nivel);
+    if (i + 1 < NIVELES.length) { origenNivel = 'siguiente'; location.hash = rutaDe(NIVELES[i + 1]); }
+    else { location.hash = '#/'; setTimeout(() => mostrarMenu('¡Terminaste los tres niveles!'), 0); }
+  } else if (nombre === 'compartir') {
+    compartir();
+  } else if (nombre === 'repeticion') {
+    empezarRepeticion();
+  } else if (nombre === 'como') {
+    empezarDemostracion(partida.estado === 'tocado' ? 'toque' : partida.estado === 'ganado' ? 'victoria' : 'boton');
+  } else if (nombre === 'sinGuia') {
+    terminarGuia();
+    accion('reiniciar');
+  }
+}
+
+/* ------------------------- ver cómo se hace y guía ------------------------- */
+
+// La maniobra guardada del nivel, manejada por el motor del juego y mostrada
+// con el volante y el pedal moviéndose, el recorrido en el piso y un texto por
+// movimiento. «Probalo vos» reinicia el nivel con el recorrido marcado.
+function empezarDemostracion(desde = 'boton') {
+  if (!nivel || repeticion || !hayDemostracion(nivel)) return;
+  let datos = demostraciones.get(nivel.id);
+  if (!datos) { datos = prepararDemostracion(nivel); demostraciones.set(nivel.id, datos); }
+  if (!datos || !datos.gana) return;
+  entrada.soltar();
+  ocultarPanel();
+  ocultarAviso();
+  cerrarAjustes();
+  guia = null;
+  demo = { datos, t: 0, pausado: false, terminado: false, paso: -1, parte: -1 };
+  document.body.classList.remove('guiando');
+  document.body.classList.add('demostrando');
+  $('#demo-texto').hidden = false;
+  $('#demo-cerrar').setAttribute('aria-label', 'Cerrar «Ver cómo se hace»');
+  actualizarBarraDemo();
+  medir();
+  medicion.evento('demostracion_abierta', { nivel: nivel.id, numero: nivel.numero, desde, orientacion: orientacionActual() });
+}
+
+function terminarDemostracion(practicar) {
+  if (!demo) return;
+  const datos = demo.datos;
+  const vio = Math.round(100 * Math.min(1, demo.t / datos.duracion));
+  demo = null;
+  document.body.classList.remove('demostrando');
+  if (/\/como\/?$/.test(location.hash)) history.replaceState(null, '', rutaDe(nivel));
+  accion('reiniciar');
+  if (practicar) {
+    guia = { datos, paso: -1 };
+    intentoGuiado = true;
+    document.body.classList.add('guiando');
+    $('#demo-cerrar').setAttribute('aria-label', 'Sacar la guía');
+    medicion.evento('guia_iniciada', { nivel: nivel.id, numero: nivel.numero, vio_demostracion: vio });
+  } else {
+    $('#demo-texto').hidden = true;
+  }
+  medir();
+}
+
+function terminarGuia() {
+  guia = null;
+  document.body.classList.remove('guiando');
+  $('#demo-texto').hidden = true;
+  medir();
+}
+
+function limpiarDemostracion() {
+  demo = null;
+  guia = null;
+  intentoGuiado = false;
+  document.body.classList.remove('demostrando', 'guiando');
+  $('#demo-texto').hidden = true;
+}
+
+// Texto del paso: «PASO 2 DE 6», qué hacer (con la parte en curso resaltada) y hasta dónde.
+function mostrarPaso(datos, k, parte = -1) {
+  const paso = datos.pasos[k];
+  $('#demo-paso').textContent = `Paso ${k + 1} de ${datos.pasos.length}`;
+  const ins = $('#demo-instruccion');
+  ins.textContent = '';
+  const sentido = document.createElement('strong');
+  sentido.textContent = `${paso.sentido} · `;
+  ins.appendChild(sentido);
+  paso.partes.forEach((texto, i) => {
+    if (i) ins.appendChild(document.createTextNode(' → '));
+    const s = document.createElement('span');
+    s.className = i === parte ? 'demo-parte activa' : 'demo-parte';
+    s.textContent = texto;
+    ins.appendChild(s);
+  });
+  $('#demo-hasta').textContent = paso.hasta;
+  $('#demo-vivo').textContent = paso.texto;
+}
+
+function mostrarFinDemo() {
+  $('#demo-paso').textContent = 'Así se hace';
+  $('#demo-instruccion').textContent = 'Ahora probalo vos: el recorrido queda marcado en el piso.';
+  $('#demo-hasta').textContent = '';
+  $('#demo-vivo').textContent = 'Así se hace. Tocá «Probalo vos» para intentarlo con el recorrido marcado.';
+}
+
+function actualizarBarraDemo() {
+  const b = $('#demo-barra [data-demo="pausa"]');
+  const estado = demo.terminado ? 'otraVez' : demo.pausado ? 'seguir' : 'pausa';
+  if (b.dataset.icono !== estado) {
+    b.dataset.icono = estado;
+    b.innerHTML = ICONOS[estado];
+    const texto = estado === 'otraVez' ? 'Ver de nuevo' : estado === 'seguir' ? 'Seguir' : 'Pausa';
+    b.setAttribute('aria-label', texto);
+    b.title = texto;
+  }
+  $('#demo-barra [data-demo="practicar"]').classList.toggle('destacado', demo.terminado);
+}
+
+function cuadroDemo() {
+  const datos = demo.datos;
+  return Math.min(datos.cuadros.length - 1, Math.floor(demo.t / datos.dt));
+}
+
+function alternarPausaDemo() {
+  if (demo.terminado) Object.assign(demo, { t: 0, terminado: false, pausado: false, paso: -1 });
+  else demo.pausado = !demo.pausado;
+  actualizarBarraDemo();
+}
+
+// ⏮ vuelve al principio del paso (o al anterior si recién empezaba); ⏭ va al siguiente.
+function saltarPasoDemo(sentido) {
+  const datos = demo.datos;
+  const n = datos.pasos.length;
+  const k = demo.terminado ? n : datos.cuadros[cuadroDemo()].mov;
+  if (sentido < 0) {
+    const inicio = k < n ? datos.pasos[k].desde * datos.dt : datos.duracion;
+    const destino = Math.max(0, Math.min(n - 1, demo.t - inicio > 1 ? k : k - 1));
+    demo.t = datos.pasos[destino].desde * datos.dt;
+  } else {
+    demo.t = k + 1 < n ? datos.pasos[k + 1].desde * datos.dt : datos.duracion;
+  }
+  demo.terminado = demo.t >= datos.duracion;
+  demo.paso = -1;
+  actualizarBarraDemo();
+}
+
+function pintarDemostracion(dt) {
+  const d = demo;
+  const datos = d.datos;
+  if (!d.pausado && !d.terminado) {
+    d.t = Math.min(datos.duracion, d.t + dt);
+    if (d.t >= datos.duracion) { d.terminado = true; d.paso = -1; actualizarBarraDemo(); }
+  }
+  const i = cuadroDemo();
+  const c = datos.cuadros[i];
+  const ant = datos.cuadros[Math.max(0, i - 1)];
+  if (d.terminado) {
+    if (d.paso !== -2) { d.paso = -2; mostrarFinDemo(); }
+  } else {
+    const parte = datos.pasos[c.mov].parteDeTramo[c.tramo];
+    if (c.mov !== d.paso || parte !== d.parte) { d.paso = c.mov; d.parte = parte; mostrarPaso(datos, c.mov, parte); }
+  }
+  const h = holgura(c, partida.mundo);
+  sonido.sensor(h.d, Math.abs(c.v) > 0.02 && !d.pausado);
+  pintor.pintar({
+    partida: { est: c, estado: 'jugando', contacto: null, cumple: objetivoCumplido(c, nivel), quieto: datos.cuadroGanado >= 0 && i >= datos.cuadroGanado ? 0.5 : 0 },
+    guias: false, sentidoGuia: c.v < 0 ? -1 : 1, holgura: h, destello: 0,
+    freno: Math.abs(c.v) < Math.abs(ant.v) - 1e-6, reversa: c.v < -0.02 || c.pedal < 0,
+    ruta: { pasos: datos.pasos, actual: d.terminado ? datos.pasos.length - 1 : c.mov },
+  });
+  entrada.actualizarVisual(c, { pedal: c.pedal, giro: Math.sign(c.delta - ant.delta) });
+}
+
+/* ------------------------------ repetición ------------------------------ */
+
+// Repite el intento ganado (sin lo deshecho) en pantalla completa, sin HUD ni
+// controles, a velocidad real: para grabar la pantalla y armar un reel.
+function empezarRepeticion() {
+  if (!partida || partida.estado !== 'ganado') return;
+  entrada.soltar();
+  repeticion = { poses: partida.recorrido.slice(), desde: 0, fin: 0 };
+  document.body.classList.add('repitiendo');
+  ocultarPanel();
+  $('#fin-repeticion').hidden = true;
+  medir();
+}
+
+function terminarRepeticion() {
+  if (!repeticion) return;
+  repeticion = null;
+  document.body.classList.remove('repitiendo');
+  $('#fin-repeticion').hidden = true;
+  medir();
+  alGanarDeNuevo();
+}
+
+function alGanarDeNuevo() {
+  // Vuelve a mostrar el panel de victoria sin registrar otra vez el resultado.
+  const panel = $('#panel');
+  panel.hidden = false;
+}
+
+function pintarRepeticion(t) {
+  const r = repeticion;
+  if (!r.desde) r.desde = t + 400;          // medio segundo quieto antes de arrancar
+  const i = Math.max(0, Math.min(r.poses.length - 1, Math.floor((t - r.desde) / 1000 / manejo.dt)));
+  const est = r.poses[i];
+  const vista = {
+    est,
+    estado: 'jugando',
+    contacto: null,
+    cumple: objetivoCumplido(est, nivel),
+    quieto: i === r.poses.length - 1 ? 0.5 : 0,
+  };
+  const anterior = r.poses[Math.max(0, i - 1)];
+  pintor.pintar({
+    partida: vista, guias: false, sentidoGuia: est.v < 0 ? -1 : 1,
+    holgura: holgura(est, partida.mundo), destello: 0,
+    freno: Math.abs(est.v) < Math.abs(anterior.v) - 1e-6, reversa: est.v < -0.02,
+  });
+  if (i === r.poses.length - 1) {
+    if (!r.fin) r.fin = t;
+    else if (t - r.fin > 1500) $('#fin-repeticion').hidden = false;
+  }
+}
+
+async function compartir() {
+  const r = partida.resultado;
+  const url = `${location.origin}${location.pathname}${rutaDe(nivel)}`;
+  const texto = r
+    ? `Resolví «${nivel.nombre}» en ${r.movimientos} movimientos. ¿Vos en cuántos?`
+    : `¿Cómo salís de esta? «${nivel.nombre}»`;
+  const medirCompartido = via => medicion.evento('compartido', { nivel: nivel.id, numero: nivel.numero, ganado: !!r, via });
+  try {
+    if (navigator.share) { await navigator.share({ title: NOMBRE_JUEGO, text: texto, url }); medirCompartido('nativo'); return; }
+    await navigator.clipboard.writeText(`${texto} ${url}`);
+    aviso('Link copiado');
+    medirCompartido('portapapeles');
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    aviso(url);
+  }
+}
+
+function aviso(texto) {
+  const t = $('#tostada');
+  t.textContent = texto;
+  t.hidden = false;
+  clearTimeout(aviso.temporizador);
+  aviso.temporizador = setTimeout(() => { t.hidden = true; }, 2200);
+}
+
+/* ------------------------------- ajustes ------------------------------- */
+
+function abrirAjustes() {
+  const h = $('#hoja-ajustes');
+  h.querySelector(`input[name="pantalla"][value="${ajustes.pantalla}"]`).checked = true;
+  h.querySelector(`input[name="direccion"][value="${ajustes.direccion}"]`).checked = true;
+  h.querySelector(`input[name="pedal"][value="${ajustes.pedal}"]`).checked = true;
+  h.querySelector('#aj-guias').checked = ajustes.guias;
+  h.querySelector('#aj-sonido').checked = ajustes.sonido;
+  h.querySelector('#aj-medir').checked = ajustes.medir;
+  h.querySelector('#aj-vmax').value = ajustes.vMaxKmh;
+  h.querySelector('#aj-tope').value = ajustes.pxTope;
+  pintarValoresAjustes();
+  h.hidden = false;
+  entrada.soltar();
+  h.querySelector('input[name="pantalla"]:checked').focus({ preventScroll: true });
+}
+
+function cerrarAjustes() {
+  $('#hoja-ajustes').hidden = true;
+}
+
+function pintarValoresAjustes() {
+  $('#aj-vmax-valor').textContent = `${ajustes.vMaxKmh} km/h`;
+  $('#aj-tope-valor').textContent = `${ajustes.pxTope} px`;
+}
+
+function leerAjustes() {
+  const h = $('#hoja-ajustes');
+  const antes = { ...ajustes };
+  ajustes.pantalla = h.querySelector('input[name="pantalla"]:checked').value;
+  ajustes.direccion = h.querySelector('input[name="direccion"]:checked').value;
+  ajustes.pedal = h.querySelector('input[name="pedal"]:checked').value;
+  ajustes.guias = h.querySelector('#aj-guias').checked;
+  ajustes.sonido = h.querySelector('#aj-sonido').checked;
+  ajustes.medir = h.querySelector('#aj-medir').checked;
+  ajustes.vMaxKmh = Number(h.querySelector('#aj-vmax').value);
+  ajustes.pxTope = Number(h.querySelector('#aj-tope').value);
+  guardarAjustes(ajustes);
+  if (antes.medir && !ajustes.medir) medicion.apagar();
+  aplicarManejo();
+  sonido.fijarActivo(ajustes.sonido);
+  if (antes.direccion !== ajustes.direccion || antes.pedal !== ajustes.pedal) {
+    entrada.fijarEsquema(ajustes.direccion, ajustes.pedal);
+    if (partida) entrada.sincronizar(partida.est.delta);
+    document.body.dataset.direccion = ajustes.direccion;
+    document.body.dataset.pedal = ajustes.pedal;
+  }
+  if (antes.pantalla !== ajustes.pantalla) medir();
+  pintarValoresAjustes();
+}
+
+function restablecerAjustes() {
+  // «Restablecer» es para los controles: la elección sobre la medición se respeta.
+  ajustes = { ...AJUSTES_INICIALES, medir: ajustes.medir };
+  guardarAjustes(ajustes);
+  aplicarManejo();
+  sonido.fijarActivo(ajustes.sonido);
+  entrada.fijarEsquema(ajustes.direccion, ajustes.pedal);
+  if (partida) entrada.sincronizar(partida.est.delta);
+  document.body.dataset.direccion = ajustes.direccion;
+  document.body.dataset.pedal = ajustes.pedal;
+  medir();
+  abrirAjustes();
+}
+
+/* --------------------------------- HUD --------------------------------- */
+
+function actualizarHud(forzar = false) {
+  const ahora = performance.now();
+  if (!forzar && ahora - ultimoHud < 120) return;
+  ultimoHud = ahora;
+  let texto = `⏱ ${formatoTiempo(partida.tiempo)} · ${partida.movimientos} mov.`;
+  if (horizontal) texto = `Nivel ${nivel.numero} · ${texto}`;
+  if (MOSTRAR_FPS) texto += ` · ${fps.valor} fps`;
+  const d = $('#datos');
+  if (d.textContent !== texto) d.textContent = texto;
+}
+
+/* --------------------------------- bucle --------------------------------- */
+
+function bucle(t) {
+  requestAnimationFrame(bucle);
+  if (!partida) { ultimoT = t; return; }
+  if (repeticion) { ultimoT = t; pintarRepeticion(t); return; }
+  const dt = Math.min(0.1, Math.max(0, (t - ultimoT) / 1000));
+  ultimoT = t;
+  if (demo) { pintarDemostracion(dt); return; }
+  if (MOSTRAR_FPS) {
+    fps.cuadros++;
+    if (t - fps.desde > 1000) { fps.valor = Math.round(fps.cuadros * 1000 / (t - fps.desde)); fps.cuadros = 0; fps.desde = t; }
+  }
+
+  acumulador += dt;
+  const pasoFijo = manejo.dt;
+  let pasos = 0;
+  while (acumulador >= pasoFijo && pasos < 24) {
+    acumulador -= pasoFijo;
+    pasos++;
+    if (partida.estado !== 'jugando') continue;
+    ctrl = entrada.control(partida.est);
+    const antes = partida.estado;
+    partida.avanzar(ctrl, pasoFijo);
+    if (antes === 'jugando' && partida.estado === 'tocado') alTocar();
+    else if (antes === 'jugando' && partida.estado === 'ganado') alGanar();
+  }
+  if (pasos >= 24) acumulador = 0;
+
+  const v = partida.est.v;
+  if (ctrl.velObjetivo > 0.01) sentidoGuia = 1;
+  else if (ctrl.velObjetivo < -0.01) sentidoGuia = -1;
+  else if (Math.abs(v) > 0.02) sentidoGuia = v > 0 ? 1 : -1;
+
+  if (avisoVisible && partida.enMarcha) {
+    if (!avisoHasta) avisoHasta = t + 900;
+    else if (t > avisoHasta) ocultarAviso();
+  }
+
+  const h = partida.medirHolgura();
+  sonido.sensor(h.d, Math.abs(v) > 0.02);
+  const frenando = Math.abs(v) > 0.02 && (ctrl.velObjetivo === 0 || Math.sign(ctrl.velObjetivo) !== Math.sign(v) || Math.abs(ctrl.velObjetivo) < Math.abs(v) - 0.05);
+  const destello = Math.max(0, 1 - (t - inicioNivel) / 2600) * (0.5 + 0.5 * Math.sin((t - inicioNivel) / 160));
+  pintor.pintar({
+    partida, guias: ajustes.guias, sentidoGuia, holgura: h, destello,
+    freno: frenando, reversa: v < -0.02 || (ctrl.velObjetivo < 0 && Math.abs(v) < 0.02),
+    ruta: guia ? rutaDeGuia() : null,
+  });
+  entrada.actualizarVisual(partida.est);
+  actualizarHud();
+}
+
+// Práctica con guía: el paso que toca según los movimientos hechos y dónde está el auto.
+function rutaDeGuia() {
+  const k = pasoDeGuia(guia.datos, partida);
+  if (partida.estado === 'ganado') {
+    if (guia.paso !== -2) {
+      guia.paso = -2;
+      $('#demo-paso').textContent = '¡Bien!';
+      $('#demo-instruccion').textContent = 'Llegaste siguiendo la guía.';
+      $('#demo-hasta').textContent = '';
+    }
+  } else if (k !== guia.paso) {
+    guia.paso = k;
+    mostrarPaso(guia.datos, k);
+  }
+  return { pasos: guia.datos.pasos, actual: k };
+}
+
+/* -------------------------------- arranque -------------------------------- */
+
+function arrancar() {
+  aplicarManejo();
+  medicion = crearMedicion({
+    activa: () => ajustes.medir,
+    ubicacion: location,
+    referente: document.referrer,
+    entorno: () => ({
+      ua: navigator.userAgent, pantallaAncho: screen.width, pantallaAlto: screen.height,
+      ventanaAncho: window.innerWidth, ventanaAlto: window.innerHeight,
+    }),
+  });
+  pintor = crearPintor($('#lienzo'));
+  sonido = crearSonido();
+  sonido.fijarActivo(ajustes.sonido);
+  entrada = crearEntrada($('#controles'), {
+    obtenerManejo: () => manejo,
+    obtenerAjustes: () => ajustes,
+    alAccion: nombre => {
+      if (!$('#hoja-ajustes').hidden) { if (nombre === 'menu') cerrarAjustes(); return; }
+      if (repeticion) { if (nombre === 'menu') terminarRepeticion(); return; }
+      if (demo) { if (nombre === 'menu') terminarDemostracion(false); return; }
+      // Enter hace lo del botón principal: después de ganar con la guía, probar sin ella.
+      if (nombre === 'siguiente' && intentoGuiado && partida && partida.estado === 'ganado') nombre = 'sinGuia';
+      accion(nombre);
+    },
+    alTocar: () => { sonido.desbloquear(); ocultarAviso(); },
+  });
+  entrada.fijarEsquema(ajustes.direccion, ajustes.pedal);
+  document.body.dataset.direccion = ajustes.direccion;
+  document.body.dataset.pedal = ajustes.pedal;
+
+  $('#b-menu').addEventListener('click', () => { location.hash = '#/'; });
+  $('#lista-niveles').addEventListener('click', e => { if (e.target.closest('a')) origenNivel = 'menu'; });
+  // El teórico todavía no está: el toque cuenta como interés (una vez por visita) y se avisa ahí mismo.
+  $('#b-teorico').addEventListener('click', () => {
+    const dato = $('#b-teorico .tarjeta-dato');
+    if (!dato.dataset.tocado) medicion.evento('teorico_interes', { orientacion: orientacionActual() });
+    dato.dataset.tocado = '1';
+    dato.textContent = 'Lo estamos armando. Mientras tanto, practicá estacionar.';
+    anunciar(dato.textContent);
+  });
+  $('#b-reiniciar').addEventListener('click', () => accion('reiniciar'));
+  $('#b-deshacer').addEventListener('click', () => accion('deshacer'));
+  $('#b-ajustes').addEventListener('click', abrirAjustes);
+  $('#b-ajustes-menu').addEventListener('click', abrirAjustes);
+  $('#b-girar').addEventListener('click', alternarHorizontal);
+  $('#b-girar-menu').addEventListener('click', alternarHorizontal);
+  $('#b-como').addEventListener('click', () => accion('como'));
+  $('#demo-barra').addEventListener('click', e => {
+    const b = e.target.closest('[data-demo]');
+    if (!b || !demo) return;
+    const q = b.dataset.demo;
+    if (q === 'pausa') alternarPausaDemo();
+    else if (q === 'anterior') saltarPasoDemo(-1);
+    else if (q === 'siguiente') saltarPasoDemo(1);
+    else if (q === 'practicar') terminarDemostracion(true);
+  });
+  $('#demo-cerrar').addEventListener('click', () => { if (demo) terminarDemostracion(false); else terminarGuia(); });
+  $('#escena').addEventListener('click', () => { if (demo) alternarPausaDemo(); });
+  $('#panel').addEventListener('click', e => {
+    const b = e.target.closest('[data-accion]');
+    if (b) accion(b.dataset.accion);
+  });
+  $('#aviso').addEventListener('pointerdown', ocultarAviso);
+  $('#fin-repeticion').addEventListener('click', e => {
+    const b = e.target.closest('[data-repeticion]');
+    if (!b) return;
+    if (b.dataset.repeticion === 'otra') { repeticion.desde = 0; repeticion.fin = 0; $('#fin-repeticion').hidden = true; }
+    else terminarRepeticion();
+  });
+  const hoja = $('#hoja-ajustes');
+  hoja.addEventListener('input', leerAjustes);
+  hoja.addEventListener('change', leerAjustes);
+  // Enter en un campo no envía el formulario (sin `onsubmit` en el HTML: la CSP lo bloquea).
+  hoja.querySelector('form').addEventListener('submit', e => e.preventDefault());
+  $('#aj-listo').addEventListener('click', cerrarAjustes);
+  $('#aj-restablecer').addEventListener('click', restablecerAjustes);
+  hoja.addEventListener('click', e => { if (e.target === hoja) cerrarAjustes(); });
+
+  document.addEventListener('pointerdown', () => sonido.desbloquear(), { capture: true });
+  document.addEventListener('keydown', () => sonido.desbloquear(), { capture: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) entrada.soltar(); });
+  window.addEventListener('blur', () => entrada.soltar());
+  window.addEventListener('hashchange', enrutar);
+  window.addEventListener('resize', medir);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', medir);
+  // Evita el menú contextual y la selección al mantener apretado en el juego.
+  $('#app').addEventListener('contextmenu', e => e.preventDefault());
+  if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', medir);
+
+  medir();
+  const inicial = nivelDeRuta(location.hash, location.search);
+  medicion.visita({ nivel_inicial: inicial ? inicial.id : 'menu', como: /\/como\/?$/.test(location.hash), orientacion: orientacionActual() });
+  enrutar();
+  requestAnimationFrame(t => { ultimoT = t; requestAnimationFrame(bucle); });
+  // Para las pruebas automáticas en el navegador (solo lectura del estado).
+  window.__juego = {
+    get partida() { return partida; },
+    get nivel() { return nivel; },
+    get ajustes() { return { ...ajustes }; },
+    get control() { return { ...ctrl }; },
+    get orientacion() { return { horizontal, girado }; },
+    get demo() {
+      return demo && { t: demo.t, duracion: demo.datos.duracion, paso: demo.paso, pasos: demo.datos.pasos.length, terminado: demo.terminado, pausado: demo.pausado };
+    },
+    get guia() { return guia && { paso: guia.paso, pasos: guia.datos.pasos.length }; },
+    get eventos() { return medicion.registro.slice(); },
+    get midiendo() { return medicion.enviando; },
+  };
+}
+
+arrancar();

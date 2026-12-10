@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#16191d">
+<title>¿Cómo salís de esta? · Sacá el registro</title>
+<meta name="description" content="Practicá para sacar el registro: situaciones reales de estacionamiento y un auto que dobla como uno de verdad. Se juega en el celular, sin instalar nada.">
+<link rel="canonical" href="https://sacaelregistro.com.ar/juego/">
+<link rel="icon" href="img/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icono-180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sacá el registro">
+<meta property="og:locale" content="es_AR">
+<meta property="og:url" content="https://sacaelregistro.com.ar/juego/">
+<meta property="og:title" content="¿Cómo salís de esta? · Sacá el registro">
+<meta property="og:description" content="Practicá para sacar el registro: situaciones reales de estacionamiento y un auto que dobla como uno de verdad. Se juega en el celular, sin instalar nada.">
+<meta property="og:image" content="https://sacaelregistro.com.ar/juego/img/compartir.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Un auto estacionando de culata en la última cochera, con el recorrido de la maniobra marcado.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="css/juego.css?v=6">
+<script type="module" src="js/principal.js?v=6"></script>
+</head>
+<body>
+
+<!-- Todo lo visible vive en #pantalla: en horizontal forzado se gira entero. -->
+<div id="pantalla">
+
+<div id="app" hidden>
+  <header id="hud">
+    <div class="hud-izq">
+      <button type="button" id="b-menu" class="boton-hud" aria-label="Niveles">☰</button>
+      <h1 id="titulo-nivel"></h1>
+      <button type="button" id="b-deshacer" class="boton-hud" aria-label="Volver a la última parada" title="Volver a la última parada (Z)">↶</button>
+      <button type="button" id="b-como" class="boton-hud" aria-label="Ver cómo se hace" title="Ver cómo se hace (H)">💡</button>
+    </div>
+    <div class="hud-der">
+      <button type="button" id="b-reiniciar" class="boton-hud" aria-label="Reiniciar" title="Reiniciar (R)">↺</button>
+      <button type="button" id="b-girar" class="boton-hud" aria-label="Jugar en horizontal" title="Jugar en horizontal">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="9" width="15" height="10" rx="2"/>
+          <path d="M8 4.5h5a5 5 0 0 1 5 5"/>
+          <path d="M16 7.5l2 2 2-2"/>
+        </svg>
+      </button>
+      <button type="button" id="b-ajustes" class="boton-hud" aria-label="Ajustes">⚙︎</button>
+    </div>
+    <!-- «Ver cómo se hace»: reemplaza al HUD mientras dura la demostración -->
+    <div class="demo-barra" id="demo-barra">
+      <div class="demo-izq">
+        <button type="button" class="boton-hud" data-demo="anterior" aria-label="Paso anterior" title="Paso anterior">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 5v14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M19 5.5v13L8.5 12z" fill="currentColor"/></svg>
+        </button>
+        <button type="button" class="boton-hud" data-demo="pausa" aria-label="Pausa" title="Pausa"></button>
+        <button type="button" class="boton-hud" data-demo="siguiente" aria-label="Paso siguiente" title="Paso siguiente">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M18 5v14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M5 5.5v13L15.5 12z" fill="currentColor"/></svg>
+        </button>
+      </div>
+      <div class="demo-der">
+        <button type="button" class="boton-principal boton-practicar" data-demo="practicar">Probalo vos</button>
+      </div>
+    </div>
+  </header>
+  <div id="demo-texto" class="demo-texto" hidden>
+    <p class="demo-paso" id="demo-paso"></p>
+    <p class="demo-instruccion" id="demo-instruccion"></p>
+    <p class="demo-hasta" id="demo-hasta"></p>
+    <span id="demo-vivo" class="visualmente-oculto" aria-live="polite"></span>
+    <button type="button" class="demo-cerrar" id="demo-cerrar" aria-label="Cerrar">✕</button>
+  </div>
+  <main id="escena">
+    <canvas id="lienzo" role="img"></canvas>
+    <div id="datos" aria-hidden="true"></div>
+    <div id="aviso" hidden></div>
+    <div id="panel" class="panel" hidden role="dialog" aria-live="polite"></div>
+    <div id="tostada" hidden role="status"></div>
+    <div id="fin-repeticion" class="fin-repeticion" hidden>
+      <button type="button" class="boton-secundario" data-repeticion="otra">↺ Ver otra vez</button>
+      <button type="button" class="boton-principal" data-repeticion="salir">✕ Salir</button>
+    </div>
+  </main>
+  <section id="controles" aria-label="Controles"></section>
+</div>
+
+<section id="menu" hidden>
+  <div class="menu-contenido">
+    <div class="menu-cabecera">
+      <a class="menu-etiqueta" href="../"><span aria-hidden="true">←</span> Sacá el registro</a>
+      <h1>¿Cómo salís de esta?</h1>
+      <p class="menu-bajada">El juego de estacionar: situaciones reales y un auto que dobla como uno de verdad. Un toque y perdés.</p>
+    </div>
+    <p id="menu-mensaje" class="menu-mensaje" hidden></p>
+    <ol id="lista-niveles" class="lista-niveles"></ol>
+    <button type="button" id="b-teorico" class="tarjeta-modulo">
+      <span class="tarjeta-icono" aria-hidden="true">📝</span>
+      <span class="tarjeta-texto">
+        <strong>Teórico del examen</strong>
+        <span>Practicá las preguntas del examen de manejo.</span>
+        <span class="tarjeta-dato">Muy pronto</span>
+      </span>
+    </button>
+    <div class="menu-pie">
+      <div class="menu-ayuda">
+        <p><strong>Izquierda:</strong> volante. <strong>Derecha:</strong> pedal (arriba avanza, abajo retrocede; soltar frena).</p>
+        <p class="solo-teclado">Teclado: flechas, Shift para ir despacio, C endereza, R reinicia, Z deshace.</p>
+        <p class="menu-privacidad">Medimos de forma anónima qué niveles se juegan, sin datos personales. Se apaga en «Controles y ajustes».</p>
+      </div>
+      <div class="menu-botones">
+        <button type="button" id="b-girar-menu" class="boton-secundario">Jugar en horizontal</button>
+        <button type="button" id="b-ajustes-menu" class="boton-secundario">⚙︎ Controles y ajustes</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="hoja-ajustes" class="hoja" hidden role="dialog" aria-modal="true" aria-labelledby="ajustes-titulo">
+  <form class="hoja-contenido">
+    <h2 id="ajustes-titulo">Controles</h2>
+    <fieldset>
+      <legend>Pantalla</legend>
+      <div class="grupo-opciones">
+        <label class="opcion"><input type="radio" name="pantalla" value="auto"> <span><strong>Según el celular</strong><small> — parado o acostado, como lo tengas</small></span></label>
+        <label class="opcion"><input type="radio" name="pantalla" value="horizontal"> <span><strong>Horizontal</strong><small> — aunque el celular no gire</small></span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Dirección</legend>
+      <div class="grupo-opciones">
+        <label class="opcion"><input type="radio" name="direccion" value="volante"> <span><strong>Volante</strong><small> — arrastrás a los costados</small></span></label>
+        <label class="opcion"><input type="radio" name="direccion" value="flechas"> <span><strong>Flechas</strong><small> — mantenés ◀ o ▶</small></span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Pedal</legend>
+      <div class="grupo-opciones">
+        <label class="opcion"><input type="radio" name="pedal" value="deslizar"> <span><strong>Deslizar</strong><small> — más lejos, más rápido</small></span></label>
+        <label class="opcion"><input type="radio" name="pedal" value="botones"> <span><strong>Botones</strong><small> — mantenés ▲ o ▼</small></span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Ayudas</legend>
+      <div class="grupo-opciones">
+        <label class="opcion"><input type="checkbox" id="aj-guias"> <span>Guías del recorrido</span></label>
+        <label class="opcion"><input type="checkbox" id="aj-sonido"> <span>Sensor con sonido</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Ajuste fino</legend>
+      <label class="rango">Velocidad máxima <output id="aj-vmax-valor"></output>
+        <input type="range" id="aj-vmax" min="5" max="16" step="1"></label>
+      <label class="rango">Volante: arrastre hasta el tope <output id="aj-tope-valor"></output>
+        <input type="range" id="aj-tope" min="60" max="220" step="10"></label>
+    </fieldset>
+    <div class="hoja-cierre">
+      <fieldset>
+        <legend>Privacidad</legend>
+        <div class="grupo-opciones">
+          <label class="opcion"><input type="checkbox" id="aj-medir"> <span><strong>Medición anónima</strong><small> — qué niveles se juegan y si volvés, con un número al azar guardado en este navegador; nada personal</small></span></label>
+        </div>
+      </fieldset>
+      <div class="hoja-botones">
+        <button type="button" id="aj-restablecer" class="boton-secundario">Restablecer</button>
+        <button type="button" id="aj-listo" class="boton-principal">Listo</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+</div>
+
+<div id="vivo" class="visualmente-oculto" aria-live="polite"></div>
+<noscript><p class="sin-js">Este juego necesita JavaScript.</p></noscript>
+</body>
+</html>

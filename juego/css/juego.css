@@ -1,0 +1,746 @@
+:root {
+  --fondo: #16191d;
+  --panel: #1d2126;
+  --panel-2: #252a31;
+  --texto: #eef0f2;
+  --texto-2: #9aa3ad;
+  --acento: #ff6a2b;
+  --ok: #3ddc84;
+  --atras: #78c8ff;
+  --alto: 100vh;
+  --ancho: 100vw;
+  color-scheme: dark;
+}
+
+@supports (height: 100dvh) {
+  :root { --alto: 100dvh; }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--fondo);
+  color: var(--texto);
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+
+/* ------------------------------- pantalla ------------------------------- */
+
+#pantalla {
+  position: relative;
+  width: 100%;
+  height: var(--alto);
+  overflow: hidden;
+}
+
+/* Horizontal forzado con el celular parado: se gira todo 90° en sentido
+   horario (para un celular acostado con la parte de arriba a la izquierda). */
+body.girado #pantalla {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: var(--alto);
+  height: var(--ancho);
+  transform-origin: 0 0;
+  transform: rotate(90deg) translateY(-100%);
+}
+
+/* --------------------------------- juego --------------------------------- */
+
+#app {
+  height: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "hud" "escena" "controles";
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  padding-top: env(safe-area-inset-top);
+}
+
+#hud {
+  grid-area: hud;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  min-height: 48px;
+}
+.hud-izq { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; }
+.hud-der { display: flex; align-items: center; gap: 2px; }
+
+#hud h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0 4px;
+  font-size: 15px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.boton-hud {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+.boton-hud:active { background: var(--panel-2); }
+
+#escena {
+  grid-area: escena;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+
+#lienzo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+#datos {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(15, 17, 20, 0.72);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+#aviso {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 42px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(15, 17, 20, 0.88);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  font-size: 14px;
+}
+#aviso strong { font-size: 16px; }
+.aviso-meta { color: #ffd9c7; }
+
+.panel {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  padding: 16px 16px 14px;
+  border-radius: 18px;
+  background: rgba(20, 23, 27, 0.96);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+  text-align: center;
+}
+.panel-titulo { margin: 0 0 2px; font-size: 24px; font-weight: 800; }
+.panel-toque .panel-titulo { color: #ff6b61; }
+.panel-gano .panel-titulo { color: var(--ok); }
+.panel-sub, .panel-dato { margin: 2px 0; color: var(--texto-2); }
+.panel-stats { margin: 4px 0; font-size: 17px; font-variant-numeric: tabular-nums; }
+.panel.panel-arriba { top: 12px; bottom: auto; }
+.panel-botones { display: grid; gap: 8px; margin-top: 12px; }
+.panel-botones-fila { grid-template-columns: 1fr 1fr; }
+.panel-toque .panel-titulo { font-size: 22px; }
+.panel-gano .panel-botones { grid-template-columns: 1fr 1fr; }
+.panel-gano .panel-botones .boton-principal,
+.panel-gano .panel-botones .boton-ancho { grid-column: 1 / -1; }
+
+#tostada {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  max-width: 90%;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(15, 17, 20, 0.9);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.boton-principal, .boton-secundario {
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.boton-principal { background: var(--acento); color: #16191d; }
+.boton-secundario { background: var(--panel-2); color: var(--texto); font-weight: 600; }
+
+/* Repetición: solo la escena, en toda la pantalla, para grabarla. */
+body.repitiendo #hud,
+body.repitiendo #controles,
+body.repitiendo #datos,
+body.repitiendo #aviso,
+body.repitiendo #panel { display: none !important; }
+body.repitiendo #app {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "escena";
+  padding: 0;
+}
+.fin-repeticion {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* ------------------------------- controles ------------------------------- */
+
+#controles {
+  grid-area: controles;
+  height: clamp(150px, 26vh, 210px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  /* margen lateral: lejos del gesto de «atrás» desde el borde */
+  padding: 8px 14px calc(10px + env(safe-area-inset-bottom));
+  background: #111316;
+  touch-action: none;
+}
+
+.mando { position: relative; display: flex; min-width: 0; }
+
+.mando-zona {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+  background: var(--panel);
+  touch-action: none;
+}
+.mando-zona.activo { background: #232931; }
+
+.volante {
+  width: min(112px, 72%);
+  aspect-ratio: 1;
+  color: #d9dde2;
+  pointer-events: none;
+  will-change: transform;
+}
+.volante-svg { width: 100%; height: 100%; display: block; }
+
+.volante-pista {
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 12px;
+  height: 4px;
+  border-radius: 2px;
+  background: #2f353d;
+  pointer-events: none;
+}
+.pista-centro {
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  background: #6f7882;
+}
+.pista-aguja {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--acento);
+  transform: translate(-50%, -50%);
+}
+
+.boton-recto {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #2a3038;
+  font-size: 12px;
+  font-weight: 650;
+  touch-action: none;
+}
+.boton-recto.apretado { background: #3a4250; }
+
+.zona-flechas { gap: 6px; background: transparent; }
+.zona-flechas .volante-chico { width: 52px; flex: none; }
+
+.boton-mando {
+  flex: 1;
+  height: 100%;
+  min-width: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--panel-2);
+  color: var(--texto);
+  font-size: 28px;
+  touch-action: none;
+}
+.boton-mando.apretado { background: #3c4553; transform: scale(0.97); }
+
+.zona-botones-pedal {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 6px;
+  background: transparent;
+}
+.zona-botones-pedal .boton-pedal { width: 100%; }
+.boton-pedal[data-boton="adelante"].apretado { background: #2f6e4a; }
+.boton-pedal[data-boton="atras"].apretado { background: #2d5a78; }
+
+.pedal-riel {
+  position: relative;
+  width: 64px;
+  height: calc(100% - 14px);
+  border-radius: 32px;
+  background: #262c33;
+  pointer-events: none;
+}
+.pedal-rotulo {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #6f7882;
+  font-size: 13px;
+}
+.pedal-rotulo.arriba { top: 6px; }
+.pedal-rotulo.abajo { bottom: 6px; }
+.pedal-perilla {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #e9ecef;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+  transform: translate(-50%, -50%);
+  will-change: transform;
+}
+.pedal-perilla.adelante { background: var(--ok); }
+.pedal-perilla.atras { background: var(--atras); }
+
+/* --------------------------------- menú --------------------------------- */
+
+#menu {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.menu-contenido {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+}
+.menu-etiqueta {
+  text-decoration: none;
+  display: inline-block;
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--texto-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+#menu h1 { margin: 10px 0 6px; font-size: 30px; line-height: 1.1; }
+.menu-bajada { margin: 0 0 18px; color: var(--texto-2); }
+.menu-mensaje { margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: #1f3b2b; color: #b9f3cf; }
+
+.lista-niveles { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 10px; }
+.tarjeta-nivel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--panel);
+  color: inherit;
+  text-decoration: none;
+}
+.tarjeta-nivel:active { background: var(--panel-2); }
+.tarjeta-numero {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--acento);
+  color: #16191d;
+  font-weight: 800;
+  font-size: 18px;
+}
+.tarjeta-texto { display: grid; gap: 2px; min-width: 0; }
+.tarjeta-texto span { color: var(--texto-2); font-size: 14px; }
+.tarjeta-texto .tarjeta-dato { color: #ffd9c7; font-size: 13px; }
+.tarjeta-ir { margin-left: auto; color: var(--texto-2); }
+/* Módulo que todavía no está (el teórico): borde punteado, sin el relleno de los niveles. */
+.tarjeta-modulo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: -8px 0 18px;
+  padding: 12px 14px;
+  border: 1px dashed #3a414a;
+  border-radius: 16px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.tarjeta-modulo:active { background: var(--panel); }
+.tarjeta-icono { flex: none; width: 38px; text-align: center; font-size: 24px; }
+
+.menu-ayuda { margin: 0 0 14px; color: var(--texto-2); font-size: 14px; }
+.menu-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.menu-ayuda p { margin: 0 0 6px; }
+.menu-ayuda .menu-privacidad { margin-top: 10px; font-size: 12px; opacity: 0.8; }
+.solo-teclado { display: none; }
+@media (hover: hover) and (pointer: fine) { .solo-teclado { display: block; } }
+
+/* -------------------------------- ajustes -------------------------------- */
+
+.hoja {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+}
+.hoja-contenido {
+  width: 100%;
+  max-width: 520px;
+  max-height: 92%;
+  overflow-y: auto;
+  padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 18px 18px 0 0;
+  background: #1b1f24;
+}
+.hoja h2 { margin: 0 0 12px; font-size: 20px; }
+fieldset { margin: 0 0 14px; padding: 0; border: 0; }
+legend {
+  margin-bottom: 6px;
+  color: var(--texto-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  margin-bottom: 6px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #23282e;
+}
+.opcion input { flex: none; width: 20px; height: 20px; accent-color: var(--acento); }
+.opcion small { color: var(--texto-2); font-size: 13px; }
+.rango { display: grid; gap: 6px; margin-bottom: 10px; }
+.rango output { color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.rango input { width: 100%; accent-color: var(--acento); }
+.hoja-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.visualmente-oculto {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+.sin-js { padding: 24px; text-align: center; }
+
+
+@media (min-width: 700px) {
+  body { background: #0f1114; }
+  #app { box-shadow: 0 0 0 1px #23272d, 0 20px 60px rgba(0, 0, 0, 0.5); }
+}
+
+/* ------------------------ ver cómo se hace y guía ------------------------ */
+/* Mientras dura la demostración, los controles de la demostración reemplazan
+   al HUD; el volante y el pedal se mueven solos (no se pueden tocar). */
+
+.demo-barra { display: none; }
+body.demostrando .hud-izq,
+body.demostrando .hud-der { display: none; }
+body.demostrando .demo-barra {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.demo-izq, .demo-der { display: flex; align-items: center; gap: 2px; }
+.boton-practicar { min-height: 40px; padding: 6px 16px; font-size: 15px; white-space: nowrap; }
+.boton-practicar.destacado { box-shadow: 0 0 0 3px rgba(255, 106, 43, 0.45); }
+
+/* la franja del paso va entre el HUD y la escena: no tapa el nivel */
+body.demostrando #app,
+body.guiando #app {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "hud" "texto" "escena" "controles";
+}
+.demo-texto {
+  grid-area: texto;
+  position: relative;
+  margin: 0 8px 6px;
+  padding: 7px 44px 8px 12px;
+  border-radius: 14px;
+  background: var(--panel);
+}
+.demo-texto p { margin: 0; }
+.demo-paso { color: var(--texto-2); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.demo-instruccion { margin-top: 1px; color: var(--texto-2); font-size: 15px; line-height: 1.3; }
+.demo-instruccion strong { color: var(--texto); }
+.demo-parte { color: var(--texto); font-weight: 600; }
+.demo-parte.activa { color: #ffd166; }
+.demo-hasta { margin-top: 1px; color: #ffd9c7; font-size: 13px; }
+.demo-hasta:empty { display: none; }
+.demo-cerrar {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--texto-2);
+  font-size: 18px;
+}
+body.demostrando #datos,
+body.demostrando #aviso,
+body.demostrando #panel { display: none !important; }
+body.demostrando #controles { pointer-events: none; }
+body.demostrando #escena { cursor: pointer; }
+
+.panel { z-index: 6; }
+.panel-botones .boton-ancho { grid-column: 1 / -1; }
+.enlace {
+  min-height: 0;
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: var(--acento);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ------------------------------ horizontal ------------------------------ */
+/* Celular acostado (o horizontal forzado): escena al medio, volante a la
+   izquierda y pedal a la derecha, cada uno con sus botones arriba. */
+
+body.horizontal #app {
+  --lado: clamp(136px, 21vw, 210px);
+  max-width: 1200px;
+  grid-template-columns: var(--lado) minmax(0, 1fr) var(--lado);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "hudizq escena hudder"
+    "dir    escena pedal";
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+/* forzado: el ancho acostado es el alto de la pantalla parada (vw no sirve) */
+body.girado #app {
+  --lado: clamp(136px, calc(var(--alto) * 0.21), 210px);
+  padding: 0 env(safe-area-inset-bottom) 0 env(safe-area-inset-top);
+}
+body.horizontal #hud,
+body.horizontal #controles { display: contents; }
+body.horizontal #hud h1 { display: none; }
+body.horizontal .hud-izq { grid-area: hudizq; flex: none; padding: 2px 4px; }
+body.horizontal .hud-der { grid-area: hudder; justify-content: flex-end; padding: 2px 4px; }
+body.horizontal .mando-direccion { grid-area: dir; padding: 4px 6px 10px 8px; }
+body.horizontal .mando-pedal { grid-area: pedal; padding: 4px 8px 10px 6px; }
+
+body.horizontal .zona-flechas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 6px;
+}
+body.horizontal .zona-flechas [data-boton="izq"] { grid-row: 2; grid-column: 1; }
+body.horizontal .zona-flechas [data-boton="der"] { grid-row: 2; grid-column: 2; }
+body.horizontal .zona-flechas .volante-chico { grid-row: 1; grid-column: 1 / -1; justify-self: end; margin: 4px 6px 0 0; }
+
+body.horizontal #aviso { right: auto; max-width: min(72%, 460px); }
+body.horizontal .panel {
+  left: auto;
+  right: 12px;
+  top: 50%;
+  bottom: auto;
+  width: min(66%, 400px);
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  padding: 12px 12px 10px;
+  transform: translateY(-50%);
+}
+body.horizontal .panel.panel-izquierda { right: auto; left: 12px; }
+body.horizontal .panel-titulo { font-size: 21px; }
+body.horizontal .panel-stats { margin: 2px 0; }
+body.horizontal .panel-dato, body.horizontal .panel-sub { margin: 1px 0; font-size: 14px; }
+/* victoria en horizontal: los tres secundarios en una fila, ícono arriba del texto */
+body.horizontal .panel-gano .panel-botones { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+body.horizontal .panel-gano .panel-botones .boton-secundario {
+  grid-column: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 4px 2px;
+  font-size: 12px;
+  line-height: 1.15;
+}
+body.horizontal .panel-gano .ico { font-size: 18px; line-height: 1; }
+body.horizontal .fin-repeticion { left: 50%; right: auto; width: min(420px, 80%); transform: translateX(-50%); }
+
+/* menú en horizontal: los tres niveles en fila, sin desplazar */
+body.horizontal .menu-contenido { max-width: 1000px; padding: calc(12px + env(safe-area-inset-top, 0px)) 20px 14px; }
+body.horizontal #menu h1 { margin: 4px 0 2px; font-size: 24px; }
+body.horizontal .menu-bajada { margin: 0 0 10px; }
+body.horizontal .lista-niveles { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 10px; }
+body.horizontal .lista-niveles li { display: flex; }
+/* número al lado del título; descripción y dato a todo el ancho de la tarjeta */
+body.horizontal .tarjeta-nivel {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  align-content: start;
+  gap: 4px 10px;
+  padding: 12px;
+}
+body.horizontal .tarjeta-texto { display: contents; }
+body.horizontal .tarjeta-texto > * { grid-column: 1 / -1; }
+body.horizontal .tarjeta-texto > strong { grid-column: 2; grid-row: 1; }
+body.horizontal .tarjeta-numero { grid-column: 1; grid-row: 1; width: 28px; height: 28px; font-size: 15px; }
+body.horizontal .tarjeta-ir { display: none; }
+body.horizontal .menu-pie { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+body.horizontal .menu-ayuda { margin: 0; font-size: 13px; }
+body.horizontal .menu-botones { flex-wrap: nowrap; flex: none; }
+body.horizontal .menu-etiqueta { display: none; }
+body.horizontal .tarjeta-modulo { display: none; }   /* acostado se juega: el aviso del teórico va en vertical */
+
+/* ajustes en horizontal: tres columnas, sin desplazar en 360 px de alto */
+body.horizontal .hoja { align-items: center; padding: 8px; }
+body.horizontal .hoja-contenido {
+  max-width: 900px;
+  max-height: 100%;
+  border-radius: 18px;
+  padding: 10px 16px 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 16px;
+  align-content: start;
+}
+body.horizontal .hoja h2 { grid-column: 1 / -1; margin-bottom: 4px; font-size: 17px; }
+body.horizontal .hoja fieldset { margin-bottom: 6px; }
+body.horizontal .grupo-opciones .opcion { margin-bottom: 4px; min-height: 42px; padding: 6px 10px; }
+body.horizontal .opcion small { display: none; }
+/* el valor al lado del nombre y la barra abajo, a todo el ancho */
+body.horizontal .rango { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 8px; margin-bottom: 2px; }
+body.horizontal .rango input { grid-column: 1 / -1; }
+body.horizontal .hoja-botones { align-self: end; margin-bottom: 6px; }
+/* tercera columna de abajo: la privacidad arriba y los botones al pie */
+body.horizontal .hoja-cierre { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+body.horizontal .hoja-cierre .hoja-botones { align-self: stretch; grid-template-columns: auto auto; }
+body.horizontal .hoja-botones button { padding: 8px 10px; font-size: 15px; }   /* «Restablecer» entra en la columna del forzado */
+body.horizontal .menu-privacidad { display: none; }   /* en horizontal queda explicado en Ajustes */
+
+/* Acostado con la barra del navegador a la vista (Chrome en Android deja
+   ≈ 280 px de alto): todavía más compacto. En el forzado no aplica: ahí el
+   alto acostado es el ancho del celular parado. */
+@media (max-height: 340px) {
+  body.horizontal .menu-contenido { padding-top: calc(8px + env(safe-area-inset-top, 0px)); padding-bottom: 8px; }
+  body.horizontal .menu-bajada { display: none; }
+  body.horizontal .hoja { padding: 6px; }
+  body.horizontal .hoja-contenido { padding: 8px 14px; }
+  body.horizontal .hoja fieldset { margin-bottom: 4px; }
+  body.horizontal .hoja h2 {
+    position: absolute;
+    width: 1px; height: 1px;
+    margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  body.horizontal .grupo-opciones .opcion { min-height: 38px; padding: 4px 10px; }
+}
+
+/* Demostración y guía en horizontal: los controles de la demostración van
+   donde estaban los botones del HUD y la franja del paso, arriba de la escena
+   (en horizontal lo importante del nivel suele quedar abajo: cordón y lugares). */
+body.horizontal .boton-hud { width: 40px; height: 40px; }
+body.horizontal.demostrando .demo-barra { display: contents; }
+body.horizontal .demo-izq { grid-area: hudizq; padding: 2px 4px; }
+body.horizontal .demo-der { grid-area: hudder; justify-content: flex-end; padding: 2px 4px; }
+body.horizontal .boton-practicar { padding: 6px 12px; }
+body.horizontal .demo-texto {
+  grid-area: escena;
+  align-self: start;
+  z-index: 5;
+  max-width: 460px;
+  margin: 8px;
+  background: rgba(20, 23, 27, 0.9);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+body.horizontal.guiando #datos { display: none; }

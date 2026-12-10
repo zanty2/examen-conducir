@@ -1016,6 +1016,12 @@ let turnoNavegacion = 0;
 async function navegar() {
   const turno = ++turnoNavegacion;
   const { ruta, params } = leerRuta(location.hash);
+  // El juego vivía en la raíz: los links viejos de sus niveles (#/cochera, #/cochera/como)
+  // siguen andando y conservan el ?r= del reel.
+  if (/^\/(cuadra|encerrado|cochera)(\/como)?\/?$/.test(ruta)) {
+    location.replace(`juego/${location.search}${location.hash}`);
+    return;
+  }
   marcarNav(ruta);
   if (ruta !== '/simulador') limpiarSimulador();
   if (ruta !== '/estacionamiento') limpiarTeoria();

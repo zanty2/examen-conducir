@@ -493,6 +493,13 @@ console.log('— Nombres accesibles y legibilidad —');
   const navHtml = html.slice(html.indexOf('<nav aria-label="Secciones">'), html.indexOf('</nav>'));
   check(!/[\u{1F300}-\u{1FAFF}]/u.test(navHtml) && (navHtml.match(/<svg class="ico"[^>]*aria-hidden="true"/g) || []).length === 5,
     'la barra de secciones usa los cinco íconos de línea, decorativos, sin emoji de color');
+  {
+    const app = readFileSync(join(raiz, 'js/app.js'), 'utf8');
+    const m = app.match(/if \(\/(\^[^\n]*?\$)\/\.test\(ruta\)\) \{\n\s*location\.replace\(`juego\/\$\{location\.search\}\$\{location\.hash\}`\)/);
+    const re = m && new RegExp(m[1].replace(/\\\//g, '/'));
+    check(!!re && ['/cuadra', '/encerrado', '/cochera', '/cochera/como', '/cuadra/'].every(r => re.test(r)) && !['/', '/preguntas', '/simulador'].some(r => re.test(r)),
+      'los links viejos de los niveles del juego (#/cochera, #/cochera/como) llevan a juego/ con su ?r= y su #');
+  }
   check(/id="btn-tema"[^>]*title="Modo oscuro"[^]*?<span class="visualmente-oculto">Modo oscuro<\/span>/.test(html) && !/btn\.title\s*=/.test(tema)
     && /setAttribute\('aria-pressed'/.test(tema), 'el botón de tema se llama siempre "Modo oscuro" y usa aria-pressed');
   const tamanos = [...css.matchAll(/\.site-header nav a\s*\{[^}]*?font-size:\s*([\d.]+)rem/g)].map(m => Number(m[1]));

@@ -8,6 +8,34 @@ repositorio solo como referencia histórica: no editar allí. La etapa 1 del pla
 mejoras del 26-09-2026 se trabajó en la rama `etapa-1`, la etapa 2 (práctica y simulador) en la rama `etapa-2`
 y la etapa 4 (sin conexión, imágenes livianas, repetición espaciada y simulador) en la rama `etapa-4`.
 
+## Integración «Sacá el registro» (rama `integracion`, desde el 2026-12-10)
+
+El dueño decidió integrar el teórico y el juego en un solo sitio en `sacaelregistro.com.ar`. Plan por
+etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
+
+- **Etapas hechas:**
+  - 1: respaldo.
+  - 2: marca «Sacá el registro», colores del juego en los dos temas, tarjeta del juego en la portada y
+    rótulo genérico del banco («Del material oficial de un municipio…»).
+  - 3: el juego vive en `juego/` y se sirve en `/juego/`, con su propia suite. Los links viejos
+    `#/cuadra`, `#/encerrado` y `#/cochera` (también con `/como`) redirigen ahí y conservan el `?r=`.
+- **Faltan:**
+  - 4: el simulador con el estilo del juego.
+  - 5: medición en todo el sitio.
+  - 6: CSP, Cloudflare y la redirección de `examen-conducir.vercel.app`.
+- **Decisiones del dueño del 10-12:**
+  - Se mide todo el sitio con PostHog: anónimo, con aviso y con apagado. Reemplaza «Sin analítica»;
+    se aplica en la etapa 5.
+  - Commits locales sin push.
+  - Rótulo genérico del banco.
+  - El título de la portada sigue siendo «Prepará tu examen de conducir», bajo la marca.
+- **Comandos:**
+  - Suites: `node test/test.mjs` (teórico), `node juego/test/test.mjs` y
+    `node juego/test/test-navegador.mjs` (juego).
+  - Servidor local de todo el sitio: `node herramientas/servir.mjs 8744` (vista previa «sitio»).
+- **Mientras no se publique**, `main` sigue siendo lo que está en Vercel. Nada se sube a GitHub sin el OK
+  del dueño (un push publica una vista previa).
+
 ## Orden de lectura
 
 1. Este archivo.
@@ -63,6 +91,7 @@ y la etapa 4 (sin conexión, imágenes livianas, repetición espaciada y simulad
   se toca. No se agregan avisos legales ni del municipio en otras pantallas, ni se trabaja en redacción
   legal o cotejos municipales hasta que haya algo oficial.
 - **Sin analítica** ni nada que mande datos a terceros (tampoco el service worker: solo pide al mismo origen).
+  **Reemplazada el 2026-12-10** por la decisión de medir todo el sitio (ver «Integración»); rige hasta la etapa 5.
 - El banco de preguntas es el **oficial de la municipalidad** (`2024 MATERIAL DE ESTUDIO AUTO.docx`):
   no se cambian enunciados, opciones ni respuestas. Las preguntas que el documento repite (8/85, 28/79,
   37/113, 102/104) y las de mismo enunciado con opciones distintas (86/93 y 118/119/120, cada una con su

@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- Imagen que muestran WhatsApp, Instagram y compañía al compartir el link
+     (1200 × 630). La genera herramientas/generar-imagenes.mjs con el pintor del
+     juego: el nivel 3 con la maniobra de «Ver cómo se hace». No se publica. -->
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #16191d; color: #eef0f2;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #lienzo { position: absolute; right: 0; top: 0; width: 700px; height: 630px; }
+  .texto { position: absolute; left: 64px; top: 0; bottom: 0; width: 440px; display: flex; flex-direction: column;
+    justify-content: center; gap: 20px; }
+  .etiqueta { margin: 0; color: #ff6a2b; font-size: 22px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+  h1 { margin: 0; font-size: 76px; line-height: 1.02; font-weight: 800; letter-spacing: -0.02em; }
+  .bajada { margin: 0; color: #9aa3ad; font-size: 27px; line-height: 1.3; }
+  .dominio { margin: 14px 0 0; font-size: 30px; font-weight: 700; }
+  .dominio span { color: #ff6a2b; }
+</style>
+</head>
+<body>
+<canvas id="lienzo"></canvas>
+<div class="texto">
+  <p class="etiqueta">Juego de estacionar</p>
+  <h1>¿Cómo salís de esta?</h1>
+  <p class="bajada">Situaciones reales y un auto que dobla como uno de verdad.</p>
+  <p class="dominio">sacaelregistro<span>.com.ar</span></p>
+</div>
+<script type="module">
+  import { NIVELES } from '../js/niveles.js';
+  import { MANEJO } from '../js/fisica.js';
+  import { crearPartida, objetivoCumplido } from '../js/partida.js';
+  import { crearPintor } from '../js/dibujo.js';
+  import { prepararDemostracion } from '../js/demostracion.js';
+
+  const nivel = NIVELES.find(n => n.id === 'cochera');
+  const datos = prepararDemostracion(nivel);
+  const final = datos.pasos[datos.pasos.length - 1].pose;
+  const partida = crearPartida(nivel, { manejo: { ...MANEJO } });
+  Object.assign(partida.est, { x: final.x, y: final.y, rumbo: final.rumbo, v: 0, delta: 0 });
+  const pintor = crearPintor(document.querySelector('#lienzo'));
+  pintor.ajustar(700, 630, true);
+  pintor.fijarNivel(nivel);
+  pintor.pintar({
+    partida: { est: partida.est, estado: 'jugando', contacto: null, cumple: objetivoCumplido(partida.est, nivel), quieto: 0.5 },
+    guias: false, sentidoGuia: -1, holgura: null, destello: 0, freno: false, reversa: false,
+    ruta: { pasos: datos.pasos, actual: datos.pasos.length - 1 },
+  });
+  document.body.dataset.listo = '1';
+</script>
+</body>
+</html>
