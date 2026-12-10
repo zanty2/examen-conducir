@@ -15,6 +15,8 @@ const TRAZOS = {
   catalogo: '<path d="M12 6.5c-1.8-1.4-4.6-2-8-1.6v13.5c3.4-.4 6.2.2 8 1.6 1.8-1.4 4.6-2 8-1.6V4.9c-3.4-.4-6.2.2-8 1.6z"/><path d="M12 6.5V20"/>',
   // Estacionar: la P de estacionamiento en su recuadro
   estacionar: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M10 16.5v-9h2.8a2.6 2.6 0 0 1 0 5.2H10"/>',
+  // Juego «¿Cómo salís de esta?»: un joystick (mando) de línea
+  juego: '<path d="M7.5 6.5h9a4 4 0 0 1 3.9 3.2l1 5.3a2.6 2.6 0 0 1-4.4 2.3l-1.9-2.1a1.5 1.5 0 0 0-1.1-.5h-4a1.5 1.5 0 0 0-1.1.5L7 17.3a2.6 2.6 0 0 1-4.4-2.3l1-5.3a4 4 0 0 1 3.9-3.2z"/><path d="M8 9.5v3M6.5 11h3"/><path d="M15.5 10.2v.01M17.5 12v.01"/>',
   // Mejor intento
   trofeo: '<path d="M8 4.5h8v5a4 4 0 0 1-8 0z"/><path d="M8 6.5H5.5a2.5 2.5 0 0 0 2.6 3.4M16 6.5h2.5a2.5 2.5 0 0 1-2.6 3.4"/><path d="M12 13.5v3.5M8.5 20h7M10 17h4"/>',
   // Tiempo del simulacro

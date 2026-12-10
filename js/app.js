@@ -22,7 +22,7 @@ function render(nodo, titulo = null) {
   app.replaceChildren(nodo);
   const foco = nodo.querySelector('h1');
   if (foco) {
-    document.title = titulo || nodo.dataset?.tituloPestana || `${foco.textContent.trim()} — Práctica de examen de conducir`;
+    document.title = titulo || nodo.dataset?.tituloPestana || `${foco.textContent.trim()} — Sacá el registro`;
     foco.setAttribute('tabindex', '-1');
     foco.focus({ preventScroll: true });
   }
@@ -328,6 +328,7 @@ function vistaInicio() {
       ${filaPortada('#/senales', 'senales', 'Señales', 'Qué indica cada una')}
       ${filaPortada('#/examen', 'examen', 'Examen', '50 preguntas y 20 señales, corregido al final')}
       ${filaPortada('#/estacionamiento', 'estacionar', 'Estacionar', 'Guía paso a paso y simulador', mejores)}
+      ${filaPortada('juego/', 'juego', 'Juego', '¿Cómo salís de esta? Estacioná en situaciones reales')}
       ${filaPortada('#/catalogo', 'catalogo', 'Catálogo', 'Todas las señales, con su explicación')}
     </ul>
   </section>`);
@@ -341,6 +342,7 @@ function vistaConfigPreguntas() {
   const historial = leerHistorial();
   const v = el(`<section>
     <h1>Práctica de preguntas</h1>
+    <p class="nota-origen">Del material oficial de un municipio: en el tuyo pueden variar.</p>
     ${tarjetaContinuar()}
     <form class="panel" id="cfg">
       <div class="opciones-config">
@@ -458,6 +460,7 @@ function vistaConfigExamen() {
   const v = el(`<section>
     <h1>Examen completo</h1>
     <p class="subtitulo">50 preguntas y 20 señales. Ves la corrección al final.</p>
+    <p class="nota-origen">Del material oficial de un municipio: en el tuyo pueden variar.</p>
     ${tendencia ? `<p class="home-meta">${icono('tendencia')} <span class="visualmente-oculto">Últimos simulacros: </span>${tendencia}</p>` : ''}
     ${tarjetaContinuar()}
     <form class="panel" id="cfg">
@@ -506,7 +509,7 @@ function iniciarQuiz(items, opts, avisarDespuesDe = null) {
     // Con h1, render() anuncia la pantalla nueva: el botón que tenía el foco ya no está.
     if (enfoque === 'fallos') {
       render(el(`<div class="estado-vacio"><h1><span aria-hidden="true">✓</span> Sin errores para repasar</h1>${volver}</div>`),
-        'Sin errores para repasar — Práctica de examen de conducir');
+        'Sin errores para repasar — Sacá el registro');
       return;
     }
     const texto = enfoque === 'nuevas' ? 'Ya viste todo lo de esta selección.' : 'No hay contenido disponible para esta selección.';

@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Prepará tu examen de conducir",
-  "short_name": "Examen",
-  "description": "Preguntas, señales, simulacro de examen y simulador de estacionamiento para practicar el examen de conducir.",
+  "name": "Sacá el registro",
+  "short_name": "Registro",
+  "description": "Preguntas, señales, simulacro de examen, simulador de estacionamiento y el juego «¿Cómo salís de esta?» para practicar el examen de conducir.",
   "lang": "es-AR",
   "dir": "ltr",
   "start_url": "./#/",

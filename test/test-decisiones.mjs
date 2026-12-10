@@ -114,6 +114,7 @@ function referenciasHtml(html) {
   for (const m of html.matchAll(/\b(?:src|href)\s*=\s*"([^"]+)"/g)) {
     const url = m[1];
     if (/^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(url)) continue; // https:, data:, mailto:, #ancla
+    if (/\/$/.test(url)) continue; // otra página del sitio (juego/): se prueba aparte
     refs.push(url.replace(/[?#].*$/, ''));
   }
   return refs;
@@ -144,6 +145,10 @@ function probarArchivos() {
     if (existe && rel.endsWith('.js')) {
       for (const imp of importsJs(readFileSync(abs, 'utf8'))) pendientes.push({ ruta: join(dirname(rel), imp), desde: rel });
     }
+  }
+  // Las otras páginas del sitio que enlaza (el juego en juego/) existen.
+  for (const m of html.matchAll(/<a\b[^>]*\bhref="([^"#?:]+\/)"/g)) {
+    check(existsSync(join(raiz, m[1], 'index.html')), 'index.html', 'la página enlazada existe', m[1]);
   }
   // Los JSON que pide js/data.js al arrancar.
   for (const m of leer('js/data.js').matchAll(/['"](data\/[^'"]+\.json)['"]/g)) {

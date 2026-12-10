@@ -124,7 +124,7 @@ function probarManifest() {
     check(false, 'manifest.webmanifest', 'existe y es JSON válido', err.message);
     return;
   }
-  check(m.name === 'Prepará tu examen de conducir', 'manifest.webmanifest', 'name es el título de la portada');
+  check(m.name === 'Sacá el registro', 'manifest.webmanifest', 'name es la marca «Sacá el registro» (decisión del dueño, 10-12-2026)');
   check(typeof m.short_name === 'string' && m.short_name.length > 0 && m.short_name.length <= 12, 'manifest.webmanifest', 'short_name corto (≤ 12)', m.short_name);
   check(m.lang === 'es-AR', 'manifest.webmanifest', 'lang es-AR');
   check(m.start_url === './#/' && m.scope === './', 'manifest.webmanifest', 'start_url "./#/" y scope "./"');
@@ -166,6 +166,7 @@ function referenciasHtml(html) {
   const refs = [];
   for (const m of html.matchAll(/\b(?:src|href)\s*=\s*"([^"]+)"/g)) {
     if (/^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(m[1])) continue; // https:, data:, #ancla
+    if (/\/$/.test(m[1])) continue; // otra página del sitio (juego/): se guarda al visitarla
     refs.push(m[1].replace(/[?#].*$/, ''));
   }
   return refs;

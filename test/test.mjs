@@ -491,8 +491,9 @@ console.log('— Nombres accesibles y legibilidad —');
   check(/<a href="#\/" class="brand">/.test(html), 'el logo se llama por su texto visible (sin aria-label "Inicio")');
   // Rediseño 12-2026: la barra usa íconos de línea propios (js/iconos.js) en lugar de emoji de color.
   const navHtml = html.slice(html.indexOf('<nav aria-label="Secciones">'), html.indexOf('</nav>'));
-  check(!/[\u{1F300}-\u{1FAFF}]/u.test(navHtml) && (navHtml.match(/<svg class="ico"[^>]*aria-hidden="true"/g) || []).length === 5,
-    'la barra de secciones usa los cinco íconos de línea, decorativos, sin emoji de color');
+  check(!/[\u{1F300}-\u{1FAFF}]/u.test(navHtml) && (navHtml.match(/<svg class="ico"[^>]*aria-hidden="true"/g) || []).length === 6
+    && /<a href="juego\/">/.test(navHtml),
+    'la barra de secciones usa los seis íconos de línea (con Juego), decorativos, sin emoji de color');
   {
     const app = readFileSync(join(raiz, 'js/app.js'), 'utf8');
     const m = app.match(/if \(\/(\^[^\n]*?\$)\/\.test\(ruta\)\) \{\n\s*location\.replace\(`juego\/\$\{location\.search\}\$\{location\.hash\}`\)/);
