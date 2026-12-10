@@ -38,8 +38,9 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
     los de `index.html`: **al cambiar el encabezado o el `?v`, cambiarlos también en `juego/index.html`**) y
     los niveles como filas de la portada. Jugando, el juego ocupa la pantalla entera, sin encabezado; con el
     celular acostado o en el horizontal forzado, el menú va compacto, sin encabezado y con «← Sacá el registro».
-  - La escena (asfalto, autos, marcas) es el mundo del juego, igual en los dos temas; lo que flota sobre
-    ella usa `--sim-texto-fondo` y `--sim-texto`, con el anillo de foco `--sim-foco`.
+  - La escena (asfalto, autos, marcas) es el mundo del juego, igual en los dos temas: el dueño confirmó el
+    10-12 que no vuelve al dibujo de Vercel. Lo que flota sobre ella usa `--sim-texto-fondo` y `--sim-texto`,
+    con el anillo de foco `--sim-foco`.
   - El juego ya no se publica solo (`juego/herramientas/preparar-publicacion.mjs` se frena): se publica el
     sitio entero en la etapa 6. Pesa ≈ 50 KB comprimido propio y ≈ 116 KB con lo que toma del sitio
     (tipografía incluida); la suite del juego pone topes de 60 y 140 KB.
@@ -53,6 +54,7 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
   - Commits locales sin push.
   - Rótulo genérico del banco.
   - Estilo exacto de Vercel en todo el sitio, juego incluido, sin emojis: íconos de línea (ver «Estilo único»).
+  - La escena del simulador se queda con el dibujo del juego (etapa 4); el estilo de Vercel rige para todo lo demás.
   - El título de la portada sigue siendo «Prepará tu examen de conducir», bajo la marca.
 - **Comandos:**
   - Suites: `node test/test.mjs` (teórico), `node juego/test/test.mjs` y

@@ -14,6 +14,8 @@ estilo gráfico del juego.
 > - Todo el sitio, el juego incluido, con exactamente el estilo publicado en Vercel (estructura, colores
 >   del tema claro y del oscuro, tipografía) y sin emojis: íconos de línea minimalistas. Reemplaza la idea
 >   de armonizar los colores del sitio con los del juego (etapa 2).
+> - La escena del simulador se queda con el dibujo del juego (etapa 4); el estilo de Vercel rige para todo
+>   lo demás.
 > - Base `web/` y título «Prepará tu examen de conducir» bajo la marca: lo eligió Claude, con lo
 >   reversible a su cargo.
 
