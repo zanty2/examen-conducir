@@ -1,17 +1,18 @@
 # Guía para Claude Code — repositorio oficial
 
-Este repositorio (`web/`) es la **fuente oficial** de la web publicada en
-<https://examen-conducir.vercel.app>, conectada a Vercel mediante `.vercel/`
-(no tocar esa carpeta ni recrear el proyecto). Desde el **27 de agosto de 2026**
+Este repositorio (`web/`) es la **fuente oficial** del sitio publicado en <https://sacaelregistro.com.ar>
+(Cloudflare, desde el 2026-12-10). `examen-conducir.vercel.app` sigue conectado a Vercel mediante `.vercel/`
+(no tocar esa carpeta ni recrear el proyecto), pero solo sirve la mudanza al dominio nuevo. Desde el **27 de agosto de 2026**
 contiene el rediseño UX promovido desde `../boceto-ux/`, que queda fuera del
 repositorio solo como referencia histórica: no editar allí. La etapa 1 del plan de
 mejoras del 26-09-2026 se trabajó en la rama `etapa-1`, la etapa 2 (práctica y simulador) en la rama `etapa-2`
 y la etapa 4 (sin conexión, imágenes livianas, repetición espaciada y simulador) en la rama `etapa-4`.
 
-> **Etapa 6 de la integración lista, sin publicar (2026-12-10).** Al publicar, el sitio entero (teórico y juego)
-> pasa a `sacaelregistro.com.ar` en Cloudflare y Vercel queda solo para la mudanza de
-> `examen-conducir.vercel.app` (página de traspaso del progreso y service worker de apagado). Paso a paso, orden y
-> comprobaciones en [`PUBLICAR.md`](PUBLICAR.md); cada publicación necesita el OK del dueño.
+> **Etapa 6 publicada el 2026-12-10, con el OK del dueño.** El sitio entero (teórico y juego) está en
+> `sacaelregistro.com.ar` (Cloudflare, Worker `sacaelregistro`, versión `b4fd4e72`) y `examen-conducir.vercel.app`
+> quedó para la mudanza: la página que traspasa el progreso y el service worker de apagado; el resto redirige.
+> Paso a paso, comprobaciones y registro de publicaciones en [`PUBLICAR.md`](PUBLICAR.md); cada publicación
+> necesita el OK del dueño.
 
 ## Integración «Sacá el registro» (rama `integracion`, desde el 2026-12-10)
 
@@ -33,7 +34,7 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
     (decisión: los fotogramas, la checklist y el autopiloto dependen de ellas).
   - 5: medición anónima de todo el sitio con PostHog (ver «Medición anónima»): el teórico y el juego comparten
     el identificador y una sola elección para apagarla, con el aviso y la casilla en el pie.
-  - 6 (lista en local, **sin publicar**): seguridad y publicación (ver «Publicación»).
+  - 6 (publicada el 2026-12-10, con el OK del dueño): seguridad y publicación (ver «Publicación»).
     - Todo el sitio con CSP y sin código ni estilos en línea: los dos scripts de `index.html` pasaron a archivos
       (`js/tema-inicial.js`, compartido con el juego, y `js/aviso-carga.js`), los anchos de las barras van por
       CSSOM y el `<style>` del `<noscript>` es `@media (scripting: none)` en `css/styles.css`.
@@ -60,8 +61,6 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
     `robots.txt` propios del juego se borraron). Pesa ≈ 46 KB comprimido propio y ≈ 118 KB con lo que toma del sitio
     (tipografía y medición incluidas); la suite del juego pone topes de 60 y 140 KB.
 - **Faltan:**
-  - Publicar la etapa 6, con el OK del dueño: primero `npx wrangler@4 deploy` y después el push a `main` que muda
-    el dominio viejo ([`PUBLICAR.md`](PUBLICAR.md)).
   - 7: documentación unificada y `../juego/` archivado.
 - **Decisiones del dueño del 10-12:**
   - Se mide todo el sitio con PostHog: anónimo, con aviso y con apagado. Reemplaza «Sin analítica»;
@@ -80,11 +79,13 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
     Cloudflare (404 incluido). `node juego/herramientas/servir.mjs` levanta lo mismo en el 8743, con el juego
     en `/juego/`.
   - En navegador, con la CSP: `node test/test-navegador.mjs` (y `--publicar` para probar `publicar/`).
-  - Publicar: `node herramientas/preparar-publicacion.mjs` y `npx wrangler@4 deploy` (solo con el OK del dueño).
+  - Publicar: `node herramientas/preparar-publicacion.mjs` y `npx wrangler@4 deploy` (solo con el OK del dueño);
+    después, `node test/test-publicado.mjs` comprueba producción con `?medicion=prueba`.
   - `../Probar juego.command` y la configuración «juego» de `../.claude/launch.json` todavía sirven la
-    carpeta vieja `../juego/`, que quedó como historia.
-- **Mientras no se publique**, `main` sigue siendo lo que está en Vercel. Nada se sube a GitHub sin el OK
-  del dueño (un push publica una vista previa).
+    carpeta vieja `../juego/`, que quedó como historia. **Nunca publicar desde `../juego/`:** su `wrangler.jsonc`
+    apunta al mismo Worker y pisaría el sitio entero con el juego solo.
+- **Push a `main`:** desde la etapa 6 solo publica la mudanza en Vercel (siempre la misma), pero igual nada se
+  sube a GitHub sin el OK del dueño (una rama pusheada publica una vista previa).
 
 ## Orden de lectura
 
@@ -356,6 +357,8 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   SEO, persistencia, guardar señales), `test-medicion.mjs` (medición anónima) y `test-publicacion.mjs` (sin
   código en línea, `_headers`, lo que se publica, links viejos del juego y la mudanza). Aparte, en Chromium con
   la CSP puesta: `node test/test-navegador.mjs` (necesita playwright-core; `--publicar` prueba `publicar/`).
+  Después de publicar, contra producción y con `?medicion=prueba`: `node test/test-publicado.mjs` (encabezados, CSP
+  en cada pantalla, links de los reels, 404, service worker, medición y la mudanza de punta a punta).
 
 ## Sin conexión: service worker
 
@@ -539,8 +542,7 @@ node test/test.mjs
 No usar `file://` (la carga de JSON no es portable). Para probar con los encabezados del sitio publicado (la CSP
 incluida), `node herramientas/servir.mjs 8744`.
 
-**Desde la etapa 6** (al publicarla): el sitio se publica en Cloudflare con `node herramientas/preparar-publicacion.mjs`
+**Desde la etapa 6** (publicada el 2026-12-10): el sitio se publica en Cloudflare con `node herramientas/preparar-publicacion.mjs`
 y `npx wrangler@4 deploy`, siempre con el OK del dueño ([`PUBLICAR.md`](PUBLICAR.md)). Un push a `main` solo
 publica `dominio-viejo/` en `examen-conducir.vercel.app` (el build corre la suite y un fallo lo frena); una rama
-pusheada genera un preview de lo mismo. Hasta entonces, `main` sigue siendo el teórico viejo en Vercel. Nunca
-`--force` ni sincronizaciones destructivas.
+pusheada genera un preview de lo mismo. Nunca `--force` ni sincronizaciones destructivas.

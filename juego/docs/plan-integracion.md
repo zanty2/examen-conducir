@@ -89,7 +89,7 @@ El sitio unificado conviene armarlo sobre `web/`, sumándole el juego como carpe
      (uno por práctica en vez de uno por pregunta respondida), maniobra terminada en el simulador, señales
      guardadas sin conexión e instalación de la app.
    - El service worker no manda nada. Solo se mide el sitio publicado: las vistas previas de Vercel no.
-6. **Seguridad y publicación.** **Lista en local el 2026-12-10; falta publicar, con el OK del dueño**
+6. **Seguridad y publicación.** **Publicada el 2026-12-10, con el OK del dueño**
    ([`../../PUBLICAR.md`](../../PUBLICAR.md)).
    - CSP para todo el sitio: hay que sacar 2 scripts inline del `index.html` de `web/`. Hecho: pasaron a
      `js/tema-inicial.js` y `js/aviso-carga.js`; los anchos de las barras van por CSSOM y el estilo del
@@ -101,7 +101,8 @@ El sitio unificado conviene armarlo sobre `web/`, sumándole el juego como carpe
    - Publicar en `sacaelregistro.com.ar` con el OK del dueño y redirigir `examen-conducir.vercel.app`. Armado:
      `wrangler.jsonc` con `"404-page"` y sin `workers.dev`; en Vercel queda solo `dominio-viejo/` (página de
      mudanza y service worker de apagado) y el resto redirige con 308. Orden: primero Cloudflare, después el
-     push a `main`.
+     push a `main`. **Hecho el 2026-12-10:** Worker `b4fd4e72` y push a `main` (`b630d20`), comprobados en
+     producción con `test/test-publicado.mjs` (40 de 40).
 7. **Documentación.** Un solo `CLAUDE.md` y un solo `PUBLICAR.md` para el sitio. `juego/` queda archivado
    como historia.
 
@@ -122,7 +123,7 @@ y un informe al dueño. Las etapas 2 y 4 cambian lo que se ve: se muestran antes
 ## Riesgos
 
 - **Cambios visibles:** el teórico está publicado y lo usa gente; la portada y el simulador van a cambiar.
-  Hasta publicar, todo vive en la rama `integracion`.
+  Hasta publicar, todo vivió en la rama `integracion`; desde el 2026-12-10 está entera en `main`.
 - **Service worker:** quien ya visitó `examen-conducir.vercel.app` tiene su copia sin conexión. Al
   redirigir el dominio hay que dejar ahí un service worker que se apague solo; el «interruptor» de
   `web/CLAUDE.md` sirve para eso. **Resuelto en la etapa 6:** `dominio-viejo/sw.js` es ese interruptor y

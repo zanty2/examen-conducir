@@ -4,9 +4,9 @@ Web estática para practicar el examen teórico de conducir: preguntas multiple 
 señales de tránsito, examen completo con revisión, catálogo y una sección de
 estacionamiento con teoría por pasos y simulador 2D.
 
-**Producción:** <https://examen-conducir.vercel.app> (proyecto de Vercel enlazado vía `.vercel/`). Con la etapa 6 de
-la integración (lista, sin publicar), el sitio entero pasa a <https://sacaelregistro.com.ar> en Cloudflare y el
-dominio de Vercel queda para la mudanza: ver [`PUBLICAR.md`](PUBLICAR.md).
+**Producción:** <https://sacaelregistro.com.ar> (Cloudflare, desde el 2026-12-10), con el teórico en `/` y el juego
+en `/juego/`. <https://examen-conducir.vercel.app> (proyecto de Vercel enlazado vía `.vercel/`) quedó para la
+mudanza: lleva a cada uno al dominio nuevo con su progreso. Ver [`PUBLICAR.md`](PUBLICAR.md).
 
 ## Contenido
 
@@ -174,17 +174,22 @@ node test/test-navegador.mjs --publicar   # lo mismo sobre publicar/, más la 40
 node juego/test/test-navegador.mjs        # el juego
 ```
 
+Después de cada publicación, contra producción (con `?medicion=prueba` y un perfil de Chromium nuevo):
+`node test/test-publicado.mjs`. Revisa encabezados, la CSP en cada pantalla, los links de los reels, la 404, el
+service worker, la medición y la mudanza desde `examen-conducir.vercel.app` de punta a punta.
+
 Responsive, tacto, foco y lectores de pantalla se revisan además a mano. Chequeo manual del
 simulador: después de ⇄, "Izq." gira a la izquierda en pantalla y el HUD dice izquierda.
 
 ## Despliegue
 
-**Con la etapa 6 publicada** (paso a paso, orden y comprobaciones en [`PUBLICAR.md`](PUBLICAR.md); siempre con el OK
-del dueño):
+**Desde la etapa 6** (publicada el 2026-12-10; paso a paso, orden y comprobaciones en [`PUBLICAR.md`](PUBLICAR.md);
+siempre con el OK del dueño):
 
 ```bash
 node herramientas/preparar-publicacion.mjs   # corre las suites y arma publicar/ con el _headers
 npx wrangler@4 deploy                        # publica en sacaelregistro.com.ar (Cloudflare)
+node test/test-publicado.mjs                 # comprueba producción
 ```
 
 El `_headers` (de `herramientas/encabezados.mjs`) lleva la CSP, `nosniff`, `Referrer-Policy`,
@@ -193,8 +198,7 @@ día de caché (más una semana de `stale-while-revalidate`) para `/img/*`.
 
 Un push a `main` dispara Vercel, que desde la etapa 6 solo publica `dominio-viejo/` en `examen-conducir.vercel.app`:
 la página que traspasa el progreso al dominio nuevo y el service worker que apaga el viejo; el resto redirige
-(`vercel.json`). El build corre `node test/test.mjs`: si la suite falla, no se publica. Hasta publicar la etapa 6,
-`main` sigue siendo el teórico en Vercel. El paquete `../web-examen-conducir.zip` es solo una copia alternativa
+(`vercel.json`). El build corre `node test/test.mjs`: si la suite falla, no se publica. El paquete `../web-examen-conducir.zip` es solo una copia alternativa
 del sitio (no se usa para publicar).
 
 ## Documentación

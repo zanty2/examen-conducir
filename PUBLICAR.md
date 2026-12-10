@@ -2,17 +2,17 @@
 
 Desde la etapa 6 de la integración (2026-12-10) el sitio entero, con el teórico en `/` y el juego en `/juego/`,
 se publica en Cloudflare, en `sacaelregistro.com.ar`. `examen-conducir.vercel.app` queda solo para la mudanza.
-**Cada publicación necesita el OK del dueño.**
+**Cada publicación necesita el OK del dueño.** La primera fue el 2026-12-10 (ver «Registro de publicaciones»).
 
 | Dirección | Qué sirve | Cómo se publica |
 |---|---|---|
 | `sacaelregistro.com.ar` y `www` | El sitio entero. | Worker `sacaelregistro` de Cloudflare (`wrangler.jsonc`) con lo que arma `herramientas/preparar-publicacion.mjs` en `publicar/`: `npx wrangler@4 deploy`. |
 | `examen-conducir.vercel.app` | La página de mudanza en `/` y el service worker de apagado en `/sw.js`. Todo lo demás redirige (308) a la misma ruta del dominio nuevo. | Vercel (`vercel.json`, carpeta `dominio-viejo/`), con cada push a `main` de GitHub. El build corre `node test/test.mjs`. |
 
-## Primera publicación: el orden importa
+## Primera publicación (hecha el 2026-12-10): el orden importa
 
-Primero Cloudflare y después Vercel. Si el dominio viejo mudara antes, la gente llegaría con su progreso al juego,
-que hoy ocupa la raíz de `sacaelregistro.com.ar` y no sabe recibirlo.
+Primero Cloudflare y después Vercel. Si el dominio viejo mudaba antes, la gente llegaba con su progreso al juego,
+que ocupaba la raíz de `sacaelregistro.com.ar` y no sabe recibirlo.
 
 1. **Armar y probar** (no publica nada):
 
@@ -28,11 +28,12 @@ que hoy ocupa la raíz de `sacaelregistro.com.ar` y no sabe recibirlo.
    npx wrangler@4 deploy
    ```
 
-   Reemplaza al juego que hoy ocupa la raíz. Los links de los reels (`/?r=reel03#/cochera`, `#/3`, `?n=3`) siguen
+   Reemplazó al juego que ocupaba la raíz. Los links de los reels (`/?r=reel03#/cochera`, `#/3`, `?n=3`) siguen
    andando: la portada los manda a `/juego/` con su `?r=`. Desde esta publicación la copia de prueba
    `sacaelregistro.sacaelregistro.workers.dev` deja de responder (`workers_dev: false`).
 
-3. **Comprobar el dominio nuevo.** Toda visita automática va con `?medicion=prueba`.
+3. **Comprobar el dominio nuevo.** Toda visita automática va con `?medicion=prueba`. `node test/test-publicado.mjs`
+   hace estas comprobaciones y las del paso 5 (la mudanza, con un perfil de Chromium nuevo y progreso inventado).
    - `curl -sI https://sacaelregistro.com.ar/` responde 200 con `content-security-policy`, `x-content-type-options`
      y `x-frame-options`.
    - `curl -sI https://sacaelregistro.com.ar/no-existe` responde 404, y `/juego` hace 307 a `/juego/`.
@@ -63,7 +64,8 @@ que hoy ocupa la raíz de `sacaelregistro.com.ar` y no sabe recibirlo.
 ## Las publicaciones siguientes
 
 - **Cambios del sitio:** `node herramientas/preparar-publicacion.mjs` y `npx wrangler@4 deploy`. Siguen valiendo las
-  reglas del `?v=` y del service worker de `CLAUDE.md`.
+  reglas del `?v=` y del service worker de `CLAUDE.md`. Después, `node test/test-publicado.mjs` y una fila en el
+  registro de abajo.
 - **Push a `main`:** solo cambia el dominio viejo, que publica siempre lo mismo (`dominio-viejo/`). Sirve para
   guardar el código en GitHub; no publica el sitio.
 
@@ -95,13 +97,13 @@ que hoy ocupa la raíz de `sacaelregistro.com.ar` y no sabe recibirlo.
 
 ## Si algo sale mal
 
-- **El sitio nuevo tiene un problema:** `npx wrangler@4 rollback` vuelve a la versión anterior del Worker (la del
-  juego solo, `32a31418`, si es la primera publicación). Con la mudanza ya hecha, conviene arreglar y volver a
+- **El sitio nuevo tiene un problema:** `npx wrangler@4 rollback` vuelve a la versión anterior del Worker (antes de
+  `b4fd4e72`, la primera del sitio entero, estaba `32a31418`, la del juego solo en la raíz). Con la mudanza ya hecha, conviene arreglar y volver a
   publicar antes que volver atrás: la gente del teórico ya está llegando al dominio nuevo.
 - **El service worker del sitio nuevo deja a la gente con una versión rota:** «Interruptor de apagado» en
   `CLAUDE.md`, ahora con el prefijo `sacaelregistro-`.
 - **La mudanza tiene un problema:** «Instant Rollback» de Vercel (o `vercel rollback`) vuelve al teórico viejo
-  en el dominio viejo. Desde Git: revertir el commit en `main` y pushear.
+  en el dominio viejo (el deploy de producción anterior a la mudanza es el `5mpq24gfy`, del 09-12). Desde Git: revertir el commit en `main` y pushear.
 - **La CSP bloquea algo publicado:** aparece como error en la consola. Se arregla en el código, sin
   `unsafe-inline`. Si es urgente, `herramientas/encabezados.mjs` arma la política para el próximo
   `preparar-publicacion.mjs`.
@@ -112,3 +114,12 @@ Con el sitio publicado, el juego está en `/juego/`. Los reels nuevos conviene q
 `https://sacaelregistro.com.ar/juego/?r=reel04#/cochera` (primero el `?r=`, después el nivel; `#/cochera/como` abre
 «Ver cómo se hace»). Los links viejos (`/?r=reel03#/cochera`, `#/3`, `?n=3`) siguen andando con una redirección
 que conserva el `?r=`.
+
+## Registro de publicaciones
+
+| Fecha | Qué | Versión | Comprobado |
+|---|---|---|---|
+| 2026-12-10 | Primera publicación del sitio entero en Cloudflare (etapa 6), con el OK del dueño. | Worker `b4fd4e72` (reemplazó a `32a31418`, el juego solo), desde el commit `b630d20`. | Encabezados, 404 y CSP sin violaciones en todas las pantallas; links de los reels, service worker (36 de 36 archivos) y medición marcada como prueba. |
+| 2026-12-10 | Mudanza de `examen-conducir.vercel.app`: push a `main` (`4d149d6..b630d20`), con el OK del dueño. | Deploy de producción `rh5rrkxgt` de Vercel (el anterior era `5mpq24gfy`). | 308 a la misma ruta, con la consulta; `/` y `/sw.js` sin redirigir; la mudanza de punta a punta con progreso inventado. `node test/test-publicado.mjs`: 40 de 40. |
+
+Falta, a mano: abrir el dominio viejo en un celular que haya usado el teórico (paso 5).

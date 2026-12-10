@@ -226,11 +226,12 @@ un solo apagado para todo.
 
 ## Publicar
 
-> **Desde el 2026-12-10 el juego ya no se publica solo:** usa archivos del sitio y se publica el sitio entero
-> (etapa 6 del plan, lista y sin publicar: [`../PUBLICAR.md`](../PUBLICAR.md)). Lo que sigue describe la
-> publicación anterior, que es la que está en el aire en `sacaelregistro.com.ar`, hecha desde `../../juego/`
-> (ahí quedaron su `PUBLICAR.md` y su `wrangler.jsonc`). Al publicar el sitio, el juego pasa de la raíz a
-> `/juego/` y los links viejos de los reels siguen andando (la portada los redirige).
+> **Desde el 2026-12-10 el juego ya no se publica solo:** usa archivos del sitio y se publica con el sitio entero
+> ([`../PUBLICAR.md`](../PUBLICAR.md)). La etapa 6 se publicó ese mismo día: el juego pasó de la raíz de
+> `sacaelregistro.com.ar` a `/juego/`, y los links viejos de los reels siguen andando (la portada los redirige).
+> Lo que sigue describe la publicación anterior, hecha desde `../../juego/` (versión `32a31418` del Worker, ya
+> reemplazada). **No volver a publicar desde `../../juego/`:** su `wrangler.jsonc` apunta al mismo Worker y
+> pisaría el sitio entero con el juego solo.
 
 Sitio «Sacá el registro»: dominio `sacaelregistro.com.ar` (NIC Argentina) y `sacaelregistro.com`
 (Cloudflare, redirigido al .com.ar). El juego se sigue llamando «¿Cómo salís de esta?».
@@ -411,13 +412,18 @@ npx wrangler@4 deploy                      # publica; la primera vez el dueño h
   suyas siguen acá y las nuevas están en `../test/test-medicion.mjs`) y navegador 75/75; peso 46,4 KB propio y
   117,7 KB con lo que toma del sitio.
 
-- 2026-12-10: **etapa 6, seguridad y publicación (lista en local, sin publicar).** El sitio entero se publica con
+- 2026-12-10: **etapa 6, seguridad y publicación (publicada el mismo día).** El sitio entero se publica con
   `../herramientas/preparar-publicacion.mjs` y `../wrangler.jsonc` (paso a paso en `../PUBLICAR.md`), con la
   CSP del juego para todo el sitio. `js/tema-inicial.js` pasó al sitio y `herramientas/encabezados.mjs` también;
   el `preparar-publicacion.mjs` y el `robots.txt` propios del juego se borraron. La portada del sitio manda a
   `/juego/` también los links por número (`#/3`, `?n=3`). Suite base 215/215 (4 pruebas menos: las de
   `tema-inicial.js`, que ahora cubre la suite del sitio) y navegador 75/75 con la CSP puesta por
   `servir.mjs`; peso 46,1 KB propio y 117,8 KB con lo que toma del sitio.
+- 2026-12-10, tarde: **etapa 6 publicada, con el OK del dueño.** Primero Cloudflare (`npx wrangler@4 deploy`
+  desde `web/`: versión `b4fd4e72`, que reemplazó a la `32a31418` del juego solo) y después el push a `main`
+  (`4d149d6..b630d20`), que dejó `examen-conducir.vercel.app` como mudanza. `test/test-publicado.mjs` del sitio lo
+  comprueba en producción con `?medicion=prueba`: 40 de 40 (CSP sin violaciones, links de los reels, 404, service
+  worker, medición marcada como prueba y la mudanza de punta a punta).
 
 ## Pendientes del dueño
 

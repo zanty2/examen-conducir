@@ -315,7 +315,7 @@ El dueño decidió conservarlas tal cual y no marcar ninguna como duplicada (el 
 
 **Publicación**
 
-- Desde la etapa 6 de la integración con el juego (2026-12-10, lista y sin publicar): el sitio entero se publica
+- Desde la etapa 6 de la integración con el juego (publicada el 2026-12-10): el sitio entero se publica
   en `sacaelregistro.com.ar` (Cloudflare) con una CSP estricta (sin código ni estilos en línea) y
   `examen-conducir.vercel.app` queda como mudanza, que lleva el progreso guardado al dominio nuevo y apaga la
   copia sin conexión vieja. Detalle en `PUBLICAR.md` y en `juego/docs/plan-integracion.md`.
