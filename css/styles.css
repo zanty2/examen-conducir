@@ -1144,7 +1144,7 @@ main:has(.teo-pagina) { max-width: 1180px; }
   cursor: pointer;
   background: var(--superficie);
 }
-/* el nombre de la maniobra (y la línea 🏆, si hay) centrado con el radio de 44 px */
+/* el nombre de la maniobra (y la línea del trofeo, si hay) centrado con el radio de 44 px */
 .sim-selector-card { align-items: center; }
 .sim-selector-card:has(input:checked), .sim-modos label:has(input:checked) { border-color: var(--azul); background: var(--elegida-fondo); }
 /* solo el hijo directo: los span de la nota (el guion de "sin intentos") siguen en línea */
@@ -1737,7 +1737,7 @@ html:not(:has(body.sim-practica)) { scroll-padding-top: 5rem; }
   .teo-indicadores { flex-wrap: wrap; overflow-x: visible; row-gap: .35rem; }
   .sim-coach-acciones { grid-template-columns: 1fr; }
   .sim-coach-acciones .btn.texto { grid-column: auto; }
-  /* celular en vertical, modo libre: "💡 Pista" y "Evaluar" ocupan
+  /* celular en vertical, modo libre: "Pista" y "Evaluar" ocupan
      la fila entera y "⋯ Más" baja a la siguiente (tres en una línea
      no entran a 320 px) */
   .sim-practica-pantalla:not(.sim-fs-activa) .sim-coach-primarias:not(.una-accion) { grid-column: 1 / -1; }

@@ -1043,7 +1043,7 @@ function probarMejoresPorModo() {
     setItem: (k, v) => { almacen.set(k, String(v)); },
     removeItem: k => { almacen.delete(k); },
   };
-  const visible = html => html.replace(/<span class="visualmente-oculto">[^<]*<\/span>/g, '').replace(/<[^>]*>/g, '');
+  const visible = html => html.replace(/<span class="visualmente-oculto">[^<]*<\/span>/g, '').replace(/<svg\b[^]*?<\/svg>/g, '[trofeo]').replace(/<[^>]*>/g, '');
   try {
     check(textoMejores(mejoresParkingPorModo('paralelo')) === '', 'sin intentos, el selector no muestra nada');
 
@@ -1051,11 +1051,11 @@ function probarMejoresPorModo() {
     almacen.set('examen-conducir:estacionamiento', JSON.stringify({ version: 1, pasos: { paralelo: 2 }, intentos: { paralelo: 3 }, mejores: { paralelo: 85 } }));
     const viejo = mejoresParkingPorModo('paralelo');
     check(viejo.guiado === 85 && viejo.libre === null, 'lo guardado antes de separar los modos se lee como guiado');
-    check(visible(textoMejores(viejo)) === '🏆 Guiado 85 · Libre —', `selector: ${visible(textoMejores(viejo))}`);
+    check(visible(textoMejores(viejo)) === '[trofeo] Guiado 85 · Libre —', `selector: ${visible(textoMejores(viejo))}`);
     check(/Libre <span aria-hidden="true">—<\/span><span class="visualmente-oculto">sin intentos<\/span>/.test(textoMejores(viejo)),
       'el guion de "sin intentos" tiene texto para lectores de pantalla');
-    check(/^<span aria-hidden="true">🏆<\/span> <span class="visualmente-oculto">Mejor intento: <\/span>Guiado /.test(textoMejores(viejo)),
-      'la 🏆 es decorativa y el lector oye "Mejor intento:"');
+    check(/^<svg class="ico"[^>]*aria-hidden="true"[^>]*>[^]*?<\/svg> <span class="visualmente-oculto">Mejor intento: <\/span>Guiado /.test(textoMejores(viejo)),
+      'el trofeo de línea es decorativo y el lector oye "Mejor intento:"');
     const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
     const bloqueDescendiente = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
       .filter(([, sel, cuerpo]) => /display:\s*block/.test(cuerpo) && /\.sim-selector-card\s+(span|em\s+span)\b/.test(sel));
@@ -1064,7 +1064,7 @@ function probarMejoresPorModo() {
     guardarResultadoParking('paralelo', 70, 'libre', true);
     let m = mejoresParkingPorModo('paralelo');
     check(m.guiado === 85 && m.libre === 70 && m.libreConAyudas, 'un libre con pista queda marcado con ayudas');
-    check(visible(textoMejores(m)) === '🏆 Guiado 85 · Libre 70 (con ayudas)', `selector: ${visible(textoMejores(m))}`);
+    check(visible(textoMejores(m)) === '[trofeo] Guiado 85 · Libre 70 (con ayudas)', `selector: ${visible(textoMejores(m))}`);
     guardarResultadoParking('paralelo', 70, 'libre', false);
     check(!mejoresParkingPorModo('paralelo').libreConAyudas, 'a igual nota, el libre sin ayudas reemplaza al que las usó');
     guardarResultadoParking('paralelo', 60, 'libre', true);

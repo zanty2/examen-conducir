@@ -491,6 +491,14 @@ console.log('— Nombres accesibles y legibilidad —');
   check(/<a href="#\/" class="brand">/.test(html), 'el logo se llama por su texto visible (sin aria-label "Inicio")');
   // Rediseño 12-2026: la barra usa íconos de línea propios (js/iconos.js) en lugar de emoji de color.
   const navHtml = html.slice(html.indexOf('<nav aria-label="Secciones">'), html.indexOf('</nav>'));
+  {
+    // Decisión del dueño del 10-12-2026: sin emoji en el sitio, íconos de línea (js/iconos.js).
+    // Quedan los glifos de texto del vocabulario (▶︎ ↺ ← → ✕ ⋯ ⓘ ⛶ ✓ ✗ ⚐ ⚑ ⇄).
+    const fuentes = ['index.html', ...readdirSync(join(raiz, 'js')).filter(f => f.endsWith('.js')).map(f => `js/${f}`),
+      ...readdirSync(join(raiz, 'js/estacionamiento')).filter(f => f.endsWith('.js')).map(f => `js/estacionamiento/${f}`)];
+    const conEmoji = fuentes.filter(f => /[\u{1F000}-\u{1FAFF}]|\uFE0F/u.test(readFileSync(join(raiz, f), 'utf8')));
+    check(!conEmoji.length, `el sitio no usa emoji de color (${conEmoji.join(', ') || 'ninguno'})`);
+  }
   check(!/[\u{1F300}-\u{1FAFF}]/u.test(navHtml) && (navHtml.match(/<svg class="ico"[^>]*aria-hidden="true"/g) || []).length === 6
     && /<a href="juego\/">/.test(navHtml),
     'la barra de secciones usa los seis íconos de línea (con Juego), decorativos, sin emoji de color');

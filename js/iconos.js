@@ -25,6 +25,10 @@ const TRAZOS = {
   tendencia: '<path d="M4 18 9.5 12l3.5 3.5L20 8"/><path d="M15 8h5v5"/>',
   // Recomendado
   estrella: '<path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>',
+  // Pista (y la recomendación del resultado del simulador): lamparita
+  pista: '<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2v.2h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+  // Teclado (atajos del simulador)
+  teclado: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M10.3 10h.01M13.7 10h.01M17 10h.01M7 14h.01M17 14h.01M10 14h4"/>',
   // Errores frecuentes
   aviso: '<path d="M12 4.5 20.5 19h-17z"/><path d="M12 10v4M12 16.6v.01"/>',
 };

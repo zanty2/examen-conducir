@@ -2,6 +2,7 @@
 // evaluación. La física y los escenarios se mantienen separados de la UI.
 
 import { el, escapar } from '../dom.js';
+import { icono } from '../iconos.js';
 import { cargarParking, guardarResultadoParking, mejoresParkingPorModo } from '../progreso.js';
 import { CONFIG } from './config.js';
 import {
@@ -79,7 +80,7 @@ export function vistaSimulador(params = new URLSearchParams()) {
         <label><input type="radio" name="modo" value="libre" ${modo === 'libre' ? 'checked' : ''}> <span><strong>Libre</strong> <small>sin ayuda</small></span></label>
       </fieldset>
       <details class="sim-teclas">
-        <summary><span aria-hidden="true">⌨️</span> Teclado</summary>
+        <summary>${icono('teclado')} Teclado</summary>
         <p><kbd>↑</kbd>/<kbd>W</kbd> avanzar · <kbd>↓</kbd>/<kbd>S</kbd> reversa · <kbd>←</kbd>/<kbd>→</kbd> volante · <kbd>Espacio</kbd> freno · <kbd>E</kbd> enderezar · <kbd>R</kbd> reiniciar.</p>
       </details>
       <div class="acciones">
@@ -243,12 +244,12 @@ const CRITERIOS_CORTOS = { dentro: 'Dentro', alineado: 'Alineado', distancia: 'D
 // el Espacio con el que se frenó puede seguir apretado.
 export const GUARDA_REPETIR_MS = 400;
 
-// "🏆 Guiado 92 · Libre —" (HTML; el lector oye "Mejor intento: Guiado 92…").
+// "[trofeo] Guiado 92 · Libre —" (HTML; el lector oye "Mejor intento: Guiado 92…").
 // Vacío si no hay ninguno.
 export function textoMejores({ guiado, libre, libreConAyudas }) {
   if (guiado === null && libre === null) return '';
   const nota = n => (n === null ? '<span aria-hidden="true">—</span><span class="visualmente-oculto">sin intentos</span>' : String(n));
-  return `<span aria-hidden="true">🏆</span> <span class="visualmente-oculto">Mejor intento: </span>Guiado ${nota(guiado)} · Libre ${nota(libre)}${libre !== null && libreConAyudas ? ' (con ayudas)' : ''}`;
+  return `${icono('trofeo')} <span class="visualmente-oculto">Mejor intento: </span>Guiado ${nota(guiado)} · Libre ${nota(libre)}${libre !== null && libreConAyudas ? ' (con ayudas)' : ''}`;
 }
 
 // Mientras el auto no está dentro del espacio, los otros tres criterios
@@ -366,7 +367,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
         <div class="sim-coach-acciones sim-coach-primarias ${guiado ? 'una-accion' : ''}">
           ${guiado
             ? '<button type="button" class="btn secundario" id="sim-reintentar"><span aria-hidden="true">↺</span> Repetir paso</button>'
-            : '<button type="button" class="btn" id="sim-ayuda"><span aria-hidden="true">💡</span> Pista</button><button type="button" class="btn secundario" id="sim-evaluar">Evaluar</button>'}
+            : `<button type="button" class="btn" id="sim-ayuda">${icono('pista')} Pista</button><button type="button" class="btn secundario" id="sim-evaluar">Evaluar</button>`}
         </div>
         <details class="sim-coach-mas">
           <summary><span aria-hidden="true">⋯</span> Más<span class="visualmente-oculto"> opciones</span></summary>
@@ -666,7 +667,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
       <p class="sim-nota" id="sim-res-nota">${res.nota}<span>/100</span></p>
       <p class="sim-resumen-intento" id="sim-res-resumen">${escapar(resumen.linea)}</p>
       ${desdePaso ? `<p class="sim-nota-paso" id="sim-res-paso">Desde el paso ${desdePaso}: no cuenta como mejor nota.</p>` : ''}
-      <p class="sim-recomendacion-principal" id="sim-res-recomendacion"><span aria-hidden="true">💡</span> ${escapar(res.recomendaciones[0])}</p>
+      <p class="sim-recomendacion-principal" id="sim-res-recomendacion">${icono('pista')} ${escapar(res.recomendaciones[0])}</p>
       <figure class="sim-recorrido">
         <canvas aria-hidden="true"></canvas>
         <figcaption>
