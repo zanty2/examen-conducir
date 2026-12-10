@@ -117,6 +117,11 @@ y un informe al dueño. Las etapas 2 y 4 cambian lo que se ve: se muestran antes
 - **Service worker:** quien ya visitó `examen-conducir.vercel.app` tiene su copia sin conexión. Al
   redirigir el dominio hay que dejar ahí un service worker que se apague solo; el «interruptor» de
   `web/CLAUDE.md` sirve para eso.
+- **Progreso guardado:** el progreso del teórico (claves `examen-conducir:*`) y la elección sobre la
+  medición viven en el `localStorage` de `examen-conducir.vercel.app`, que otro dominio no puede leer. Al
+  redirigir, quien llega a `sacaelregistro.com.ar` empieza de cero, salvo que se arme un traspaso (por
+  ejemplo, una página en el dominio viejo que pase el progreso en el link de la redirección) o se avise.
+  Visto en la etapa 5.
 - **Simulador:** cambiar el dibujo es seguro. Cambiar la física obliga a regenerar los 14 fotogramas y
   volver a validar el autopiloto. Si algo no cierra, el simulador conserva su física y solo cambia el
   dibujo.
