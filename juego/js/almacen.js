@@ -10,7 +10,6 @@ export const AJUSTES_INICIALES = {
   pedal: 'deslizar',      // 'deslizar' | 'botones'
   guias: true,
   sonido: true,
-  medir: true,            // medición anónima de uso (ver medicion.js)
   vMaxKmh: 10,            // velocidad máxima hacia adelante
   pxTope: 110,            // px de arrastre del centro al tope del volante
 };

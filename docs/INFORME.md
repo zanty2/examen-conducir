@@ -319,7 +319,8 @@ El dueño decidió conservarlas tal cual y no marcar ninguna como duplicada (el 
 - La suite incluye una huella del contenido visible (`test/huella-contenido.json`: respuestas correctas y
   nombres de las señales visibles) para detectar cambios accidentales; se regenera solo con aprobación del dueño.
 - Desde la etapa 4 la web es instalable y funciona sin conexión (service worker propio, `sw.js`, que solo pide
-  al mismo origen); no hay analítica ni envío de datos a terceros. Detalle en `docs/REDISENO_UX_2026-08-25_AL_27.md` §13.7.
+  al mismo origen). Hasta el 10-12-2026 no hubo analítica; desde la integración con el juego (etapa 5) el sitio
+  se mide de forma anónima con PostHog, con aviso y con apagado (`CLAUDE.md`, «Medición anónima»). Detalle en `docs/REDISENO_UX_2026-08-25_AL_27.md` §13.7.
 
 ### Pendientes del dueño
 

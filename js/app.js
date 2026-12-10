@@ -11,9 +11,12 @@ import { borrarSesion, cargarParking, cargarResumen, guardarResultadoQuiz, guard
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
 import { icono } from './iconos.js';
 import { limpiarSimulador, vistaSimulador } from './estacionamiento/simulador.js';
+import { entornoDelNavegador, iniciarMedicion } from './medicion.js';
 
 const app = document.getElementById('app');
 let datos = null;
+// Medición anónima de uso de todo el sitio (js/medicion.js); se apaga con la casilla del pie.
+const medicion = iniciarMedicion({ ubicacion: location, referente: document.referrer, entorno: entornoDelNavegador });
 
 // ---------- utilidades ----------
 
@@ -537,6 +540,7 @@ function iniciarQuiz(items, opts, avisarDespuesDe = null) {
   const sesion = crearSesion(items);
   if (datos) sesion.version = versionDatos(datos); // sin banco (repetir sin conexión) se revisa al continuar
   guardar(sesion, opts);
+  medicion.evento('practica_iniciada', { ...datosPractica(opts), items: items.length });
   abrirRuta('#/continuar', ['/continuar', '/resultado'].includes(leerRuta(location.hash).ruta));
 }
 
@@ -788,6 +792,11 @@ function renderRevisionEntrega(sesion, opts) {
 function entregar(sesion, opts) {
   if (!opts.feedback) marcarTiempo(sesion);
   const r = resultado(sesion);
+  medicion.evento('practica_terminada', {
+    ...datosPractica(opts), items: r.total, correctas: r.correctas, porcentaje: r.porcentaje,
+    sin_responder: r.detalle.filter(d => d.respuesta === null).length,
+    ...(Number.isFinite(sesion.tiempo?.ms) ? { segundos: Math.round(sesion.tiempo.ms / 1000) } : {}),
+  });
   descartarSesion();
   // En la práctica cada respuesta ya quedó en el historial; el examen lo
   // alimenta al entregarse (sin los ítems que quedaron sin responder).
@@ -1012,6 +1021,34 @@ const rutas = {
   '/simulador': vistaSimulador,
 };
 
+// ---------- medición anónima ----------
+
+// Sección de la barra a la que pertenece una ruta (la portada aparte). El juego
+// manda la suya («juego»): así se ve en PostHog qué se usa del sitio.
+function seccionMedida(ruta) {
+  if (ruta === '/simulador') return 'estacionamiento';
+  return ruta !== '/' && rutas[ruta] ? ruta.slice(1) : 'portada';
+}
+
+// Una visita por pantalla ($pageview). La misma ruta seguida (un link a la sección
+// en la que ya se está) no se vuelve a contar; los pasos de la teoría y los intentos
+// del simulador no cambian de ruta.
+let rutaMedida = null;
+function medirVista(ruta, seccion) {
+  if (ruta === rutaMedida) return;
+  rutaMedida = ruta;
+  medicion.visita({ ruta, seccion });
+}
+
+// Qué práctica o examen es, sin nada de la persona.
+function datosPractica(opts) {
+  const armado = opts.armado || {};
+  return {
+    tipo: opts.tipo, seccion: seccionMedida(seccionDeQuiz(opts)), correccion: !!opts.feedback,
+    enfoque: opts.tipo === 'errores' ? 'fallos' : armado.enfoque, modo: armado.modo, bn: !!opts.bn,
+  };
+}
+
 // Cada navegación tiene su turno: si el hash cambia (o se vuelve a navegar)
 // mientras se espera la carga, la navegación vieja no dibuja nada.
 let turnoNavegacion = 0;
@@ -1039,6 +1076,7 @@ async function navegar() {
       return;
     }
     marcarNav(seccionDeQuiz(guardado.opts));
+    medirVista(ruta, seccionMedida(seccionDeQuiz(guardado.opts)));
     if (ruta === '/continuar') {
       if (!guardado.opts.feedback) marcarTiempo(guardado.sesion, Date.now(), { reanudar: true }); // la pausa no cuenta
       sesionEnMemoria = guardado;
@@ -1052,6 +1090,7 @@ async function navegar() {
 
   // La portada y el estacionamiento no usan el banco: se dibujan sin esperarlo.
   const vista = rutas[ruta] || vistaInicio;
+  medirVista(rutas[ruta] ? ruta : '/', seccionMedida(ruta));
   const necesitaDatos = ![vistaInicio, vistaEstacionamiento, vistaSimulador].includes(vista);
   if (necesitaDatos && !datos) {
     try {
@@ -1214,6 +1253,7 @@ async function iniciarGuardarSenales() {
     };
     await Promise.all(Array.from({ length: SIMULTANEAS }, trabajar));
     const guardadas = await contarGuardadas(bajadas);
+    medicion.evento('senales_guardadas', { guardadas: guardadas.cantidad, total: senales.length, formato });
     barra.hidden = true;
     boton.disabled = false;
     const peso = textoMB(Math.max(0.1, guardadas.bytes / 1048576));
@@ -1241,9 +1281,25 @@ function iniciarAvisoConexion() {
   actualizar();
 }
 
+// Pie: el aviso de la medición anónima es la casilla para apagarla. La elección vale
+// para todo el sitio (el juego la muestra en sus ajustes); al volver con «atrás» se
+// relee, por si cambió en el juego.
+function iniciarAvisoMedicion() {
+  const aviso = document.querySelector('[data-medicion]');
+  if (!aviso) return;
+  const casilla = aviso.querySelector('input');
+  const mostrar = () => { casilla.checked = medicion.activa; };
+  mostrar();
+  casilla.addEventListener('change', () => medicion.fijarActiva(casilla.checked));
+  window.addEventListener('pageshow', mostrar);
+  aviso.hidden = false;
+}
+
 iniciarTema();
 window.__appLista = true; // lo mira el aviso de carga de index.html
 navegar();
 registrarServiceWorker();
 iniciarGuardarSenales();
 iniciarAvisoConexion();
+iniciarAvisoMedicion();
+window.addEventListener('appinstalled', () => medicion.evento('app_instalada'));

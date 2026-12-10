@@ -26,6 +26,8 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
     silueta guía como el auto fantasma del juego. La escena es **la misma en los dos temas**: los bloques
     oscuros ya no redefinen `--sim-*`. La física, los escenarios, la guía y la evaluación no cambiaron
     (decisión: los fotogramas, la checklist y el autopiloto dependen de ellas).
+  - 5: medición anónima de todo el sitio con PostHog (ver «Medición anónima»): el teórico y el juego comparten
+    el identificador y una sola elección para apagarla, con el aviso y la casilla en el pie.
 - **Estilo único (pedido del dueño del 10-12):** todo el sitio, el juego incluido, tiene exactamente el
   estilo publicado en Vercel: estructura, colores del tema claro y del oscuro (los tokens de `main`),
   Bricolage Grotesque en los títulos y la fuente del sistema en el texto. **Sin emoji de color:** los
@@ -42,15 +44,15 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
     10-12 que no vuelve al dibujo de Vercel. Lo que flota sobre ella usa `--sim-texto-fondo` y `--sim-texto`,
     con el anillo de foco `--sim-foco`.
   - El juego ya no se publica solo (`juego/herramientas/preparar-publicacion.mjs` se frena): se publica el
-    sitio entero en la etapa 6. Pesa ≈ 50 KB comprimido propio y ≈ 116 KB con lo que toma del sitio
-    (tipografía incluida); la suite del juego pone topes de 60 y 140 KB.
+    sitio entero en la etapa 6. Pesa ≈ 46 KB comprimido propio y ≈ 118 KB con lo que toma del sitio
+    (tipografía y medición incluidas); la suite del juego pone topes de 60 y 140 KB.
 - **Faltan:**
-  - 5: medición en todo el sitio.
-  - 6: CSP, Cloudflare y la redirección de `examen-conducir.vercel.app`.
+  - 6: CSP (con `connect-src` al destino de la medición, como la arma `juego/herramientas/encabezados.mjs`),
+    Cloudflare y la redirección de `examen-conducir.vercel.app`.
   - 7: documentación unificada y `../juego/` archivado.
 - **Decisiones del dueño del 10-12:**
   - Se mide todo el sitio con PostHog: anónimo, con aviso y con apagado. Reemplaza «Sin analítica»;
-    se aplica en la etapa 5.
+    hecho en la etapa 5 (ver «Medición anónima»).
   - Commits locales sin push.
   - Rótulo genérico del banco.
   - Estilo exacto de Vercel en todo el sitio, juego incluido, sin emojis: íconos de línea (ver «Estilo único»).
@@ -124,8 +126,9 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
   (aviso de uso educativo y municipio, fuentes, referencias aproximadas del simulador) y solo se ve si
   se toca. No se agregan avisos legales ni del municipio en otras pantallas, ni se trabaja en redacción
   legal o cotejos municipales hasta que haya algo oficial.
-- **Sin analítica** ni nada que mande datos a terceros (tampoco el service worker: solo pide al mismo origen).
-  **Reemplazada el 2026-12-10** por la decisión de medir todo el sitio (ver «Integración»); rige hasta la etapa 5.
+- **Medición anónima** (2026-12-10, reemplaza «Sin analítica»): lo único que sale del sitio son los eventos
+  anónimos de `js/medicion.js` a PostHog, con aviso y con apagado (ver «Medición anónima»). Nada más manda
+  datos a terceros (tampoco el service worker: solo pide al mismo origen).
 - El banco de preguntas es el **oficial de la municipalidad** (`2024 MATERIAL DE ESTUDIO AUTO.docx`):
   no se cambian enunciados, opciones ni respuestas. Las preguntas que el documento repite (8/85, 28/79,
   37/113, 102/104) y las de mismo enunciado con opciones distintas (86/93 y 118/119/120, cada una con su
@@ -149,9 +152,10 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
 
 Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni dependencias.
 
-- `index.html` — armazón, navegación, pie (el botón de guardar señales y "ⓘ Información" plegado, con el aviso
-  del municipio y las fuentes) y carga de recursos. Cache-busting
-  `?v=N` (hoy `v=43`, también en `juego/index.html`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
+- `index.html` — armazón, navegación, pie (el botón de guardar señales, la casilla de la medición anónima y
+  "ⓘ Información" plegado, con el aviso del municipio, las fuentes y el detalle de la medición) y carga de
+  recursos. Cache-busting
+  `?v=N` (hoy `v=44`, también en `juego/index.html`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
   un JS de entrada**, porque si no el navegador sigue sirviendo la versión vieja. El `?v` renueva solo
   esos dos archivos: los módulos que importa `app.js` se piden sin versión y dependen de que se
   revaliden en cada carga (`vercel.json` declara `Cache-Control: public, max-age=0, must-revalidate`
@@ -168,6 +172,9 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   (niveles, deshacer, reiniciar, horizontal, ajustes, repetición, compartir, objetivo, anterior, pausa,
   reproducir, siguiente, girar-izquierda, girar-derecha, avanzar y retroceder). Agregar uno nuevo acá, nunca
   un emoji.
+- `js/medicion.js` — medición anónima de todo el sitio, el juego incluido (ver «Medición anónima»):
+  `iniciarMedicion()` la arranca una vez por página y los módulos mandan con `medir()`; la casilla del pie la
+  maneja `iniciarAvisoMedicion()` de `js/app.js`.
 - `fuentes/` — Bricolage Grotesque (SIL OFL, `OFL.txt`), solo para títulos; la precarga `index.html` y
   la guarda el service worker. Tokens `--fuente-titulo` y `--fuente-texto` en `css/styles.css`.
 - `sw.js` — service worker propio (ver "Sin conexión: service worker" más abajo). Lo registra
@@ -302,8 +309,8 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   pregunta en el DOCX); las equivalentes reciben la misma explicación. La lista para el dueño está en
   `../Explicaciones - lista de preguntas.md` (fuera del repo).
 - `test/` — suite completa (`node test/test.mjs`, resultado esperado `Todo OK ✔`): `test.mjs` importa
-  `test-estacionamiento.mjs`, `test-decisiones.mjs` y `test-offline.mjs` (service worker, manifest, cabeceras,
-  SEO, persistencia, guardar señales).
+  `test-estacionamiento.mjs`, `test-decisiones.mjs`, `test-offline.mjs` (service worker, manifest, cabeceras,
+  SEO, persistencia, guardar señales) y `test-medicion.mjs` (medición anónima).
 
 ## Sin conexión: service worker
 
@@ -361,6 +368,46 @@ Si el service worker publicado causa un problema (por ejemplo, deja a la gente c
 Para volver a encenderlo: restaurar `sw.js` desde git (`git show <commit>:sw.js`), volver a poner
 `registrarServiceWorker();`, subir `?v` y verificar que la suite pase con las pruebas completas del service worker.
 
+## Medición anónima
+
+Decisión del dueño del 2026-12-10 (etapa 5 de la integración): todo el sitio se mide con PostHog, anónimo,
+con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teórico y el juego (era el del juego).
+
+- **Cómo:** la API de captura de PostHog con unas líneas propias, sin su librería. El proyecto (región US)
+  descarta la IP y borra ciudad, código postal y coordenadas (ver `juego/CLAUDE.md`, «Estado»). Una medición
+  por página: la arranca `js/app.js` (o `juego/js/principal.js`) con `iniciarMedicion()` y los módulos mandan
+  con `medir()`.
+- **Identidad:** un número al azar (UUID v7) en `localStorage` (`estacionar:id`) y una sesión que dura hasta
+  30 minutos sin eventos (`estacionar:sesion`). Eventos anónimos (`$process_person_profile: false`), sin el
+  user agent entero y sin los parámetros de la dirección ni de la ruta (la búsqueda del catálogo no sale).
+  Las claves conservan el prefijo del juego publicado: no se pierde el regreso de quien ya jugó.
+- **Aviso y apagado:** en el pie, la casilla «Medición anónima de uso, sin datos personales» (oculta hasta que
+  arranca la app) y una línea en «ⓘ Información» con el detalle; en el juego, el aviso del menú y la casilla de
+  Ajustes. **Es una sola elección para todo el sitio** (`estacionar:medir`): apagarla borra el identificador y
+  la sesión, y prenderla de nuevo empieza otro identificador. Se respeta la que alguien apagó en el juego
+  publicado antes de la integración (`estacionar:ajustes` con `medir: false`), que pasa a la clave nueva. Para
+  no contarse, el dueño la apaga en sus dispositivos.
+- **Cuándo no sale nada:** sin la clave (`DESTINO.clave`), con la medición apagada, en la compu, la red de la
+  casa o Tailscale, y fuera del sitio publicado (`DESTINO.dominios`: `sacaelregistro.com.ar` con sus
+  subdominios y `examen-conducir.vercel.app`; una vista previa de Vercel no cuenta). **Si el sitio se sirve en
+  otra dirección, sumarla a `DESTINO.dominios`.** Con `?medicion=prueba` se manda igual, marcado
+  `prueba: true` (PostHog lo filtra de los informes). Toda comprobación automática contra el sitio publicado
+  va con `?medicion=prueba`.
+- **Eventos.** Todos llevan `ref` y `utm_*` si la visita llegó por el link de un reel, e `instalada` si se
+  abrió la app instalada. Las visitas, las prácticas, el simulador y todos los del juego llevan además
+  `seccion` (`portada`, `preguntas`, `senales`, `examen`, `catalogo`, `estacionamiento` o `juego`):
+  - `$pageview` por pantalla, con `ruta` (`/preguntas`, `/continuar`, `/resultado`, `/simulador`…). La misma
+    ruta seguida no se repite y los pasos de la teoría no cuentan aparte.
+  - `practica_iniciada` y `practica_terminada`, con `tipo` (`preguntas`, `senales`, `examen` o `errores`),
+    `correccion`, `enfoque`, `modo`, `bn` e `items`. Al terminar suman `correctas`, `porcentaje`,
+    `sin_responder` y, en el examen, `segundos`. Un evento por práctica, no uno por pregunta.
+  - `simulador_terminado`, una vez por intento: `maniobra`, `modo`, `ayudas`, `nota`, `movimientos`,
+    `segundos`, `contactos`, `desde_paso` y `sentido`.
+  - `senales_guardadas` (guardar sin conexión) y `app_instalada`, sin sección: se hacen desde cualquier pantalla.
+  - Los del juego, en `juego/CLAUDE.md` («Medición anónima»).
+- **Pruebas:** `test/test-medicion.mjs` (dentro de `node test/test.mjs`). En el navegador,
+  `window.__medicion.eventos` lista lo registrado en la página (solo lectura).
+
 ## Invariantes que no deben romperse
 
 - Tres maniobras marcha atrás: paralelo, oblicuo 45° y perpendicular 90°, con 6/4/4 pasos (14 en total).
@@ -405,6 +452,9 @@ Para volver a encenderlo: restaurar `sw.js` desde git (`git show <commit>:sw.js`
 - **Tema oscuro**: los dos bloques oscuros de `styles.css` (el del sistema y el del botón) siguen separados por
   decisión documentada, y la suite exige que declaren las mismas variables con los mismos valores.
 - **WebP**: cada señal visible tiene su `.webp` más liviano que el PNG.
+- **Medición**: solo `js/medicion.js` tiene direcciones de otros servidores o vías para mandar datos (en `js/`
+  y en `juego/js/`); los eventos no llevan preguntas, respuestas ni textos; el aviso del pie y el apagado
+  compartido con el juego siguen en su lugar.
 
 ### Chequeos manuales antes de publicar
 
@@ -416,6 +466,8 @@ Para volver a encenderlo: restaurar `sw.js` desde git (`git show <commit>:sw.js`
   maniobras (el alto se estimó sin navegador: perpendicular ≈ 560 px, oblicuo ≈ 528, paralelo ≈ 469).
 - Sin conexión, en un navegador real: abrir una vez con conexión, cortar la red (modo avión o DevTools) y recargar
   portada, práctica, teoría y simulador; "Guardar señales sin conexión" y el aviso "Sin conexión".
+- Medición, en el sitio publicado y con `?medicion=prueba`: la visita aparece en PostHog (Live) marcada como
+  prueba y la casilla del pie la apaga (también en el juego).
 
 ## Ejecutar y desplegar
 

@@ -80,11 +80,14 @@ El sitio unificado conviene armarlo sobre `web/`, sumándole el juego como carpe
      - La checklist de 4 criterios y el coach con una instrucción por paso.
      - El autopiloto que completa las 3 maniobras sin choques.
      - El sentido espejado, la accesibilidad y la vista de celular en vertical.
-5. **Medición en todo el sitio** (solo si el dueño lo aprueba: hoy `web/` dice «sin analítica»).
-   - Los mismos principios que en el juego: anónima, con aviso y con apagado.
-   - Eventos nuevos: sección abierta, preguntas respondidas, examen terminado con su resultado y maniobra
-     completada.
-   - El service worker no manda nada.
+5. **Medición en todo el sitio** (el dueño la aprobó el 2026-12-10). **Hecha el 2026-12-10.**
+   - Los mismos principios que en el juego: anónima, con aviso y con apagado. Un solo módulo (`js/medicion.js`,
+     el del juego mudado al sitio), un mismo identificador y una sola elección para apagarla: la casilla del
+     pie o la de los ajustes del juego.
+   - Eventos nuevos: cada pantalla con su sección, práctica o examen iniciado y terminado con su resultado
+     (uno por práctica en vez de uno por pregunta respondida), maniobra terminada en el simulador, señales
+     guardadas sin conexión e instalación de la app.
+   - El service worker no manda nada. Solo se mide el sitio publicado: las vistas previas de Vercel no.
 6. **Seguridad y publicación.**
    - CSP para todo el sitio: hay que sacar 2 scripts inline del `index.html` de `web/`.
    - Las cabeceras de `vercel.json` pasan al `_headers` de Cloudflare.

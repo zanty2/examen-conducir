@@ -29,7 +29,7 @@ cobro, app) espera esa respuesta, y solo el dueño la puede dar jugando en su te
 
 ```bash
 node herramientas/servir.mjs          # el sitio entero en http://localhost:8743 (el juego en /juego/), también por Wi-Fi y Tailscale
-node test/test.mjs                    # suite base, sin dependencias → «Todo OK (222 pruebas)»
+node test/test.mjs                    # suite base, sin dependencias → «Todo OK (219 pruebas)»
 node test/test-navegador.mjs [dir]    # Chromium con celular táctil emulado → «Navegador OK (75 pruebas)»
 ```
 
@@ -46,10 +46,10 @@ node test/test-navegador.mjs [dir]    # Chromium con celular táctil emulado →
 
 ## Arquitectura
 
-HTML + Canvas 2D + módulos ES, sin dependencias externas ni compilación (≈ 50 KB comprimido, 157 KB sin
+HTML + Canvas 2D + módulos ES, sin dependencias externas ni compilación (≈ 46 KB comprimido, 149 KB sin
 comprimir; la suite exige < 60 KB comprimido). Del sitio toma la hoja de estilos, los íconos de línea, el
-tema, la tipografía y dos imágenes (lista `DEL_SITIO` de la suite): con eso, ≈ 116 KB comprimido (la suite
-exige < 140). Lógica pura (sin DOM) separada del navegador para que los tests la ejecuten en Node.
+tema, la medición, la tipografía y dos imágenes (lista `DEL_SITIO` de la suite): con eso, ≈ 118 KB comprimido
+(la suite exige < 140). Lógica pura (sin DOM) separada del navegador para que los tests la ejecuten en Node.
 
 | Archivo | Qué hace |
 |---|---|
@@ -63,7 +63,7 @@ exige < 140). Lógica pura (sin DOM) separada del navegador para que los tests l
 | `js/dibujo.js` | Render: capa fija (suelo, autos estacionados) + auto, zona, guías y medida en cm por cuadro. `calcularCamara` encaja el nivel y lo gira 90° en horizontal. |
 | `js/sonido.js` | Web Audio sin archivos: sensor de estacionamiento, golpe, acorde. |
 | `js/almacen.js` | Ajustes y mejores intentos en `localStorage` (todo con try/catch). |
-| `js/medicion.js` | Medición anónima con PostHog por su API de captura, sin la librería. La clave del proyecto va en `DESTINO`. Lo único del juego que usa la red. |
+| `../../js/medicion.js` | **Del sitio desde la etapa 5** (antes era `js/medicion.js` del juego): la medición anónima de todo el sitio con PostHog, por su API de captura y sin la librería. La clave del proyecto va en `DESTINO`. Lo único que usa la red. |
 | `js/principal.js` | Arranque, rutas, HUD, paneles, ajustes, repetición, eventos de medición y bucle (física fija a 120 Hz). Pone los íconos de `../../js/iconos.js` (`icono()` y los `data-icono` del HTML) y arranca el tema con `../../js/tema.js`. |
 | `js/tema-inicial.js` | Aplica el tema guardado antes de pintar: el script en línea del sitio, en un archivo por la CSP. |
 | `img/` | `compartir.png` (1200 × 630, la del link compartido). La pestaña y el ícono de iOS son los del sitio (`../img/iconos/`); `icono.svg` e `icono-180.png` quedan solo para `generar-imagenes.mjs`. |
@@ -176,7 +176,9 @@ Pedido del dueño (no le salía el nivel 3): que nadie se frustre sin poder apre
 ### Medición anónima
 
 Lo pide el brief: llegadas (y desde qué reel), niveles jugados y regreso. Herramienta: PostHog, por su
-API de captura con unas líneas propias (`js/medicion.js`).
+API de captura con unas líneas propias. **Desde la etapa 5 es la medición de todo el sitio**
+(`../../js/medicion.js`; reglas comunes en `../CLAUDE.md`, «Medición anónima»): el juego la arranca con
+`fijas: { seccion: 'juego' }`, así que todos sus eventos dicen `seccion: 'juego'`.
 
 - **Identidad:** un identificador al azar (UUID v7) en `localStorage` (`estacionar:id`) permite ver el
   regreso aunque cambie la IP con datos móviles. Una sesión dura hasta 30 minutos sin eventos. Los
@@ -189,12 +191,15 @@ API de captura con unas líneas propias (`js/medicion.js`).
   - `demostracion_abierta`, con `desde`: `link`, `boton`, `toque` o `victoria`.
   - `guia_iniciada`, con el porcentaje de la demostración que se vio.
   - `compartido`.
-- **No sale nada a la red** sin la clave en `DESTINO.clave`, con la medición apagada en Ajustes
-  («Privacidad»), o en la compu, la red de la casa o Tailscale. Para probar el envío real desde la casa:
-  `?medicion=prueba` (marca los eventos con `prueba: true`).
-- **Apagarla** borra el identificador. «Restablecer» de Ajustes no la vuelve a prender. El menú
-  vertical avisa en una línea; en horizontal queda solo en Ajustes, por espacio.
-- `window.__juego.eventos` lista lo registrado: las pruebas lo leen.
+- **No sale nada a la red** sin la clave en `DESTINO.clave`, con la medición apagada, en la compu, la red de
+  la casa o Tailscale, o fuera del sitio publicado (`DESTINO.dominios`). Para probar el envío real desde la
+  casa: `?medicion=prueba` (marca los eventos con `prueba: true`).
+- **Apagarla** (Ajustes, «Privacidad») borra el identificador y vale para todo el sitio: es la misma elección
+  que la casilla del pie del sitio (`estacionar:medir`). La que se había apagado en los ajustes del juego
+  publicado (`ajustes.medir`) se respeta y pasa a esa clave; los ajustes ya no la guardan. «Restablecer» de
+  Ajustes no la toca. El menú vertical avisa en una línea; en horizontal queda solo en Ajustes, por espacio.
+- `window.__juego.eventos` lista lo registrado y `window.__juego.medicionActiva` dice si está prendida: las
+  pruebas los leen.
 
 ## Invariantes
 
@@ -203,8 +208,9 @@ API de captura con unas líneas propias (`js/medicion.js`).
 - Cada nivel con su URL; reintento instantáneo; composición vertical.
 - Todo nivel tiene una solución guardada que gana con el motor del juego (la que muestra «Ver cómo se hace»).
 - Sin dependencias externas; del sitio, solo lo que lista la suite (`DEL_SITIO`); techo ES2020 en `js/` (la suite lo exige).
-- Lo único que sale a la red es la medición anónima de `js/medicion.js`: sin datos personales, apagable
-  en Ajustes y nunca desde la compu ni sin clave. La suite controla que ningún otro módulo use la red.
+- Lo único que sale a la red es la medición anónima del sitio (`../../js/medicion.js`): sin datos personales,
+  apagable en Ajustes (o en el pie del sitio) y nunca desde la compu ni sin clave. Las suites controlan que
+  ningún otro módulo use la red.
 - Lo público del juego es `index.html`, `robots.txt`, `css/`, `js/` e `img/`, más lo del sitio que lista la suite;
   se publica con el sitio entero (etapa 6 del plan).
 - Nada de código ni estilos en línea en el HTML (`on…=`, `style=`, `<script>` sin `src`): la CSP los bloquea.
@@ -215,7 +221,8 @@ Desde el 2026-12-10 el juego es una sección de `web/` (este repositorio): carga
 íconos y el tema del sitio, y el simulador del teórico se dibuja como el juego (`../js/estacionamiento/dibujo.js`,
 etapa 4). La física del juego parte de `../js/estacionamiento/fisica.js`, copiada y ampliada acá (esquinas
 redondeadas, contacto exacto, Ackermann); el simulador conserva la suya, porque sus fotogramas, su checklist
-y su autopiloto dependen de ella. La medición del juego pasa a todo el sitio en la etapa 5.
+y su autopiloto dependen de ella. Desde la etapa 5 la medición es la del sitio (`../../js/medicion.js`), con
+un solo apagado para todo.
 
 ## Publicar
 
@@ -278,6 +285,7 @@ npx wrangler@4 deploy                      # publica; la primera vez el dueño h
 | 2026-12-10 | **Decisión del dueño:** integrar de verdad el teórico (`../web/`) y el juego en «Sacá el registro»: el juego como sección aparte y el simulador de estacionar con el estilo del juego. Se mide todo el sitio (reemplaza el «sin analítica» de `web/`). Commits locales permitidos, sin push. Rótulo genérico para el banco de preguntas. | Plan por etapas en [`docs/plan-integracion.md`](docs/plan-integracion.md). Base: `web/`. |
 | 2026-12-10 | **Pedido del dueño:** el juego con exactamente el estilo del sitio publicado en Vercel (estructura, colores de los dos temas y tipografía) y sin emojis, con íconos de línea minimalistas. El menú pasa a ser una página del sitio; se quitan la tarjeta «Muy pronto» del teórico y su evento `teorico_interes`. | El juego es una sección más de «Sacá el registro», y el teórico ya está en la barra de secciones. |
 | 2026-12-10 | **Decisión del dueño:** la escena del simulador del teórico se queda con el dibujo del juego; el estilo de Vercel rige para todo lo demás. | El pedido de «exactamente Vercel» chocaba con la etapa 4: se le preguntó y eligió el dibujo del juego. |
+| 2026-12-10 | La medición del juego pasa a ser la de todo el sitio (`../../js/medicion.js`): mismo identificador, una sola elección para apagarla y solo desde el sitio publicado (`DESTINO.dominios`). | Etapa 5 del plan (el dueño decidió medir todo el sitio). Así no se cuentan las vistas previas de Vercel y quien la apagó en el juego publicado sigue sin contarse en ninguna sección. |
 | 2026-12-01 | El nivel 3 queda como está: es «el difícil». | El dueño no podía solo y con la guía lo pasó: la guía es la salida del que se traba y la dificultad es el gancho de «¿cómo salís de esta?». Se revisa si la medición muestra abandono. |
 
 ## Estado
@@ -392,6 +400,13 @@ npx wrangler@4 deploy                      # publica; la primera vez el dueño h
   colores de los dos temas, tipografía, botones y tarjetas del sitio, e íconos de línea en vez de emojis.
   Suite base 222/222 y navegador 75/75; peso 49,8 KB propio y 116,3 KB con lo que toma del sitio. Capturas
   en celular parado y acostado y en la compu, revisadas contra las de Vercel.
+
+- 2026-12-10: **etapa 5, la medición en todo el sitio.** `js/medicion.js` pasó a ser la del sitio
+  (`../../js/medicion.js`): el teórico y el juego comparten el identificador y una sola elección para
+  apagarla (la casilla del pie o la de Ajustes), y solo se mide el sitio publicado. Los eventos del juego
+  suman `seccion: 'juego'`. Suite base 219/219 (3 pruebas menos: el módulo ya no está en `js/` del juego; las
+  suyas siguen acá y las nuevas están en `../test/test-medicion.mjs`) y navegador 75/75; peso 46,4 KB propio y
+  117,7 KB con lo que toma del sitio.
 
 ## Pendientes del dueño
 

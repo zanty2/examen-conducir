@@ -1207,6 +1207,8 @@ fallos += fallosDecisiones;
 
 fallos += await (await import('./test-offline.mjs')).probar();
 
+fallos += (await import('./test-medicion.mjs')).probar();
+
 if (fallos) {
   console.error(`\n${fallos} fallo(s).`);
   process.exit(1);

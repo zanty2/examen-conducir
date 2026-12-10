@@ -250,7 +250,7 @@ try {
   const medicionMarcada = await pagina.isChecked('#aj-medir');
   await pagina.click('#aj-medir');
   await pagina.click('#aj-listo');
-  const alApagar = await pagina.evaluate(() => ({ id: localStorage.getItem('estacionar:id'), n: window.__juego.eventos.length, medir: window.__juego.ajustes.medir }));
+  const alApagar = await pagina.evaluate(() => ({ id: localStorage.getItem('estacionar:id'), n: window.__juego.eventos.length, medir: window.__juego.medicionActiva }));
   await pagina.evaluate(() => { location.hash = '#/encerrado'; });
   await pagina.waitForFunction(() => window.__juego.partida.nivel.id === 'encerrado');
   const trasApagar = await pagina.evaluate(() => window.__juego.eventos.length);
@@ -258,7 +258,7 @@ try {
     'apagar la medición en Ajustes borra el identificador y no registra nada más', `${alApagar.n} → ${trasApagar} eventos`);
   await pagina.click('#b-ajustes');
   await pagina.click('#aj-restablecer');
-  const sigueApagada = await pagina.evaluate(() => !window.__juego.ajustes.medir && !document.querySelector('#aj-medir').checked);
+  const sigueApagada = await pagina.evaluate(() => !window.__juego.medicionActiva && !document.querySelector('#aj-medir').checked);
   await pagina.click('#aj-listo');
   ok(sigueApagada, '«Restablecer» vuelve los controles a fábrica pero respeta la medición apagada');
 

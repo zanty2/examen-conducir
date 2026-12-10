@@ -48,6 +48,8 @@ estacionamiento con teoría por pasos y simulador 2D.
 ## Módulos
 
 - `js/app.js` — vistas, router, resultado y catálogo; `js/ruta.js` — rutas hash con parámetros.
+- `js/medicion.js` — medición anónima de todo el sitio (el juego incluido) con PostHog, con el aviso y la
+  casilla para apagarla en el pie; detalle en `CLAUDE.md`, «Medición anónima».
 - `js/progreso.js` — progreso local versionado (claves `examen-conducir:*`, con migración
   automática desde el prototipo), detección de sesiones a medias y último resultado.
 - `js/data.js` — carga y filtros (`preguntasParaExamen`, `senalesTodas`, `buscarSenales`, …),
@@ -107,7 +109,7 @@ python3 -m http.server 8742 --directory .
 ```
 
 Abrir <http://localhost:8742>. No usar `file://`: la aplicación carga JSON. Al cambiar el CSS o
-un JS de entrada, subir el `?v=N` de `index.html` (hoy `v=43`, el mismo que pide `juego/index.html`). El `?v` no alcanza a los módulos que
+un JS de entrada, subir el `?v=N` de `index.html` (hoy `v=44`, el mismo que pide `juego/index.html`). El `?v` no alcanza a los módulos que
 importa `js/app.js` (se piden sin versión): en producción los revalida el `Cache-Control` de
 `vercel.json`, pero este servidor no lo manda, así que después de cambiar de rama hay que recargar sin
 caché (Cmd+Shift+R) o el navegador puede mezclar módulos viejos y nuevos. En `localhost` el service
@@ -139,7 +141,8 @@ mínimo de las etiquetas del simulador (.75rem). Desde la etapa 4 también: WebP
 y barras fijas, practicar un paso, recorrido del intento, simulador en vertical, y en `test/test-offline.mjs`
 el service worker (lista de precarga contra el grafo de imports y estrategias simuladas con caché, red y
 reloj falsos), el manifest y sus íconos, las cabeceras de `vercel.json`, Open Graph, `robots.txt` y
-`sitemap.xml`. Además:
+`sitemap.xml`. En `test/test-medicion.mjs`, la medición anónima: el módulo, el apagado compartido con
+el juego, que solo `js/medicion.js` hable con otro servidor, el aviso del pie y dónde se mide. Además:
 
 - rechaza `??=`, `||=` y `&&=` en `js/` (el techo de sintaxis es ES2020) y compila cada módulo con `node --check`;
 - exige que los dos bloques del tema oscuro de `styles.css` declaren las mismas variables con los mismos valores;

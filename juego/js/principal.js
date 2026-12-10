@@ -8,7 +8,7 @@ import { crearEntrada } from './entrada.js';
 import { crearSonido } from './sonido.js';
 import { AJUSTES_INICIALES, cargarAjustes, guardarAjustes, cargarMejores, registrarResultado } from './almacen.js';
 import { hayDemostracion, prepararDemostracion, pasoDeGuia } from './demostracion.js';
-import { crearMedicion } from './medicion.js';
+import { entornoDelNavegador, iniciarMedicion } from '../../js/medicion.js';
 // Del sitio «Sacá el registro»: los íconos de línea y el modo claro / oscuro.
 import { icono } from '../../js/iconos.js';
 import { iniciarTema } from '../../js/tema.js';
@@ -39,7 +39,7 @@ let demo = null;         // «Ver cómo se hace» en curso: { datos, t, pausado,
 let guia = null;         // práctica con el recorrido marcado: { datos, paso }
 let intentoGuiado = false; // el intento en curso tuvo la guía: no cuenta como récord
 const demostraciones = new Map();   // se calculan una vez por nivel
-let medicion;            // eventos anónimos de uso (medicion.js)
+let medicion;            // eventos anónimos de uso (../../js/medicion.js, la de todo el sitio)
 let origenNivel = 'link';  // cómo se llega al próximo nivel que se abre: link | menu | siguiente | navegacion
 let estadisticas = null;   // del nivel abierto, para la medición: { intentos, toques }
 
@@ -588,7 +588,7 @@ function abrirAjustes() {
   h.querySelector(`input[name="pedal"][value="${ajustes.pedal}"]`).checked = true;
   h.querySelector('#aj-guias').checked = ajustes.guias;
   h.querySelector('#aj-sonido').checked = ajustes.sonido;
-  h.querySelector('#aj-medir').checked = ajustes.medir;
+  h.querySelector('#aj-medir').checked = medicion.activa;
   h.querySelector('#aj-vmax').value = ajustes.vMaxKmh;
   h.querySelector('#aj-tope').value = ajustes.pxTope;
   pintarValoresAjustes();
@@ -614,11 +614,11 @@ function leerAjustes() {
   ajustes.pedal = h.querySelector('input[name="pedal"]:checked').value;
   ajustes.guias = h.querySelector('#aj-guias').checked;
   ajustes.sonido = h.querySelector('#aj-sonido').checked;
-  ajustes.medir = h.querySelector('#aj-medir').checked;
   ajustes.vMaxKmh = Number(h.querySelector('#aj-vmax').value);
   ajustes.pxTope = Number(h.querySelector('#aj-tope').value);
   guardarAjustes(ajustes);
-  if (antes.medir && !ajustes.medir) medicion.apagar();
+  const conMedicion = h.querySelector('#aj-medir').checked;
+  if (conMedicion !== medicion.activa) medicion.fijarActiva(conMedicion);
   aplicarManejo();
   sonido.fijarActivo(ajustes.sonido);
   if (antes.direccion !== ajustes.direccion || antes.pedal !== ajustes.pedal) {
@@ -632,8 +632,8 @@ function leerAjustes() {
 }
 
 function restablecerAjustes() {
-  // «Restablecer» es para los controles: la elección sobre la medición se respeta.
-  ajustes = { ...AJUSTES_INICIALES, medir: ajustes.medir };
+  // «Restablecer» es para los controles: la medición no se toca (es una elección de todo el sitio).
+  ajustes = { ...AJUSTES_INICIALES };
   guardarAjustes(ajustes);
   aplicarManejo();
   sonido.fijarActivo(ajustes.sonido);
@@ -737,15 +737,8 @@ function arrancar() {
   const salto = document.querySelector('[data-skip]');
   if (salto) salto.addEventListener('click', e => { e.preventDefault(); $('#menu').focus({ preventScroll: true }); });
   aplicarManejo();
-  medicion = crearMedicion({
-    activa: () => ajustes.medir,
-    ubicacion: location,
-    referente: document.referrer,
-    entorno: () => ({
-      ua: navigator.userAgent, pantallaAncho: screen.width, pantallaAlto: screen.height,
-      ventanaAncho: window.innerWidth, ventanaAlto: window.innerHeight,
-    }),
-  });
+  // La medición de todo el sitio: una sola elección la apaga (acá en Ajustes o en el pie del sitio).
+  medicion = iniciarMedicion({ ubicacion: location, referente: document.referrer, entorno: entornoDelNavegador, fijas: { seccion: 'juego' } });
   pintor = crearPintor($('#lienzo'));
   sonido = crearSonido();
   sonido.fijarActivo(ajustes.sonido);
@@ -835,6 +828,7 @@ function arrancar() {
     get guia() { return guia && { paso: guia.paso, pasos: guia.datos.pasos.length }; },
     get eventos() { return medicion.registro.slice(); },
     get midiendo() { return medicion.enviando; },
+    get medicionActiva() { return medicion.activa; },
   };
 }
 

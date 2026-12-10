@@ -4,6 +4,7 @@
 import { el, escapar } from '../dom.js';
 import { icono } from '../iconos.js';
 import { cargarParking, guardarResultadoParking, mejoresParkingPorModo } from '../progreso.js';
+import { medir } from '../medicion.js';
 import { CONFIG } from './config.js';
 import {
   crearEstado, integrar, esquinasAuto, esquinasRect, distanciaOBB,
@@ -725,6 +726,14 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     liberarEntradas();
     focoAnterior = document.activeElement;
     const { res, html, describe } = contenidoEvaluacion(final);
+    if (final) {
+      const intento = resumenIntento(stats);
+      medir('simulador_terminado', {
+        seccion: 'estacionamiento', maniobra: esc.id, modo: guiado ? 'guiado' : 'libre', ayudas: usoAyudas, nota: res.nota,
+        movimientos: intento.movimientos, segundos: intento.segundos, contactos: intento.contactos,
+        desde_paso: desdePaso || 0, sentido: espejoActivo ? 'izq' : 'der',
+      });
+    }
     panelResultado.innerHTML = html;
     panelResultado.setAttribute('aria-describedby', describe);
     const abiertoEn = performance.now();

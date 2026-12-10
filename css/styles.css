@@ -665,6 +665,10 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .guardar-senales progress { display: block; width: min(260px, 100%); margin: .45rem auto 0; accent-color: var(--azul); }
 .guardar-senales p:not(:empty) { margin-top: .35rem; }
 
+/* ===== Medición anónima (pie): el aviso es la casilla para apagarla ===== */
+.site-footer .pie-medicion { margin-top: .35rem; }
+.pie-medicion label { display: inline-flex; align-items: center; gap: .45rem; cursor: pointer; }
+
 /* ===== Sin conexión: aviso ===== */
 .aviso-conexion {
   align-self: center;

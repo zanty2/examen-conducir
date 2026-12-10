@@ -107,6 +107,8 @@ Configuración:
 - **Privacidad:** se desactiva el guardado de IP en PostHog y se agrega un aviso breve («medimos de
   forma anónima qué niveles se juegan; no pedimos datos personales»).
 - **`web/`:** sigue sin analítica. Esa regla es de ese sitio y la medición del juego no lo toca.
+  *Cambió el 2026-12-10:* con la integración se mide todo el sitio con la misma medición (ver
+  `../../CLAUDE.md`, «Medición anónima»).
 
 ## 5. Qué falta para salir
 

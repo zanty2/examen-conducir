@@ -1,23 +1,31 @@
-// Medición anónima de uso con PostHog, sin su librería (pesa más que el juego).
+// Medición anónima de uso de todo el sitio (el teórico y el juego) con PostHog,
+// sin su librería (pesa más que el juego).
 //
-// Para qué: saber cuánta gente llega (y desde qué reel), qué niveles juega y si
-// vuelve. Cada evento lleva un identificador al azar guardado en este navegador
-// (así se ve si la persona vuelve otro día) y uno de sesión. No se manda nada
-// personal y en PostHog se descarta la IP. El jugador lo apaga en Ajustes.
+// Para qué: saber cuánta gente llega (y desde qué reel), qué secciones y niveles
+// usa y si vuelve. Cada evento lleva un identificador al azar guardado en este
+// navegador (así se ve si la persona vuelve otro día) y uno de sesión. No se manda
+// nada personal y en PostHog se descarta la IP. Se apaga con una sola elección
+// para todo el sitio: la casilla del pie o la de los ajustes del juego.
 //
-// No sale nada a la red si falta la clave del proyecto, si el jugador la apagó
-// o si el juego corre en la compu o en la red de la casa. Con `?medicion=prueba`
-// se manda igual desde la red de la casa, con los eventos marcados como prueba.
+// No sale nada a la red si falta la clave del proyecto, si se apagó, fuera del
+// sitio publicado (`DESTINO.dominios`: vistas previas, otras direcciones) o en la
+// compu, la red de la casa o Tailscale. Con `?medicion=prueba` se manda igual,
+// con los eventos marcados como prueba.
 
 export const DESTINO = {
   clave: 'phc_rJrX5rJUBLiDmA8yukdDrMdJjmsDTc6qLfdfidoi7D92',   // «Project token» de PostHog: pública por diseño (solo escribe)
   host: 'https://us.i.posthog.com',   // región US; para EU: https://eu.i.posthog.com
+  // Donde está publicado el sitio (también sus subdominios, como www). Si se sirve en
+  // otra dirección, sumarla acá: en las demás solo se mide con ?medicion=prueba.
+  dominios: ['sacaelregistro.com.ar', 'examen-conducir.vercel.app'],
 };
 
+// Las claves conservan el prefijo del juego publicado antes de la integración:
+// así no se pierden el regreso de quien ya jugó ni la medición que alguien apagó.
 const PREFIJO = 'estacionar:';
 const SESION_MAX_MS = 30 * 60 * 1000;   // 30 minutos sin eventos: sesión nueva
 const REGISTRO_MAX = 60;
-const VERSION = '2026-12-01';
+const VERSION = '2026-12-10';
 const CAMPOS_UTM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
 
 // En la compu, la red de la casa o Tailscale no se mide (son pruebas).
@@ -29,6 +37,13 @@ export function esLocal(host) {
   const a = Number(m[1]), b = Number(m[2]);
   return a === 0 || a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31)
     || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254);
+}
+
+// ¿Es la dirección del sitio publicado (o un subdominio suyo)? Una vista previa
+// de Vercel (examen-conducir-git-…vercel.app) no lo es.
+export function esDelSitio(host, dominios = DESTINO.dominios) {
+  const h = String(host || '').toLowerCase();
+  return dominios.some(d => h === d || h.endsWith(`.${d}`));
 }
 
 // Sistema, navegador y tipo de dispositivo, con los nombres que usa PostHog.
@@ -44,6 +59,17 @@ export function describirEntorno(ua) {
     : /CriOS|Chrome/i.test(s) ? 'Chrome' : /Safari/i.test(s) ? 'Safari' : 'Otro';
   const dispositivo = /iPad|Tablet/i.test(s) ? 'Tablet' : /Mobi|Android|iPhone|iPod/i.test(s) ? 'Mobile' : 'Desktop';
   return { os, navegador, dispositivo, instagram };
+}
+
+// Lo que la medición toma del navegador (solo en el navegador, no en las pruebas de Node).
+// `instalada`: abierta como app instalada (desde el ícono de inicio).
+export function entornoDelNavegador() {
+  const comoApp = typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches;
+  return {
+    ua: navigator.userAgent, pantallaAncho: screen.width, pantallaAlto: screen.height,
+    ventanaAncho: window.innerWidth, ventanaAlto: window.innerHeight,
+    instalada: comoApp || navigator.standalone === true,
+  };
 }
 
 // Origen de la visita: `?r=reel03` (el link de cada reel) y los utm_* si vienen.
@@ -93,19 +119,35 @@ function almacenLocal() {
   };
 }
 
+// La elección de medir o no vale para todo el sitio (clave `medir`). Si nunca se
+// eligió así, se respeta la del juego publicado antes de la integración, que la
+// guardaba en sus ajustes (`ajustes.medir`), y se pasa a la clave propia: el juego
+// ya no la guarda ahí y se perdería la próxima vez que guarde sus ajustes.
+export function leerActiva(almacen = almacenLocal()) {
+  const elegida = almacen.leer('medir');
+  if (typeof elegida === 'boolean') return elegida;
+  const ajustes = almacen.leer('ajustes');
+  if (ajustes && ajustes.medir === false) {
+    almacen.escribir('medir', false);
+    return false;
+  }
+  return true;
+}
+
 function enviarPorRed(url, cuerpo) {
   if (typeof fetch !== 'function') return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
   fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: cuerpo, credentials: 'omit' })
-    .catch(() => { /* sin red o bloqueado: se pierde ese evento, el juego sigue */ });
+    .catch(() => { /* sin red o bloqueado: se pierde ese evento, el sitio sigue */ });
 }
 
 export function crearMedicion({
   destino = DESTINO,
-  activa = () => true,          // el ajuste del jugador
+  activa = null,                // opcional (pruebas): si no, la elección guardada (leerActiva)
   ubicacion,                    // location (o un objeto con origin, pathname, hash, hostname, search)
   referente = '',
-  entorno = () => ({}),         // { ua, pantallaAncho, pantallaAlto, ventanaAncho, ventanaAlto }
+  entorno = () => ({}),         // { ua, pantallaAncho, pantallaAlto, ventanaAncho, ventanaAlto, instalada }
+  fijas = {},                   // propiedades de todos los eventos de la página (p. ej. { seccion: 'juego' })
   almacen = almacenLocal(),
   enviar = enviarPorRed,
   ahora = () => Date.now(),
@@ -113,12 +155,16 @@ export function crearMedicion({
 } = {}) {
   const prueba = new URLSearchParams(ubicacion.search || '').get('medicion') === 'prueba';
   const local = esLocal(ubicacion.hostname);
+  const publicado = !destino.dominios || esDelSitio(ubicacion.hostname, destino.dominios);
   const origen = leerOrigen(ubicacion.search);
   const registro = [];
   let id = null;
   let sesion = null;
+  // Sin almacenamiento (modo privado de algunos navegadores) la elección vale solo en esta página.
+  let elegidaEnMemoria = null;
+  const estaActiva = activa || (() => (elegidaEnMemoria === null ? leerActiva(almacen) : elegidaEnMemoria));
 
-  const conDestino = () => !!destino.clave && (!local || prueba);
+  const conDestino = () => !!destino.clave && (prueba || (!local && publicado));
 
   function identificador() {
     if (!id) {
@@ -143,9 +189,11 @@ export function crearMedicion({
     const e = entorno() || {};
     const d = describirEntorno(e.ua);
     const p = {
-      $lib: 'sacaelregistro-juego',
+      $lib: 'sacaelregistro',
       $lib_version: VERSION,
-      $current_url: `${ubicacion.origin || ''}${ubicacion.pathname || ''}${ubicacion.hash || ''}`,
+      // Sin los parámetros de la dirección ni los de la ruta (#/catalogo?q=…): pueden
+      // traer lo que la persona escribió.
+      $current_url: `${ubicacion.origin || ''}${ubicacion.pathname || ''}${String(ubicacion.hash || '').split('?')[0]}`,
       $host: ubicacion.hostname || '',
       $pathname: ubicacion.pathname || '',
       $os: d.os,
@@ -153,15 +201,30 @@ export function crearMedicion({
       $device_type: d.dispositivo,
       instagram: d.instagram,
       ...origen,
+      ...fijas,
     };
     if (e.pantallaAncho) { p.$screen_width = e.pantallaAncho; p.$screen_height = e.pantallaAlto; }
     if (e.ventanaAncho) { p.$viewport_width = e.ventanaAncho; p.$viewport_height = e.ventanaAlto; }
+    if (e.instalada) p.instalada = true;
     if (prueba) p.prueba = true;
     return p;
   }
 
+  // Se olvidan el identificador y la sesión (en memoria y en el navegador).
+  function olvidar() {
+    id = null;
+    sesion = null;
+    almacen.borrar('id');
+    almacen.borrar('sesion');
+  }
+
   function evento(nombre, props = {}) {
-    if (!activa()) return null;
+    if (!estaActiva()) {
+      // Apagada, quizá desde otra pestaña: tampoco queda nada en memoria.
+      id = null;
+      sesion = null;
+      return null;
+    }
     const cuerpo = {
       api_key: destino.clave,
       event: nombre,
@@ -172,25 +235,50 @@ export function crearMedicion({
     registro.push({ evento: nombre, ...cuerpo.properties });
     if (registro.length > REGISTRO_MAX) registro.shift();
     if (conDestino()) {
-      try { enviar(`${destino.host.replace(/\/+$/, '')}/i/v0/e/`, JSON.stringify(cuerpo)); } catch (e) { /* nunca frena el juego */ }
+      try { enviar(`${destino.host.replace(/\/+$/, '')}/i/v0/e/`, JSON.stringify(cuerpo)); } catch (e) { /* nunca frena el sitio */ }
     }
     return cuerpo;
   }
 
   return {
     evento,
-    // Una por carga de la página: alimenta llegadas, orígenes y regreso.
+    // Una por pantalla: alimenta llegadas, orígenes, secciones y regreso.
     visita(props = {}) {
       return evento('$pageview', { $referrer: referente || '$direct', $referring_domain: dominioDe(referente) || '$direct', ...props });
     },
-    // El jugador la apagó: se olvida el identificador y la sesión.
-    apagar() {
-      id = null;
-      sesion = null;
-      almacen.borrar('id');
-      almacen.borrar('sesion');
+    // La elección de la persona, para todo el sitio. Apagarla olvida el identificador
+    // y la sesión; si la vuelve a prender, empieza con otro identificador.
+    fijarActiva(valor) {
+      const v = !!valor;
+      almacen.escribir('medir', v);
+      elegidaEnMemoria = almacen.leer('medir') === v ? null : v;
+      if (!v) olvidar();
     },
+    apagar: olvidar,
     registro,
-    get enviando() { return conDestino() && !!activa(); },
+    get activa() { return !!estaActiva(); },
+    get enviando() { return conDestino() && !!estaActiva(); },
   };
+}
+
+// Una medición por página: la arranca js/app.js (o juego/js/principal.js) y
+// cualquier módulo manda sus eventos con medir(). Sin arrancar (las pruebas en
+// Node) no hace nada.
+let actual = null;
+
+export function iniciarMedicion(opciones) {
+  actual = crearMedicion(opciones);
+  if (typeof window !== 'undefined') {
+    // Solo lectura, para las pruebas en el navegador.
+    window.__medicion = {
+      get eventos() { return actual.registro.slice(); },
+      get activa() { return actual.activa; },
+      get enviando() { return actual.enviando; },
+    };
+  }
+  return actual;
+}
+
+export function medir(nombre, props) {
+  return actual ? actual.evento(nombre, props) : null;
 }

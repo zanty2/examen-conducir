@@ -56,6 +56,7 @@ const PRECACHE = [
   'js/estacionamiento/simulador.js',
   'js/estacionamiento/teoria.js',
   'js/iconos.js',
+  'js/medicion.js',
   'js/progreso.js',
   'js/quiz.js',
   'js/repaso.js',

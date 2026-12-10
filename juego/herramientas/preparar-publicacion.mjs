@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { DESTINO } from '../js/medicion.js';
+import { DESTINO } from '../../js/medicion.js';
 import { archivoEncabezados } from './encabezados.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));

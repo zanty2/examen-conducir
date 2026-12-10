@@ -14,7 +14,7 @@ import { repetir } from './repeticion.mjs';
 import { calcularCamara, camaraAPantalla, camaraAMundo } from '../js/dibujo.js';
 import { SOLUCIONES } from '../js/soluciones.js';
 import { prepararDemostracion, describirMovimiento, pasoDeGuia } from '../js/demostracion.js';
-import { crearMedicion, esLocal, leerOrigen, describirEntorno, DESTINO } from '../js/medicion.js';
+import { crearMedicion, esLocal, leerOrigen, describirEntorno, DESTINO } from '../../js/medicion.js';
 import { archivoEncabezados } from '../herramientas/encabezados.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
@@ -518,7 +518,7 @@ for (const n of NIVELES) {
   // Desde la integración el juego toma del sitio los estilos, los íconos, el tema, la
   // tipografía de los títulos y las imágenes de la marca. La lista tiene que estar
   // completa: todo lo de ../ que pide index.html y todo módulo del sitio que se importa.
-  const DEL_SITIO = ['css/styles.css', 'js/iconos.js', 'js/tema.js', 'fuentes/bricolage-grotesque.woff2', 'img/volante-96.png', 'img/iconos/favicon-32.png'];
+  const DEL_SITIO = ['css/styles.css', 'js/iconos.js', 'js/tema.js', 'js/medicion.js', 'fuentes/bricolage-grotesque.woff2', 'img/volante-96.png', 'img/iconos/favicon-32.png'];
   const pedidos = new Set();
   for (const m of html.matchAll(/(?:href|src)="\.\.\/([^"#?]+)/g)) {
     if (!m[1].endsWith('/') && !/apple-touch-icon/.test(m[1])) pedidos.add(m[1]);   // el de iOS solo se pide al agregar a inicio
