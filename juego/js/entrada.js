@@ -4,22 +4,26 @@
 // Dirección «volante»: se arrastra el dedo a los costados y el volante gira en
 //   proporción (relativo: se puede soltar y volver a agarrar). Queda donde se lo
 //   deja, como un auto quieto o a paso de hombre.
-// Dirección «flechas»: mantener ◀ o ▶ gira el volante a ritmo de mano; al
-//   soltar queda donde está.
+// Dirección «flechas»: mantener la flecha de un lado gira el volante a ritmo
+//   de mano; al soltar queda donde está.
 // Pedal «deslizar»: se arrastra hacia arriba (adelante) o hacia abajo (atrás);
 //   cuanto más lejos, más rápido. Al soltar, frena.
-// Pedal «botones»: mantener ▲ o ▼; al soltar, frena.
+// Pedal «botones»: mantener adelante o atrás; al soltar, frena.
 // «Recto» endereza el volante a ritmo de mano en los dos esquemas.
+
+import { icono } from '../../js/iconos.js';
 
 const PX_PEDAL_MUERTO = 8;
 const PX_PEDAL_TOPE = 78;
 
+// El volante, de línea como los íconos del sitio (js/iconos.js); la marca de
+// arriba (en el color de acento, .volante-marca) dice cuánto está girado.
 const VOLANTE_SVG = `
-<svg class="volante-svg" viewBox="-50 -50 100 100" aria-hidden="true">
-  <circle r="45" fill="none" stroke="currentColor" stroke-width="9"/>
-  <circle r="11" fill="currentColor"/>
-  <path d="M-41 6 L-11 4 M41 6 L11 4 M0 11 L0 41" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
-  <path d="M-8 -45 L8 -45" stroke="#ff6a2b" stroke-width="9" stroke-linecap="round"/>
+<svg class="volante-svg" viewBox="-50 -50 100 100" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" aria-hidden="true">
+  <circle r="44"/>
+  <circle r="10"/>
+  <path d="M-41 6 L-10 3.5 M41 6 L10 3.5 M0 10 L0 41"/>
+  <path class="volante-marca" d="M-9 -44 L9 -44" stroke-width="11"/>
 </svg>`;
 
 function html(direccion, pedal) {
@@ -29,21 +33,21 @@ function html(direccion, pedal) {
          <div class="volante-pista" aria-hidden="true"><span class="pista-centro"></span><span class="pista-aguja"></span></div>
        </div>`
     : `<div class="mando-zona zona-flechas">
-         <button type="button" class="boton-mando" data-boton="izq" aria-label="Girar a la izquierda">◀</button>
+         <button type="button" class="boton-mando" data-boton="izq" aria-label="Girar a la izquierda">${icono('girar-izquierda')}</button>
          <div class="volante volante-chico">${VOLANTE_SVG}</div>
-         <button type="button" class="boton-mando" data-boton="der" aria-label="Girar a la derecha">▶</button>
+         <button type="button" class="boton-mando" data-boton="der" aria-label="Girar a la derecha">${icono('girar-derecha')}</button>
        </div>`;
   const ped = pedal === 'deslizar'
     ? `<div class="mando-zona zona-pedal" data-zona="pedal" aria-label="Pedal: arrastrá arriba para avanzar y abajo para retroceder" role="slider" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
          <div class="pedal-riel">
-           <span class="pedal-rotulo arriba" aria-hidden="true">▲</span>
+           <span class="pedal-rotulo arriba" aria-hidden="true">${icono('avanzar')}</span>
            <span class="pedal-perilla"></span>
-           <span class="pedal-rotulo abajo" aria-hidden="true">▼</span>
+           <span class="pedal-rotulo abajo" aria-hidden="true">${icono('retroceder')}</span>
          </div>
        </div>`
     : `<div class="mando-zona zona-botones-pedal">
-         <button type="button" class="boton-mando boton-pedal" data-boton="adelante" aria-label="Adelante">▲</button>
-         <button type="button" class="boton-mando boton-pedal" data-boton="atras" aria-label="Atrás">▼</button>
+         <button type="button" class="boton-mando boton-pedal" data-boton="adelante" aria-label="Adelante">${icono('avanzar')}</button>
+         <button type="button" class="boton-mando boton-pedal" data-boton="atras" aria-label="Atrás">${icono('retroceder')}</button>
        </div>`;
   return `
     <div class="mando mando-direccion" data-esquema="${direccion}">

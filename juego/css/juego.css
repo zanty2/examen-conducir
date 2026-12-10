@@ -1,43 +1,47 @@
+/* ¿Cómo salís de esta? dentro del sitio «Sacá el registro».
+   Colores, tipografía, botones (.btn), tarjetas (.panel), filas de la portada
+   (.home-fila) y el encabezado salen de ../css/styles.css, que se carga antes:
+   acá solo se acomoda el juego con esas mismas variables, en los dos temas.
+   La escena (el lienzo y lo que flota sobre él) es el mundo del juego y se ve
+   igual en claro y en oscuro, como el simulador del sitio (tokens --sim-*). */
+
 :root {
-  --fondo: #16191d;
-  --panel: #1d2126;
-  --panel-2: #252a31;
-  --texto: #eef0f2;
-  --texto-2: #9aa3ad;
-  --acento: #ff6a2b;
-  --ok: #3ddc84;
-  --atras: #78c8ff;
   --alto: 100vh;
   --ancho: 100vw;
-  color-scheme: dark;
 }
-
 @supports (height: 100dvh) {
   :root { --alto: 100dvh; }
 }
 
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
-html, body {
-  margin: 0;
-  height: 100%;
-  background: var(--fondo);
-  color: var(--texto);
-  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+/* Foco de todo el juego con el anillo del sitio (lo que flota sobre la
+   escena usa --sim-foco, que se ve sobre el asfalto). */
+#pantalla :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+/* -------------------------------- modos -------------------------------- */
+/* Página (el menú con el celular parado o en la compu): encabezado y barra del
+   sitio, y el documento se desplaza como cualquier página. Jugando (un nivel
+   abierto) y compacto (el menú con el celular acostado o en el horizontal
+   forzado): sin el encabezado, el juego ocupa la ventana justa y nada se
+   desplaza. principal.js pone las clases (jugando, compacto, horizontal, girado). */
+
+body.jugando .site-header,
+body.compacto .site-header { display: none; }
+
+html body.jugando,
+html body.compacto {
+  min-height: 0;
+  padding: 0;   /* sin el lugar de la barra de abajo ni el del notch: los maneja #app */
   overscroll-behavior: none;
   touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-text-size-adjust: 100%;
 }
+html:has(body.jugando),
+html:has(body.compacto) { overscroll-behavior: none; }
 
-button { font: inherit; color: inherit; cursor: pointer; }
-button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
-
-/* ------------------------------- pantalla ------------------------------- */
-
-#pantalla {
-  position: relative;
+#pantalla { position: relative; }
+body.jugando #pantalla,
+body.compacto #pantalla {
   width: 100%;
   height: var(--alto);
   overflow: hidden;
@@ -55,6 +59,9 @@ body.girado #pantalla {
   transform: rotate(90deg) translateY(-100%);
 }
 
+/* con la hoja de ajustes abierta, la página de atrás no se mueve */
+body:has(#hoja-ajustes:not([hidden])) { overflow: hidden; }
+
 /* --------------------------------- juego --------------------------------- */
 
 #app {
@@ -66,12 +73,17 @@ body.girado #pantalla {
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas: "hud" "escena" "controles";
   overflow: hidden;
+  background: var(--superficie);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   padding-top: env(safe-area-inset-top);
 }
+@media (min-width: 700px) {
+  #app { border-inline: 1px solid var(--borde); }
+}
 
+/* HUD: como el encabezado del sitio (papel con una línea fina abajo) */
 #hud {
   grid-area: hud;
   display: flex;
@@ -79,6 +91,8 @@ body.girado #pantalla {
   gap: 2px;
   padding: 2px 4px;
   min-height: 48px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borde);
 }
 .hud-izq { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; }
 .hud-der { display: flex; align-items: center; gap: 2px; }
@@ -86,27 +100,32 @@ body.girado #pantalla {
 #hud h1 {
   flex: 1;
   min-width: 0;
-  margin: 0 4px;
-  font-size: 15px;
-  font-weight: 650;
+  margin: 0 6px;
+  font-size: 1rem;
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+/* botones de solo ícono: como el del tema del sitio */
 .boton-hud {
   flex: none;
+  display: inline-grid;
+  place-items: center;
   width: 44px;
   height: 44px;
+  padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: transparent;
-  font-size: 22px;
-  line-height: 1;
-  display: grid;
-  place-items: center;
+  color: var(--tinta);
+  cursor: pointer;
 }
-.boton-hud:active { background: var(--panel-2); }
+.boton-hud .ico { width: 24px; height: 24px; vertical-align: 0; }
+.boton-hud:hover,
+.boton-hud:active { background: var(--btn-sec-fondo); }
+.boton-hud.activo { background: var(--elegida-fondo); color: var(--azul); }
 
 #escena {
   grid-area: escena;
@@ -125,59 +144,94 @@ body.girado #pantalla {
   touch-action: none;
 }
 
+/* sobre la escena: los carteles del simulador del sitio */
 #datos {
   position: absolute;
   left: 8px;
   top: 8px;
-  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .3rem .75rem;
   border-radius: 999px;
-  background: rgba(15, 17, 20, 0.72);
-  font-size: 13px;
+  background: var(--sim-texto-fondo);
+  color: var(--sim-texto);
+  font-size: .82rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
+#datos-nivel:empty { display: none; }
+.datos-reloj { display: inline-flex; }
+.datos-reloj .ico { width: 1rem; height: 1rem; vertical-align: 0; }
 
 #aviso {
   position: absolute;
   left: 10px;
   right: 10px;
-  top: 42px;
+  top: 46px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: rgba(15, 17, 20, 0.88);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
-  font-size: 14px;
+  gap: .3rem;
+  padding: .8rem .95rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--tarjeta);
+  color: var(--tinta);
+  box-shadow: var(--sombra-alta);
+  font-size: .92rem;
 }
-#aviso strong { font-size: 16px; }
-.aviso-meta { color: #ffd9c7; }
+#aviso strong { font-size: 1rem; }
+.aviso-meta { display: flex; align-items: flex-start; gap: .4rem; font-weight: 650; }
+.aviso-meta .ico { margin-top: .1em; vertical-align: 0; }
 
-.panel {
+/* paneles de choque y de victoria: la tarjeta (.panel) del sitio */
+#panel {
   position: absolute;
+  z-index: 6;
   left: 12px;
   right: 12px;
   bottom: 12px;
-  padding: 16px 16px 14px;
-  border-radius: 18px;
-  background: rgba(20, 23, 27, 0.96);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+  margin: 0;
+  padding: 1rem 1rem .9rem;
+  box-shadow: var(--sombra-alta);
   text-align: center;
 }
-.panel-titulo { margin: 0 0 2px; font-size: 24px; font-weight: 800; }
-.panel-toque .panel-titulo { color: #ff6b61; }
+#panel.panel-arriba { top: 12px; bottom: auto; }
+.panel-titulo {
+  margin: 0 0 .15rem;
+  font-family: var(--fuente-titulo);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -.015em;
+}
+.panel-toque .panel-titulo { color: var(--mal); font-size: 1.4rem; }
 .panel-gano .panel-titulo { color: var(--ok); }
-.panel-sub, .panel-dato { margin: 2px 0; color: var(--texto-2); }
-.panel-stats { margin: 4px 0; font-size: 17px; font-variant-numeric: tabular-nums; }
-.panel.panel-arriba { top: 12px; bottom: auto; }
-.panel-botones { display: grid; gap: 8px; margin-top: 12px; }
-.panel-botones-fila { grid-template-columns: 1fr 1fr; }
-.panel-toque .panel-titulo { font-size: 22px; }
+.panel-sub, .panel-dato { margin: .15rem 0; color: var(--tinta-suave); }
+.panel-dato strong { color: var(--tinta); }
+.panel-record { color: var(--tinta); font-weight: 650; }
+.panel-stats { margin: .3rem 0; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.panel-stats .ico { vertical-align: -.15em; }
+.panel-botones { display: grid; gap: 8px; margin-top: .8rem; }
+.panel-botones .btn { padding-inline: .7rem; }
+.panel-botones-fila,
 .panel-gano .panel-botones { grid-template-columns: 1fr 1fr; }
-.panel-gano .panel-botones .boton-principal,
-.panel-gano .panel-botones .boton-ancho { grid-column: 1 / -1; }
+.panel-gano .panel-botones > .btn:not(.secundario),
+.panel-botones .boton-ancho { grid-column: 1 / -1; }
+
+.enlace {
+  min-height: 0;
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: var(--azul);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
 
 #tostada {
   position: absolute;
@@ -185,23 +239,14 @@ body.girado #pantalla {
   bottom: 16px;
   transform: translateX(-50%);
   max-width: 90%;
-  padding: 8px 14px;
+  padding: .45rem .9rem;
   border-radius: 999px;
-  background: rgba(15, 17, 20, 0.9);
-  font-size: 13px;
+  background: var(--sim-texto-fondo);
+  color: var(--sim-texto);
+  font-size: .85rem;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
-
-.boton-principal, .boton-secundario {
-  min-height: 48px;
-  padding: 10px 16px;
-  border: 0;
-  border-radius: 14px;
-  font-size: 16px;
-  font-weight: 700;
-}
-.boton-principal { background: var(--acento); color: #16191d; }
-.boton-secundario { background: var(--panel-2); color: var(--texto); font-weight: 600; }
 
 /* Repetición: solo la escena, en toda la pantalla, para grabarla. */
 body.repitiendo #hud,
@@ -215,7 +260,9 @@ body.repitiendo #app {
   grid-template-areas: "escena";
   padding: 0;
 }
+/* los botones del final flotan sobre la escena: con los colores de sus carteles */
 .fin-repeticion {
+  --foco: var(--sim-foco);
   position: absolute;
   left: 12px;
   right: 12px;
@@ -223,6 +270,12 @@ body.repitiendo #app {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+}
+.fin-repeticion .btn,
+.fin-repeticion .btn:hover {
+  border: 1px solid rgba(255, 255, 255, .22);
+  background: var(--sim-texto-fondo);
+  color: var(--sim-texto);
 }
 
 /* ------------------------------- controles ------------------------------- */
@@ -235,7 +288,8 @@ body.repitiendo #app {
   gap: 8px;
   /* margen lateral: lejos del gesto de «atrás» desde el borde */
   padding: 8px 14px calc(10px + env(safe-area-inset-bottom));
-  background: #111316;
+  background: var(--superficie);
+  border-top: 1px solid var(--borde);
   touch-action: none;
 }
 
@@ -248,20 +302,23 @@ body.repitiendo #app {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 18px;
-  background: var(--panel);
+  border-radius: var(--radio);
+  background: var(--btn-sec-fondo);
+  color: var(--tinta);
   touch-action: none;
 }
-.mando-zona.activo { background: #232931; }
+.mando-zona.activo { background: color-mix(in srgb, var(--btn-sec-fondo) 86%, var(--tinta)); }
 
+/* el volante es de línea, como los íconos; la marca de arriba va en el azul del sitio */
 .volante {
   width: min(112px, 72%);
   aspect-ratio: 1;
-  color: #d9dde2;
+  color: var(--tinta);
   pointer-events: none;
   will-change: transform;
 }
 .volante-svg { width: 100%; height: 100%; display: block; }
+.volante-marca { stroke: var(--azul); }
 
 .volante-pista {
   position: absolute;
@@ -270,7 +327,7 @@ body.repitiendo #app {
   bottom: 12px;
   height: 4px;
   border-radius: 2px;
-  background: #2f353d;
+  background: color-mix(in srgb, var(--tinta) 16%, transparent);
   pointer-events: none;
 }
 .pista-centro {
@@ -280,7 +337,7 @@ body.repitiendo #app {
   width: 2px;
   height: 12px;
   margin-left: -1px;
-  background: #6f7882;
+  background: var(--tinta-suave);
 }
 .pista-aguja {
   position: absolute;
@@ -289,7 +346,7 @@ body.repitiendo #app {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--acento);
+  background: var(--azul);
   transform: translate(-50%, -50%);
 }
 
@@ -299,15 +356,18 @@ body.repitiendo #app {
   left: 6px;
   z-index: 2;
   min-height: 32px;
-  padding: 4px 10px;
-  border: 0;
+  padding: 4px 12px;
+  border: 1px solid var(--borde);
   border-radius: 999px;
-  background: #2a3038;
-  font-size: 12px;
+  background: var(--tarjeta);
+  color: var(--tinta);
+  font: inherit;
+  font-size: .75rem;
   font-weight: 650;
+  cursor: pointer;
   touch-action: none;
 }
-.boton-recto.apretado { background: #3a4250; }
+.boton-recto.apretado { border-color: var(--btn-fondo); background: var(--btn-fondo); color: var(--btn-texto); }
 
 .zona-flechas { gap: 6px; background: transparent; }
 .zona-flechas .volante-chico { width: 52px; flex: none; }
@@ -316,14 +376,17 @@ body.repitiendo #app {
   flex: 1;
   height: 100%;
   min-width: 0;
+  display: grid;
+  place-items: center;
   border: 0;
-  border-radius: 16px;
-  background: var(--panel-2);
-  color: var(--texto);
-  font-size: 28px;
+  border-radius: var(--radio);
+  background: var(--btn-sec-fondo);
+  color: var(--tinta);
+  cursor: pointer;
   touch-action: none;
 }
-.boton-mando.apretado { background: #3c4553; transform: scale(0.97); }
+.boton-mando .ico { width: 30px; height: 30px; vertical-align: 0; }
+.boton-mando.apretado { background: var(--btn-fondo); color: var(--btn-texto); transform: scale(.97); }
 
 .zona-botones-pedal {
   display: grid;
@@ -332,24 +395,26 @@ body.repitiendo #app {
   background: transparent;
 }
 .zona-botones-pedal .boton-pedal { width: 100%; }
-.boton-pedal[data-boton="adelante"].apretado { background: #2f6e4a; }
-.boton-pedal[data-boton="atras"].apretado { background: #2d5a78; }
+.boton-pedal[data-boton="adelante"].apretado { background: var(--ok-fondo); color: var(--ok); }
+.boton-pedal[data-boton="atras"].apretado { background: var(--elegida-fondo); color: var(--azul); }
 
 .pedal-riel {
   position: relative;
   width: 64px;
   height: calc(100% - 14px);
+  border: 1px solid var(--borde);
   border-radius: 32px;
-  background: #262c33;
+  background: var(--tarjeta);
   pointer-events: none;
 }
 .pedal-rotulo {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  color: #6f7882;
-  font-size: 13px;
+  color: var(--tinta-suave);
+  line-height: 0;
 }
+.pedal-rotulo .ico { width: 18px; height: 18px; vertical-align: 0; }
 .pedal-rotulo.arriba { top: 6px; }
 .pedal-rotulo.abajo { bottom: 6px; }
 .pedal-perilla {
@@ -359,157 +424,157 @@ body.repitiendo #app {
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: #e9ecef;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+  background: var(--btn-fondo);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .25);
   transform: translate(-50%, -50%);
   will-change: transform;
 }
-.pedal-perilla.adelante { background: var(--ok); }
-.pedal-perilla.atras { background: var(--atras); }
+/* adelante y atrás con los colores del recorrido de la guía en la escena */
+.pedal-perilla.adelante { background: var(--sim-ok); }
+.pedal-perilla.atras { background: var(--sim-guia); }
 
 /* --------------------------------- menú --------------------------------- */
+/* Como la portada del sitio: título grande, bajada y una fila por nivel
+   (.home, .home-intro, .home-lista y .home-fila de ../css/styles.css); el
+   número del nivel va en el recuadro del ícono. */
 
-#menu {
+.menu-volver { display: none; }
+.nivel-numero { font-family: var(--fuente-titulo); font-size: 1.15rem; font-weight: 700; }
+.menu-mensaje {
+  margin: 0 0 1rem;
+  padding: .75rem .95rem;
+  border: 1px solid color-mix(in srgb, var(--ok) 35%, var(--borde));
+  border-radius: 12px;
+  background: var(--ok-fondo);
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+.menu-pie { margin-top: 1.4rem; }
+.menu-ayuda { margin: 0 0 1rem; color: var(--tinta-suave); font-size: .92rem; }
+.menu-ayuda p { margin: 0 0 .4rem; }
+.menu-ayuda strong { color: var(--tinta); }
+.menu-ayuda .menu-privacidad { margin-top: .7rem; font-size: .85rem; }
+.menu-botones { display: flex; flex-wrap: wrap; gap: .6rem; }
+.menu-ayuda .solo-teclado { display: none; }
+@media (hover: hover) and (pointer: fine) { .menu-ayuda .solo-teclado { display: block; } }
+
+/* Compacto (celular acostado o forzado): sin el encabezado del sitio, los tres
+   niveles en fila como tarjetas y todo a la vista sin desplazar. */
+body.compacto #menu {
+  position: relative;
+  max-width: 1000px;
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 20px 14px;
+  line-height: 1.35;
 }
-.menu-contenido {
-  max-width: 520px;
-  margin: 0 auto;
-  padding: calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
-}
-.menu-etiqueta {
-  text-decoration: none;
-  display: inline-block;
-  margin: 0;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--panel-2);
-  color: var(--texto-2);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-#menu h1 { margin: 10px 0 6px; font-size: 30px; line-height: 1.1; }
-.menu-bajada { margin: 0 0 18px; color: var(--texto-2); }
-.menu-mensaje { margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: #1f3b2b; color: #b9f3cf; }
-
-.lista-niveles { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 10px; }
-.tarjeta-nivel {
-  display: flex;
+body.compacto .home { max-width: none; }
+body.compacto .menu-volver {
+  position: absolute;
+  top: calc(4px + env(safe-area-inset-top, 0px));
+  right: 12px;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px;
-  border-radius: 16px;
-  background: var(--panel);
-  color: inherit;
+  gap: .35rem;
+  min-height: 44px;
+  padding: 0 .65rem;
+  border-radius: 10px;
+  color: var(--tinta-suave);
+  font-size: .9rem;
+  font-weight: 650;
   text-decoration: none;
 }
-.tarjeta-nivel:active { background: var(--panel-2); }
-.tarjeta-numero {
-  flex: none;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
+.menu-volver:hover { background: var(--btn-sec-fondo); color: var(--tinta); }
+body.compacto .home-intro { margin: 0 0 .7rem; }
+body.compacto .home-intro h1 { max-width: none; padding-right: 11rem; font-size: 1.5rem; }
+body.compacto .home-bajada { margin-top: .2rem; max-width: none; font-size: .9rem; }
+body.compacto .menu-mensaje { margin-bottom: .6rem; padding: .45rem .8rem; }
+body.compacto .home-lista {
   display: grid;
-  place-items: center;
-  background: var(--acento);
-  color: #16191d;
-  font-weight: 800;
-  font-size: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .6rem;
+  margin-bottom: .7rem;
+  border-top: 0;
+  animation: none;
 }
-.tarjeta-texto { display: grid; gap: 2px; min-width: 0; }
-.tarjeta-texto span { color: var(--texto-2); font-size: 14px; }
-.tarjeta-texto .tarjeta-dato { color: #ffd9c7; font-size: 13px; }
-.tarjeta-ir { margin-left: auto; color: var(--texto-2); }
-/* Módulo que todavía no está (el teórico): borde punteado, sin el relleno de los niveles. */
-.tarjeta-modulo {
-  display: flex;
+body.compacto .home-lista li { display: flex; border-bottom: 0; }
+/* número al lado del título; descripción y dato a todo el ancho de la tarjeta */
+body.compacto .home-fila {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  margin: -8px 0 18px;
-  padding: 12px 14px;
-  border: 1px dashed #3a414a;
-  border-radius: 16px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
+  align-content: start;
+  gap: 4px 10px;
+  min-height: 0;
+  padding: .6rem .7rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--tarjeta);
 }
-.tarjeta-modulo:active { background: var(--panel); }
-.tarjeta-icono { flex: none; width: 38px; text-align: center; font-size: 24px; }
-
-.menu-ayuda { margin: 0 0 14px; color: var(--texto-2); font-size: 14px; }
-.menu-botones { display: flex; flex-wrap: wrap; gap: 8px; }
-.menu-ayuda p { margin: 0 0 6px; }
-.menu-ayuda .menu-privacidad { margin-top: 10px; font-size: 12px; opacity: 0.8; }
-.solo-teclado { display: none; }
-@media (hover: hover) and (pointer: fine) { .solo-teclado { display: block; } }
+body.compacto .home-fila-texto > span { font-size: .88rem; }
+body.compacto .home-fila-texto { display: contents; }
+body.compacto .home-fila-texto > * { grid-column: 1 / -1; }
+body.compacto .home-fila-texto > strong { grid-column: 2; grid-row: 1; font-size: 1.05rem; }
+body.compacto .home-fila-icono { grid-column: 1; grid-row: 1; width: 32px; height: 32px; border-radius: 10px; font-size: 1rem; }
+body.compacto .home-fila .flecha { display: none; }
+body.compacto .menu-pie { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 0; }
+body.compacto .menu-ayuda { margin: 0; font-size: .85rem; }
+body.compacto .menu-ayuda p { margin-bottom: .2rem; }
+body.compacto .menu-botones { flex-wrap: nowrap; flex: none; }
+body.compacto .menu-ayuda .menu-privacidad { display: none; }   /* acostado queda explicado en Ajustes */
 
 /* -------------------------------- ajustes -------------------------------- */
 
 .hoja {
-  position: absolute;
+  position: fixed;   /* en el forzado, fijo respecto de #pantalla (girada) */
   inset: 0;
-  z-index: 20;
+  z-index: 40;       /* arriba del encabezado y de la barra de abajo del sitio */
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, .45);
 }
 .hoja-contenido {
   width: 100%;
   max-width: 520px;
   max-height: 92%;
   overflow-y: auto;
-  padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+  padding: 1.1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  border: 1px solid var(--borde);
+  border-bottom: 0;
   border-radius: 18px 18px 0 0;
-  background: #1b1f24;
+  background: var(--tarjeta);
+  color: var(--tinta);
 }
-.hoja h2 { margin: 0 0 12px; font-size: 20px; }
-fieldset { margin: 0 0 14px; padding: 0; border: 0; }
-legend {
-  margin-bottom: 6px;
-  color: var(--texto-2);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.opcion {
+.hoja h2 { margin: 0 0 .8rem; font-size: 1.3rem; }
+.hoja fieldset { min-width: 0; margin: 0 0 .9rem; padding: 0; border: 0; }
+.hoja legend { margin-bottom: .4rem; padding: 0; font-size: .92rem; font-weight: 700; }
+/* las opciones, como las del selector del simulador: lo elegido en azul */
+.ajuste {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 46px;
+  gap: .6rem;
+  min-height: 44px;
   margin-bottom: 6px;
-  padding: 8px 12px;
+  padding: .5rem .8rem;
+  border: 1px solid var(--borde-control);
   border-radius: 12px;
-  background: #23282e;
+  background: var(--superficie);
+  cursor: pointer;
 }
-.opcion input { flex: none; width: 20px; height: 20px; accent-color: var(--acento); }
-.opcion small { color: var(--texto-2); font-size: 13px; }
+.ajuste:has(input:checked) { border-color: var(--azul); background: var(--elegida-fondo); }
+.ajuste input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--azul); }
+.ajuste small { color: var(--tinta-suave); font-size: .82rem; }
 .rango { display: grid; gap: 6px; margin-bottom: 10px; }
-.rango output { color: var(--texto-2); font-variant-numeric: tabular-nums; }
-.rango input { width: 100%; accent-color: var(--acento); }
+.rango output { color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+.rango input { width: 100%; min-height: 0; margin: 0; accent-color: var(--azul); }
 .hoja-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-.visualmente-oculto {
-  position: absolute !important;
-  width: 1px; height: 1px;
-  padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0 0 0 0);
-  white-space: nowrap; border: 0;
-}
 .sin-js { padding: 24px; text-align: center; }
-
-
-@media (min-width: 700px) {
-  body { background: #0f1114; }
-  #app { box-shadow: 0 0 0 1px #23272d, 0 20px 60px rgba(0, 0, 0, 0.5); }
-}
 
 /* ------------------------ ver cómo se hace y guía ------------------------ */
 /* Mientras dura la demostración, los controles de la demostración reemplazan
@@ -527,8 +592,8 @@ body.demostrando .demo-barra {
   gap: 8px;
 }
 .demo-izq, .demo-der { display: flex; align-items: center; gap: 2px; }
-.boton-practicar { min-height: 40px; padding: 6px 16px; font-size: 15px; white-space: nowrap; }
-.boton-practicar.destacado { box-shadow: 0 0 0 3px rgba(255, 106, 43, 0.45); }
+.boton-practicar { padding: .4rem 1.1rem; font-size: .95rem; white-space: nowrap; }
+.boton-practicar.destacado { box-shadow: 0 0 0 3px color-mix(in srgb, var(--azul) 45%, transparent); }
 
 /* la franja del paso va entre el HUD y la escena: no tapa el nivel */
 body.demostrando #app,
@@ -539,50 +604,42 @@ body.guiando #app {
 .demo-texto {
   grid-area: texto;
   position: relative;
-  margin: 0 8px 6px;
-  padding: 7px 44px 8px 12px;
-  border-radius: 14px;
-  background: var(--panel);
+  margin: 6px 8px;
+  padding: .45rem 46px .5rem .8rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--tarjeta);
+  color: var(--tinta);
 }
 .demo-texto p { margin: 0; }
-.demo-paso { color: var(--texto-2); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
-.demo-instruccion { margin-top: 1px; color: var(--texto-2); font-size: 15px; line-height: 1.3; }
-.demo-instruccion strong { color: var(--texto); }
-.demo-parte { color: var(--texto); font-weight: 600; }
-.demo-parte.activa { color: #ffd166; }
-.demo-hasta { margin-top: 1px; color: #ffd9c7; font-size: 13px; }
+.demo-paso { color: var(--tinta-suave); font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.demo-instruccion { margin-top: 1px; color: var(--tinta-suave); font-size: .95rem; line-height: 1.3; }
+.demo-instruccion strong { color: var(--tinta); }
+.demo-parte { color: var(--tinta); font-weight: 600; }
+.demo-parte.activa { color: var(--azul); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.demo-hasta { margin-top: 1px; color: var(--tinta-suave); font-size: .82rem; }
 .demo-hasta:empty { display: none; }
 .demo-cerrar {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 40px;
-  height: 40px;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 12px;
   background: transparent;
-  color: var(--texto-2);
-  font-size: 18px;
+  color: var(--tinta-suave);
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
 }
+.demo-cerrar:hover { background: var(--btn-sec-fondo); color: var(--tinta); }
+#pantalla .demo-cerrar:focus-visible { outline-offset: -3px; }
 body.demostrando #datos,
 body.demostrando #aviso,
 body.demostrando #panel { display: none !important; }
 body.demostrando #controles { pointer-events: none; }
 body.demostrando #escena { cursor: pointer; }
-
-.panel { z-index: 6; }
-.panel-botones .boton-ancho { grid-column: 1 / -1; }
-.enlace {
-  min-height: 0;
-  padding: 2px;
-  border: 0;
-  background: none;
-  color: var(--acento);
-  font: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
 
 /* ------------------------------ horizontal ------------------------------ */
 /* Celular acostado (o horizontal forzado): escena al medio, volante a la
@@ -610,6 +667,8 @@ body.horizontal .hud-izq { grid-area: hudizq; flex: none; padding: 2px 4px; }
 body.horizontal .hud-der { grid-area: hudder; justify-content: flex-end; padding: 2px 4px; }
 body.horizontal .mando-direccion { grid-area: dir; padding: 4px 6px 10px 8px; }
 body.horizontal .mando-pedal { grid-area: pedal; padding: 4px 8px 10px 6px; }
+/* tres botones por columna: entran en la columna más angosta (136 px) */
+body.horizontal .boton-hud { width: 40px; height: 40px; min-height: 0; }
 
 body.horizontal .zona-flechas {
   display: grid;
@@ -622,7 +681,7 @@ body.horizontal .zona-flechas [data-boton="der"] { grid-row: 2; grid-column: 2; 
 body.horizontal .zona-flechas .volante-chico { grid-row: 1; grid-column: 1 / -1; justify-self: end; margin: 4px 6px 0 0; }
 
 body.horizontal #aviso { right: auto; max-width: min(72%, 460px); }
-body.horizontal .panel {
+body.horizontal #panel {
   left: auto;
   right: 12px;
   top: 50%;
@@ -630,73 +689,49 @@ body.horizontal .panel {
   width: min(66%, 400px);
   max-height: calc(100% - 16px);
   overflow-y: auto;
-  padding: 12px 12px 10px;
+  padding: .75rem .75rem .65rem;
   transform: translateY(-50%);
 }
-body.horizontal .panel.panel-izquierda { right: auto; left: 12px; }
-body.horizontal .panel-titulo { font-size: 21px; }
+body.horizontal #panel.panel-izquierda { right: auto; left: 12px; }
+body.horizontal .panel-titulo { font-size: 1.3rem; }
 body.horizontal .panel-stats { margin: 2px 0; }
-body.horizontal .panel-dato, body.horizontal .panel-sub { margin: 1px 0; font-size: 14px; }
+body.horizontal .panel-dato,
+body.horizontal .panel-sub { margin: 1px 0; font-size: .875rem; }
 /* victoria en horizontal: los tres secundarios en una fila, ícono arriba del texto */
-body.horizontal .panel-gano .panel-botones { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
-body.horizontal .panel-gano .panel-botones .boton-secundario {
+body.horizontal .panel-gano .panel-botones { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: .5rem; }
+body.horizontal .panel-gano .panel-botones .btn.secundario {
   grid-column: auto;
-  display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
   gap: 2px;
   min-height: 52px;
   padding: 4px 2px;
-  font-size: 12px;
+  border-radius: 12px;
+  font-size: .75rem;
   line-height: 1.15;
 }
-body.horizontal .panel-gano .ico { font-size: 18px; line-height: 1; }
+body.horizontal .panel-gano .panel-botones .btn.secundario .ico { width: 20px; height: 20px; vertical-align: 0; }
+body.horizontal .panel-gano .panel-botones .btn.secundario .flecha-sig { order: -1; font-size: 1.1rem; line-height: 1; }
 body.horizontal .fin-repeticion { left: 50%; right: auto; width: min(420px, 80%); transform: translateX(-50%); }
-
-/* menú en horizontal: los tres niveles en fila, sin desplazar */
-body.horizontal .menu-contenido { max-width: 1000px; padding: calc(12px + env(safe-area-inset-top, 0px)) 20px 14px; }
-body.horizontal #menu h1 { margin: 4px 0 2px; font-size: 24px; }
-body.horizontal .menu-bajada { margin: 0 0 10px; }
-body.horizontal .lista-niveles { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 10px; }
-body.horizontal .lista-niveles li { display: flex; }
-/* número al lado del título; descripción y dato a todo el ancho de la tarjeta */
-body.horizontal .tarjeta-nivel {
-  flex: 1;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  align-content: start;
-  gap: 4px 10px;
-  padding: 12px;
-}
-body.horizontal .tarjeta-texto { display: contents; }
-body.horizontal .tarjeta-texto > * { grid-column: 1 / -1; }
-body.horizontal .tarjeta-texto > strong { grid-column: 2; grid-row: 1; }
-body.horizontal .tarjeta-numero { grid-column: 1; grid-row: 1; width: 28px; height: 28px; font-size: 15px; }
-body.horizontal .tarjeta-ir { display: none; }
-body.horizontal .menu-pie { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-body.horizontal .menu-ayuda { margin: 0; font-size: 13px; }
-body.horizontal .menu-botones { flex-wrap: nowrap; flex: none; }
-body.horizontal .menu-etiqueta { display: none; }
-body.horizontal .tarjeta-modulo { display: none; }   /* acostado se juega: el aviso del teórico va en vertical */
 
 /* ajustes en horizontal: tres columnas, sin desplazar en 360 px de alto */
 body.horizontal .hoja { align-items: center; padding: 8px; }
 body.horizontal .hoja-contenido {
   max-width: 900px;
   max-height: 100%;
+  border-bottom: 1px solid var(--borde);
   border-radius: 18px;
   padding: 10px 16px 12px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: 16px;
   align-content: start;
+  line-height: 1.3;
 }
-body.horizontal .hoja h2 { grid-column: 1 / -1; margin-bottom: 4px; font-size: 17px; }
+body.horizontal .hoja legend { margin-bottom: .3rem; font-size: .85rem; }
+body.horizontal .hoja h2 { grid-column: 1 / -1; margin-bottom: 4px; font-size: 1.1rem; }
 body.horizontal .hoja fieldset { margin-bottom: 6px; }
-body.horizontal .grupo-opciones .opcion { margin-bottom: 4px; min-height: 42px; padding: 6px 10px; }
-body.horizontal .opcion small { display: none; }
+body.horizontal .grupo-opciones .ajuste { margin-bottom: 4px; min-height: 42px; padding: 6px 10px; }
+body.horizontal .ajuste small { display: none; }
 /* el valor al lado del nombre y la barra abajo, a todo el ancho */
 body.horizontal .rango { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 8px; margin-bottom: 2px; }
 body.horizontal .rango input { grid-column: 1 / -1; }
@@ -704,15 +739,14 @@ body.horizontal .hoja-botones { align-self: end; margin-bottom: 6px; }
 /* tercera columna de abajo: la privacidad arriba y los botones al pie */
 body.horizontal .hoja-cierre { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
 body.horizontal .hoja-cierre .hoja-botones { align-self: stretch; grid-template-columns: auto auto; }
-body.horizontal .hoja-botones button { padding: 8px 10px; font-size: 15px; }   /* «Restablecer» entra en la columna del forzado */
-body.horizontal .menu-privacidad { display: none; }   /* en horizontal queda explicado en Ajustes */
+body.horizontal .hoja-botones .btn { padding: .5rem .7rem; font-size: .94rem; }   /* «Restablecer» entra en la columna del forzado */
 
 /* Acostado con la barra del navegador a la vista (Chrome en Android deja
    ≈ 280 px de alto): todavía más compacto. En el forzado no aplica: ahí el
    alto acostado es el ancho del celular parado. */
 @media (max-height: 340px) {
-  body.horizontal .menu-contenido { padding-top: calc(8px + env(safe-area-inset-top, 0px)); padding-bottom: 8px; }
-  body.horizontal .menu-bajada { display: none; }
+  body.compacto #menu { padding-top: calc(8px + env(safe-area-inset-top, 0px)); padding-bottom: 8px; }
+  body.compacto .home-bajada { display: none; }
   body.horizontal .hoja { padding: 6px; }
   body.horizontal .hoja-contenido { padding: 8px 14px; }
   body.horizontal .hoja fieldset { margin-bottom: 4px; }
@@ -723,24 +757,22 @@ body.horizontal .menu-privacidad { display: none; }   /* en horizontal queda exp
     overflow: hidden; clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-  body.horizontal .grupo-opciones .opcion { min-height: 38px; padding: 4px 10px; }
+  body.horizontal .grupo-opciones .ajuste { min-height: 38px; padding: 4px 10px; }
 }
 
 /* Demostración y guía en horizontal: los controles de la demostración van
    donde estaban los botones del HUD y la franja del paso, arriba de la escena
    (en horizontal lo importante del nivel suele quedar abajo: cordón y lugares). */
-body.horizontal .boton-hud { width: 40px; height: 40px; }
 body.horizontal.demostrando .demo-barra { display: contents; }
 body.horizontal .demo-izq { grid-area: hudizq; padding: 2px 4px; }
 body.horizontal .demo-der { grid-area: hudder; justify-content: flex-end; padding: 2px 4px; }
-body.horizontal .boton-practicar { padding: 6px 12px; }
+body.horizontal .boton-practicar { padding: .35rem .8rem; }
 body.horizontal .demo-texto {
   grid-area: escena;
   align-self: start;
   z-index: 5;
   max-width: 460px;
   margin: 8px;
-  background: rgba(20, 23, 27, 0.9);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--sombra-alta);
 }
 body.horizontal.guiando #datos { display: none; }

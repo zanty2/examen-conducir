@@ -11,6 +11,9 @@ estilo gráfico del juego.
 > - Commits locales como respaldo, sin subir a GitHub sin su OK.
 > - Rótulo genérico para el banco de preguntas: un municipio, sin nombrarlo, hasta sumar otros bancos o
 >   tener algo oficial.
+> - Todo el sitio, el juego incluido, con exactamente el estilo publicado en Vercel (estructura, colores
+>   del tema claro y del oscuro, tipografía) y sin emojis: íconos de línea minimalistas. Reemplaza la idea
+>   de armonizar los colores del sitio con los del juego (etapa 2).
 > - Base `web/` y título «Prepará tu examen de conducir» bajo la marca: lo eligió Claude, con lo
 >   reversible a su cargo.
 
@@ -31,8 +34,8 @@ estilo gráfico del juego.
   - **Preguntas**, **Señales** y **Examen**: el teórico de hoy.
   - **Estacionar**: la teoría en 14 pasos y el simulador guiado, con el dibujo del juego.
   - **Juego · ¿Cómo salís de esta?**: los niveles.
-- **`sacaelregistro.com.ar/juego/`**: el juego como sección aparte, con un «← Inicio» que vuelve a la
-  portada. Los links con `#/cochera` que ya existan siguen funcionando: redirigen a `/juego/#/cochera`.
+- **`sacaelregistro.com.ar/juego/`**: el juego como sección aparte, con el encabezado y la barra de
+  secciones del sitio (en el menú compacto, «← Sacá el registro»). Los links con `#/cochera` que ya existan siguen funcionando: redirigen a `/juego/#/cochera`.
 - **`examen-conducir.vercel.app`**: redirige al dominio nuevo, para que no queden dos copias.
 - **Una sola base de código, una suite, un `PUBLICAR.md` y un hosting** (Cloudflare).
 
@@ -55,11 +58,15 @@ El sitio unificado conviene armarlo sobre `web/`, sumándole el juego como carpe
    - «Sacá el registro» como marca, con «Prepará tu examen de conducir» como título de la portada; es una
      decisión del dueño en `web/`, se consulta.
    - La tarjeta del juego en la portada.
-   - Los colores del sitio armonizados con los del juego, manteniendo el modo claro y el oscuro del teórico.
+   - Colores, estructura y tipografía: los del sitio publicado, en claro y oscuro (pedido del dueño del
+     10-12, que reemplazó armonizarlos con los del juego). **Hecha el 2026-12-10.**
 3. **Juego como sección.**
    - Mover el juego a `web/juego/`: página propia, rutas `#/cuadra`, `#/encerrado` y `#/cochera`, el
-     «← Inicio» y la redirección de los links viejos.
-   - Sus 206 + 75 pruebas pasan a correr dentro de la suite de `web/`.
+     encabezado del sitio y la redirección de los links viejos.
+   - Sus pruebas (222 + 75) corren desde `web/`: `node juego/test/test.mjs` y
+     `node juego/test/test-navegador.mjs`.
+   - Con el estilo del sitio: sus botones, tarjetas, encabezado y barra de secciones, e íconos de línea en
+     vez de emojis. **Hecha el 2026-12-10.**
 4. **Simulador con el estilo del juego.**
    - El simulador guiado y los 14 fotogramas de la teoría se dibujan con el pintor del juego: autos,
      colores, piso y marcas.

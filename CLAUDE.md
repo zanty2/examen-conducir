@@ -15,8 +15,9 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
 
 - **Etapas hechas:**
   - 1: respaldo.
-  - 2: marca «Sacá el registro», colores del juego en los dos temas, tarjeta del juego en la portada y
-    rótulo genérico del banco («Del material oficial de un municipio…»).
+  - 2: marca «Sacá el registro» con el estilo publicado (ver «Estilo único»), sexta sección «Juego» en la
+    barra, una fila del juego en la portada y rótulo genérico del banco («Del material oficial de un
+    municipio…»).
   - 3: el juego vive en `juego/` y se sirve en `/juego/`, con su propia suite. Los links viejos
     `#/cuadra`, `#/encerrado` y `#/cochera` (también con `/como`) redirigen ahí y conservan el `?r=`.
   - 4: el simulador, los 14 fotogramas y el resultado se dibujan como el juego (`dibujo.js`): asfalto
@@ -25,6 +26,23 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
     silueta guía como el auto fantasma del juego. La escena es **la misma en los dos temas**: los bloques
     oscuros ya no redefinen `--sim-*`. La física, los escenarios, la guía y la evaluación no cambiaron
     (decisión: los fotogramas, la checklist y el autopiloto dependen de ellas).
+- **Estilo único (pedido del dueño del 10-12):** todo el sitio, el juego incluido, tiene exactamente el
+  estilo publicado en Vercel: estructura, colores del tema claro y del oscuro (los tokens de `main`),
+  Bricolage Grotesque en los títulos y la fuente del sistema en el texto. **Sin emoji de color:** los
+  conceptos se dibujan con los íconos de línea de `js/iconos.js` (`currentColor`, mismo trazo) y quedan solo
+  los glifos de texto del vocabulario (▶︎ ↺ ← → ✕ ✓ ✗ ⋯ ⓘ ⛶ ⚐ ⚑ ⇄). La suite lo controla en el sitio y en
+  el juego.
+  - El juego (`juego/`) carga `../css/styles.css`, `../js/iconos.js` y `../js/tema.js`; su `css/juego.css`
+    solo lo acomoda con esas variables. Su menú es una página más del sitio: el mismo encabezado con la
+    barra de secciones y «Juego» como página actual (la suite compara el encabezado y el `?v` de la hoja con
+    los de `index.html`: **al cambiar el encabezado o el `?v`, cambiarlos también en `juego/index.html`**) y
+    los niveles como filas de la portada. Jugando, el juego ocupa la pantalla entera, sin encabezado; con el
+    celular acostado o en el horizontal forzado, el menú va compacto, sin encabezado y con «← Sacá el registro».
+  - La escena (asfalto, autos, marcas) es el mundo del juego, igual en los dos temas; lo que flota sobre
+    ella usa `--sim-texto-fondo` y `--sim-texto`, con el anillo de foco `--sim-foco`.
+  - El juego ya no se publica solo (`juego/herramientas/preparar-publicacion.mjs` se frena): se publica el
+    sitio entero en la etapa 6. Pesa ≈ 50 KB comprimido propio y ≈ 116 KB con lo que toma del sitio
+    (tipografía incluida); la suite del juego pone topes de 60 y 140 KB.
 - **Faltan:**
   - 5: medición en todo el sitio.
   - 6: CSP, Cloudflare y la redirección de `examen-conducir.vercel.app`.
@@ -34,11 +52,15 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
     se aplica en la etapa 5.
   - Commits locales sin push.
   - Rótulo genérico del banco.
+  - Estilo exacto de Vercel en todo el sitio, juego incluido, sin emojis: íconos de línea (ver «Estilo único»).
   - El título de la portada sigue siendo «Prepará tu examen de conducir», bajo la marca.
 - **Comandos:**
   - Suites: `node test/test.mjs` (teórico), `node juego/test/test.mjs` y
     `node juego/test/test-navegador.mjs` (juego).
   - Servidor local de todo el sitio: `node herramientas/servir.mjs 8744` (vista previa «sitio»).
+    `node juego/herramientas/servir.mjs` levanta lo mismo en el 8743, con el juego en `/juego/`.
+  - `../Probar juego.command` y la configuración «juego» de `../.claude/launch.json` todavía sirven la
+    carpeta vieja `../juego/`, que quedó como historia.
 - **Mientras no se publique**, `main` sigue siendo lo que está en Vercel. Nada se sube a GitHub sin el OK
   del dueño (un push publica una vista previa).
 
@@ -69,29 +91,33 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
   palabra corta y solo la reemplaza en controles universales (✕, ←, →, ⋯). **Todo control que quede solo
   con ícono lleva nombre accesible** (`aria-label` o `<span class="visualmente-oculto">`) que empieza por
   lo que se ve; cada emoji o glifo decorativo va con `aria-hidden="true"`; nada depende solo del color;
-  objetivos táctiles de 44 px o más. Desde el rediseño del 04-12-2026 los conceptos de la barra y de la
-  portada se dibujan con **íconos de línea propios** (`js/iconos.js`, `icono(nombre)`, siempre
-  `aria-hidden`) en vez de emoji de color; los demás glifos de la tabla siguen igual. Glifos de texto para que Android no los pinte como emoji de color:
+  objetivos táctiles de 44 px o más. Desde el rediseño del 04-12-2026 los conceptos se dibujan con
+  **íconos de línea propios** (`js/iconos.js`, `icono(nombre)`, siempre `aria-hidden`) y, desde el 10-12-2026,
+  **ninguna pantalla usa emoji de color** (la suite lo controla); en la tabla, `nombre` es el ícono de
+  `js/iconos.js` y el resto son glifos de texto. Glifos de texto para que Android no los pinte como emoji de color:
   ✓ ✗ (U+2713/U+2717, nunca ✔ ✘) y ▶︎ con U+FE0E. Vocabulario (no agregar otro ícono para lo mismo):
 
   | Concepto | Ícono | Nombre accesible |
   |---|---|---|
-  | Preguntas · Señales · Examen | 📝 · 🚸 · 🎓 | «Preguntas» · «Señales» · «Examen» (palabra visible u oculta) |
-  | Catálogo · Estacionar | 📖 · 🅿️ | «Catálogo» · «Estacionar» (🅿️ nunca dentro de un h1 que titula la pestaña) |
+  | Preguntas · Señales · Examen | `preguntas` · `senales` · `examen` | «Preguntas» · «Señales» · «Examen» (palabra visible u oculta) |
+  | Catálogo · Estacionar · Juego | `catalogo` · `estacionar` · `juego` | «Catálogo» · «Estacionar» · «Juego» |
   | Empezar / Continuar / Practicar / Seguir | ▶︎ | la palabra visible |
-  | Repetir / Reiniciar / Reintentar | ↺ (nunca ↻ ni 🔁) | la palabra visible |
+  | Repetir / Reiniciar / Reintentar | ↺ (nunca ↻ ni 🔁); en el juego, `reiniciar` (la misma flecha, de línea) | la palabra visible |
   | Volver / Anterior / ir a la guía | ← | «Volver», «Anterior» (aria-label si va sola), «Guía» |
   | Siguiente / página o paso siguiente | → | «Siguiente», «Página siguiente», «Paso siguiente» |
   | Lado de la maniobra | → / ← (y ⇄ en el botón del juego) | «Derecha» / «Izquierda» |
   | Correcta / incorrecta | ✓ / ✗ | oculto «Correcta:» / «Tu respuesta:» cuando va solo |
   | Marcar para revisar | ⚐ / ⚑ | «Marcar» (con `aria-pressed`) / «Ir a marcada» |
-  | Mejor intento de estacionamiento | 🏆 | oculto «Mejores intentos:» / «Mejor intento:» |
-  | Tiempo del simulacro · tendencia | ⏱ · 📈 | oculto «Tiempo:» · «Últimos simulacros:» |
-  | Pista / consejo · Recomendado | 💡 · ⭐ | «Pista» · «Recomendado» (en la recomendación del resultado, 💡 es decorativo) |
+  | Mejor intento de estacionamiento | `trofeo` | oculto «Mejores intentos:» / «Mejor intento:» |
+  | Tiempo del simulacro · tendencia | `reloj` · `tendencia` | oculto «Tiempo:» · «Últimos simulacros:» |
+  | Pista / consejo · Recomendado | `pista` · `estrella` | «Pista» · «Recomendado» (en la recomendación del resultado, la pista es decorativa) |
   | Información / explicación plegada | ⓘ | «Información» · «Explicación» |
-  | Errores frecuentes · Más opciones | ⚠️ · ⋯ | «Errores frecuentes» · «Más» + oculto « opciones» |
+  | Errores frecuentes · Más opciones | `aviso` · ⋯ | «Errores frecuentes» · «Más» + oculto « opciones» |
   | Pantalla completa | ⛶ Ampliar / ✕ | «Ampliar» / oculto «Reducir» (y `title`) |
-  | Volante · Teclado | `img/volante-96.png` · ⌨️ | oculto «Volante:» · «Teclado» |
+  | Volante · Teclado | `img/volante-96.png` · `teclado` | oculto «Volante:» · «Teclado» |
+  | Juego: niveles · volver a la última parada · horizontal · ajustes | `niveles` · `deshacer` · `horizontal` · `ajustes` | `aria-label` «Niveles», «Volver a la última parada», «Jugar en horizontal», «Ajustes» |
+  | Juego: repetición · compartir · meta del nivel | `repeticion` · `compartir` · `objetivo` | la palabra visible (la meta es decorativa) |
+  | Juego: «Ver cómo se hace» y controles | `anterior` · `pausa` · `reproducir` · `siguiente`; `girar-izquierda` · `girar-derecha` · `avanzar` · `retroceder` | «Paso anterior», «Pausa», «Paso siguiente»; «Girar a la izquierda», «Adelante»… |
 - **Lo legal y el municipio, al mínimo** (27-09-2026): todo vive plegado en "ⓘ Información" del pie
   (aviso de uso educativo y municipio, fuentes, referencias aproximadas del simulador) y solo se ve si
   se toca. No se agregan avisos legales ni del municipio en otras pantallas, ni se trabaja en redacción
@@ -123,7 +149,7 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
 
 - `index.html` — armazón, navegación, pie (el botón de guardar señales y "ⓘ Información" plegado, con el aviso
   del municipio y las fuentes) y carga de recursos. Cache-busting
-  `?v=N` (hoy `v=42`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
+  `?v=N` (hoy `v=43`, también en `juego/index.html`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
   un JS de entrada**, porque si no el navegador sigue sirviendo la versión vieja. El `?v` renueva solo
   esos dos archivos: los módulos que importa `app.js` se piden sin versión y dependen de que se
   revaliden en cada carga (`vercel.json` declara `Cache-Control: public, max-age=0, must-revalidate`
@@ -135,13 +161,16 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   elegido con el botón), `canonical`, Open Graph y `twitter:card` con `img/compartir.png` (1200 × 630, URL absoluta),
   favicon `img/iconos/favicon-32.png`, `apple-touch-icon` de 180 y un `<noscript>`. El título de la pestaña en la
   portada sale de `data-titulo-pestana` de la vista; en el resto, "<h1> — Práctica de examen de conducir".
-- `js/iconos.js` — íconos de línea (SVG en línea, mismo trazo): preguntas, señales, examen, catálogo,
-  estacionar, trofeo, reloj, tendencia, estrella y aviso. Agregar uno nuevo acá, no un emoji.
+- `js/iconos.js` — íconos de línea (SVG en línea, mismo trazo, `currentColor`): preguntas, señales, examen,
+  catálogo, estacionar, juego, trofeo, reloj, tendencia, estrella, pista, teclado y aviso, más los del juego
+  (niveles, deshacer, reiniciar, horizontal, ajustes, repetición, compartir, objetivo, anterior, pausa,
+  reproducir, siguiente, girar-izquierda, girar-derecha, avanzar y retroceder). Agregar uno nuevo acá, nunca
+  un emoji.
 - `fuentes/` — Bricolage Grotesque (SIL OFL, `OFL.txt`), solo para títulos; la precarga `index.html` y
   la guarda el service worker. Tokens `--fuente-titulo` y `--fuente-texto` en `css/styles.css`.
 - `sw.js` — service worker propio (ver "Sin conexión: service worker" más abajo). Lo registra
   `registrarServiceWorker()` al final de `js/app.js`, solo en https o en `localhost`.
-- `manifest.webmanifest` — app instalable: `name` "Prepará tu examen de conducir", `short_name` "Examen",
+- `manifest.webmanifest` — app instalable: `name` "Sacá el registro", `short_name` "Registro",
   `lang` es-AR, `start_url` `./#/`, `display` standalone, íconos de `img/iconos/` (192 y 512 `any`, 512
   `maskable`) y accesos directos a `#/examen` y `#/estacionamiento`. Los íconos se generaron fuera del repo
   (Pillow); la suite comprueba que cada PNG declarado mida lo que dice. `robots.txt` y `sitemap.xml` (una URL)

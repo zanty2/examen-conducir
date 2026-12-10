@@ -23,7 +23,8 @@ const { chromium } = createRequire(import.meta.url)(rutaPw);
 const CAPTURAS = process.argv[2] || null;
 if (CAPTURAS) mkdirSync(CAPTURAS, { recursive: true });
 const PUERTO = 8799;
-const BASE = `http://localhost:${PUERTO}/`;
+// servir.mjs levanta el sitio entero: el juego usa sus estilos, íconos e imágenes.
+const BASE = `http://localhost:${PUERTO}/juego/`;
 
 let fallas = 0, pruebas = 0;
 function ok(cond, nombre, detalle = '') {
@@ -264,7 +265,7 @@ try {
   // Menú.
   await pagina.click('#b-menu');
   await pagina.waitForFunction(() => !document.querySelector('#menu').hidden);
-  const tarjetas = await pagina.$$eval('.tarjeta-nivel', a => a.map(x => x.getAttribute('href')));
+  const tarjetas = await pagina.$$eval('#lista-niveles .home-fila', a => a.map(x => x.getAttribute('href')));
   ok(tarjetas.join(',') === '#/cuadra,#/encerrado,#/cochera', 'el menú lista los tres niveles con su URL');
   ok(await pagina.isVisible('.menu-privacidad'), 'el menú avisa que se mide de forma anónima y dónde se apaga');
   if (CAPTURAS) await pagina.screenshot({ path: `${CAPTURAS}/menu.png` });
@@ -508,7 +509,7 @@ try {
       await pg.waitForFunction(() => window.__juego.partida.estado === 'ganado', null, { timeout: 3000 }).catch(() => {});
       return pg.evaluate(() => ({
         texto: document.querySelector('#panel').hidden ? '' : document.querySelector('#panel').textContent,
-        principal: document.querySelector('#panel .boton-principal') && document.querySelector('#panel .boton-principal').getAttribute('data-accion'),
+        principal: document.querySelector('#panel .btn:not(.secundario)') && document.querySelector('#panel .btn:not(.secundario)').getAttribute('data-accion'),
         record: JSON.parse(localStorage.getItem('estacionar:mejores') || '{}').cuadra || null,
       }));
     };
@@ -534,16 +535,25 @@ try {
     const huella = await pg.evaluate(() => window.__juego.eventos.map(x => [x.evento, x.desde || '', x.con_guia === undefined ? '' : String(x.con_guia)].join(':')));
     ok(['demostracion_abierta:boton:', 'demostracion_abierta:link:', 'demostracion_abierta:toque:', 'guia_iniciada::', 'nivel_ganado::true', 'nivel_ganado::false'].every(h => huella.includes(h)),
       'medición: de dónde se abre «Ver cómo se hace», la guía y las victorias con y sin guía', huella.join(' '));
-    // El teórico todavía no está: tocarlo avisa ahí mismo y cuenta el interés una sola vez por visita.
+    // El menú es una página del sitio: su encabezado, la barra de secciones abajo con
+    // «Juego» marcado y el botón de tema (jugando, el encabezado no está: lo miden
+    // las pruebas de «sin desplazar»).
     await pg.evaluate(() => { location.hash = '#/'; });
     await pg.waitForFunction(() => !document.querySelector('#menu').hidden);
-    await pg.click('#b-teorico');
-    await pg.click('#b-teorico');
-    const teorico = await pg.evaluate(() => ({
-      texto: document.querySelector('#b-teorico .tarjeta-dato').textContent,
-      eventos: window.__juego.eventos.filter(x => x.evento === 'teorico_interes').length,
-    }));
-    ok(/armando/.test(teorico.texto) && teorico.eventos === 1, 'el teórico «muy pronto» avisa ahí mismo y cuenta el interés una vez por visita', `${teorico.eventos} evento`);
+    const sitio = await pg.evaluate(() => {
+      const nav = [...document.querySelectorAll('.site-header nav a')];
+      const barra = document.querySelector('.site-header nav').getBoundingClientRect();
+      return {
+        secciones: nav.length,
+        actual: nav.filter(a => a.getAttribute('aria-current') === 'page').map(a => a.textContent.trim()).join(),
+        barraAbajo: Math.abs(barra.bottom - innerHeight) < 1,
+        tema: document.documentElement.dataset.tema,
+      };
+    });
+    await pg.click('#btn-tema');
+    const temaNuevo = await pg.evaluate(() => document.documentElement.dataset.tema);
+    ok(sitio.secciones === 6 && sitio.actual === 'Juego' && sitio.barraAbajo && !!sitio.tema && temaNuevo !== sitio.tema,
+      'el menú lleva la barra del sitio con «Juego» marcado y cambia de tema', `${JSON.stringify(sitio)} → ${temaNuevo}`);
     await caso.contexto.close();
   }
 

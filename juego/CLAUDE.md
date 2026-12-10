@@ -28,14 +28,15 @@ cobro, app) espera esa respuesta, y solo el dueño la puede dar jugando en su te
 ## Probar
 
 ```bash
-node herramientas/servir.mjs          # http://localhost:8743, también por Wi-Fi y Tailscale
-node test/test.mjs                    # suite base, sin dependencias → «Todo OK (206 pruebas)»
+node herramientas/servir.mjs          # el sitio entero en http://localhost:8743 (el juego en /juego/), también por Wi-Fi y Tailscale
+node test/test.mjs                    # suite base, sin dependencias → «Todo OK (222 pruebas)»
 node test/test-navegador.mjs [dir]    # Chromium con celular táctil emulado → «Navegador OK (75 pruebas)»
 ```
 
-- En el celular: `../Probar juego.command` (doble clic) imprime las direcciones. Misma Wi-Fi:
-  `http://192.168.1.132:8743/`; desde cualquier red con Tailscale prendido en el teléfono:
-  `http://100.72.36.72:8743/`. Las IP pueden cambiar: mirar lo que imprime el servidor.
+- En el celular: el servidor imprime las direcciones. Misma Wi-Fi: `http://192.168.1.132:8743/juego/`;
+  desde cualquier red con Tailscale prendido en el teléfono: `http://100.72.36.72:8743/juego/`. Las IP
+  pueden cambiar: mirar lo que imprime el servidor. `../../Probar juego.command` todavía sirve la carpeta
+  vieja `../../juego/`.
 - Para probarlo **dentro de Instagram**, mandarse el link por mensaje directo y abrirlo ahí.
 - `?fps` en la URL muestra los cuadros por segundo en el HUD.
 - El servidor manda `Cache-Control: no-store`; con `python3 -m http.server` el celular puede quedarse
@@ -45,9 +46,10 @@ node test/test-navegador.mjs [dir]    # Chromium con celular táctil emulado →
 
 ## Arquitectura
 
-HTML + Canvas 2D + módulos ES, sin dependencias ni compilación (≈ 47 KB comprimido, 146 KB sin
-comprimir; la suite exige < 60 KB comprimido). Lógica pura (sin DOM) separada del navegador para que los
-tests la ejecuten en Node.
+HTML + Canvas 2D + módulos ES, sin dependencias externas ni compilación (≈ 50 KB comprimido, 157 KB sin
+comprimir; la suite exige < 60 KB comprimido). Del sitio toma la hoja de estilos, los íconos de línea, el
+tema, la tipografía y dos imágenes (lista `DEL_SITIO` de la suite): con eso, ≈ 116 KB comprimido (la suite
+exige < 140). Lógica pura (sin DOM) separada del navegador para que los tests la ejecuten en Node.
 
 | Archivo | Qué hace |
 |---|---|
@@ -62,14 +64,15 @@ tests la ejecuten en Node.
 | `js/sonido.js` | Web Audio sin archivos: sensor de estacionamiento, golpe, acorde. |
 | `js/almacen.js` | Ajustes y mejores intentos en `localStorage` (todo con try/catch). |
 | `js/medicion.js` | Medición anónima con PostHog por su API de captura, sin la librería. La clave del proyecto va en `DESTINO`. Lo único del juego que usa la red. |
-| `js/principal.js` | Arranque, rutas, HUD, paneles, ajustes, repetición, eventos de medición y bucle (física fija a 120 Hz). |
-| `img/` | `icono.svg` (pestaña), `icono-180.png` (iOS) y `compartir.png` (1200 × 630, la del link compartido). Los PNG salen de `generar-imagenes.mjs`. |
+| `js/principal.js` | Arranque, rutas, HUD, paneles, ajustes, repetición, eventos de medición y bucle (física fija a 120 Hz). Pone los íconos de `../../js/iconos.js` (`icono()` y los `data-icono` del HTML) y arranca el tema con `../../js/tema.js`. |
+| `js/tema-inicial.js` | Aplica el tema guardado antes de pintar: el script en línea del sitio, en un archivo por la CSP. |
+| `img/` | `compartir.png` (1200 × 630, la del link compartido). La pestaña y el ícono de iOS son los del sitio (`../img/iconos/`); `icono.svg` e `icono-180.png` quedan solo para `generar-imagenes.mjs`. |
 | `herramientas/resolver.mjs` | Buscador: mínimo de movimientos y, entre esas, la de menos cambios de volante (solo a fondo o derecho si alcanza) → `js/soluciones.js`. `--rapido`: solo el mínimo. |
-| `herramientas/servir.mjs` | Servidor de desarrollo en todas las interfaces, sin caché. |
+| `herramientas/servir.mjs` | Levanta el servidor del sitio (`../../herramientas/servir.mjs`, todas las interfaces, sin caché) en el 8743: todo `web/`, con el juego en `/juego/`. |
 | `herramientas/generar-imagenes.mjs` | Regenera `img/compartir.png` (con `imagen-compartir.html`: el nivel 3 y su maniobra) e `img/icono-180.png`. Usa playwright-core. |
-| `herramientas/preparar-publicacion.mjs` | Corre la suite, arma `publicar/` con la lista cerrada `index.html`, `robots.txt`, `css/`, `js/`, `img/` más `_headers`, y lista lo pendiente (clave, dominio). |
+| `herramientas/preparar-publicacion.mjs` | **Se frena desde el 2026-12-10:** el juego usa archivos del sitio y se publica el sitio entero. Antes corría la suite, armaba `publicar/` con la lista cerrada `index.html`, `robots.txt`, `css/`, `js/`, `img/` más `_headers`, y listaba lo pendiente. |
 | `herramientas/encabezados.mjs` | Arma el `_headers` de Cloudflare: CSP con el destino de la medición y encabezados de seguridad. |
-| `wrangler.jsonc` | Configuración de Cloudflare (Worker solo con archivos estáticos, nombre `sacaelregistro`). |
+| `../../juego/wrangler.jsonc` | Configuración de Cloudflare (Worker solo con archivos estáticos, nombre `sacaelregistro`). No se mudó: pasa al sitio en la etapa 6. |
 | `test/repeticion.mjs` | Juega una lista de tramos con el motor del juego, como un jugador. |
 
 ### Física (no volver a un modelo arcade)
@@ -111,7 +114,7 @@ motor del juego.
   la izquierda y pedal a la derecha, cada uno con sus botones del HUD arriba. La escena se dibuja girada
   90° en sentido horario (lo que en el nivel va hacia arriba, en pantalla va hacia la derecha; la vereda
   de la derecha queda abajo). **La física y los niveles no cambian: solo la cámara.**
-- **Horizontal forzado** (`ajustes.pantalla = 'horizontal'`, botón del HUD o del menú, o en ⚙︎): con el
+- **Horizontal forzado** (`ajustes.pantalla = 'horizontal'`, botón del HUD o del menú, o en Ajustes): con el
   navegador parado, `#pantalla` se gira 90° por CSS (para un celular acostado con la parte de arriba a la
   izquierda). Sirve con la rotación bloqueada y **es el único horizontal dentro de Instagram**: su
   navegador interno no gira aunque se acueste el celular (probado por el dueño el 2026-12-01).
@@ -119,27 +122,33 @@ motor del juego.
   pantalla parada.
 - Menú, ajustes y panel de victoria tienen diseño propio en horizontal y entran sin desplazar desde
   280 px de alto (Chrome acostado con su barra a la vista) y en el forzado dentro de Instagram
-  (pantalla parada de 360 × 620). Medido en `test-navegador.mjs`.
+  (pantalla parada de 360 × 620). Medido en `test-navegador.mjs`. En los dos el menú va compacto: sin el
+  encabezado del sitio y con «← Sacá el registro».
 
 ### Controles
 
-Mitad izquierda dirección, mitad derecha pedal (en horizontal, columnas a los costados); ⚙︎ cambia cada
+Mitad izquierda dirección, mitad derecha pedal (en horizontal, columnas a los costados); Ajustes cambia cada
 una por separado (se guarda):
 
 - Dirección **Volante** (por defecto): arrastre horizontal relativo, 110 px del centro al tope (ajustable).
-  **Flechas**: mantener ◀/▶ gira a ritmo de mano (1,2 rad/s de rueda). «Recto» endereza en los dos.
+  **Flechas**: mantener la de cada lado gira a ritmo de mano (1,2 rad/s de rueda). «Recto» endereza en los dos.
 - Pedal **Deslizar** (por defecto): arrastre vertical relativo, velocidad proporcional (curva ^1,6 para
-  tener más control lento), soltar frena. **Botones**: mantener ▲/▼.
+  tener más control lento), soltar frena. **Botones**: mantener adelante o atrás.
 - Teclado: flechas/WASD, Shift despacio, C endereza, R reinicia, Z deshace, Enter siguiente, Esc menú.
 
 ### Interfaz
 
-- HUD: niveles, título, ↶ (volver a la última parada), 💡 (ver cómo se hace), ↺ (reiniciar, instantáneo),
-  horizontal, ⚙︎. Píldora con tiempo y movimientos. Etiqueta en cm al obstáculo más cercano (< 1 m) y
+- **Estilo del sitio** (pedido del dueño del 2026-12-10): el menú es una página más del sitio (el mismo
+  encabezado y barra de secciones, «Juego» como página actual, los niveles como filas de la portada) y los
+  paneles, botones y tarjetas son los de `../css/styles.css`, en claro y en oscuro. Jugando no se ve el
+  encabezado. **Sin emojis:** íconos de línea de `../js/iconos.js`; solo quedan glifos de texto (✕, →, ←,
+  ▶︎ con U+FE0E). La suite lo controla.
+- HUD: niveles, título, deshacer (volver a la última parada), pista (ver cómo se hace), reiniciar
+  (instantáneo), horizontal y ajustes. Píldora con tiempo y movimientos. Etiqueta en cm al obstáculo más cercano (< 1 m) y
   sensor con pitidos.
 - El cartel del nivel se va con el primer toque. Los paneles de choque y de victoria se ubican en la
   mitad de la escena opuesta al punto que hay que ver.
-- **Repetición** (🎬 en el panel de victoria): el intento ganado, sin lo deshecho, en pantalla completa sin
+- **Repetición** (botón del panel de victoria): el intento ganado, sin lo deshecho, en pantalla completa sin
   HUD ni controles, para grabar la pantalla y armar reels. Las bandas oscuras de arriba y abajo quedan
   libres para textos.
 
@@ -147,14 +156,14 @@ una por separado (se guarda):
 
 Pedido del dueño (no le salía el nivel 3): que nadie se frustre sin poder aprender la solución.
 
-- **Dónde se abre:** 💡 del HUD, «💡 Ver cómo se hace» en el panel del toque, «Ver cómo» al ganar con más
+- **Dónde se abre:** la pista del HUD, «Ver cómo se hace» en el panel del toque, «Ver cómo» al ganar con más
   movimientos que el mínimo, la tecla H y la ruta `#/<nivel>/como` (link directo a la solución, por
   ejemplo para un reel).
 - **Demostración:** la solución de `js/soluciones.js` manejada por el motor del juego a 1,1 m/s (≈ 4 km/h),
   con pausas al cambiar de sentido. El volante y el pedal de la pantalla se mueven solos (con el esquema
   elegido). En el piso: el recorrido de cada movimiento (verde adelante, celeste atrás) y un auto
   fantasma numerado donde frena. Una franja dice «Paso 2 de 6 · Atrás · volante todo a la derecha →
-  todo a la izquierda · hasta la marca 2», con la parte en curso resaltada. ⏮ ⏯ ⏭ arriba (en horizontal,
+  todo a la izquierda · hasta la marca 2», con la parte en curso resaltada. Anterior, pausa y siguiente arriba (en horizontal,
   donde van los botones del HUD); tocar la escena pausa.
 - **«Probalo vos»:** reinicia el nivel con el recorrido marcado. El paso que se muestra sigue a los
   movimientos del jugador; si está quieto cerca de la marca, ya muestra el siguiente. ✕ saca la guía.
@@ -180,7 +189,6 @@ API de captura con unas líneas propias (`js/medicion.js`).
   - `demostracion_abierta`, con `desde`: `link`, `boton`, `toque` o `victoria`.
   - `guia_iniciada`, con el porcentaje de la demostración que se vio.
   - `compartido`.
-  - `teorico_interes`: tocó el teórico «Muy pronto» de la portada (una vez por visita).
 - **No sale nada a la red** sin la clave en `DESTINO.clave`, con la medición apagada en Ajustes
   («Privacidad»), o en la compu, la red de la casa o Tailscale. Para probar el envío real desde la casa:
   `?medicion=prueba` (marca los eventos con `prueba: true`).
@@ -194,31 +202,33 @@ API de captura con unas líneas propias (`js/medicion.js`).
 - La forma dibujada es la forma que choca; contacto exacto; un toque termina el intento.
 - Cada nivel con su URL; reintento instantáneo; composición vertical.
 - Todo nivel tiene una solución guardada que gana con el motor del juego (la que muestra «Ver cómo se hace»).
-- Sin dependencias en el juego; techo ES2020 en `js/` (la suite lo exige).
+- Sin dependencias externas; del sitio, solo lo que lista la suite (`DEL_SITIO`); techo ES2020 en `js/` (la suite lo exige).
 - Lo único que sale a la red es la medición anónima de `js/medicion.js`: sin datos personales, apagable
   en Ajustes y nunca desde la compu ni sin clave. La suite controla que ningún otro módulo use la red.
-- Lo público es solo `index.html`, `robots.txt`, `css/`, `js/` e `img/` (lista cerrada de `preparar-publicacion.mjs`), más
-  el `_headers` que arma ese script.
+- Lo público del juego es `index.html`, `robots.txt`, `css/`, `js/` e `img/`, más lo del sitio que lista la suite;
+  se publica con el sitio entero (etapa 6 del plan).
 - Nada de código ni estilos en línea en el HTML (`on…=`, `style=`, `<script>` sin `src`): la CSP los bloquea.
 
-## Relación con `../web/`
+## Relación con el sitio
 
-`../web/` es otro producto: el sitio **publicado** <https://examen-conducir.vercel.app> (teórico CABA
-con 133 preguntas, 137 señales, repaso espaciado y un simulador de estacionamiento guiado de las tres
-maniobras de examen). Tiene su propio repositorio conectado a Vercel y sus reglas en `../web/CLAUDE.md`.
-**Este juego no lo toca.** La física del juego parte de `../web/js/estacionamiento/fisica.js`, copiada y
-ampliada acá (esquinas redondeadas, contacto exacto, Ackermann) para publicar los productos por separado.
-
-`../web/CLAUDE.md` registra «sin analítica» como decisión del dueño para ese sitio. El juego sí mide
-(lo pide su brief), con PostHog y de forma anónima; `../web/` sigue igual.
+Desde el 2026-12-10 el juego es una sección de `web/` (este repositorio): carga la hoja de estilos, los
+íconos y el tema del sitio, y el simulador del teórico se dibuja como el juego (`../js/estacionamiento/dibujo.js`,
+etapa 4). La física del juego parte de `../js/estacionamiento/fisica.js`, copiada y ampliada acá (esquinas
+redondeadas, contacto exacto, Ackermann); el simulador conserva la suya, porque sus fotogramas, su checklist
+y su autopiloto dependen de ella. La medición del juego pasa a todo el sitio en la etapa 5.
 
 ## Publicar
+
+> **Desde el 2026-12-10 el juego ya no se publica solo** (`preparar-publicacion.mjs` se frena): usa archivos
+> del sitio y se publica el sitio entero en la etapa 6 del plan. Lo que sigue describe la publicación
+> anterior, que es la que está en el aire en `sacaelregistro.com.ar`, hecha desde `../../juego/` (ahí
+> quedaron `PUBLICAR.md` y `wrangler.jsonc`).
 
 Sitio «Sacá el registro»: dominio `sacaelregistro.com.ar` (NIC Argentina) y `sacaelregistro.com`
 (Cloudflare, redirigido al .com.ar). El juego se sigue llamando «¿Cómo salís de esta?».
 Hosting en Cloudflare: Worker solo con archivos estáticos (`wrangler.jsonc`). **Cada publicación
 necesita el OK del dueño.** El paso a paso para el dueño (cuentas, dominios, clave, comprobaciones) está
-en [`PUBLICAR.md`](PUBLICAR.md).
+en [`PUBLICAR.md`](../../juego/PUBLICAR.md).
 
 ```bash
 node herramientas/generar-imagenes.mjs     # si cambió el nivel 3 o el dibujo (imagen para compartir)
@@ -266,6 +276,7 @@ npx wrangler@4 deploy                      # publica; la primera vez el dueño h
 | 2026-12-09 | **Decisión del dueño:** el sitio se llama «Sacá el registro» (`sacaelregistro.com.ar` más `.com` redirigido). «¿Cómo salís de esta?» queda como nombre del juego y de la serie de reels. | El sitio no es solo el juego: tiene que decir que sirve para practicar el teórico y sacar el registro. Hosting y medición no cambian. |
 | 2026-12-09 | La portada suma el teórico como «Muy pronto» (en vertical) y mide cuántos lo tocan (`teorico_interes`, una vez por visita). | El nombre promete el teórico. Mandar al simulador actual de `web/` no sirve: es de una sola jurisdicción y esa pregunta está pendiente. Así se mide la demanda antes de construirlo. |
 | 2026-12-10 | **Decisión del dueño:** integrar de verdad el teórico (`../web/`) y el juego en «Sacá el registro»: el juego como sección aparte y el simulador de estacionar con el estilo del juego. Se mide todo el sitio (reemplaza el «sin analítica» de `web/`). Commits locales permitidos, sin push. Rótulo genérico para el banco de preguntas. | Plan por etapas en [`docs/plan-integracion.md`](docs/plan-integracion.md). Base: `web/`. |
+| 2026-12-10 | **Pedido del dueño:** el juego con exactamente el estilo del sitio publicado en Vercel (estructura, colores de los dos temas y tipografía) y sin emojis, con íconos de línea minimalistas. El menú pasa a ser una página del sitio; se quitan la tarjeta «Muy pronto» del teórico y su evento `teorico_interes`. | El juego es una sección más de «Sacá el registro», y el teórico ya está en la barra de secciones. |
 | 2026-12-01 | El nivel 3 queda como está: es «el difícil». | El dueño no podía solo y con la guía lo pasó: la guía es la salida del que se traba y la dificultad es el gancho de «¿cómo salís de esta?». Se revisa si la medición muestra abandono. |
 
 ## Estado
@@ -375,6 +386,11 @@ npx wrangler@4 deploy                      # publica; la primera vez el dueño h
   juego es la sección `/juego/` del sitio y el simulador del teórico se dibuja como el juego (misma
   escena en los dos temas). Faltan la medición del teórico, la CSP y la publicación del sitio entero, y
   la documentación unificada.
+
+- 2026-12-10: **el juego con el estilo del sitio** (pedido del dueño): encabezado y barra de secciones,
+  colores de los dos temas, tipografía, botones y tarjetas del sitio, e íconos de línea en vez de emojis.
+  Suite base 222/222 y navegador 75/75; peso 49,8 KB propio y 116,3 KB con lo que toma del sitio. Capturas
+  en celular parado y acostado y en la compu, revisadas contra las de Vercel.
 
 ## Pendientes del dueño
 

@@ -9,6 +9,9 @@ import { crearSonido } from './sonido.js';
 import { AJUSTES_INICIALES, cargarAjustes, guardarAjustes, cargarMejores, registrarResultado } from './almacen.js';
 import { hayDemostracion, prepararDemostracion, pasoDeGuia } from './demostracion.js';
 import { crearMedicion } from './medicion.js';
+// Del sitio «Sacá el registro»: los íconos de línea y el modo claro / oscuro.
+import { icono } from '../../js/iconos.js';
+import { iniciarTema } from '../../js/tema.js';
 
 const $ = s => document.querySelector(s);
 const NOMBRE_JUEGO = '¿Cómo salís de esta?';   // el juego (y la serie de reels)
@@ -40,11 +43,8 @@ let medicion;            // eventos anónimos de uso (medicion.js)
 let origenNivel = 'link';  // cómo se llega al próximo nivel que se abre: link | menu | siguiente | navegacion
 let estadisticas = null;   // del nivel abierto, para la medición: { intentos, toques }
 
-const ICONOS = {
-  pausa: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
-  seguir: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>',
-  otraVez: '<span aria-hidden="true">↺</span>',
-};
+// Botón del medio de «Ver cómo se hace»: pausa, seguir o ver de nuevo.
+const ICONOS = { pausa: icono('pausa'), seguir: icono('reproducir'), otraVez: icono('reiniciar') };
 
 function aplicarManejo() {
   manejo.vMaxAdelante = ajustes.vMaxKmh / 3.6;
@@ -76,6 +76,9 @@ function medir() {
   horizontal = acostado || girado;
   document.body.classList.toggle('horizontal', horizontal);
   document.body.classList.toggle('girado', girado);
+  // Compacto: el celular acostado (poco alto) o el horizontal forzado. El menú
+  // va sin el encabezado del sitio y entra entero, sin desplazar.
+  document.body.classList.toggle('compacto', girado || (acostado && alto <= 500));
   entrada.fijarGiro(girado);
   actualizarBotonesGirar(acostado);
   const escena = $('#escena');
@@ -93,7 +96,7 @@ function actualizarBotonesGirar(acostado) {
   b.classList.toggle('activo', girado);
   const m = $('#b-girar-menu');
   m.hidden = acostado && !girado;
-  m.textContent = texto;
+  m.querySelector('.texto-girar').textContent = texto;
 }
 
 function alternarHorizontal() {
@@ -127,6 +130,7 @@ function mostrarMenu(mensaje = '') {
   partida = null;
   entrada.soltar();
   $('#app').hidden = true;
+  document.body.classList.remove('jugando');
   $('#menu').hidden = false;
   document.title = `${NOMBRE_JUEGO} · ${MARCA}`;
   const mejores = cargarMejores();
@@ -135,15 +139,16 @@ function mostrarMenu(mensaje = '') {
   for (const n of NIVELES) {
     const m = mejores[n.id];
     const li = document.createElement('li');
+    // Como las filas de la portada del sitio: el número va en el recuadro del ícono.
     li.innerHTML = `
-      <a class="tarjeta-nivel" href="${rutaDe(n)}">
-        <span class="tarjeta-numero">${n.numero}</span>
-        <span class="tarjeta-texto">
+      <a class="home-fila" href="${rutaDe(n)}">
+        <span class="home-fila-icono nivel-numero">${n.numero}</span>
+        <span class="home-fila-texto">
           <strong>${n.nombre}</strong>
           <span>${n.situacion}</span>
-          <span class="tarjeta-dato">${m ? `🏆 ${m.movimientos} mov. · ${formatoTiempo(m.tiempo)}` : `Mínimo: ${n.par} mov.`}</span>
+          <span class="home-meta">${m ? `${icono('trofeo')} <span class="visualmente-oculto">Tu mejor: </span>${m.movimientos} mov. · ${formatoTiempo(m.tiempo)}` : `Mínimo: ${n.par} mov.`}</span>
         </span>
-        <span class="tarjeta-ir" aria-hidden="true">▶︎</span>
+        <span class="flecha" aria-hidden="true">→</span>
       </a>`;
     lista.appendChild(li);
   }
@@ -156,6 +161,9 @@ function abrirNivel(n) {
   limpiarDemostracion();
   $('#menu').hidden = true;
   $('#app').hidden = false;
+  // Jugando, el juego ocupa la pantalla entera: sin el encabezado ni la barra del sitio.
+  document.body.classList.add('jugando');
+  window.scrollTo(0, 0);
   cerrarAjustes();
   nivel = n;
   partida = crearPartida(n, { manejo });
@@ -180,7 +188,7 @@ function abrirNivel(n) {
 
 function mostrarAviso() {
   const a = $('#aviso');
-  a.innerHTML = `<span>${nivel.situacion}</span><span class="aviso-meta">🎯 ${nivel.meta}</span>`;
+  a.innerHTML = `<span>${nivel.situacion}</span><span class="aviso-meta">${icono('objetivo')}<span>${nivel.meta}</span></span>`;
   a.hidden = false;
   avisoVisible = true;
   avisoHasta = 0;
@@ -237,9 +245,9 @@ function alTocar() {
   mostrarPanel(`
     <p class="panel-titulo">¡Tocaste ${nombre}!</p>
     <div class="panel-botones panel-botones-fila">
-      <button type="button" class="boton-principal" data-accion="reiniciar">↺ De nuevo</button>
-      <button type="button" class="boton-secundario" data-accion="deshacer" aria-label="Volver a la última parada">↶ Última parada</button>
-      ${hayDemostracion(nivel) ? '<button type="button" class="boton-secundario boton-ancho" data-accion="como">💡 Ver cómo se hace</button>' : ''}
+      <button type="button" class="btn" data-accion="reiniciar">${icono('reiniciar')} De nuevo</button>
+      <button type="button" class="btn secundario" data-accion="deshacer" aria-label="Volver a la última parada">${icono('deshacer')} Última parada</button>
+      ${hayDemostracion(nivel) ? `<button type="button" class="btn secundario boton-ancho" data-accion="como">${icono('pista')} Ver cómo se hace</button>` : ''}
     </div>`, 'panel-toque', partida.contacto.punto);
   anunciar(`Tocaste ${nombre}.`);
 }
@@ -253,7 +261,8 @@ function alGanar() {
   const titulo = nivel.objetivo.tipo === 'salir' ? '¡Saliste!' : '¡Estacionado!';
   const cerca = r.holguraMin < 0.3 && isFinite(r.holguraMin)
     ? `<p class="panel-dato">Pasaste a <strong>${Math.max(0, Math.round(r.holguraMin * 100))} cm</strong> de tocar.</p>` : '';
-  const deshacer = r.deshechos ? ` · ${r.deshechos} ↶` : '';
+  const deshacer = r.deshechos
+    ? ` · ${icono('deshacer')} ${r.deshechos}<span class="visualmente-oculto"> ${r.deshechos === 1 ? 'vuelta' : 'vueltas'} a la última parada</span>` : '';
   const ultimo = nivel.numero === NIVELES.length;
   let datos, botones;
   let record = false;
@@ -261,15 +270,15 @@ function alGanar() {
     // Con la guía no hay récord ni reto: lo que falta es hacerlo sin ayuda.
     datos = '<p class="panel-dato">Lo hiciste con la guía. ¿Te sale sin ayuda?</p>';
     botones = `
-      <button type="button" class="boton-principal" data-accion="sinGuia">▶︎ Ahora sin la guía</button>
-      <button type="button" class="boton-secundario" data-accion="reiniciar"><span class="ico" aria-hidden="true">↺</span> Otra vez</button>
-      <button type="button" class="boton-secundario" data-accion="repeticion"><span class="ico" aria-hidden="true">🎬</span> Repetición</button>
-      <button type="button" class="boton-secundario boton-ancho" data-accion="siguiente"><span class="ico" aria-hidden="true">${ultimo ? '☰' : '▶︎'}</span> ${ultimo ? 'Niveles' : 'Siguiente nivel'}</button>`;
+      <button type="button" class="btn" data-accion="sinGuia"><span aria-hidden="true">▶︎</span> Ahora sin la guía</button>
+      <button type="button" class="btn secundario" data-accion="reiniciar">${icono('reiniciar')} Otra vez</button>
+      <button type="button" class="btn secundario" data-accion="repeticion">${icono('repeticion')} Repetición</button>
+      <button type="button" class="btn secundario boton-ancho" data-accion="siguiente">${ultimo ? `${icono('niveles')} Niveles` : 'Siguiente nivel <span class="flecha-sig" aria-hidden="true">→</span>'}</button>`;
   } else {
     const previo = cargarMejores()[nivel.id];
     record = registrarResultado(nivel.id, r);
     const mejor = record
-      ? (previo ? '<p class="panel-dato">🏆 Nuevo récord</p>' : '')
+      ? (previo ? `<p class="panel-dato panel-record">${icono('trofeo')} Nuevo récord</p>` : '')
       : `<p class="panel-dato">Tu mejor: ${previo.movimientos} mov. · ${formatoTiempo(previo.tiempo)}</p>`;
     const verComo = hayDemostracion(nivel) ? ' <button type="button" class="enlace" data-accion="como">Ver cómo</button>' : '';
     const reto = r.movimientos > nivel.par
@@ -277,10 +286,10 @@ function alGanar() {
       : `<p class="panel-dato">Lo hiciste en el mínimo que encontramos.</p>`;
     datos = reto + mejor;
     botones = `
-      <button type="button" class="boton-principal" data-accion="siguiente">${ultimo ? '▶︎ Volver a los niveles' : '▶︎ Siguiente nivel'}</button>
-      <button type="button" class="boton-secundario" data-accion="reiniciar"><span class="ico" aria-hidden="true">↺</span> Otra vez</button>
-      <button type="button" class="boton-secundario" data-accion="repeticion"><span class="ico" aria-hidden="true">🎬</span> Repetición</button>
-      <button type="button" class="boton-secundario boton-ancho" data-accion="compartir"><span class="ico" aria-hidden="true">📤</span> Compartir</button>`;
+      <button type="button" class="btn" data-accion="siguiente">${ultimo ? '<span aria-hidden="true">←</span> Volver a los niveles' : 'Siguiente nivel <span class="flecha-sig" aria-hidden="true">→</span>'}</button>
+      <button type="button" class="btn secundario" data-accion="reiniciar">${icono('reiniciar')} Otra vez</button>
+      <button type="button" class="btn secundario" data-accion="repeticion">${icono('repeticion')} Repetición</button>
+      <button type="button" class="btn secundario boton-ancho" data-accion="compartir">${icono('compartir')} Compartir</button>`;
   }
   mostrarPanel(`
     <p class="panel-titulo">${titulo}</p>
@@ -447,7 +456,7 @@ function alternarPausaDemo() {
   actualizarBarraDemo();
 }
 
-// ⏮ vuelve al principio del paso (o al anterior si recién empezaba); ⏭ va al siguiente.
+// «Paso anterior» vuelve al principio del paso (o al anterior si recién empezaba); «Paso siguiente» va al siguiente.
 function saltarPasoDemo(sentido) {
   const datos = demo.datos;
   const n = datos.pasos.length;
@@ -642,10 +651,11 @@ function actualizarHud(forzar = false) {
   const ahora = performance.now();
   if (!forzar && ahora - ultimoHud < 120) return;
   ultimoHud = ahora;
-  let texto = `⏱ ${formatoTiempo(partida.tiempo)} · ${partida.movimientos} mov.`;
-  if (horizontal) texto = `Nivel ${nivel.numero} · ${texto}`;
+  let texto = `${formatoTiempo(partida.tiempo)} · ${partida.movimientos} mov.`;
   if (MOSTRAR_FPS) texto += ` · ${fps.valor} fps`;
-  const d = $('#datos');
+  const prefijo = horizontal ? `Nivel ${nivel.numero} ·` : '';
+  const n = $('#datos-nivel'), d = $('#datos-texto');
+  if (n.textContent !== prefijo) n.textContent = prefijo;
   if (d.textContent !== texto) d.textContent = texto;
 }
 
@@ -721,6 +731,11 @@ function rutaDeGuia() {
 /* -------------------------------- arranque -------------------------------- */
 
 function arrancar() {
+  iniciarTema();
+  // Los íconos de línea del sitio (js/iconos.js) en los botones del HTML.
+  for (const e of document.querySelectorAll('[data-icono]')) e.insertAdjacentHTML('afterbegin', icono(e.dataset.icono));
+  const salto = document.querySelector('[data-skip]');
+  if (salto) salto.addEventListener('click', e => { e.preventDefault(); $('#menu').focus({ preventScroll: true }); });
   aplicarManejo();
   medicion = crearMedicion({
     activa: () => ajustes.medir,
@@ -753,14 +768,6 @@ function arrancar() {
 
   $('#b-menu').addEventListener('click', () => { location.hash = '#/'; });
   $('#lista-niveles').addEventListener('click', e => { if (e.target.closest('a')) origenNivel = 'menu'; });
-  // El teórico todavía no está: el toque cuenta como interés (una vez por visita) y se avisa ahí mismo.
-  $('#b-teorico').addEventListener('click', () => {
-    const dato = $('#b-teorico .tarjeta-dato');
-    if (!dato.dataset.tocado) medicion.evento('teorico_interes', { orientacion: orientacionActual() });
-    dato.dataset.tocado = '1';
-    dato.textContent = 'Lo estamos armando. Mientras tanto, practicá estacionar.';
-    anunciar(dato.textContent);
-  });
   $('#b-reiniciar').addEventListener('click', () => accion('reiniciar'));
   $('#b-deshacer').addEventListener('click', () => accion('deshacer'));
   $('#b-ajustes').addEventListener('click', abrirAjustes);

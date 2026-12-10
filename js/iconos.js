@@ -31,6 +31,34 @@ const TRAZOS = {
   teclado: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M10.3 10h.01M13.7 10h.01M17 10h.01M7 14h.01M17 14h.01M10 14h4"/>',
   // Errores frecuentes
   aviso: '<path d="M12 4.5 20.5 19h-17z"/><path d="M12 10v4M12 16.6v.01"/>',
+
+  // ---- juego «¿Cómo salís de esta?» (juego/) ----
+  // Niveles (vuelve al menú del juego): lista
+  niveles: '<path d="M9.5 6.5h10M9.5 12h10M9.5 17.5h10"/><path d="M4.75 6.5h.01M4.75 12h.01M4.75 17.5h.01"/>',
+  // Volver a la última parada: flecha que vuelve
+  deshacer: '<path d="M9 14.5 4.5 10 9 5.5"/><path d="M4.5 10h9.5a5 5 0 0 1 0 10h-3"/>',
+  // Reiniciar y «Otra vez»: la flecha de ↺ con el trazo de los íconos (en el sitio, ↺ va como texto)
+  reiniciar: '<path d="M4.5 12a7.5 7.5 0 1 0 7.5-7.5 8.1 8.1 0 0 0-5.6 2.3L4.5 8.5"/><path d="M4.5 4.5v4h4"/>',
+  // Jugar en horizontal: el teléfono acostado y la flecha del giro
+  horizontal: '<rect x="3" y="9" width="15" height="10" rx="2"/><path d="M8 4.5h5a5 5 0 0 1 5 5"/><path d="m16 7.5 2 2 2-2"/>',
+  // Controles y ajustes: dos deslizadores
+  ajustes: '<path d="M4 7.5h9M17.5 7.5H20M4 16.5h2.5M11 16.5h9"/><circle cx="15.25" cy="7.5" r="2.25"/><circle cx="8.75" cy="16.5" r="2.25"/>',
+  // Repetición del intento ganado (para grabar la pantalla): video
+  repeticion: '<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m10.5 9.5 4.2 2.5-4.2 2.5z"/>',
+  // Compartir: la caja con la flecha hacia arriba
+  compartir: '<path d="M12 3.5v11M8.5 7 12 3.5 15.5 7"/><path d="M8.5 10.5H7a2 2 0 0 0-2 2V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5.5a2 2 0 0 0-2-2h-1.5"/>',
+  // Meta del nivel: blanco
+  objetivo: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 12h.01"/>',
+  // «Ver cómo se hace»: paso anterior, pausa, seguir y paso siguiente
+  anterior: '<path d="M6.5 5.5v13"/><path d="M18 6.5v11L10.5 12z"/>',
+  pausa: '<path d="M9 5.5v13M15 5.5v13"/>',
+  reproducir: '<path d="M8 5.5v13L18.5 12z"/>',
+  siguiente: '<path d="M17.5 5.5v13"/><path d="M6 6.5v11l7.5-5.5z"/>',
+  // Controles con botones: girar el volante y el pedal
+  'girar-izquierda': '<path d="M14.5 6 8.5 12l6 6"/>',
+  'girar-derecha': '<path d="m9.5 6 6 6-6 6"/>',
+  avanzar: '<path d="m6 14.5 6-6 6 6"/>',
+  retroceder: '<path d="m6 9.5 6 6 6-6"/>',
 };
 
 export function icono(nombre, clase = '') {

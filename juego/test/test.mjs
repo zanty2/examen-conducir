@@ -515,6 +515,33 @@ for (const n of NIVELES) {
   ok(comprimidos < 60 * 1024, 'el juego completo baja en menos de 60 KB comprimido', `${(comprimidos / 1024).toFixed(1)} KB`);
   ok(bytes < 180 * 1024, 'y pesa menos de 180 KB sin comprimir', `${(bytes / 1024).toFixed(1)} KB`);
   console.log(`Peso del juego: ${(comprimidos / 1024).toFixed(1)} KB comprimido (${(bytes / 1024).toFixed(1)} KB sin comprimir)`);
+  // Desde la integración el juego toma del sitio los estilos, los íconos, el tema, la
+  // tipografía de los títulos y las imágenes de la marca. La lista tiene que estar
+  // completa: todo lo de ../ que pide index.html y todo módulo del sitio que se importa.
+  const DEL_SITIO = ['css/styles.css', 'js/iconos.js', 'js/tema.js', 'fuentes/bricolage-grotesque.woff2', 'img/volante-96.png', 'img/iconos/favicon-32.png'];
+  const pedidos = new Set();
+  for (const m of html.matchAll(/(?:href|src)="\.\.\/([^"#?]+)/g)) {
+    if (!m[1].endsWith('/') && !/apple-touch-icon/.test(m[1])) pedidos.add(m[1]);   // el de iOS solo se pide al agregar a inicio
+  }
+  for (const f of archivos) {
+    for (const m of readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8').matchAll(/from '\.\.\/\.\.\/([^']+)'/g)) pedidos.add(m[1]);
+  }
+  pedidos.add('fuentes/bricolage-grotesque.woff2');   // la pide ../css/styles.css
+  const faltan = [...pedidos].filter(p => !DEL_SITIO.includes(p));
+  let total = comprimidos;
+  for (const f of DEL_SITIO) {
+    const contenido = readFileSync(new URL(`../../${f}`, import.meta.url));
+    total += /\.(css|js)$/.test(f) ? gzipSync(contenido, { level: 9 }).length : contenido.length;
+  }
+  ok(!faltan.length && total < 140 * 1024, 'con lo que toma del sitio, la página baja menos de 140 KB comprimido',
+    faltan.length ? `falta contar ${faltan.join(', ')}` : `${(total / 1024).toFixed(1)} KB`);
+  console.log(`Con lo que toma del sitio: ${(total / 1024).toFixed(1)} KB comprimido`);
+  // Sin emoji de color (decisión del dueño del 10-12-2026): íconos de línea del sitio
+  // (../js/iconos.js) y glifos de texto (✕ ← → ↺, y ▶︎ con U+FE0E).
+  const emoji = /\p{Extended_Pictographic}(?!\uFE0E)|\uFE0F/u;
+  const conEmoji = ['index.html', 'css/juego.css', ...archivos.map(a => `js/${a}`)]
+    .filter(f => emoji.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')));
+  ok(!conEmoji.length, 'sin emoji de color en el juego', conEmoji.join(', '));
 }
 
 console.log(fallas ? `\n${fallas} de ${pruebas} pruebas fallaron` : `\nTodo OK (${pruebas} pruebas)`);

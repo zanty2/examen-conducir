@@ -503,6 +503,23 @@ console.log('— Nombres accesibles y legibilidad —');
     && /<a href="juego\/">/.test(navHtml),
     'la barra de secciones usa los seis íconos de línea (con Juego), decorativos, sin emoji de color');
   {
+    // El juego (juego/index.html) es una sección más: lleva el encabezado del sitio tal cual
+    // (marca, las seis secciones con sus íconos y el botón de tema), con las direcciones
+    // desde juego/ y «Juego» como página actual, y pide la misma versión de la hoja de estilos.
+    const juego = readFileSync(join(raiz, 'juego/index.html'), 'utf8');
+    const encabezado = h => (h.match(/<header class="site-header">[^]*?<\/header>/) || [''])[0];
+    const esperado = encabezado(html)
+      .replace('href="juego/"', 'href="@@juego@@"')
+      .replace(/href="#\//g, 'href="../#/')
+      .replace(/src="img\//g, 'src="../img/')
+      .replace('href="@@juego@@"', 'href="#/" aria-current="page"');
+    check(!!esperado && encabezado(juego) === esperado,
+      'el juego lleva el encabezado del sitio (marca, secciones y tema) con «Juego» como página actual');
+    const version = h => (h.match(/css\/styles\.css\?v=(\d+)/) || [])[1];
+    check(!!version(html) && version(juego) === version(html),
+      `el juego pide la misma versión de la hoja de estilos que el sitio (?v=${version(html)} y ${version(juego)})`);
+  }
+  {
     const app = readFileSync(join(raiz, 'js/app.js'), 'utf8');
     const m = app.match(/if \(\/(\^[^\n]*?\$)\/\.test\(ruta\)\) \{\n\s*location\.replace\(`juego\/\$\{location\.search\}\$\{location\.hash\}`\)/);
     const re = m && new RegExp(m[1].replace(/\\\//g, '/'));

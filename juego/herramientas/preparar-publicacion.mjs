@@ -18,6 +18,17 @@ const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const SALIDA = join(RAIZ, 'publicar');
 const PUBLICO = ['index.html', 'robots.txt', 'css', 'js', 'img'];
 
+// Desde la integración (2026-12-10) el juego usa archivos del sitio (../css/styles.css,
+// ../js/iconos.js, ../js/tema.js, ../img/…): publicado solo, quedaría sin estilos ni
+// íconos. Se publica el sitio entero (etapa 6 de docs/plan-integracion.md).
+const usaElSitio = /(?:href|src)="\.\.\//.test(readFileSync(join(RAIZ, 'index.html'), 'utf8'))
+  || readdirSync(join(RAIZ, 'js')).some(f => /from '\.\.\/\.\.\//.test(readFileSync(join(RAIZ, 'js', f), 'utf8')));
+if (usaElSitio) {
+  console.error('El juego ya no se publica solo: usa archivos del sitio (../css, ../js, ../img).\n'
+    + 'Se publica el sitio entero (etapa 6 de docs/plan-integracion.md). No se arma nada.');
+  process.exit(1);
+}
+
 try {
   execFileSync(process.execPath, [join(RAIZ, 'test/test.mjs')], { stdio: 'pipe' });
 } catch (e) {

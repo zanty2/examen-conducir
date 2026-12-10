@@ -2,76 +2,11 @@
 //
 //   node herramientas/servir.mjs [puerto]     (por defecto 8743)
 //
-// Escucha en todas las interfaces para que el celular entre por la red de la
-// casa (misma Wi-Fi) o por Tailscale, y manda `Cache-Control: no-store` para
-// que el celular nunca se quede con una versión vieja de algún módulo.
+// Desde la integración (2026-12-10) el juego usa archivos del sitio
+// (../css/styles.css, ../js/iconos.js, ../js/tema.js, ../img/…): ya no se puede
+// servir solo. Este atajo levanta el servidor del sitio entero
+// (../../herramientas/servir.mjs) en el puerto del juego; el juego queda en
+// http://localhost:8743/juego/.
 
-import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
-import { hostname, networkInterfaces } from 'node:os';
-import { extname, join, normalize, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const RAIZ = fileURLToPath(new URL('..', import.meta.url));
-const PUERTO = Number(process.argv[2] || process.env.PORT || 8743);
-const TIPOS = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.webp': 'image/webp',
-  '.ico': 'image/x-icon',
-  '.webmanifest': 'application/manifest+json',
-  '.txt': 'text/plain; charset=utf-8',
-};
-
-const servidor = createServer(async (req, res) => {
-  try {
-    const ruta = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    let archivo = normalize(join(RAIZ, ruta));
-    if (!archivo.startsWith(RAIZ.endsWith(sep) ? RAIZ : RAIZ + sep) && archivo !== RAIZ) {
-      res.writeHead(403).end();
-      return;
-    }
-    if (ruta.split('/').some(p => p.startsWith('.'))) { res.writeHead(404).end(); return; }
-    let info = await stat(archivo).catch(() => null);
-    if (info && info.isDirectory()) { archivo = join(archivo, 'index.html'); info = await stat(archivo).catch(() => null); }
-    if (!info) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('No existe'); return; }
-    const cuerpo = await readFile(archivo);
-    res.writeHead(200, {
-      'Content-Type': TIPOS[extname(archivo)] || 'application/octet-stream',
-      'Cache-Control': 'no-store',
-    });
-    res.end(cuerpo);
-  } catch (e) {
-    res.writeHead(500).end(String(e));
-  }
-});
-
-function mostrarDirecciones() {
-  console.log(`Juego en http://localhost:${PUERTO}/`);
-  for (const lista of Object.values(networkInterfaces())) {
-    for (const i of lista || []) {
-      if (i.family !== 'IPv4' || i.internal) continue;
-      const tipo = i.address.startsWith('100.') ? 'Tailscale (desde cualquier red)' : 'misma Wi-Fi';
-      console.log(`  ${tipo}: http://${i.address}:${PUERTO}/`);
-    }
-  }
-  const nombre = hostname().replace(/\.local$/, '');
-  console.log(`  por nombre (misma Wi-Fi): http://${nombre}.local:${PUERTO}/`);
-  console.log('Niveles: #/cuadra  #/encerrado  #/cochera   (agregá ?fps para ver los cuadros por segundo)');
-}
-
-servidor.on('error', e => {
-  if (e.code === 'EADDRINUSE') {
-    console.log(`El puerto ${PUERTO} ya está en uso: el juego probablemente ya está corriendo.`);
-    mostrarDirecciones();
-    process.exit(0);
-  }
-  throw e;
-});
-
-servidor.listen(PUERTO, '0.0.0.0', mostrarDirecciones);
+if (!process.argv[2] && !process.env.PORT) process.env.PORT = '8743';
+await import('../../herramientas/servir.mjs');
