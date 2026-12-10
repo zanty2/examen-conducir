@@ -83,7 +83,8 @@ El sitio unificado conviene armarlo sobre `web/`, sumándole el juego como carpe
 5. **Medición en todo el sitio** (el dueño la aprobó el 2026-12-10). **Hecha el 2026-12-10.**
    - Los mismos principios que en el juego: anónima, con aviso y con apagado. Un solo módulo (`js/medicion.js`,
      el del juego mudado al sitio), un mismo identificador y una sola elección para apagarla: la casilla del
-     pie o la de los ajustes del juego.
+     pie o la de los ajustes del juego. La casilla queda a la vista en el pie (decisión del dueño del
+     2026-12-10).
    - Eventos nuevos: cada pantalla con su sección, práctica o examen iniciado y terminado con su resultado
      (uno por práctica en vez de uno por pregunta respondida), maniobra terminada en el simulador, señales
      guardadas sin conexión e instalación de la app.

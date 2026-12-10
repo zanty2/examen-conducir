@@ -175,6 +175,8 @@ function probarAviso() {
   const info = (pie.match(/<details class="pie-info">[\s\S]*?<\/details>/) || [''])[0];
   check(/Medición anónima:[^<]*número al azar guardado en este navegador[^<]*nada personal/.test(info),
     'index.html', '«Información» explica qué se mide y con qué (un número al azar en el navegador)');
+  check(aviso && !info.includes('data-medicion'), 'index.html',
+    'la casilla queda a la vista en el pie, fuera de «Información» (decisión del dueño del 10-12)');
   const app = leer('js/app.js');
   const funcion = app.slice(app.indexOf('function iniciarAvisoMedicion('), app.indexOf('\niniciarTema();'));
   check(/casilla\.checked = medicion\.activa/.test(funcion) && /fijarActiva\(casilla\.checked\)/.test(funcion) && /aviso\.hidden = false/.test(funcion)

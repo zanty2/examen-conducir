@@ -53,6 +53,7 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
 - **Decisiones del dueño del 10-12:**
   - Se mide todo el sitio con PostHog: anónimo, con aviso y con apagado. Reemplaza «Sin analítica»;
     hecho en la etapa 5 (ver «Medición anónima»).
+  - La casilla de la medición queda a la vista en el pie, no solo plegada en «ⓘ Información».
   - Commits locales sin push.
   - Rótulo genérico del banco.
   - Estilo exacto de Vercel en todo el sitio, juego incluido, sin emojis: íconos de línea (ver «Estilo único»).
@@ -128,7 +129,8 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md).
   legal o cotejos municipales hasta que haya algo oficial.
 - **Medición anónima** (2026-12-10, reemplaza «Sin analítica»): lo único que sale del sitio son los eventos
   anónimos de `js/medicion.js` a PostHog, con aviso y con apagado (ver «Medición anónima»). Nada más manda
-  datos a terceros (tampoco el service worker: solo pide al mismo origen).
+  datos a terceros (tampoco el service worker: solo pide al mismo origen). La casilla para apagarla va **a la
+  vista en el pie**, fuera de «ⓘ Información» (decisión del 10-12-2026).
 - El banco de preguntas es el **oficial de la municipalidad** (`2024 MATERIAL DE ESTUDIO AUTO.docx`):
   no se cambian enunciados, opciones ni respuestas. Las preguntas que el documento repite (8/85, 28/79,
   37/113, 102/104) y las de mismo enunciado con opciones distintas (86/93 y 118/119/120, cada una con su
@@ -453,8 +455,8 @@ con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teóri
   decisión documentada, y la suite exige que declaren las mismas variables con los mismos valores.
 - **WebP**: cada señal visible tiene su `.webp` más liviano que el PNG.
 - **Medición**: solo `js/medicion.js` tiene direcciones de otros servidores o vías para mandar datos (en `js/`
-  y en `juego/js/`); los eventos no llevan preguntas, respuestas ni textos; el aviso del pie y el apagado
-  compartido con el juego siguen en su lugar.
+  y en `juego/js/`); los eventos no llevan preguntas, respuestas ni textos; el aviso del pie (a la vista, fuera
+  de «Información») y el apagado compartido con el juego siguen en su lugar.
 
 ### Chequeos manuales antes de publicar
 
