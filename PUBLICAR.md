@@ -145,5 +145,6 @@ que conserva el `?r=`.
 |---|---|---|---|
 | 2026-12-10 | Primera publicación del sitio entero en Cloudflare (etapa 6), con el OK del dueño. | Worker `b4fd4e72` (reemplazó a `32a31418`, el juego solo), desde el commit `b630d20`. | Encabezados, 404 y CSP sin violaciones en todas las pantallas; links de los reels, service worker (36 de 36 archivos) y medición marcada como prueba. |
 | 2026-12-10 | Mudanza de `examen-conducir.vercel.app`: push a `main` (`4d149d6..b630d20`), con el OK del dueño. | Deploy de producción `rh5rrkxgt` de Vercel (el anterior era `5mpq24gfy`). | 308 a la misma ruta, con la consulta; `/` y `/sw.js` sin redirigir; la mudanza de punta a punta con progreso inventado. `node test/test-publicado.mjs`: 40 de 40. |
+| 2026-12-10 | Push a `main` (`b630d20..ecdfd84`), con el OK del dueño: el registro de la etapa 6 (`28d80d0`) y la documentación de la etapa 7 (`ecdfd84`). Solo documentos y pruebas: la mudanza no cambió. | Deploy de producción `1p2imgupc` de Vercel, desde `ecdfd84` (el anterior era `rh5rrkxgt`). Cloudflare no se tocó (Worker `b4fd4e72`). | `node test/test-publicado.mjs`: 40 de 40. |
 
 Falta, a mano: abrir el dominio viejo en un celular que haya usado el teórico (paso 5).

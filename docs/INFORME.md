@@ -476,3 +476,6 @@ unificó con la guía del sitio. Las rutas son las de cada momento: hasta la int
   registro pasó acá desde el `CLAUDE.md` del juego. `../juego/` quedó archivado: su `wrangler.jsonc` pasó a llamarse
   `wrangler.jsonc.archivado` (commit `bd7b0ba` de esa carpeta), así un `npx wrangler deploy` desde ahí ya no puede
   pisar el sitio publicado. `../Probar juego.command` sirve ahora `web/`.
+- 2026-12-10, 18:02: con el OK del dueño, push a `main` (`b630d20..ecdfd84`), que subió el registro de la etapa 6
+  (`28d80d0`) y la etapa 7 (`ecdfd84`). Vercel armó el deploy de producción `1p2imgupc` con la misma mudanza;
+  Cloudflare no se tocó. `test/test-publicado.mjs`: 40 de 40.
