@@ -217,3 +217,5 @@ del sitio (no se usa para publicar).
   opciones de nombre, dominio, hosting y medición.
 - [`docs/REDISENO_UX_2026-08-25_AL_27.md`](docs/REDISENO_UX_2026-08-25_AL_27.md) — cronología del rediseño UX.
 - [`docs/INFORME.md`](docs/INFORME.md) — fuentes, licencias e historia del proyecto (el juego, en § 21).
+- [`docs/investigacion/`](docs/investigacion/) — lo que el brief dejó abierto, investigado el 2026-12-11: el examen
+  práctico, los bancos del teórico, cómo se cobra un juego web y el teórico pago.

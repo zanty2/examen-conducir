@@ -85,7 +85,7 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md); la
   - Se mide todo el sitio con PostHog: anónimo, con aviso y con apagado. Reemplaza «Sin analítica»;
     hecho en la etapa 5 (ver «Medición anónima»).
   - La casilla de la medición queda a la vista en el pie, no solo plegada en «ⓘ Información».
-  - Commits locales: a GitHub se sube solo con su OK, cada vez (ver «Publicación»).
+  - Commits locales: a GitHub se sube solo con su OK, cada vez (ver «Push a `main`», más abajo).
   - Rótulo genérico del banco.
   - Estilo exacto de Vercel en todo el sitio, juego incluido, sin emojis: íconos de línea (ver «Estilo único»).
   - La escena del simulador se queda con el dibujo del juego (etapa 4); el estilo de Vercel rige para todo lo demás.
@@ -125,6 +125,12 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md); la
 7. [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md) (el plan de la integración, cumplido) y
    [`juego/docs/opciones-publicacion.md`](juego/docs/opciones-publicacion.md) (las opciones de nombre, dominio,
    hosting y medición que se le presentaron al dueño).
+8. La investigación del 2026-12-11 sobre lo que el brief dejó abierto, con fuentes y con lo que no se pudo confirmar.
+   Es para decidir, no para publicar:
+   [qué maniobras toma el práctico](docs/investigacion/2026-12-11-examen-practico.md) (y con qué medidas),
+   [los bancos oficiales del teórico](docs/investigacion/2026-12-11-bancos-teorico.md),
+   [cómo se cobra un juego web](docs/investigacion/2026-12-11-monetizacion-juego.md) y
+   [qué tendría que ofrecer el teórico pago](docs/investigacion/2026-12-11-teorico-pago.md).
 
 ## Decisiones del dueño (no revertir sin preguntar)
 
@@ -230,10 +236,20 @@ estilo de Vercel, escena del simulador, casilla en el pie) están en «Integraci
 - Ver si `@sacaelregistro` está libre en Instagram.
 - Abrir `examen-conducir.vercel.app` en un celular que haya usado el teórico viejo y confirmar que llega al dominio
   nuevo con su progreso: es lo único de la mudanza que no se puede comprobar sin un dispositivo real.
+- **De la investigación del 2026-12-11** (cada informe termina con sus preguntas). Las que destraban trabajo:
+  - en qué municipio y año rindió, qué maniobras le tomaron y cómo fue el teórico (preguntas, tiempo y nota);
+  - si se levanta la espera de «tamaño examen» y del simulacro con nota y tiempo: ya hay reglas oficiales de CABA y de
+    la Provincia de Buenos Aires;
+  - si lo que se cobre va a llevar preguntas textuales de los bancos oficiales (ninguno trae una licencia que lo cubra
+    con certeza) o solo contenido propio;
+  - si el juego queda siempre gratis;
+  - si ya es monotributista: define cuántos pases por mes hacen falta para empatar.
 
 ### En espera hasta que haya algo oficial del municipio (no trabajar)
 
-- Municipio exacto, umbral de aprobación, tiempo del examen y medidas del práctico (nivel "tamaño examen").
+- Municipio exacto, umbral de aprobación, tiempo del examen y medidas del práctico (nivel "tamaño examen"). Desde el
+  2026-12-11 hay reglas oficiales de CABA y de la Provincia en `docs/investigacion/`; igual no se trabaja hasta que el
+  dueño lo diga.
 - Las 2 señales ferroviarias del Decreto 196/2025 (P.1-1 y P.24-1).
 - Redacción legal detallada del pie.
 
@@ -257,8 +273,8 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   `theme-color` claro (`#fbfaf7`) y oscuro (`#16181b`; `js/tema.js` los pisa con el `--superficie` del tema
   elegido con el botón), `canonical`, Open Graph y `twitter:card` con `img/compartir.png` (1200 × 630, URL absoluta),
   favicon `img/iconos/favicon-32.png` y `apple-touch-icon` de 180. Sin JavaScript, un `<noscript>` adentro de
-  `#app` pide activarlo. El título de la pestaña en la portada sale de `data-titulo-pestana` de la vista; en el
-  resto, "<h1> — Sacá el registro".
+  `#app` pide activarlo. El título de la pestaña en la portada sale de `data-titulo-pestana` de la vista; en una
+  tanda es "Ítem N de T — <práctica>"; en el resto, "<h1> — Sacá el registro".
 - `js/iconos.js` — íconos de línea (SVG en línea, mismo trazo, `currentColor`): preguntas, señales, examen,
   catálogo, estacionar, juego, trofeo, reloj, tendencia, estrella, pista, teclado y aviso, más los del juego
   (niveles, deshacer, reiniciar, horizontal, ajustes, repetición, compartir, objetivo, anterior, pausa,
@@ -474,7 +490,8 @@ física, niveles, pantallas, controles, interfaz y «Ver cómo se hace») está 
   - Más niveles, con `resolver.mjs` como herramienta de diseño (la dificultad se mide en movimientos).
   - URLs lindas (`/cochera` en vez de `#/cochera`) con una página por nivel, para que cada link compartido muestre
     su propia imagen.
-  - Investigar qué maniobras toma el examen práctico en cada jurisdicción, para niveles «de examen».
+  - Niveles «de examen»: las maniobras y medidas por jurisdicción ya están investigadas
+    ([informe](docs/investigacion/2026-12-11-examen-practico.md)); falta que el dueño levante la espera.
   - Una línea escrita a mano por nivel con «la idea» (p. ej. «como no te podés pasar, das la vuelta y entrás de
     culata»), además del paso a paso automático.
   - Con la medición: cuántos abren «Ver cómo se hace» en cada nivel (dice qué nivel frustra) y cuántos lo ganan

@@ -37,7 +37,8 @@ que ocupaba la raíz de `sacaelregistro.com.ar` y no sabe recibirlo.
    `sacaelregistro.sacaelregistro.workers.dev` deja de responder (`workers_dev: false`).
 
 3. **Comprobar el dominio nuevo.** Toda visita automática va con `?medicion=prueba`. `node test/test-publicado.mjs`
-   hace estas comprobaciones y las del paso 5 (la mudanza, con un perfil de Chromium nuevo y progreso inventado).
+   hace estas comprobaciones y las del paso 5 (la mudanza, con un perfil de Chromium nuevo y progreso inventado),
+   menos dos que van a mano: mirar PostHog (Live) y abrir el dominio viejo en un celular que ya lo usaba.
    - `curl -sI https://sacaelregistro.com.ar/` responde 200 con `content-security-policy`, `x-content-type-options`
      y `x-frame-options`.
    - `curl -sI https://sacaelregistro.com.ar/no-existe` responde 404, y `/juego` hace 307 a `/juego/`.

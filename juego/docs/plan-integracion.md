@@ -1,7 +1,7 @@
 # Plan: integrar el teórico y el juego en «Sacá el registro»
 
-> **Plan cumplido:** las siete etapas se hicieron el 2026-12-10. Lo que sigue quedó como se escribió esa mañana,
-> con cada etapa marcada al terminarla; el estado vigente está en [`../../CLAUDE.md`](../../CLAUDE.md).
+> **Plan cumplido:** las siete etapas se hicieron el 2026-12-10. Lo que sigue es el plan original, ajustado a medida
+> que se hacía cada etapa; el estado vigente está en [`../../CLAUDE.md`](../../CLAUDE.md).
 
 Escrito el **10 de diciembre de 2026** a pedido del dueño: integrar de verdad el sitio del teórico
 (`../web/`, publicado en <https://examen-conducir.vercel.app>) con el juego, en `sacaelregistro.com.ar`.
