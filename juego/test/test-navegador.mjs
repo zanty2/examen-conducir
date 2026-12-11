@@ -634,6 +634,35 @@ try {
     await forzado.contexto.close();
   }
 
+  // Con «reducir movimiento» (en Android, «Quitar animaciones») el lienzo se rehace para el tamaño que la
+  // escena tiene después de girar, no para el de antes: con el botón, con Ajustes y con el celular.
+  {
+    const menos = await abrir({ ...ANDROID, reducedMotion: 'reduce' });
+    const pg = menos.pagina;
+    await pg.goto(`${BASE}#/cuadra`);
+    await pg.waitForFunction(() => window.__juego && window.__juego.partida);
+    const tocar = async selector => { await pg.tap(selector); await esperar(550); };   // como una persona: ver la guarda de doble toque
+    const mal = [];
+    for (const [nombre, hacer] of [
+      ['«Jugar en horizontal»', () => tocar('#b-girar')],
+      ['«Volver a vertical»', () => tocar('#b-girar')],
+      ['Ajustes, «Horizontal»', async () => { await tocar('#b-ajustes'); await tocar('#hoja-ajustes .ajuste:has([value="horizontal"])'); await tocar('#aj-listo'); }],
+      ['Ajustes, «Según el celular»', async () => { await tocar('#b-ajustes'); await tocar('#hoja-ajustes .ajuste:has([value="auto"])'); await tocar('#aj-listo'); }],
+      ['celular acostado', () => pg.setViewportSize({ width: 740, height: 360 })],
+      ['celular parado', () => pg.setViewportSize({ width: 360, height: 740 })],
+    ]) {
+      await hacer();
+      await esperar(150);
+      const m = await pg.evaluate(() => {
+        const e = document.querySelector('#escena'), l = document.querySelector('#lienzo');
+        return { escena: `${e.clientWidth}×${e.clientHeight}`, lienzo: `${l.width}×${l.height}`, error: Math.abs((l.width / l.height) / (e.clientWidth / e.clientHeight) - 1) };
+      });
+      if (!(m.error < 0.02)) mal.push(`${nombre}: escena ${m.escena}, lienzo ${m.lienzo}`);
+    }
+    ok(!mal.length, 'con «reducir movimiento», al girar con el botón, con Ajustes o con el celular, el lienzo toma la forma de la escena', mal.join(' · '));
+    await menos.contexto.close();
+  }
+
   // Acostado, el cartel del principio y la franja de la demostración van sobre la escena:
   // en ningún nivel ni en ningún paso tapan medio auto.
   for (const [nombre, viewport, forzar] of [
