@@ -182,6 +182,25 @@ try {
     await contexto.close();
   }
 
+  // ------------------------------------------------ una página por nivel del juego
+  {
+    const { contexto, pagina, errores } = await abrir();
+    await pagina.goto(`${BASE}juego/cochera/?r=reel03`);
+    const previa = await pagina.locator('meta[property="og:image"]').getAttribute('content');
+    ok(/\/juego\/img\/niveles\/cochera\.png$/.test(previa) && (await pagina.request.get(previa.replace('https://sacaelregistro.com.ar/', BASE))).ok(),
+      'el link de un nivel trae la imagen de ese nivel', previa);
+    await pagina.waitForFunction(() => window.__juego && window.__juego.nivel);
+    const llegada = await pagina.evaluate(() => ({ nivel: window.__juego.nivel.id, visita: window.__juego.eventos[0] }));
+    ok(llegada.nivel === 'cochera' && pagina.url() === `${BASE}juego/?r=reel03#/cochera`, 'entra directo al nivel y deja la dirección de siempre, con el ?r=', pagina.url());
+    ok(llegada.visita.ref === 'reel03' && llegada.visita.nivel_inicial === 'cochera', 'la visita cuenta el reel y el nivel');
+    ok(await pagina.evaluate(() => [...document.styleSheets].filter(h => h.cssRules.length > 50).length === 2)
+      && (await violaciones(pagina)).length === 0 && errores.length === 0, 'carga los estilos y los módulos una carpeta más abajo, sin chocar con la CSP', errores.join(' | '));
+    await pagina.locator('#b-menu').click();
+    await pagina.waitForFunction(() => !window.__juego.nivel);
+    ok(await pagina.locator('#lista-niveles a').count() > 2, 'desde ahí, «Niveles» lleva al menú');
+    await contexto.close();
+  }
+
   // ------------------------- tema antes de pintar y aviso de carga (sin la app)
   {
     const { contexto, pagina, errores } = await abrir({}, { cortar: /^\/js\/app\.js$/ });

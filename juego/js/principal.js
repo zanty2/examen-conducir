@@ -1,6 +1,6 @@
 // Arranque, rutas, pantallas y bucle del juego.
 
-import { NIVELES, nivelDeRuta, rutaDe } from './niveles.js';
+import { NIVELES, nivelDeRuta, nivelPorClave, rutaDe } from './niveles.js';
 import { crearPartida, objetivoCumplido } from './partida.js';
 import { MANEJO, holgura } from './fisica.js';
 import { crearPintor } from './dibujo.js';
@@ -555,7 +555,7 @@ function pintarRepeticion(t) {
 
 async function compartir() {
   const r = partida.resultado;
-  const url = `${location.origin}${location.pathname}${rutaDe(nivel)}`;
+  const url = new URL(`${nivel.id}/?r=compartido`, location.href.split('#')[0]).href;   // ver entrarPorPaginaDeNivel()
   const texto = r
     ? `Resolví «${nivel.nombre}» en ${r.movimientos} movimientos. ¿Vos en cuántos?`
     : `¿Cómo salís de esta? «${nivel.nombre}»`;
@@ -730,7 +730,15 @@ function rutaDeGuia() {
 
 /* -------------------------------- arranque -------------------------------- */
 
+// Los links compartidos llevan a /juego/<nivel>/, que tiene la vista previa de ese nivel
+// (../../herramientas/paginas-niveles.mjs). Ya adentro, la dirección es la de siempre.
+function entrarPorPaginaDeNivel() {
+  const [, juego, id] = location.pathname.match(/^(.*\/)([^/]+)\/$/) || [];
+  if (nivelPorClave(id)) history.replaceState(null, '', `${juego}${location.search}${location.hash || `#/${id}`}`);
+}
+
 function arrancar() {
+  entrarPorPaginaDeNivel();
   iniciarTema();
   // Los íconos de línea del sitio (js/iconos.js) en los botones del HTML.
   for (const e of document.querySelectorAll('[data-icono]')) e.insertAdjacentHTML('afterbegin', icono(e.dataset.icono));

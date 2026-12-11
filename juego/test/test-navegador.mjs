@@ -11,6 +11,7 @@ import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { NIVELES } from '../js/niveles.js';
 
 const RUTAS_PLAYWRIGHT = [
   process.env.PLAYWRIGHT_CORE,
@@ -213,8 +214,9 @@ try {
   ok(!despues.clase && despues.panel, 'al salir de la repetición vuelve el panel de victoria');
 
   await pagina.click('#panel [data-accion="siguiente"]');
-  await pagina.waitForFunction(() => window.__juego.partida && window.__juego.partida.nivel.id === 'encerrado');
-  ok(await pagina.evaluate(() => location.hash) === '#/encerrado', '«Siguiente nivel» lleva al nivel 2 con su URL');
+  const segundo = NIVELES[1].id;
+  await pagina.waitForFunction(id => window.__juego.partida && window.__juego.partida.nivel.id === id, segundo);
+  ok(await pagina.evaluate(() => location.hash) === `#/${segundo}`, '«Siguiente nivel» lleva al nivel 2 con su URL');
   const record = await pagina.evaluate(() => JSON.parse(localStorage.getItem('estacionar:mejores') || '{}').cuadra);
   ok(record && record.movimientos === 3, 'el mejor intento queda guardado');
   const registrados = await pagina.evaluate(() => window.__juego.eventos);
@@ -222,7 +224,7 @@ try {
   const abiertoEv = registrados.filter(x => x.evento === 'nivel_abierto').pop();
   ok(ganadoEv && ganadoEv.nivel === 'cuadra' && ganadoEv.con_guia === false && ganadoEv.record === true && ganadoEv.movimientos === 3 && ganadoEv.intentos >= 1,
     'medición: la victoria registra movimientos, intentos, récord y que fue sin guía', ganadoEv && `${ganadoEv.intentos} intentos, ${ganadoEv.toques} toques`);
-  ok(abiertoEv && abiertoEv.nivel === 'encerrado' && abiertoEv.desde === 'siguiente', 'medición: el nivel abierto con «Siguiente nivel» queda registrado así');
+  ok(abiertoEv && abiertoEv.nivel === segundo && abiertoEv.desde === 'siguiente', 'medición: el nivel abierto con «Siguiente nivel» queda registrado así');
 
   // Esquema alternativo: flechas + botones.
   await pagina.click('#b-ajustes');
@@ -266,7 +268,7 @@ try {
   await pagina.click('#b-menu');
   await pagina.waitForFunction(() => !document.querySelector('#menu').hidden);
   const tarjetas = await pagina.$$eval('#lista-niveles .home-fila', a => a.map(x => x.getAttribute('href')));
-  ok(tarjetas.join(',') === '#/cuadra,#/encerrado,#/cochera', 'el menú lista los tres niveles con su URL');
+  ok(tarjetas.join() === NIVELES.map(n => `#/${n.id}`).join(), 'el menú lista todos los niveles con su URL');
   ok(await pagina.isVisible('.menu-privacidad'), 'el menú avisa que se mide de forma anónima y dónde se apaga');
   if (CAPTURAS) await pagina.screenshot({ path: `${CAPTURAS}/menu.png` });
 

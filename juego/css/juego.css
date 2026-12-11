@@ -459,8 +459,8 @@ body.repitiendo #app {
 .menu-ayuda .solo-teclado { display: none; }
 @media (hover: hover) and (pointer: fine) { .menu-ayuda .solo-teclado { display: block; } }
 
-/* Compacto (celular acostado o forzado): sin el encabezado del sitio, los tres
-   niveles en fila como tarjetas y todo a la vista sin desplazar. */
+/* Compacto (celular acostado o forzado): sin el encabezado del sitio, los niveles
+   como tarjetas de a cuatro y todo a la vista sin desplazar (hasta ocho niveles). */
 body.compacto #menu {
   position: relative;
   max-width: 1000px;
@@ -493,33 +493,33 @@ body.compacto .home-bajada { margin-top: .2rem; max-width: none; font-size: .9re
 body.compacto .menu-mensaje { margin-bottom: .6rem; padding: .45rem .8rem; }
 body.compacto .home-lista {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: .6rem;
-  margin-bottom: .7rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .5rem;
+  margin-bottom: .6rem;
   border-top: 0;
   animation: none;
 }
 body.compacto .home-lista li { display: flex; border-bottom: 0; }
-/* número al lado del título; descripción y dato a todo el ancho de la tarjeta */
+/* el número colgado al lado del nombre y el dato abajo; la situación se lee al entrar */
 body.compacto .home-fila {
   flex: 1;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  align-content: start;
-  gap: 4px 10px;
+  grid-template: 1fr auto / auto minmax(0, 1fr);
+  align-items: start;
+  gap: 3px 7px;
   min-height: 0;
-  padding: .6rem .7rem;
+  padding: .5rem .6rem;
   border: 1px solid var(--borde);
   border-radius: var(--radio);
   background: var(--tarjeta);
 }
-body.compacto .home-fila-texto > span { font-size: .88rem; }
 body.compacto .home-fila-texto { display: contents; }
-body.compacto .home-fila-texto > * { grid-column: 1 / -1; }
-body.compacto .home-fila-texto > strong { grid-column: 2; grid-row: 1; font-size: 1.05rem; }
-body.compacto .home-fila-icono { grid-column: 1; grid-row: 1; width: 32px; height: 32px; border-radius: 10px; font-size: 1rem; }
-body.compacto .home-fila .flecha { display: none; }
+body.compacto .home-fila .flecha,
+body.compacto .home-fila-texto > span:not(.home-meta) { display: none; }
+body.compacto .home-fila strong,
+body.compacto .nivel-numero { font-size: 1rem; line-height: 1.2; }
+body.compacto .nivel-numero { width: auto; height: auto; border: 0; background: none; color: var(--tinta-suave); }
+body.compacto .home-fila-texto .home-meta { grid-column: 1 / -1; margin: 0; font-size: .8rem; }
 body.compacto .menu-pie { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 0; }
 body.compacto .menu-ayuda { margin: 0; font-size: .85rem; }
 body.compacto .menu-ayuda p { margin-bottom: .2rem; }

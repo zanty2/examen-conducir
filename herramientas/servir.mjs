@@ -22,6 +22,7 @@ import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DESTINO } from '../js/medicion.js';
 import { archivoEncabezados, encabezadosDe } from './encabezados.mjs';
+import { paginaDeRuta } from './paginas-niveles.mjs';
 
 const PUBLICAR = process.argv.includes('--publicar');
 const RAIZ = fileURLToPath(new URL(PUBLICAR ? '../publicar/' : '..', import.meta.url));
@@ -74,6 +75,11 @@ const servidor = createServer(async (req, res) => {
       }
       archivo = join(archivo, 'index.html');
       info = await stat(archivo).catch(() => null);
+    }
+    const pagina = !info && !PUBLICAR && paginaDeRuta(ruta, await readFile(join(RAIZ, 'juego/index.html'), 'utf8'));
+    if (pagina) {   // /juego/<nivel>/: al publicar la escribe preparar-publicacion.mjs
+      res.writeHead(200, cabeceras(ruta, TIPOS['.html'])).end(pagina);
+      return;
     }
     if (!info) {
       if (PUBLICAR) {
