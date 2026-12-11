@@ -87,7 +87,7 @@ aunque cambie el orden: lo usan la dirección, los récords y la medición. El n
 | 1 | Lugar en la cuadra (`cuadra`) | Paralelo en un hueco de 6,45 m; a ≤ 45 cm del cordón, ±6° | 2 mov. |
 | 2 | Entraste de contramano (`vuelta`) | Pegar la vuelta donde entre fila y fila quedan 4 m, con dos entradas de garaje enfrentadas a medias | 3 mov. |
 | 3 | El lugar justo (`justo`) | Paralelo en un hueco de 5,20 m (el auto más 80 cm); ±4° | 4 mov. |
-| 4 | El portón de casa (`porton`) | Portón de 2,40 m en un pasaje de 3,30 m libres; de trompa son siete movimientos, de cola cuatro | 4 mov. |
+| 4 | El portón de casa (`porton`) | Portón de 2,40 m en un pasaje de 3,30 m libres; de trompa son cinco movimientos o más, de cola cuatro | 4 mov. |
 | 5 | Te taparon (`doble-fila`) | Salir de un lugar a 90° con un auto en doble fila a 1,50 m de la cola y otro esperando el lugar | 4 mov. |
 | 6 | Te encerraron (`encerrado`) | Salir con 40 cm adelante (camioneta) y 40 cm atrás | 4 mov. |
 | 7 | La última cochera (`cochera`) | Última del pasillo (5 m): pared al fondo, columna; boca de 2,25 m para 1,76 m; ±4° | 6 mov. |

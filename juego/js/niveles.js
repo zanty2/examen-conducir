@@ -298,7 +298,7 @@ function nivelDobleFila() {
 /* --------------------------- el portón de casa --------------------------- */
 
 // Pasaje con autos enfrente y un portón de 2,40 m entre pilares. De trompa la cola
-// corta camino y se come el pilar (siete movimientos); de cola entra en cuatro,
+// corta camino y se come el pilar (cinco movimientos o más); de cola entra en cuatro,
 // usando el hueco que hay enfrente para la trompa.
 function nivelPorton() {
   const cordonEnfrente = 0.50, costadoFila = 0.10;            // los de enfrente, con dos ruedas sobre la vereda
