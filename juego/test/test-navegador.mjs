@@ -103,6 +103,7 @@ try {
   ok(llegada.length === 2 && llegada[0].evento === '$pageview' && llegada[0].ref === 'prueba' && llegada[0].nivel_inicial === 'cuadra'
     && llegada[1].evento === 'nivel_abierto' && llegada[1].desde === 'link' && llegada[1].nivel === 'cuadra',
     'medición: la llegada registra el reel de origen y el nivel del link', JSON.stringify(llegada.map(x => [x.evento, x.ref || x.desde])));
+  ok(llegada.every(x => x.$pathname === '/juego/#/cuadra'), 'medición: la página es la del nivel', llegada.map(x => x.$pathname).join(' '));
   ok(!(await pagina.evaluate(() => window.__juego.midiendo)), 'medición: desde la compu y sin clave no se manda nada');
   const titulo = await pagina.textContent('#titulo-nivel');
   ok(titulo.includes('Lugar en la cuadra'), 'título del nivel en el HUD');

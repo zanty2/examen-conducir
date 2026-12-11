@@ -8,8 +8,8 @@ import './traspaso.js';
 import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
 import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar, buscarSenales, rutaImagenWebp, rutasParaPrecargar } from './data.js';
-import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, proximoSinResponder, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from './quiz.js';
-import { contarParaRepasar, contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
+import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, proximoSinResponder, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas, llegaAlUmbral } from './quiz.js';
+import { claveDeItem, contarParaRepasar, contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
 import { armarRuta, esLinkDelJuego, leerRuta, seccionDeQuiz } from './ruta.js';
 import { borrarSesion, cargarParking, cargarResumen, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, mejoresParking, partesProgreso, pedirPersistencia, resultadoParaMostrar, sesionParaContinuar, sesionSinTerminar, tendenciaExamenes } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
@@ -20,7 +20,8 @@ import { entornoDelNavegador, iniciarMedicion } from './medicion.js';
 const app = document.getElementById('app');
 let datos = null;
 // Medición anónima de uso de todo el sitio (js/medicion.js); se apaga con la casilla del pie.
-const medicion = iniciarMedicion({ ubicacion: location, referente: document.referrer, entorno: entornoDelNavegador });
+// La página de cada evento es la última pantalla medida (medirVista).
+const medicion = iniciarMedicion({ ubicacion: location, referente: document.referrer, entorno: entornoDelNavegador, pantalla: () => rutaMedida });
 
 // ---------- utilidades ----------
 
@@ -561,6 +562,7 @@ function iniciarQuiz(items, opts, avisarDespuesDe = null) {
   if (datos) sesion.version = versionDatos(datos); // sin banco (repetir sin conexión) se revisa al continuar
   guardar(sesion, opts);
   medicion.evento('practica_iniciada', { ...datosPractica(opts), items: items.length });
+  if (opts.tipo === 'examen') medicion.evento('examen_empezado', { ...datosPractica(opts), items: items.length, mezclado: !!opts.armado?.mezclado });
   abrirRuta('#/continuar', ['/continuar', '/resultado'].includes(leerRuta(location.hash).ruta));
 }
 
@@ -694,7 +696,13 @@ function renderPregunta(sesion, opts) {
     // dispararse sobre la opción que quedó en la misma posición.
     if (performance.now() - montadoEn < 500) return;
     const i = Number(b.dataset.i);
+    const primera = sesion.respuestas[sesion.actual] === null;   // en el examen se puede cambiar: cuenta la primera
     responder(sesion, i);
+    if (primera) {
+      medicion.evento('pregunta_respondida', {
+        ...datosPractica(opts), item: claveDeItem(item), correcta: i === item.correcta, posicion: n, ...(item.reintento ? { reintento: true } : {}),
+      });
+    }
     const relanzado = relanzarFallado(sesion, opts, rearmarUno);
     guardar(sesion, opts);
     if (relanzado) {
@@ -825,11 +833,17 @@ function renderRevisionEntrega(sesion, opts) {
 function entregar(sesion, opts) {
   if (!opts.feedback) marcarTiempo(sesion);
   const r = resultado(sesion);
+  const sinResponder = r.detalle.filter(d => d.respuesta === null).length;
+  const segundos = Number.isFinite(sesion.tiempo?.ms) ? { segundos: Math.round(sesion.tiempo.ms / 1000) } : {};
   medicion.evento('practica_terminada', {
-    ...datosPractica(opts), items: r.total, correctas: r.correctas, porcentaje: r.porcentaje,
-    sin_responder: r.detalle.filter(d => d.respuesta === null).length,
-    ...(Number.isFinite(sesion.tiempo?.ms) ? { segundos: Math.round(sesion.tiempo.ms / 1000) } : {}),
+    ...datosPractica(opts), items: r.total, correctas: r.correctas, porcentaje: r.porcentaje, sin_responder: sinResponder, ...segundos,
   });
+  if (opts.tipo === 'examen') {
+    medicion.evento('examen_terminado', {
+      ...datosPractica(opts), items: r.total, correctas: r.correctas, puntaje: r.porcentaje, aprobado: llegaAlUmbral(r, APROBADO_DESDE),
+      aprobado_desde: APROBADO_DESDE, sin_responder: sinResponder, ...segundos,
+    });
+  }
   descartarSesion();
   // En la práctica cada respuesta ya quedó en el historial; el examen lo
   // alimenta al entregarse (sin los ítems que quedaron sin responder).
@@ -1080,6 +1094,12 @@ function medirVista(ruta, seccion) {
   rutaMedida = ruta;
   medicion.visita({ ruta, seccion });
 }
+
+// «Aprobado» del examen completo, solo para la medición: la pantalla muestra el porcentaje
+// y aclara que el criterio depende del municipio. Provisorio, hasta que el dueño diga el de
+// su municipio: 75 %, el de la Provincia de Buenos Aires (30 de 40). Cada examen_terminado
+// lo lleva en `aprobado_desde`, para poder recalcularlo con `correctas` e `items`.
+const APROBADO_DESDE = 75;
 
 // Qué práctica o examen es, sin nada de la persona.
 function datosPractica(opts) {

@@ -5,7 +5,8 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { crearMedicion, leerActiva, esDelSitio, iniciarMedicion, medir, DESTINO } from '../js/medicion.js';
+import { crearMedicion, leerActiva, esDelSitio, iniciarMedicion, medir, rutaDelFragmento, DESTINO } from '../js/medicion.js';
+import { llegaAlUmbral } from '../js/quiz.js';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const leer = f => readFileSync(join(raiz, f), 'utf8');
@@ -69,6 +70,30 @@ function probarModulo() {
     'js/medicion.js', 'cada pantalla va como $pageview con su ruta, su sección y el reel de origen', JSON.stringify(v.properties));
   check(v.properties.$current_url === 'https://sacaelregistro.com.ar/#/catalogo' && !JSON.stringify(v).includes('nombre'),
     'js/medicion.js', 'no manda lo que se escribe en la ruta (la búsqueda del catálogo)', v.properties.$current_url);
+  // PostHog arma sus páginas con $pathname, que sin la ruta del fragmento sería «/» en todo el teórico.
+  const rutas = [['', ''], ['#/', ''], ['#/preguntas', '#/preguntas'], ['#/catalogo?q=mi%20nombre', '#/catalogo'], ['#/examen/', '#/examen'],
+    ['#/cochera/como', '#/cochera/como'], ['#traspaso=eyJhIjoxfQ', ''], ['#contenido', ''], ['#/ñandú', '']];
+  const malRuta = rutas.filter(([h, r]) => rutaDelFragmento(h) !== r);
+  check(!malRuta.length, 'js/medicion.js', 'la ruta del fragmento va sin parámetros y sin lo que no es una ruta (el traspaso)',
+    malRuta.map(([h]) => `${h} → ${rutaDelFragmento(h)}`).join(' '));
+  const paginas = ['#/examen', '#/catalogo?q=mi%20nombre', '#/', '', '#traspaso=eyJhIjoxfQ']
+    .map(hash => { crear({ ubicacion: lugar('sacaelregistro.com.ar', hash) }).visita(); return ultimo().properties; });
+  check(paginas.map(p => p.$pathname).join(' ') === '/#/examen /#/catalogo / / /' && paginas[0].$current_url === 'https://sacaelregistro.com.ar/#/examen'
+    && paginas[4].$current_url === 'https://sacaelregistro.com.ar/',
+  'js/medicion.js', 'cada pantalla del teórico es una página en PostHog: la ruta va en $pathname (la portada, «/»)', paginas.map(p => p.$pathname).join(' '));
+  // Con router, la página es la pantalla que dibuja: una ruta que no existe es la portada. Si el router
+  // no da una ruta (o todavía no arrancó), la del fragmento.
+  const conPantalla = (hash, pantalla) => {
+    crearMedicion({ almacen: memoria(), enviar, ahora, ubicacion: lugar('sacaelregistro.com.ar', hash), pantalla }).visita();
+    return ultimo().properties.$pathname;
+  };
+  const segunRouter = [conPantalla('#/examen/', () => '/'), conPantalla('#/nada', () => '/'), conPantalla('#/3', () => '/cochera/como'),
+    conPantalla('#/', () => '/catalogo?q=mi nombre'), conPantalla('#/examen', () => null),
+    conPantalla('#/examen', () => { throw new ReferenceError('antes de arrancar'); })];
+  check(segunRouter.join(' ') === '/ / /#/cochera/como /#/catalogo /#/examen /#/examen', 'js/medicion.js',
+    'la página es la pantalla que dibuja el router (una ruta que no existe, la portada); sin router, la del fragmento', segunRouter.join(' '));
+  crear({ fijas: { seccion: 'juego' }, ubicacion: { ...lugar('sacaelregistro.com.ar', '#/cochera/como'), pathname: '/juego/' } }).visita();
+  check(ultimo().properties.$pathname === '/juego/#/cochera/como', 'js/medicion.js', 'en el juego, la página lleva el nivel', ultimo().properties.$pathname);
   const anteriores = ['https://sacaelregistro.com.ar/?r=reel03&fbclid=PAZXabc', 'https://otro.ejemplo/leer?usuario=ana#x', 'https://l.instagram.com/', '']
     .map(referente => { crear({ referente }).visita(); return ultimo().properties; });
   check(anteriores.map(p => p.$referrer).join(' ') === 'https://sacaelregistro.com.ar/ https://otro.ejemplo/leer https://l.instagram.com/ $direct'
@@ -273,13 +298,25 @@ function probarEventos() {
     const i = app.indexOf(`function ${nombre}(`);
     return i < 0 ? '' : app.slice(i, app.indexOf('\n}\n', i));
   };
-  check(/iniciarMedicion\(\{ ubicacion: location, referente: document\.referrer, entorno: entornoDelNavegador \}\)/.test(app),
-    'js/app.js', 'la app arranca la medición de la página');
+  check(/iniciarMedicion\(\{ ubicacion: location, referente: document\.referrer, entorno: entornoDelNavegador, pantalla: \(\) => rutaMedida \}\)/.test(app),
+    'js/app.js', 'la app arranca la medición de la página, con la pantalla que mide el router');
+  const juego = leer('juego/js/principal.js');
+  check(/pantalla: rutaDelJuego \}\)/.test(juego) && /function rutaDelJuego\(\) \{\s*const n = nivelDeRuta\(location\.hash, location\.search\);/.test(juego),
+    'juego/js/principal.js', 'el juego mide la pantalla que dibuja su router (los links viejos, como su nivel)');
   const navegar = cuerpo('navegar');
   check((navegar.match(/medirVista\(/g) || []).length === 2 && navegar.indexOf('medirVista(') > navegar.indexOf('location.replace('),
     'js/app.js', 'cada pantalla cuenta una visita (no los links viejos del juego, que redirigen)');
   check(/medicion\.evento\('practica_iniciada'/.test(cuerpo('iniciarQuiz')), 'js/app.js', 'se cuenta cada práctica o examen que empieza');
   check(/medicion\.evento\('practica_terminada'/.test(cuerpo('entregar')), 'js/app.js', 'y cada uno que se termina, con su porcentaje');
+  check(/const primera = sesion\.respuestas\[sesion\.actual\] === null;[^\n]*\n\s*responder\(sesion, i\);\n\s*if \(primera\) \{\s*medicion\.evento\('pregunta_respondida', \{[^}]*item: claveDeItem\(item\), correcta: i === item\.correcta/.test(cuerpo('renderPregunta')),
+    'js/app.js', 'cada pregunta respondida, una sola vez (en el examen, la primera opción elegida), con su ítem y si fue correcta');
+  check(/if \(opts\.tipo === 'examen'\) medicion\.evento\('examen_empezado'/.test(cuerpo('iniciarQuiz')), 'js/app.js', 'el examen completo que empieza');
+  check(/if \(opts\.tipo === 'examen'\) \{\s*medicion\.evento\('examen_terminado', \{[^}]*puntaje: r\.porcentaje, aprobado: llegaAlUmbral\(r, APROBADO_DESDE\),\s*aprobado_desde: APROBADO_DESDE,/.test(cuerpo('entregar')),
+    'js/app.js', 'y el que se entrega, con puntaje, aprobado y el umbral que se usó');
+  const umbral = [[53, 70, true], [52, 70, false], [30, 40, true], [299, 400, false], [0, 0, false]];
+  const malUmbral = umbral.filter(([correctas, total, si]) => llegaAlUmbral({ correctas, total }, 75) !== si);
+  check(!malUmbral.length, 'js/quiz.js', 'aprobado con la cuenta exacta: 53 de 70 sí, 52 de 70 no, 30 de 40 justo, 299 de 400 no (74,75 %, que se mostraría 75), sin ítems no',
+    malUmbral.map(([c, t]) => `${c}/${t}`).join(' '));
   check(/medicion\.evento\('senales_guardadas'/.test(cuerpo('iniciarGuardarSenales')), 'js/app.js', 'se cuenta quién guarda las señales sin conexión');
   check(/addEventListener\('appinstalled', \(\) => medicion\.evento\('app_instalada'\)\)/.test(app), 'js/app.js', 'se cuenta la instalación de la app');
   const simulador = leer('js/estacionamiento/simulador.js');
@@ -288,7 +325,7 @@ function probarEventos() {
     'js/estacionamiento/simulador.js', 'se cuenta cada maniobra terminada en el simulador (una vez por intento)');
   // Nada de la persona: ni respuestas, ni textos, ni lo que escribió.
   const eventos = [...app.matchAll(/medicion\.evento\('(\w+)', \{([\s\S]*?)\}\);/g), ...simulador.matchAll(/medir\('(\w+)', \{([\s\S]*?)\}\);/g)];
-  check(eventos.length >= 4 && eventos.every(m => !/enunciado|respuesta:|opciones|texto|titulo|nombre/.test(m[2])),
+  check(eventos.length >= 4 && eventos.every(m => !/enunciado|respuesta:|opciones|texto|titulo|nombre|opcion\b|elegid|eleccion|letra\(/.test(m[2])),
     'js/app.js', 'los eventos no llevan preguntas, respuestas ni textos', eventos.map(m => m[1]).join(', '));
 }
 

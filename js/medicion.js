@@ -25,7 +25,7 @@ export const DESTINO = {
 // así no se pierden el regreso de quien ya jugó ni la medición que alguien apagó.
 const PREFIJO = 'estacionar:';
 const SESION_MAX_MS = 30 * 60 * 1000;   // 30 minutos sin eventos: sesión nueva
-const REGISTRO_MAX = 60;
+const REGISTRO_MAX = 200;   // lo que lista window.__medicion.eventos: entra un examen entero (70 preguntas)
 const VERSION = '2026-12-11';
 const CAMPOS_UTM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
 
@@ -82,6 +82,18 @@ export function leerOrigen(search) {
   if (ref && limpio(ref)) o.ref = limpio(ref);
   for (const c of CAMPOS_UTM) { const v = p.get(c); if (v && limpio(v)) o[c] = limpio(v); }
   return o;
+}
+
+// La ruta de la pantalla, que en el sitio y en el juego va en el fragmento: «#/examen»,
+// «#/cochera/como». Va en `$pathname`, que sin esto sería «/» en todo el teórico: la
+// pestaña «Paths» de Web Analytics y los insights agrupan por esa propiedad. «Entry paths»,
+// «End paths», el rebote por página y «Page reports» no: salen de la dirección cortada en
+// el «#» y siguen viendo «/» (CLAUDE.md, «Medición»). Sin los parámetros de la ruta
+// (#/catalogo?q=…: pueden traer lo que la persona escribió) ni lo que no sea una ruta
+// (#traspaso=…); vacía en la portada («#/» o sin fragmento).
+export function rutaDelFragmento(hash) {
+  const m = String(hash || '').match(/^#((?:\/[\w-]+)+)/);
+  return m ? `#${m[1].slice(0, 80)}` : '';
 }
 
 function dominioDe(url) {
@@ -150,6 +162,8 @@ export function crearMedicion({
   referente = '',
   entorno = () => ({}),         // { ua, pantallaAncho, pantallaAlto, ventanaAncho, ventanaAlto, instalada }
   fijas = {},                   // propiedades de todos los eventos de la página (p. ej. { seccion: 'juego' })
+  pantalla = null,              // opcional: () => la ruta de la pantalla que dibuja el router («/examen», «/cochera/como»,
+                                // «/» en la portada); si no la da (o todavía no arrancó), la del fragmento
   almacen = almacenLocal(),
   enviar = enviarPorRed,
   ahora = () => Date.now(),
@@ -201,17 +215,27 @@ export function crearMedicion({
     return s;
   }
 
+  // La de la pantalla que se ve: una ruta que no existe es la portada (o el menú del juego) y
+  // un link viejo, la pantalla a la que lleva. Sin router, la forma del fragmento.
+  function rutaDePantalla() {
+    try {
+      const r = pantalla && pantalla();
+      if (typeof r === 'string') return rutaDelFragmento(`#${r}`);
+    } catch (e) { /* el router todavía no arrancó */ }
+    return rutaDelFragmento(ubicacion.hash);
+  }
+
   function propiedadesBase(s) {
     const e = entorno() || {};
     const d = describirEntorno(e.ua);
+    // Sin los parámetros de la dirección ni los de la ruta: pueden traer lo que la persona escribió.
+    const ruta = rutaDePantalla();
     const p = {
       $lib: 'sacaelregistro',
       $lib_version: VERSION,
-      // Sin los parámetros de la dirección ni los de la ruta (#/catalogo?q=…): pueden
-      // traer lo que la persona escribió.
-      $current_url: `${ubicacion.origin || ''}${ubicacion.pathname || ''}${String(ubicacion.hash || '').split('?')[0]}`,
+      $current_url: `${ubicacion.origin || ''}${ubicacion.pathname || ''}${ruta}`,
       $host: ubicacion.hostname || '',
-      $pathname: ubicacion.pathname || '',
+      $pathname: `${ubicacion.pathname || ''}${ruta}`,   // «/#/examen», «/juego/#/cochera»: la pantalla, para PostHog
       $os: d.os,
       $browser: d.navegador,
       $device_type: d.dispositivo,

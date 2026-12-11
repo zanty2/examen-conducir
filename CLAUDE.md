@@ -241,7 +241,8 @@ estilo de Vercel, escena del simulador, casilla en el pie) están en «Integraci
 - Abrir `examen-conducir.vercel.app` en un celular que haya usado el teórico viejo y confirmar que llega al dominio
   nuevo con su progreso: es lo único de la mudanza que no se puede comprobar sin un dispositivo real.
 - **De la investigación del 2026-12-11** (cada informe termina con sus preguntas). Las que destraban trabajo:
-  - en qué municipio y año rindió, qué maniobras le tomaron y cómo fue el teórico (preguntas, tiempo y nota);
+  - en qué municipio y año rindió, qué maniobras le tomaron y cómo fue el teórico (preguntas, tiempo y nota; con la
+    nota se corrige `APROBADO_DESDE` en `js/app.js`, que la medición usa provisoriamente en 75 %);
   - si se levanta la espera de «tamaño examen» y del simulacro con nota y tiempo: ya hay reglas oficiales de CABA y de
     la Provincia de Buenos Aires;
   - si lo que se cobre va a llevar preguntas textuales de los bancos oficiales (ninguno trae una licencia que lo cubra
@@ -624,10 +625,50 @@ con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teóri
   visitas, las prácticas, el simulador y todos los del juego llevan además `seccion` (`portada`, `preguntas`,
   `senales`, `examen`, `catalogo`, `estacionamiento` o `juego`):
   - `$pageview` por pantalla, con `ruta` (`/preguntas`, `/continuar`, `/resultado`, `/simulador`…). La misma
-    ruta seguida no se repite y los pasos de la teoría no cuentan aparte.
+    ruta seguida no se repite y los pasos de la teoría no cuentan aparte. Desde el 2026-12-11 (pedido del dueño) la
+    pantalla también va en `$pathname` y `$current_url` de todos los eventos (`/#/examen`, `/#/catalogo`,
+    `/#/resultado`; la portada, `/`; en el juego, `/juego/#/cochera`). Sale del router (la opción `pantalla` de
+    `crearMedicion`: en el teórico, la última pantalla medida; en el juego, `nivelDeRuta`), así que una ruta que no
+    existe cuenta como la portada o el menú y un link viejo del juego (`#/3`, `?n=3`), como su nivel. Va sin
+    parámetros ni lo que no sea una ruta (`rutaDelFragmento()`): antes `$current_url` llevaba el fragmento hasta el
+    `?`, `#traspaso=…` incluido, y `$pathname` era `/` en todo el teórico. Lo registrado antes se separa por
+    `seccion`, que estuvo siempre. La tanda en curso es `/#/continuar` y su resultado `/#/resultado` en todas las
+    secciones: esas dos se separan por `seccion`.
+  - **Qué vistas de PostHog separan las pantallas:** la pestaña «Paths» de Web Analytics (vistas y visitantes), los
+    insights con desglose o filtro por `$pathname` o `seccion`, el insight «Paths» y el SQL. **No las separan**
+    «Entry paths», «End paths», la columna de rebote de «Paths» ni «Page reports»: PostHog las arma con la dirección
+    cortada en el `#` (`path($current_url)`), así que ahí el teórico entero sigue siendo `/`, y el rebote de `/`
+    junta todas sus sesiones (no es el de la portada). Separarlas ahí pediría rutas reales en lugar de `#/…`: lo
+    decide el dueño. Por qué sección entra la gente (PostHog → SQL; para la pantalla exacta, `$pathname` en lugar
+    de `seccion`):
+
+    ```sql
+    SELECT entrada, count() AS sesiones
+    FROM (
+      SELECT properties.$session_id AS sesion, argMin(properties.seccion, timestamp) AS entrada
+      FROM events
+      WHERE event = '$pageview' AND timestamp > now() - INTERVAL 30 DAY
+        AND properties.prueba IS NULL AND coalesce(properties.ref, '') != 'prueba'
+      GROUP BY sesion
+    )
+    GROUP BY entrada
+    ORDER BY sesiones DESC
+    ```
+
   - `practica_iniciada` y `practica_terminada`, con `tipo` (`preguntas`, `senales`, `examen` o `errores`),
     `correccion`, `enfoque`, `modo`, `bn` e `items`. Al terminar suman `correctas`, `porcentaje`,
-    `sin_responder` y, en el examen, `segundos`. Un evento por práctica, no uno por pregunta.
+    `sin_responder` y, en el examen, `segundos`.
+  - `pregunta_respondida` (desde el 2026-12-11, pedido del dueño), una por ítem de la tanda: la primera opción que
+    se elige (en el examen se puede cambiar hasta entregar; lo final va en `examen_terminado`). Lleva lo de la
+    práctica, `item` (la clave del ítem: `q001`, `senal:<id>` o `forma:<id>`), `correcta`, `posicion` y
+    `reintento` si es uno que volvió al final de la tanda. Ni el texto ni la opción elegida. Las preguntas
+    equivalentes (las parejas de `GRUPOS_PREGUNTAS`, en `js/quiz.js`) comparten `item`, como en el historial.
+  - `examen_empezado` y `examen_terminado` (desde el 2026-12-11), solo del examen completo y además de los de
+    práctica: lo de la práctica, `items` y, al empezar, `mezclado` (señales entreveradas con las preguntas); al
+    terminar, `correctas`, `puntaje` (el porcentaje de la pantalla),
+    `aprobado`, `aprobado_desde`, `sin_responder` y `segundos`. **`aprobado` es provisorio:** la pantalla no da un
+    umbral (depende del municipio) y la medición usa 75 %, el de la Provincia de Buenos Aires (30 de 40), hasta
+    que el dueño diga el suyo (`APROBADO_DESDE` en `js/app.js`; cada evento lleva el que usó, en `aprobado_desde`).
   - `simulador_terminado`, una vez por intento: `maniobra`, `modo`, `ayudas`, `nota`, `movimientos`,
     `segundos`, `contactos`, `desde_paso` y `sentido`.
   - `senales_guardadas` (guardar sin conexión) y `app_instalada`, sin sección: se hacen desde cualquier pantalla.
@@ -640,7 +681,7 @@ con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teóri
       repetirla la vuelve a 0).
     - `compartido`.
 - **Pruebas:** `test/test-medicion.mjs` (dentro de `node test/test.mjs`) y las del juego. En el navegador,
-  `window.__medicion.eventos` lista lo registrado en la página (solo lectura); en el juego,
+  `window.__medicion.eventos` lista lo registrado en la página (los últimos 200, solo lectura); en el juego,
   `window.__juego.eventos` y `window.__juego.medicionActiva`.
 
 ## Invariantes que no deben romperse

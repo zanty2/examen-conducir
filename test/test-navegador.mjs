@@ -403,6 +403,71 @@ try {
     await contexto.close();
   }
 
+  // ------------------------- la medición del teórico: secciones, preguntas y examen
+  // Lo que puede llevar una pregunta respondida, además de lo común (lo que empieza con $ o utm_):
+  // la práctica, el ítem y si fue correcta. Nada de la opción elegida.
+  const DE_UNA_PREGUNTA = ['evento', 'instagram', 'instalada', 'prueba', 'ref', 'tipo', 'seccion', 'correccion', 'enfoque', 'modo', 'bn',
+    'item', 'correcta', 'posicion', 'reintento'];
+  const clavesDeMas = e => Object.keys(e).filter(k => !k.startsWith('$') && !k.startsWith('utm_') && !DE_UNA_PREGUNTA.includes(k));
+  {
+    const { contexto, pagina, errores } = await abrir();
+    const vistas = () => pagina.evaluate(() => window.__medicion.eventos.filter(e => e.evento === '$pageview').map(e => `${e.$pathname} ${e.seccion}`));
+    await pagina.goto(`${BASE}#/preguntas`);
+    await lista(pagina);
+    for (const ruta of ['#/senales', '#/catalogo?q=pare', '#/estacionamiento', '#/examen', '#/nada']) {
+      const antes = (await vistas()).length;
+      await pagina.evaluate(r => { location.hash = r; }, ruta);
+      await pagina.waitForFunction(n => window.__medicion.eventos.filter(e => e.evento === '$pageview').length > n, antes, { timeout: 5000 }).catch(() => {});
+    }
+    const paginas = await vistas();
+    ok(paginas.join(' · ') === '/#/preguntas preguntas · /#/senales senales · /#/catalogo catalogo · /#/estacionamiento estacionamiento · /#/examen examen · / portada',
+      'cada sección del teórico manda su $pageview con la ruta en $pathname (sin lo buscado en el catálogo; una ruta que no existe, la portada)', paginas.join(' · '));
+    // Una práctica de preguntas: la respuesta, una vez, con el ítem y si fue correcta.
+    await pagina.evaluate(() => { location.hash = '#/preguntas'; });
+    await pagina.locator('#app form button[type="submit"]').click();
+    await pagina.locator('.opcion').first().waitFor();
+    await pagina.waitForTimeout(600);   // la pregunta ignora los toques que llegan apenas aparece
+    await pagina.locator('.opcion').first().click();
+    await pagina.locator('.feedback').waitFor({ timeout: 3000 }).catch(() => {});
+    const practica = await pagina.evaluate(() => window.__medicion.eventos.filter(e => e.evento === 'pregunta_respondida'));
+    ok(practica.length === 1 && practica[0].tipo === 'preguntas' && practica[0].seccion === 'preguntas' && /^q\d+$/.test(practica[0].item)
+      && typeof practica[0].correcta === 'boolean' && practica[0].posicion === 1 && !clavesDeMas(practica[0]).length && practica[0].$pathname === '/#/continuar',
+    'responder en la práctica manda pregunta_respondida con el ítem, si fue correcta y la posición (nada de la opción elegida), desde la página de la tanda',
+    JSON.stringify(practica.map(e => ({ ...e, deMas: clavesDeMas(e) }))));
+    ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
+    await contexto.close();
+  }
+  {
+    const { contexto, pagina, errores } = await abrir();
+    await pagina.goto(`${BASE}#/examen`);
+    await lista(pagina);
+    await pagina.locator('#app form button[type="submit"]').click();
+    await pagina.locator('.opcion').first().waitFor();
+    await pagina.waitForTimeout(600);
+    await pagina.locator('.opcion').nth(0).click();
+    await pagina.locator('.opcion').nth(1).click();   // en el examen se puede cambiar: cuenta la primera
+    await pagina.locator('#entregar').click();
+    await pagina.locator('#confirmar-entrega').waitFor();
+    await pagina.waitForTimeout(600);
+    await pagina.locator('#confirmar-entrega').click();
+    await pagina.waitForFunction(() => window.__medicion.eventos.some(e => e.evento === 'examen_terminado'), null, { timeout: 5000 }).catch(() => {});
+    const ev = await pagina.evaluate(() => window.__medicion.eventos);
+    const [empezado] = ev.filter(e => e.evento === 'examen_empezado');
+    const respondidas = ev.filter(e => e.evento === 'pregunta_respondida');
+    const [terminado] = ev.filter(e => e.evento === 'examen_terminado');
+    ok(empezado && empezado.items === 70 && empezado.seccion === 'examen' && empezado.prueba !== true,
+      'el examen completo manda examen_empezado', JSON.stringify(empezado));
+    ok(respondidas.length === 1 && respondidas[0].tipo === 'examen' && respondidas[0].posicion === 1 && !clavesDeMas(respondidas[0]).length,
+      'en el examen, cambiar la opción no cuenta otra pregunta respondida (y tampoco lleva la opción)', JSON.stringify(respondidas.map(e => ({ ...e, deMas: clavesDeMas(e) }))));
+    ok(terminado && terminado.items === 70 && terminado.sin_responder === 69 && terminado.aprobado === false && terminado.aprobado_desde === 75
+      && terminado.puntaje === Math.round(terminado.correctas / 70 * 100) && Number.isFinite(terminado.segundos),
+    'al entregarlo, examen_terminado con puntaje, aprobado y el umbral usado', JSON.stringify(terminado));
+    const ultima = ev.filter(e => e.evento === '$pageview').pop();
+    ok(ultima && ultima.$pathname === '/#/resultado' && ultima.seccion === 'examen', 'y el resultado es su propia página, de la sección del examen', JSON.stringify(ultima && [ultima.$pathname, ultima.seccion]));
+    ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
+    await contexto.close();
+  }
+
   // ------------------------------------- sin conexión, con el service worker
   // Sin abrir(): las rutas de Playwright no ven lo que pide el service worker.
   {

@@ -139,6 +139,13 @@ function enrutar() {
   if (cambia) $(n ? '#lienzo' : '#menu h1').focus({ preventScroll: true });
 }
 
+// La pantalla que se ve, para la medición: la que dibuja enrutar() («#/3» y «?n=3», los links
+// viejos, son «/cochera»; lo que no es un nivel, el menú).
+function rutaDelJuego() {
+  const n = nivelDeRuta(location.hash, location.search);
+  return n ? `${rutaDe(n).slice(1)}${/\/como\/?$/.test(location.hash) ? '/como' : ''}` : '/';
+}
+
 function orientacionActual() {
   return girado ? 'forzado' : horizontal ? 'horizontal' : 'vertical';
 }
@@ -820,7 +827,7 @@ function arrancar() {
   if (salto) salto.addEventListener('click', e => { e.preventDefault(); $(nivel ? '#lienzo' : '#menu').focus({ preventScroll: true }); });
   aplicarManejo();
   // La medición de todo el sitio: una sola elección la apaga (acá en Ajustes o en el pie del sitio).
-  medicion = iniciarMedicion({ ubicacion: location, referente: document.referrer, entorno: entornoDelNavegador, fijas: { seccion: 'juego' } });
+  medicion = iniciarMedicion({ ubicacion: location, referente: document.referrer, entorno: entornoDelNavegador, fijas: { seccion: 'juego' }, pantalla: rutaDelJuego });
   pintor = crearPintor($('#lienzo'));
   sonido = crearSonido();
   sonido.fijarActivo(ajustes.sonido);

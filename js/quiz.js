@@ -230,6 +230,12 @@ export function rebarajarItem(item) {
   return { ...item, opciones: orden.map(i => item.opciones[i]), correcta: orden.indexOf(item.correcta) };
 }
 
+// ¿Llegó al `porcentaje` pedido? Con la cuenta exacta (52 de 70 es 74,3 %, aunque se
+// muestre redondeado) y sin ítems, no. Solo lo usa la medición del examen.
+export function llegaAlUmbral(r, porcentaje) {
+  return r.total > 0 && r.correctas * 100 >= porcentaje * r.total;
+}
+
 // Aciertos por tipo de ítem y, en las señales, por categoría (de la que más
 // cuesta a la que menos). Las sesiones viejas no traen la categoría.
 export function desgloseResultado(r) {
