@@ -744,6 +744,8 @@ try {
     const respondidas = (await guardada(vieja)).sesion.respuestas.filter(r => r !== null).length;
     ok(respondidas === 6, 'y un toque ahí no pisa lo contestado en la otra', `${respondidas} respondidas`);
     await nueva.reload();
+    await nueva.locator('#entregar').waitFor();
+    await nueva.waitForTimeout(540); // el ítem no atiende los toques de los primeros 500 ms
     await nueva.locator('#entregar').click();
     await nueva.waitForTimeout(550); // «Entregar examen» no atiende el segundo toque de «Revisar examen»
     await nueva.locator('#confirmar-entrega').click();
@@ -900,6 +902,25 @@ try {
     });
     ok(await casilla.isChecked() === medir && await guardada(pagina) !== null && await pagina.locator('#confirmar-entrega').count() === 1,
       'un doble toque en «Revisar examen» no cambia la medición ni entrega el examen');
+    // En el examen la barra de abajo no se mueve: el segundo toque caía otra vez en «Siguiente»
+    // (salteaba un ítem) o en «←», y si el ítem nuevo es corto, en «Salir» (sacaba del examen).
+    await pagina.locator('#volver-item').click();
+    await pagina.waitForTimeout(540);
+    const desde = (await guardada(pagina)).sesion.actual;
+    const actual = async () => (await guardada(pagina)).sesion.actual;
+    const enElExamen = async () => await pagina.locator('.quiz-contador').count() === 1;
+    const tocarYTocar = (primero, segundo) => pagina.evaluate(([a, b]) => new Promise(listo => {
+      document.querySelector(a)?.click();
+      setTimeout(() => { document.querySelector(b)?.click(); listo(); }, 150);
+    }), [primero, segundo]);
+    await tocarYTocar('#siguiente', '#siguiente');
+    ok(await actual() === desde + 1, 'en el examen, un doble toque en «Siguiente» pasa un solo ítem', `del ${desde + 1} al ${await actual() + 1}`);
+    await pagina.waitForTimeout(540);
+    await tocarYTocar('#siguiente', '#salir');
+    ok(await enElExamen() && await actual() === desde + 2, 'y si el segundo toque cae en «Salir», no saca del examen', await pagina.evaluate(() => location.hash));
+    await pagina.waitForTimeout(540);
+    await tocarYTocar('#anterior', '#anterior');
+    ok(await enElExamen() && await actual() === desde + 1, 'un doble toque en «←» vuelve un solo ítem', `ítem ${await actual() + 1}`);
     await contexto.close();
   }
 
@@ -1050,6 +1071,8 @@ try {
 
     await pagina.goto(`${BASE}#/examen`);
     await pagina.locator('#app form button[type="submit"]').click();
+    await pagina.locator('#entregar').waitFor();
+    await pagina.waitForTimeout(540); // el ítem no atiende los toques de los primeros 500 ms
     await pagina.locator('#entregar').click();
     await pagina.locator('.revision-resumen').waitFor();
     const revision = await pagina.evaluate(() => {

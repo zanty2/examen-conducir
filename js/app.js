@@ -656,6 +656,13 @@ function renderPregunta(sesion, opts) {
   const veredicto = v.querySelector('.quiz-veredicto');
   const montadoEn = performance.now();
   let barraDesde = -Infinity;
+  // Doble toque: el segundo cae en lo que quedó bajo el dedo en el ítem nuevo. Puede ser una
+  // opción (una respuesta fantasma) o, en el examen, la barra de abajo, que no se mueve:
+  // «Siguiente» o «←» otra vez (salteaba un ítem) o, si el ítem es corto, «Salir» (sacaba del
+  // examen). Nada del ítem atiende los primeros 500 ms: el toque se frena antes de llegar.
+  v.addEventListener('click', e => {
+    if (performance.now() - montadoEn < 500) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
 
   // Al empezar (o retomar) un examen o una práctica de señales se precargan
   // todas sus imágenes; en los ítems siguientes ya están pedidas.
@@ -692,9 +699,6 @@ function renderPregunta(sesion, opts) {
   if (opts.feedback && elegida !== null) mostrarFeedback(elegida);
 
   botones.forEach(b => b.addEventListener('click', () => {
-    // Evita respuestas fantasma: el click que montó la vista puede volver a
-    // dispararse sobre la opción que quedó en la misma posición.
-    if (performance.now() - montadoEn < 500) return;
     const i = Number(b.dataset.i);
     const primera = sesion.respuestas[sesion.actual] === null;   // en el examen se puede cambiar: cuenta la primera
     responder(sesion, i);
