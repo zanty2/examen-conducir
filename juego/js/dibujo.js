@@ -11,6 +11,7 @@ const P = {
   vereda: '#bdb5a8',
   veredaJunta: 'rgba(0,0,0,0.07)',
   cordon: '#e7e1d4',
+  bajada: '#a59e92',
   arbol: '#4d7a46',
   arbolLuz: '#5f8f56',
   piso: '#8f949b',
@@ -28,6 +29,7 @@ const P = {
   guiaAdelante: 'rgba(255,214,64,0.85)',
   guiaAtras: 'rgba(120,200,255,0.9)',
   toque: '#ff3b30',
+  baliza: '#ffab1f',
 };
 
 const ZOOM_MAX_DPR = 2;
@@ -177,10 +179,51 @@ function pintarRuedasEncima(ctx, est) {
   ctx.restore();
 }
 
+// Luces de giro: las cuatro (balizas del que está en doble fila) o solo las de
+// la derecha (el guiño del que espera un lugar).
+function pintarBalizas(ctx, r) {
+  ctx.save();
+  ctx.translate(r.cx, r.cy);
+  ctx.rotate(r.ang);
+  for (const y of r.balizas === 'derecha' ? [1] : [-1, 1]) {
+    for (const x of [-1, 1]) {
+      const cx = x * (r.largo / 2 - 0.1), cy = y * (r.ancho / 2 - 0.14);
+      ctx.fillStyle = 'rgba(255,171,31,0.35)';
+      ctx.beginPath(); ctx.arc(cx, cy, 0.34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = P.baliza;
+      ctx.beginPath(); ctx.arc(cx, cy, 0.12, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+// Flecha centrada en (x, y) que apunta a `rumbo`. Medidas desde el centro: punta,
+// hombro y cola a lo largo; media ala y media caña a lo ancho.
+function pintarFlecha(ctx, x, y, rumbo, { punta, hombro, cola, ala, cana }) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rumbo);
+  ctx.beginPath();
+  ctx.moveTo(punta, 0);
+  ctx.lineTo(hombro, ala);
+  ctx.lineTo(hombro, cana);
+  ctx.lineTo(-cola, cana);
+  ctx.lineTo(-cola, -cana);
+  ctx.lineTo(hombro, -cana);
+  ctx.lineTo(hombro, -ala);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
 function pintarCalle(ctx, nivel, vis) {
   const d = nivel.decorado;
   ctx.fillStyle = P.asfalto;
   ctx.fillRect(vis.x1, vis.y1, vis.x2 - vis.x1, vis.y2 - vis.y1);
+  for (const p of d.pisos || []) {
+    ctx.fillStyle = P[p.color];
+    ctx.fillRect(p.x1, p.y1, p.x2 - p.x1, p.y2 - p.y1);
+  }
   for (const v of d.veredas) {
     const x1 = v.cx - v.largo / 2, y1 = v.cy - v.ancho / 2;
     ctx.fillStyle = P.vereda;
@@ -188,14 +231,28 @@ function pintarCalle(ctx, nivel, vis) {
     ctx.strokeStyle = P.veredaJunta;
     ctx.lineWidth = 0.03;
     ctx.beginPath();
-    for (let x = Math.ceil(x1 / 0.6) * 0.6; x < x1 + v.largo; x += 0.6) { ctx.moveTo(x, Math.max(y1, vis.y1)); ctx.lineTo(x, Math.min(y1 + v.ancho, vis.y2)); }
-    for (let y = Math.ceil(vis.y1 / 0.6) * 0.6; y < vis.y2; y += 0.6) { ctx.moveTo(x1, y); ctx.lineTo(x1 + v.largo, y); }
+    const yDesde = Math.max(y1, vis.y1), yHasta = Math.min(y1 + v.ancho, vis.y2);
+    for (let x = Math.ceil(x1 / 0.6) * 0.6; x < x1 + v.largo; x += 0.6) { ctx.moveTo(x, yDesde); ctx.lineTo(x, yHasta); }
+    for (let y = Math.ceil(yDesde / 0.6) * 0.6; y < yHasta; y += 0.6) { ctx.moveTo(x1, y); ctx.lineTo(x1 + v.largo, y); }
     ctx.stroke();
   }
+  // Cordón de punta a punta (un número) o cortado en una bajada ({ x, y1, y2 }).
   ctx.fillStyle = P.cordon;
-  for (const x of d.cordones) {
-    const izquierdo = x < 5;
-    ctx.fillRect(izquierdo ? x - 0.16 : x, vis.y1, 0.16, vis.y2 - vis.y1);
+  for (const c of d.cordones) {
+    const { x, y1, y2 } = typeof c === 'number' ? { x: c, y1: vis.y1, y2: vis.y2 } : c;
+    ctx.fillRect(x < 5 ? x - 0.16 : x, y1, 0.16, y2 - y1);
+  }
+  // Entrada de garaje: el cordón amarillo en todo el hueco (por eso no hay nadie
+  // estacionado), la bajada y el portón cerrado, de 2,5 m.
+  for (const g of d.entradas || []) {
+    const lado = g.x < 5 ? -1 : 1, centro = (g.y1 + g.y2) / 2;
+    const franja = (desde, hasta, y1, y2) => ctx.fillRect(g.x + lado * (lado < 0 ? hasta : desde), y1, hasta - desde, y2 - y1);
+    ctx.fillStyle = P.bajada;
+    franja(0, 1.2, centro - 1.25, centro + 1.25);
+    ctx.fillStyle = P.peligro;
+    franja(0, 0.16, g.y1, g.y2);
+    ctx.fillStyle = P.pared;
+    franja(1.1, 1.3, centro - 1.25, centro + 1.25);
   }
   for (const a of d.arboles) {
     ctx.fillStyle = 'rgba(0,0,0,0.18)';
@@ -205,19 +262,10 @@ function pintarCalle(ctx, nivel, vis) {
     ctx.fillStyle = P.arbolLuz;
     ctx.beginPath(); ctx.arc(a.x - a.r * 0.25, a.y - a.r * 0.25, a.r * 0.55, 0, Math.PI * 2); ctx.fill();
   }
-  // flecha de mano única pintada en el asfalto
+  // flechas de mano única pintadas en el asfalto (hacia arriba, si no dicen otra cosa)
   ctx.fillStyle = 'rgba(232,227,214,0.55)';
   for (const f of d.flechas) {
-    ctx.beginPath();
-    ctx.moveTo(f.x, f.y - 1.3);
-    ctx.lineTo(f.x + 0.55, f.y - 0.45);
-    ctx.lineTo(f.x + 0.18, f.y - 0.45);
-    ctx.lineTo(f.x + 0.18, f.y + 1.1);
-    ctx.lineTo(f.x - 0.18, f.y + 1.1);
-    ctx.lineTo(f.x - 0.18, f.y - 0.45);
-    ctx.lineTo(f.x - 0.55, f.y - 0.45);
-    ctx.closePath();
-    ctx.fill();
+    pintarFlecha(ctx, f.x, f.y, f.rumbo === undefined ? -Math.PI / 2 : f.rumbo, { punta: 1.3, hombro: 0.45, cola: 1.1, ala: 0.55, cana: 0.18 });
   }
 }
 
@@ -284,31 +332,30 @@ function pintarZona(ctx, nivel, cumple, quietoFrac, destello) {
   const z = ob.zona;
   const x1 = z.cx - z.largo / 2, y1 = z.cy - z.ancho / 2;
   ctx.save();
+  // Verde: listo. Amarillo: adentro, pero todavía torcido o para el otro lado.
+  const color = cumple.ok ? P.zonaOk : cumple.dentro ? P.zonaCasi : P.zona;
   if (ob.tipo === 'salir') {
     const e = nivel.encuadre;
-    const color = cumple.dentro ? P.zonaOk : P.zona;
+    const baja = ob.rumbo > 0;   // se sale por abajo
+    const desde = Math.max(e.y1, y1), hasta = Math.min(e.y2, y1 + z.ancho);
     ctx.setLineDash([0.45, 0.35]);
     ctx.strokeStyle = color;
     ctx.globalAlpha = 0.55 + 0.45 * destello;
     ctx.lineWidth = 0.08;
     ctx.beginPath();
-    ctx.moveTo(x1, e.y1); ctx.lineTo(x1, e.y2);
-    ctx.moveTo(x1 + z.largo, e.y1); ctx.lineTo(x1 + z.largo, e.y2);
+    ctx.moveTo(x1, hasta);
+    ctx.lineTo(x1, desde);
+    // si empieza adentro del encuadre, se cierra: hay que pasar esa línea
+    if (desde > e.y1) ctx.lineTo(x1 + z.largo, desde); else ctx.moveTo(x1 + z.largo, desde);
+    ctx.lineTo(x1 + z.largo, hasta);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.globalAlpha = 0.5 + 0.5 * destello;
     ctx.fillStyle = color;
-    const cx = z.cx, y = e.y1 + 1.6;
-    ctx.beginPath();
-    ctx.moveTo(cx, y - 1.1); ctx.lineTo(cx + 0.8, y); ctx.lineTo(cx + 0.28, y);
-    ctx.lineTo(cx + 0.28, y + 1.0); ctx.lineTo(cx - 0.28, y + 1.0); ctx.lineTo(cx - 0.28, y);
-    ctx.lineTo(cx - 0.8, y); ctx.closePath(); ctx.fill();
+    pintarFlecha(ctx, z.cx, baja ? e.y2 - 1.6 : e.y1 + 1.6, ob.rumbo, { punta: 1.1, hombro: 0, cola: 1.0, ala: 0.8, cana: 0.28 });
     ctx.restore();
     return;
   }
-  let color = P.zona;
-  if (cumple.ok) color = P.zonaOk;
-  else if (cumple.dentro) color = P.zonaCasi;
   ctx.globalAlpha = cumple.ok ? 0.18 + 0.4 * quietoFrac : 0.10 + 0.15 * destello;
   ctx.fillStyle = cumple.ok ? P.zonaOk : '#ffffff';
   ctx.fillRect(x1, y1, z.largo, z.ancho);
@@ -511,6 +558,9 @@ export function crearPintor(canvas) {
       aMundo(ctx);
       const quietoFrac = Math.min(1, p.quieto / 0.5);
       pintarZona(ctx, nivel, p.cumple, quietoFrac, vista.destello || 0);
+      if (Math.floor(performance.now() / 420) % 2 === 0) {
+        for (const o of nivel.obstaculos) if (o.balizas) pintarBalizas(ctx, o);
+      }
       if (vista.ruta) pintarRuta(vista.ruta);
       if (vista.guias && p.estado === 'jugando') pintarGuias(ctx, p.est, vista.sentidoGuia || 1);
       const r = rectAuto(p.est);

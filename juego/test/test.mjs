@@ -156,26 +156,26 @@ function ponerEn(p, pose) {
   const cx = z.cx + z.largo / 2 - AUTO.ancho / 2 - 0.10; // a 10 cm del cordón
   const p = crearPartida(n);
   ponerEn(p, poseEn(n, cx, z.cy, n.objetivo.rumbo));
-  ok(objetivoCumplido(p.est, n).ok, 'nivel 1: auto bien estacionado cumple el objetivo');
+  ok(objetivoCumplido(p.est, n).ok, 'cuadra: auto bien estacionado cumple el objetivo');
   let pasos = 0;
   while (p.estado === 'jugando' && pasos < 1000) { p.avanzar({ velObjetivo: 0 }, dt); pasos++; }
-  ok(p.estado === 'ganado' && cerca(pasos * dt, QUIETO_PARA_GANAR, 2 * dt), 'nivel 1: gana después de quedarse quieto 0,5 s', `${(pasos * dt).toFixed(3)} s`);
+  ok(p.estado === 'ganado' && cerca(pasos * dt, QUIETO_PARA_GANAR, 2 * dt), 'cuadra: gana después de quedarse quieto 0,5 s', `${(pasos * dt).toFixed(3)} s`);
 
   // 1 cm afuera de la zona (lado de la calle): no gana.
   const lejos = z.cx - z.largo / 2 + AUTO.ancho / 2 - 0.01;
   const p2 = crearPartida(n);
   ponerEn(p2, poseEn(n, lejos, z.cy, n.objetivo.rumbo));
   for (let i = 0; i < 240; i++) p2.avanzar({ velObjetivo: 0 }, dt);
-  ok(p2.estado === 'jugando' && !p2.cumple.dentro, 'nivel 1: a 1 cm de más del cordón no cuenta');
+  ok(p2.estado === 'jugando' && !p2.cumple.dentro, 'cuadra: a 1 cm de más del cordón no cuenta');
 
   // Torcido apenas más que la tolerancia: ya no entra derecho en el lugar.
   const p3 = crearPartida(n);
   ponerEn(p3, poseEn(n, z.cx, z.cy, n.objetivo.rumbo + n.objetivo.tolAngulo + 0.01));
   for (let i = 0; i < 240; i++) p3.avanzar({ velObjetivo: 0 }, dt);
-  ok(p3.estado === 'jugando' && !p3.cumple.ok, 'nivel 1: torcido más que la tolerancia no cuenta');
+  ok(p3.estado === 'jugando' && !p3.cumple.ok, 'cuadra: torcido más que la tolerancia no cuenta');
 
   // Al revés (contramano) no cuenta en la calle.
-  ok(!objetivoCumplido(crearEstado(poseEn(n, cx, z.cy, n.objetivo.rumbo + Math.PI)), n).ok, 'nivel 1: estacionado de contramano no cuenta');
+  ok(!objetivoCumplido(crearEstado(poseEn(n, cx, z.cy, n.objetivo.rumbo + Math.PI)), n).ok, 'cuadra: estacionado de contramano no cuenta');
 }
 
 {
@@ -183,23 +183,44 @@ function ponerEn(p, pose) {
   const p = crearPartida(n);
   ponerEn(p, poseEn(n, 5.0, 8.0, n.objetivo.rumbo));
   p.avanzar({ velObjetivo: 0 }, dt);
-  ok(p.estado === 'ganado', 'nivel 2: con el auto entero en el carril gana enseguida');
+  ok(p.estado === 'ganado', 'encerrado: con el auto entero en el carril gana enseguida');
   const p2 = crearPartida(n);
   ponerEn(p2, poseEn(n, 5.0, 8.0, n.objetivo.rumbo + 20 * Math.PI / 180));
   p2.avanzar({ velObjetivo: 0 }, dt);
-  ok(p2.estado === 'jugando', 'nivel 2: cruzado 20° todavía no salió');
+  ok(p2.estado === 'jugando', 'encerrado: cruzado 20° todavía no salió');
 }
 
 {
   const n = nivelPorClave('cochera');
   const z = n.objetivo.zona;
   for (const rumbo of [0, Math.PI]) {
-    ok(objetivoCumplido(crearEstado(poseEn(n, z.cx, z.cy, rumbo)), n).ok, `nivel 3: centrado en la cochera ${rumbo ? 'de cola' : 'de trompa'} cumple`);
+    ok(objetivoCumplido(crearEstado(poseEn(n, z.cx, z.cy, rumbo)), n).ok, `cochera: centrado en la cochera ${rumbo ? 'de cola' : 'de trompa'} cumple`);
   }
   const torcido = objetivoCumplido(crearEstado(poseEn(n, z.cx, z.cy, n.objetivo.tolAngulo + 0.01)), n);
-  ok(torcido.dentro && !torcido.alineado && !torcido.ok, 'nivel 3: adentro pero torcido más que la tolerancia no cuenta');
+  ok(torcido.dentro && !torcido.alineado && !torcido.ok, 'cochera: adentro pero torcido más que la tolerancia no cuenta');
   const justo = objetivoCumplido(crearEstado(poseEn(n, z.cx, z.cy, n.objetivo.tolAngulo - 0.001)), n);
-  ok(justo.ok, 'nivel 3: torcido apenas menos que la tolerancia cuenta');
+  ok(justo.ok, 'cochera: torcido apenas menos que la tolerancia cuenta');
+}
+
+{
+  // Los niveles de salir: cuenta el auto entero en el carril y mirando para donde se sale.
+  for (const [id, x, y] of [['vuelta', 4.9, 11.2], ['doble-fila', 1.75, 4]]) {
+    const n = nivelPorClave(id);
+    const en = rumbo => objetivoCumplido(crearEstado(poseEn(n, x, y, rumbo)), n);
+    ok(en(n.objetivo.rumbo).ok, `${id}: entero en el carril y para el lado de la flecha cumple`);
+    ok(en(n.objetivo.rumbo + Math.PI).dentro && !en(n.objetivo.rumbo + Math.PI).ok, `${id}: en el carril, pero para el otro lado, no cuenta`);
+    ok(!objetivoCumplido(crearEstado(n.inicio), n).ok, `${id}: al arrancar todavía no salió`);
+  }
+  const p = nivelPorClave('porton'), z = p.objetivo.zona;
+  ok([0, Math.PI].every(r => objetivoCumplido(crearEstado(poseEn(p, z.cx, z.cy, r)), p).ok), 'porton: adentro del garaje cumple de trompa o de cola');
+  // Lo que dice el cartel es lo que mide el hueco.
+  const j = nivelPorClave('justo');
+  ok(cerca(j.objetivo.zona.ancho - AUTO.largo, 0.80, 1e-9) && j.situacion.includes('80 cm'), 'justo: el hueco mide 80 cm más que el auto, como dice el cartel',
+    (j.objetivo.zona.ancho - AUTO.largo).toFixed(2));
+  // Frente a cada garaje no hay nadie estacionado: es lo que deja pegar la vuelta.
+  const v = nivelPorClave('vuelta');
+  ok(v.decorado.entradas.every(g => v.obstaculos.every(o => o.tipo !== 'auto' || Math.abs(o.cx - g.x) > 1.5
+    || o.cy + o.largo / 2 <= g.y1 + 1e-9 || o.cy - o.largo / 2 >= g.y2 - 1e-9)), 'vuelta: las entradas de garaje quedan libres');
 }
 
 {
@@ -211,7 +232,7 @@ function ponerEn(p, pose) {
   const parada = { ...p.est };
   let n2 = 0;
   while (p.estado === 'jugando' && n2++ < 2000) p.avanzar({ deltaObjetivo: 0, velObjetivo: -1 }, dt);
-  ok(p.estado === 'tocado' && p.contacto && p.contacto.obstaculo.modelo === 'suv', 'nivel 2: retroceder derecho toca la camioneta de atrás');
+  ok(p.estado === 'tocado' && p.contacto && p.contacto.obstaculo.modelo === 'suv', 'encerrado: retroceder derecho toca la camioneta de atrás');
   const quieto = { ...p.est };
   p.avanzar({ velObjetivo: 1 }, dt);
   ok(p.est.x === quieto.x && p.est.y === quieto.y, 'después de tocar, el auto no se mueve más');
@@ -255,14 +276,18 @@ for (const n of NIVELES) {
   }
   ok(peor >= 0.02, `nivel ${n.numero}: autos y columnas no se superponen`, peor.toFixed(3));
   ok(typeof n.par === 'number' && n.par >= 1, `nivel ${n.numero}: tiene un mínimo de movimientos (par)`);
+  ok([n.nombre, n.situacion, n.meta, n.idea].every(x => typeof x === 'string' && x.trim().length > 5) && n.nombre.length <= 26 && n.idea.length <= 200,
+    `nivel ${n.numero}: tiene nombre, situación, meta e idea, y entran en la pantalla`, `${n.nombre.length} y ${n.idea.length} letras`);
 }
 
 {
-  ok(nivelDeRuta('#/2') === NIVELES[1], 'ruta #/2');
-  ok(nivelDeRuta('#/encerrado') === NIVELES[1], 'ruta #/encerrado');
-  ok(nivelDeRuta('#cochera') === NIVELES[2], 'ruta #cochera');
-  ok(nivelDeRuta('', '?n=1') === NIVELES[0], 'ruta ?n=1 (sin fragmento)');
-  ok(nivelDeRuta('#/ENCERRADO') === NIVELES[1], 'ruta sin distinguir mayúsculas');
+  const id = (...ruta) => { const n = nivelDeRuta(...ruta); return n && n.id; };
+  ok(NIVELES.every((n, i) => n.numero === i + 1), 'los niveles van numerados en el orden de la lista');
+  ok(id('#/encerrado') === 'encerrado' && id('#cochera') === 'cochera', 'rutas con el nombre del nivel');
+  ok(id('#/ENCERRADO') === 'encerrado', 'ruta sin distinguir mayúsculas');
+  // Los links por número son de cuando había tres niveles: siguen yendo a esos tres.
+  ok(['cuadra', 'encerrado', 'cochera'].every((x, i) => id(`#/${i + 1}`) === x && id('', `?n=${i + 1}`) === x) && id('#/4') === null,
+    'los links viejos por número (#/3, ?n=3) llevan al mismo nivel que siempre');
   ok(nivelDeRuta('#/') === null && nivelDeRuta('#/nada') === null && nivelDeRuta('') === null, 'rutas sin nivel van al menú');
   ok(NIVELES.every(n => nivelDeRuta(rutaDe(n)) === n), 'rutaDe y nivelDeRuta son inversas');
   ok(new Set(NIVELES.map(n => n.id)).size === NIVELES.length, 'ids únicos');
@@ -302,6 +327,7 @@ for (const n of NIVELES) {
     ok(!!sol, `nivel ${n.numero}: hay una solución guardada (correr herramientas/resolver.mjs)`);
     if (!sol) continue;
     ok(sol.movimientos === n.par, `nivel ${n.numero}: el par coincide con la solución`, `${n.par} vs ${sol.movimientos}`);
+    ok(sol.margen === (n.aire || 0.03), `nivel ${n.numero}: la solución se buscó con el aire que pide el nivel`, `${sol.margen} m`);
     for (const crucero of [0.6, 1.4]) {
       const p = repetir(n, sol.tramos, { crucero });
       ok(p.estado === 'ganado', `nivel ${n.numero}: la solución gana con el motor del juego (crucero ${crucero} m/s)`,

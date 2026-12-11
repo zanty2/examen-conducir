@@ -52,7 +52,7 @@ export function describirMovimiento(mov, numero, total, nivel) {
   });
   const sentido = mov.dir > 0 ? 'Adelante' : 'Atrás';
   const hasta = numero < total ? `hasta la marca ${numero}`
-    : nivel.objetivo.tipo === 'salir' ? 'hasta salir a la calle' : 'hasta quedar estacionado';
+    : nivel.objetivo.hasta || (nivel.objetivo.tipo === 'salir' ? 'hasta salir a la calle' : 'hasta quedar estacionado');
   return { sentido, partes, parteDeTramo, hasta, texto: `${sentido}: ${partes.join(', después ')}, ${hasta}.` };
 }
 
