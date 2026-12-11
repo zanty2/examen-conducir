@@ -716,6 +716,8 @@ function guiaSinLugar(n, demas) {
   // Peso de lo que baja el celular. Lo que cuenta con datos móviles es lo
   // comprimido (todo hosting estático manda texto con gzip o brotli); el tope
   // sin comprimir frena agregados grandes por error (una imagen embebida, etc.).
+  // 200 KB desde el 2026-12-11: con siete niveles y los arreglos de la etapa 7, lo
+  // propio llegó a 180 KB de código y comentarios.
   let bytes = 0, comprimidos = 0;
   for (const f of ['index.html', 'css/juego.css', ...archivos.map(a => `js/${a}`)]) {
     const contenido = readFileSync(new URL(`../${f}`, import.meta.url));
@@ -723,7 +725,7 @@ function guiaSinLugar(n, demas) {
     comprimidos += gzipSync(contenido, { level: 9 }).length;
   }
   ok(comprimidos < 60 * 1024, 'el juego completo baja en menos de 60 KB comprimido', `${(comprimidos / 1024).toFixed(1)} KB`);
-  ok(bytes < 180 * 1024, 'y pesa menos de 180 KB sin comprimir', `${(bytes / 1024).toFixed(1)} KB`);
+  ok(bytes < 200 * 1024, 'y pesa menos de 200 KB sin comprimir', `${(bytes / 1024).toFixed(1)} KB`);
   console.log(`Peso del juego: ${(comprimidos / 1024).toFixed(1)} KB comprimido (${(bytes / 1024).toFixed(1)} KB sin comprimir)`);
   // Desde la integración el juego toma del sitio los estilos, los íconos, el tema, la
   // tipografía de los títulos y las imágenes de la marca. La lista tiene que estar
