@@ -4,7 +4,8 @@
 // simulador manejado con el teclado, los links viejos del juego, el reel de origen en las
 // dos secciones, el sitio sin conexión, el traspaso del progreso desde
 // examen-conducir.vercel.app de punta a punta, el tema guardado antes de pintar, el
-// aviso de carga y la página sin JavaScript.
+// aviso de carga, la página sin JavaScript y que todo entre y se pueda tocar en un
+// celular chico o con la letra agrandada.
 //
 //   node test/test-navegador.mjs              la carpeta del repositorio
 //   node test/test-navegador.mjs --publicar   ./publicar como lo sirve Cloudflare (404.html incluido);
@@ -126,6 +127,62 @@ async function simulador(practica, opciones = { viewport: { width: 1366, height:
     cerrar: async () => { erroresSimulador.push(...errores); await contexto.close(); },
   };
 }
+
+// El celular, y la letra agrandada como en Android adentro de Instagram: crece el texto y
+// no lo que está en em o rem. Va por CSSOM porque la CSP no deja agregar un <style>.
+const celular = (ancho, alto) => abrir({ viewport: { width: ancho, height: alto }, isMobile: true, hasTouch: true });
+const agrandarLetra = (pagina, por) => pagina.evaluate(p => {
+  document.styleSheets[0].insertRule(`* { -webkit-text-size-adjust: ${p}% !important; text-size-adjust: ${p}% !important; }`);
+}, por);
+
+// Barra de secciones: una sola fila (abajo, en el lugar que le reserva la página; en una pantalla
+// baja va en el encabezado) y ningún rótulo a menos de `aire` px de otro ni fuera de la pantalla.
+// Devuelve lo que está mal.
+const fallasDeLaBarra = (pagina, aire) => pagina.evaluate(aire => {
+  const nav = document.querySelector('.site-header nav'), mal = [];
+  const rotulos = [...nav.querySelectorAll('a > span:last-child')].map(s => {
+    const rango = document.createRange();
+    rango.selectNodeContents(s);
+    const texto = rango.getBoundingClientRect(), caja = s.getBoundingClientRect();
+    const corta = getComputedStyle(s).overflowX !== 'visible';
+    return {
+      nombre: s.textContent, fila: Math.round(s.parentElement.getBoundingClientRect().top), conPuntos: s.scrollWidth > s.clientWidth,
+      izq: corta ? Math.max(texto.left, caja.left) : texto.left, der: corta ? Math.min(texto.right, caja.right) : texto.right,
+    };
+  });
+  const alto = nav.getBoundingClientRect().height, reserva = parseFloat(getComputedStyle(document.body).paddingBottom);
+  if (new Set(rotulos.map(r => r.fila)).size !== 1) mal.push('va en más de una fila');
+  if (getComputedStyle(nav).position === 'fixed' && alto > reserva + 1) mal.push(`mide ${alto} px de ${reserva}`);
+  rotulos.forEach((r, i) => {
+    if (r.izq < 0 || r.der > document.documentElement.clientWidth) mal.push(`${r.nombre} se sale de la pantalla`);
+    if (i && r.izq < rotulos[i - 1].der + aire) mal.push(`${rotulos[i - 1].nombre} y ${r.nombre} se pegan`);
+  });
+  return { mal, conPuntos: rotulos.filter(r => r.conPuntos).map(r => r.nombre) };
+}, aire);
+
+// Botones de la guía: en cuántos renglones van y a cuáles no les entra el rótulo (sin contar
+// el texto para el lector de pantalla).
+const botonesDeLaGuia = pagina => pagina.evaluate(() => {
+  const botones = [...document.querySelectorAll('.teo-cuerpo:not([hidden]) .teo-stepper-acciones .btn:not([hidden])')];
+  const afuera = botones.flatMap(b => {
+    const caja = b.getBoundingClientRect(), rango = document.createRange();
+    const visibles = [...b.childNodes].filter(n => n.textContent.trim() && !(n.classList && n.classList.contains('visualmente-oculto')));
+    rango.setStartBefore(visibles[0]);
+    rango.setEndAfter(visibles[visibles.length - 1]);
+    const texto = rango.getBoundingClientRect(), sale = Math.max(caja.left - texto.left, texto.right - caja.right);
+    return sale > 0.5 ? [`«${rango.toString().trim()}» se sale ${sale.toFixed(1)} px`] : [];
+  });
+  return { afuera, renglones: new Set(botones.map(b => Math.round(b.getBoundingClientRect().top))).size };
+});
+
+// Cuánto responde de verdad un control alrededor de su centro (puede ser más que lo que se ve).
+const zonaTactil = (pagina, selector) => pagina.evaluate(sel => {
+  const c = document.querySelector(sel);
+  c.scrollIntoView({ block: 'center', behavior: 'instant' });
+  const r = c.getClientRects()[0], x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const largo = (dx, dy) => { let n = 0; for (let d = -40; d <= 40; d++) n += c.contains(document.elementFromPoint(x + d * dx, y + d * dy)) ? 1 : 0; return n; };
+  return { ancho: largo(1, 0), alto: largo(0, 1) };
+}, selector);
 
 try {
   // ------------------------------------------------ el sitio con la CSP puesta
@@ -411,9 +468,12 @@ try {
     await pagina.goto(BASE);
     ok(await pagina.evaluate(() => document.documentElement.dataset.tema) === 'oscuro', 'el tema guardado se aplica sin la app (js/tema-inicial.js, antes de pintar)');
     ok(await pagina.locator('#app .estado-carga').isVisible(), 'mientras tanto se ve «Cargando…»');
+    const pie = pagina.locator('.site-footer');
+    ok(!(await pie.isVisible()), 'mientras carga, el pie no se ve (saltaba al llegar el contenido)');
     await pagina.clock.fastForward(12500);
     const aviso = pagina.locator('#app .estado-error[role="alert"]');
     ok(await aviso.isVisible() && await aviso.getByRole('button', { name: /Reintentar/ }).isVisible(), 'a los 12 s sin app aparece el aviso con Reintentar (js/aviso-carga.js)');
+    ok(await pie.isVisible(), 'con el aviso, el pie vuelve a verse');
     ok((await violaciones(pagina)).length === 0, 'el aviso no choca con la CSP');
     ok(errores.every(e => /Failed to load resource|net::ERR_FAILED/.test(e)), 'el único error es el módulo que se cortó a propósito', errores.join(' | '));
     await contexto.close();
@@ -428,6 +488,85 @@ try {
     ok(await pagina.evaluate(() => matchMedia('(scripting: none)').matches) && !(await pagina.locator('#app .estado-carga').isVisible())
       && /<noscript><div class="estado-error"><p><strong>Activá JavaScript<\/strong>/.test(readFileSync(new URL('../index.html', import.meta.url), 'utf8')),
       'sin JavaScript no queda «Cargando…» (@media (scripting: none)) y el <noscript> pide activarlo');
+    ok(await pagina.locator('.site-footer').isVisible(), 'sin JavaScript el pie se ve');
+    await contexto.close();
+  }
+
+  // --------------------------------- celulares chicos y con la letra agrandada
+  // 320 × 460: un iPhone de 320 px con las barras del navegador a la vista; la barra va en el encabezado
+  for (const [ancho, alto, letra] of [[320, 568, 100], [320, 460, 100], [360, 640, 100], [320, 568, 130], [360, 640, 130], [360, 640, 200]]) {
+    const { contexto, pagina } = await celular(ancho, alto);
+    const con = `${ancho} px${alto <= 500 ? ` y ${alto} de alto` : ''}, letra al ${letra} %`;
+    for (const [donde, ruta] of [['la portada', ''], ['el menú del juego', 'juego/']]) {
+      await pagina.goto(`${BASE}${ruta}`);
+      await (ruta ? pagina.waitForFunction(() => window.__juego && window.__juego.nivel !== undefined) : lista(pagina));
+      await agrandarLetra(pagina, letra);
+      // con letra normal, 1 px entre palabras (el relleno mínimo); agrandada, 2 px
+      const { mal, conPuntos } = await fallasDeLaBarra(pagina, letra === 100 ? 1 : 2);
+      if (letra === 100 && conPuntos.length) mal.push(`cortados: ${conPuntos.join(', ')}`);
+      ok(mal.length === 0, `${con}: en ${donde}, la barra de secciones entra en una fila, con los rótulos separados`, mal.join(' | '));
+    }
+    await pagina.goto(`${BASE}#/estacionamiento?tipo=paralelo&paso=2`);
+    await lista(pagina);
+    await agrandarLetra(pagina, letra);
+    await pagina.locator('.teo-cuerpo:not([hidden]) .teo-practicar-paso').waitFor();
+    const { afuera, renglones } = await botonesDeLaGuia(pagina);
+    if (letra === 100 && renglones > 1) afuera.push(`${renglones} renglones`);
+    ok(afuera.length === 0, `${con}: en la guía, «Practicar» y «Paso 2» entran en sus botones`, afuera.join(' | '));
+
+    await pagina.goto(`${BASE}#/examen`);
+    await pagina.locator('#app form button[type="submit"]').click();
+    await pagina.locator('#entregar').click();
+    await pagina.locator('.revision-resumen').waitFor();
+    const revision = await pagina.evaluate(() => {
+      const r = document.querySelector('.revision-resumen');
+      return { pagina: document.documentElement.scrollWidth, sobra: Math.max(...[...r.children].map(t => t.getBoundingClientRect().right)) - r.getBoundingClientRect().right };
+    });
+    ok(revision.pagina === ancho && revision.sobra < 1, `${con}: las tres tarjetas de «Revisá tu examen» entran en el panel`, `página de ${revision.pagina} px, sobran ${Math.max(0, revision.sobra).toFixed(0)}`);
+    await contexto.close();
+  }
+
+  // ------------- practicar un paso suelto no ensancha la página (título largo)
+  {
+    const { contexto, pagina } = await celular(360, 640);
+    for (const ejercicio of ['perpendicular', 'paralelo', 'oblicuo']) {
+      await pagina.goto(`${BASE}#/simulador?ejercicio=${ejercicio}&modo=guiado&sentido=der&iniciar=1&paso=2`);
+      await pagina.locator('.sim-topbar h1', { hasText: 'desde el paso 2' }).waitFor();
+      await pagina.evaluate(() => document.fonts.ready);
+      await pagina.locator('.sim-coach-mas summary').tap();
+      await pagina.locator('#sim-evaluar').tap();
+      await pagina.locator('.sim-resultado h2').waitFor();
+      const m = await pagina.evaluate(() => {
+        const c = document.querySelector('.sim-resultado').getBoundingClientRect();
+        return { pagina: document.documentElement.scrollWidth, izq: c.left, der: 360 - c.right };
+      });
+      ok(m.pagina === 360 && m.izq >= 0 && Math.abs(m.izq - m.der) <= 1, `a 360 px, practicar un paso de ${ejercicio} no ensancha la página y el resultado queda centrado`,
+        `página de ${m.pagina} px, márgenes de ${m.izq.toFixed(0)} y ${m.der.toFixed(0)}`);
+    }
+    await contexto.close();
+  }
+
+  // -------------------------------------------------- 44 px para tocar con el dedo
+  for (const [ancho, alto, controles] of [
+    [360, 640, [['«Último resultado»', '#/', '.home-progreso a'], ['la marca', '#/', '.brand']]],
+    [768, 1024, [
+      ['la barra de secciones', '#/estacionamiento', '.site-header nav a'],
+      ['el botón de tema', '#/estacionamiento', '.btn-tema'],
+      ['los pasos de la guía', '#/estacionamiento', '.teo-cuerpo:not([hidden]) .teo-indicadores button:nth-child(2)'],
+    ]],
+  ]) {
+    const { contexto, pagina } = await celular(ancho, alto);
+    await contexto.addInitScript(() => localStorage.setItem('examen-conducir:ultimo-resultado', JSON.stringify({
+      version: 1, fecha: 1, opts: { feedback: true, titulo: 'Práctica de preguntas', tipo: 'preguntas', volver: '#/preguntas' },
+      sesion: { actual: 0, respuestas: [0], items: [{ tipo: 'pregunta', id: 'q001', enunciado: 'Prueba', opciones: ['Sí', 'No'], correcta: 0 }] },
+    })));
+    for (const [nombre, ruta, selector] of controles) {
+      await pagina.goto(`${BASE}${ruta}`);
+      await lista(pagina);
+      await pagina.locator(selector).first().waitFor();
+      const z = await zonaTactil(pagina, selector);
+      ok(z.ancho >= 44 && z.alto >= 44, `a ${ancho} px, ${nombre}: 44 px o más para tocar`, `${z.ancho}×${z.alto}`);
+    }
     await contexto.close();
   }
 

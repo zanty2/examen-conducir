@@ -41,6 +41,7 @@
   --badge-pregunta-fondo: #e3ecf9;
   --btn-fondo: #1b1d21;       /* fondo del botón principal y del nav activo */
   --btn-texto: #fbfaf7;
+  --btn-peligro-texto: #fbfaf7;   /* sobre --rojo, igual en los dos temas */
   --btn-sec-fondo: #ebe8e1;
   --opcion-hover: #f7f5f0;
   --elegida-fondo: #e9eff9;
@@ -303,6 +304,8 @@ main:focus { outline: none; }
 /* Sin JavaScript no hay nada que esperar: queda solo el aviso del <noscript>.
    (Era un <style> dentro del <noscript>, que la CSP del sitio no deja.) */
 @media (scripting: none) { .estado-carga { display: none; } }
+/* mientras dice «Cargando…» el pie no se ve: quedaba a la vista y saltaba al llegar el contenido */
+@media (scripting: enabled) { main:has(.estado-carga) ~ .site-footer { visibility: hidden; } }
 .estado-error strong { color: var(--mal); }
 .detalle-tecnico { max-width: 60ch; margin: .8rem auto 0; font-size: .85rem; text-align: left; }
 .detalle-tecnico summary { display: inline-flex; align-items: center; cursor: pointer; }
@@ -377,7 +380,7 @@ h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
 .btn:hover { filter: brightness(1.08); }
 .btn:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 .btn.secundario { background: var(--btn-sec-fondo); color: var(--tinta); }
-.btn.peligro { background: var(--rojo); }
+.btn.peligro { background: var(--rojo); color: var(--btn-peligro-texto); }
 .btn:disabled { opacity: .55; cursor: not-allowed; }
 .acciones { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
 .acciones.acciones-centradas { justify-content: center; }
@@ -1126,12 +1129,18 @@ main:has(.teo-pagina) { max-width: 1180px; }
 /* "▶︎ Paso N" no se muestra en el paso 1 (es lo mismo que Practicar) ni en el último del
    oblicuo y del perpendicular (el auto ya arranca estacionado) */
 .teo-stepper-acciones:has(> .teo-practicar-paso[hidden]) .teo-practicar { grid-column: 2 / 4; justify-self: center; }
-/* en el celular también en una sola fila: botones más compactos */
+/* en el celular también en una sola fila: "Practicar" toma lo que sobra y, si falta
+   lugar, cede "Paso N". Con la letra agrandada, lo que no entra baja de renglón */
 @media (max-width: 700px) {
-  .teo-stepper-acciones { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: .4rem; padding: .5rem; }
+  .teo-stepper-acciones { display: flex; flex-wrap: wrap; gap: .4rem; padding: .5rem; }
   .teo-stepper-acciones .btn-flecha { width: 48px; min-width: 48px; }
+  .teo-stepper-acciones [data-paso-anterior] { margin-right: auto; }
+  .teo-stepper-acciones [data-paso-siguiente] { margin-left: auto; }
   .teo-practicar,
-  .teo-practicar-paso { width: auto; min-width: 0; justify-self: stretch; gap: .3rem; padding-inline: .45rem; font-size: .9rem; white-space: nowrap; }
+  .teo-practicar-paso { width: auto; min-width: 0; gap: .3rem; font-size: .9rem; white-space: nowrap; }
+  .teo-stepper-acciones .teo-practicar { flex: 1 0 auto; padding-inline: .3rem; }
+  .teo-practicar-paso { flex: 999 1 7.5ch; max-width: max-content; }   /* 7.5ch: lo que mide el rótulo */
+  .teo-stepper-acciones:has(> .teo-practicar-paso[hidden]) .teo-practicar { flex: 0 1 auto; padding-inline: 1.35rem; }
 }
 .teo-apoyos { display: grid; gap: .55rem; }
 
@@ -1190,7 +1199,8 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
   margin-bottom: .55rem;
 }
 .sim-topbar > div { text-align: center; min-width: 0; }
-.sim-topbar h1 { margin: 0; font-size: 1.12rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* position: sin esto, el texto para el lector de pantalla que va adentro ensancha la página */
+.sim-topbar h1 { position: relative; margin: 0; font-size: 1.12rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sim-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
@@ -1458,8 +1468,8 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
 .mapa-examen-grid button[aria-current="step"] { outline: 3px solid var(--foco); outline-offset: 1px; font-weight: 900; }
 .mapa-examen-grid button > span + span { margin-left: .12rem; }
 .explicacion-respuesta { color: var(--tinta); font-weight: 500; }
-.revision-resumen { display: grid; grid-template-columns: repeat(3, 1fr); gap: .65rem; text-align: center; }
-.revision-resumen div { padding: 1rem .6rem; border: 1px solid var(--borde); border-radius: 12px; }
+.revision-resumen { display: flex; flex-wrap: wrap; gap: .65rem; text-align: center; }
+.revision-resumen div { flex: 1 1 0; padding: 1rem .6rem; border: 1px solid var(--borde); border-radius: 12px; }
 .revision-resumen strong, .revision-resumen span { display: block; }
 .revision-resumen strong { font-size: 2rem; }
 .revision-resumen span { color: var(--tinta-suave); }
@@ -1505,7 +1515,9 @@ body.sim-practica main { max-width: 1440px; padding: .55rem clamp(.5rem, 2vw, 1.
     order: 3;
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    /* con la letra normal salen seis columnas iguales; con la del celular agrandada,
+       la palabra que no entra toma lo que les sobra a las otras */
+    grid-template-columns: repeat(6, minmax(15.9%, auto));
     gap: 0;
     overflow: visible;
     padding-bottom: env(safe-area-inset-bottom);
@@ -1631,7 +1643,7 @@ html:not(:has(body.sim-practica)) { scroll-padding-top: 5rem; }
   .teo-stepper-acciones .btn-flecha { width: 44px; min-width: 44px; }
   /* a 320 px "▶︎ Practicar" y "▶︎ Paso N" entran juntos entre las flechas */
   .teo-practicar,
-  .teo-practicar-paso { gap: .2rem; padding-inline: .3rem; font-size: .82rem; }
+  .teo-practicar-paso { gap: .2rem; font-size: .82rem; }
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
@@ -1754,6 +1766,10 @@ html:not(:has(body.sim-practica)) { scroll-padding-top: 5rem; }
   .revision-resumen { gap: .35rem; }
   .revision-resumen div { padding: .7rem .25rem; }
 }
+/* a 320 px las tres tarjetas entran en la fila con la palabra apenas más chica */
+@media (max-width: 339px) {
+  .revision-resumen span { font-size: .9rem; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -1801,6 +1817,7 @@ h2 { font-weight: 650; }
 .btn:hover { filter: none; background: color-mix(in srgb, var(--btn-fondo) 86%, var(--fondo)); }
 .btn.secundario:hover { background: color-mix(in srgb, var(--btn-sec-fondo) 80%, var(--tinta) 6%); }
 .btn.texto:hover { background: var(--opcion-hover); }
+.btn.peligro:hover { background: color-mix(in srgb, var(--rojo) 86%, #000); }
 .btn:active:not(:disabled) { filter: none; transform: scale(.98); }
 .btn-chico { padding: .45rem .95rem; }
 
@@ -1998,6 +2015,8 @@ h1 + .subtitulo { margin-top: .35rem; }
   .site-header nav .nav-icon .ico { width: 1.4rem; height: 1.4rem; }
   .site-header nav a[aria-current="page"] { border-top: 0; background: transparent; color: var(--tinta); }
   .site-header nav a[aria-current="page"] .nav-icon {
+    justify-content: center;
+    max-width: 100%;   /* con la letra muy grande no se sale de su columna */
     background: var(--btn-sec-fondo);
     border-radius: 999px;
     padding: .1rem .9rem;
@@ -2005,15 +2024,24 @@ h1 + .subtitulo { margin-top: .35rem; }
   #cfg .acciones .btn { flex: 1 1 100%; }
 }
 /* barra del celular con seis secciones: a 360 px cada una mide 60 px y
-   "Estacionar" (57 px en Roboto, 62 en la de iOS) entra sin relleno lateral */
+   "Estacionar" (57 px en Roboto, 62 en la de iOS) entra casi sin relleno lateral.
+   Con la letra agrandada (1ch crece con ella) hay 2 px, para que una palabra no se
+   pegue a la otra, y la que igual no entra termina en "…" */
 @media (max-width: 700px) {
-  .site-header nav a { padding-inline: 0; letter-spacing: -.01em; white-space: nowrap; }
+  .site-header nav a { padding-inline: clamp(.5px, 2ch - 16px, 2px); letter-spacing: -.01em; white-space: nowrap; }
+  .site-header nav a > span:last-child { max-width: 100%; overflow-x: clip; text-overflow: ellipsis; }
 }
 /* 320-359 px: columnas iguales no alcanzan (53-59 px); cada sección toma el
    ancho de su palabra y el espacio que sobra se reparte parejo */
 @media (max-width: 359px) {
-  .site-header nav { display: flex; }
-  .site-header nav a { flex: 1 1 auto; letter-spacing: -.02em; font-weight: 500; }
+  .site-header nav { grid-template-columns: repeat(6, minmax(0, auto)); }
+  .site-header nav a { letter-spacing: -.02em; font-weight: 500; }
+}
+/* menos de 320 px, o pantalla baja (la barra va en el encabezado): las seis palabras no
+   entran con la píldora entera. El margen descuenta su relleno: la píldora no ensancha
+   su columna y, si la palabra es más corta, se angosta con ella */
+@media (max-width: 319px), (max-width: 339px) and (max-height: 500px) {
+  .site-header nav a[aria-current="page"] .nav-icon { margin-inline: -.9rem; }
 }
 @media (max-width: 560px) {
   .home-intro h1 { max-width: none; font-size: clamp(1.9rem, 9vw, 2.35rem); }
@@ -2022,3 +2050,15 @@ h1 + .subtitulo { margin-top: .35rem; }
 }
 /* si "Más opciones" es lo primero del panel (examen), sin la línea de arriba */
 .panel > .mas-opciones:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+
+/* con el dedo, 44 px para tocar también donde el dibujo es más chico: crece el área, no lo que se ve */
+@media (pointer: coarse) {
+  .home-progreso a { padding-block: 13px; }
+  .brand { position: relative; }
+  .brand::after { content: ""; position: absolute; inset: -10px 0; }
+}
+@media (min-width: 701px) and (pointer: coarse) {
+  .site-header nav a, .btn-tema, .teo-indicadores button { position: relative; }
+  .site-header nav a::after, .btn-tema::after, .teo-indicadores button::after { content: ""; position: absolute; inset: -4px; }
+  .site-header nav a::after { inset-inline: 0; }
+}

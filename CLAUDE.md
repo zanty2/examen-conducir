@@ -146,17 +146,17 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md); la
 - Commit `bab1066`: **ninguna mención de fuentes en la interfaz**, solo en el pie de página.
   Ni la corrección ni el catálogo citan fuentes ni notas internas.
 - En pantalla completa se bloquea la orientación **horizontal** donde el navegador lo permite.
-- **Página simple** (27-09-2026): poco texto, sin distracciones; preferir íconos que se entiendan solos
-  antes que explicaciones largas. Cualquier agregado tiene que justificar el lugar que ocupa.
-  Uso principal: celular Android. **Un concepto, un ícono en todo el sitio**; el ícono acompaña a una
-  palabra corta y solo la reemplaza en controles universales (✕, ←, →, ⋯). **Todo control que quede solo
-  con ícono lleva nombre accesible** (`aria-label` o `<span class="visualmente-oculto">`) que empieza por
-  lo que se ve; cada emoji o glifo decorativo va con `aria-hidden="true"`; nada depende solo del color;
-  objetivos táctiles de 44 px o más. Desde el rediseño del 04-12-2026 los conceptos se dibujan con
-  **íconos de línea propios** (`js/iconos.js`, `icono(nombre)`, siempre `aria-hidden`) y, desde el 10-12-2026,
-  **ninguna pantalla usa emoji de color** (la suite lo controla); en la tabla, `nombre` es el ícono de
-  `js/iconos.js` y el resto son glifos de texto. Glifos de texto para que Android no los pinte como emoji de color:
-  ✓ ✗ (U+2713/U+2717, nunca ✔ ✘) y ▶︎ con U+FE0E. Vocabulario (no agregar otro ícono para lo mismo):
+- **Página simple** (27-09-2026): poco texto, sin distracciones; preferir íconos que se entiendan solos antes que
+  explicaciones largas. Cualquier agregado tiene que justificar el lugar que ocupa. Uso principal: celular Android.
+  **Un concepto, un ícono en todo el sitio**; el ícono acompaña a una palabra corta y solo la reemplaza en controles
+  universales (✕, ←, →, ⋯). **Todo control que quede solo con ícono lleva nombre accesible** (`aria-label` o `<span
+  class="visualmente-oculto">`) que empieza por lo que se ve; cada emoji o glifo decorativo va con
+  `aria-hidden="true"`; nada depende solo del color; objetivos táctiles de 44 px o más (donde el dibujo es más chico
+  crece solo el área que responde al dedo, con `pointer: coarse`). Desde el rediseño del 04-12-2026 los conceptos se
+  dibujan con **íconos de línea propios** (`js/iconos.js`, `icono(nombre)`, siempre `aria-hidden`) y, desde el
+  10-12-2026, **ninguna pantalla usa emoji de color** (la suite lo controla); en la tabla, `nombre` es el ícono de
+  `js/iconos.js` y el resto son glifos de texto. Glifos de texto para que Android no los pinte como emoji de color: ✓
+  ✗ (U+2713/U+2717, nunca ✔ ✘) y ▶︎ con U+FE0E. Vocabulario (no agregar otro ícono para lo mismo):
 
   | Concepto | Ícono | Nombre accesible |
   |---|---|---|
@@ -257,24 +257,23 @@ estilo de Vercel, escena del simulador, casilla en el pie) están en «Integraci
 
 Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni dependencias.
 
-- `index.html` — armazón, navegación, pie (el botón de guardar señales, la casilla de la medición anónima y
-  "ⓘ Información" plegado, con el aviso del municipio, las fuentes y el detalle de la medición) y carga de
-  recursos. Cache-busting
-  `?v=N` (hoy `v=45`, también en `juego/index.html` y `404.html`) en `css/styles.css` y `js/app.js`: **subirlo cada vez que cambie el CSS o
-  un JS de entrada**, porque si no el navegador sigue sirviendo la versión vieja. El `?v` renueva solo
-  esos dos archivos: los módulos que importa `app.js` se piden sin versión y dependen de que se
-  revaliden en cada carga (el `_headers` del sitio publicado declara `Cache-Control: public, max-age=0,
-  must-revalidate` para `/js/*`). `python3 -m http.server` no manda ese encabezado (`herramientas/servir.mjs`
-  manda `no-store`): al probar en local después de cambiar de rama, recargar sin caché, o un submódulo viejo rompe
-  los imports. **Sin código ni estilos en línea** (lo exige la CSP; la suite lo controla): en el `<head>`,
-  `js/tema-inicial.js` (script clásico, compartido con el juego) aplica el tema guardado antes de pintar, y después
-  de `js/app.js`, `js/aviso-carga.js` vigila 12 s: si la app no arrancó (`window.__appLista`), el spinner se
-  reemplaza por un aviso con Reintentar. En el `<head>`: viewport con `viewport-fit=cover`, `manifest.webmanifest`,
-  `theme-color` claro (`#fbfaf7`) y oscuro (`#16181b`; `js/tema.js` los pisa con el `--superficie` del tema
-  elegido con el botón), `canonical`, Open Graph y `twitter:card` con `img/compartir.png` (1200 × 630, URL absoluta),
-  favicon `img/iconos/favicon-32.png` y `apple-touch-icon` de 180. Sin JavaScript, un `<noscript>` adentro de
-  `#app` pide activarlo. El título de la pestaña en la portada sale de `data-titulo-pestana` de la vista; en una
-  tanda es "Ítem N de T — <práctica>"; en el resto, "<h1> — Sacá el registro".
+- `index.html` — armazón, navegación, pie (el botón de guardar señales, la casilla de la medición anónima y "ⓘ
+  Información" plegado, con el aviso del municipio, las fuentes y el detalle de la medición) y carga de recursos.
+  Cache-busting `?v=N` (hoy `v=46`, también en `juego/index.html` y `404.html`) en `css/styles.css` y `js/app.js`:
+  **subirlo cada vez que cambie el CSS o un JS de entrada**, porque si no el navegador sigue sirviendo la versión
+  vieja. El `?v` renueva solo esos dos archivos: los módulos que importa `app.js` se piden sin versión y dependen de
+  que se revaliden en cada carga (el `_headers` del sitio publicado declara `Cache-Control: public, max-age=0,
+  must-revalidate` para `/js/*`). `python3 -m http.server` no manda ese encabezado (`herramientas/servir.mjs` manda
+  `no-store`): al probar en local después de cambiar de rama, recargar sin caché, o un submódulo viejo rompe los
+  imports. **Sin código ni estilos en línea** (lo exige la CSP; la suite lo controla): en el `<head>`,
+  `js/tema-inicial.js` (script clásico, compartido con el juego) aplica el tema guardado antes de pintar, y después de
+  `js/app.js`, `js/aviso-carga.js` vigila 12 s: si la app no arrancó (`window.__appLista`), el spinner se reemplaza
+  por un aviso con Reintentar. En el `<head>`: viewport con `viewport-fit=cover`, `manifest.webmanifest`,
+  `theme-color` claro (`#fbfaf7`) y oscuro (`#16181b`; `js/tema.js` los pisa con el `--superficie` del tema elegido
+  con el botón), `canonical`, Open Graph y `twitter:card` con `img/compartir.png` (1200 × 630, URL absoluta), favicon
+  `img/iconos/favicon-32.png` y `apple-touch-icon` de 180. Sin JavaScript, un `<noscript>` adentro de `#app` pide
+  activarlo. El título de la pestaña en la portada sale de `data-titulo-pestana` de la vista; en una tanda es "Ítem N
+  de T — <práctica>"; en el resto, "<h1> — Sacá el registro".
 - `js/iconos.js` — íconos de línea (SVG en línea, mismo trazo, `currentColor`): preguntas, señales, examen,
   catálogo, estacionar, juego, trofeo, reloj, tendencia, estrella, pista, teclado y aviso, más los del juego
   (niveles, deshacer, reiniciar, horizontal, ajustes, repetición, compartir, objetivo, anterior, pausa,
@@ -388,21 +387,21 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
     ofrece "↺ Repetir paso N" y "Maniobra completa". "← Guía" de la barra del juego vuelve a la teoría en el paso
     actual (en guiado). En la teoría, "▶︎ Paso N" (`[data-practicar-paso]`) se actualiza con el paso activo y va junto
     a "▶︎ Practicar" entre las flechas (se oculta en el paso 1 y en el último del oblicuo y del perpendicular, donde
-    el auto ya arranca estacionado), también a 320 px. Celular en vertical (`CONSULTA_VERTICAL`, la misma consulta que
-    el CSS: `(max-width: 700px) and (orientation: portrait)`): coach compacto, checklist en una fila de cuatro marcas,
-    cámara recortada a donde pasa algo y el HUD en una franja libre arriba del dibujo (`RESERVA_HUD_REM`), para que la
-    escena y los seis controles entren sin desplazar la página; la pantalla completa no cambia (todo va bajo
-    `:not(.sim-fs-activa)`). Resultado: "Tu recorrido contra el ideal" (`crearGrabadorRecorrido` de `evaluacion.js`,
-    eje trasero cada 0,1 s, hasta 900 puntos, sin puntos con el auto quieto; `puntoDeContacto` marca cada contacto con
-    una cruz; `resumenRecorrido` da el texto para el lector). Avisos por una región viva (`crearEscritorAnuncios`: dos
-    avisos en la misma vuelta se leen los dos) y "↺ Repetir" ignora los clics los primeros `GUARDA_REPETIR_MS` (el
-    Espacio del freno puede seguir apretado). `crearMandos(espejo)` traduce izquierda/derecha según el sentido;
-    `duracionCartel(texto)` da a los carteles de pantalla completa entre 5 y 12 s según el largo. El cartel del paso
-    reaparece si el auto queda quieto fuera del espacio y se puede fijar tocándolo. `presentarChecklist()` muestra 0
-    de 4 mientras el auto no está dentro del espacio (solo presentación). HUD, coach y checklist se refrescan cada 125
-    ms y solo escriben lo que cambió. El resultado muestra "N movimientos · T s · K contactos"; el selector, el ícono
-    `trofeo` y "Guiado · Libre" (oculto «Mejor intento:», `textoMejores`), y con 80 o más en guiado se ofrece "Probalo
-    sin ayuda".
+    el auto ya arranca estacionado), también a 320 px; con la letra del celular agrandada, lo que no entra baja de
+    renglón. Celular en vertical (`CONSULTA_VERTICAL`, la misma consulta que el CSS: `(max-width: 700px) and
+    (orientation: portrait)`): coach compacto, checklist en una fila de cuatro marcas, cámara recortada a donde pasa
+    algo y el HUD en una franja libre arriba del dibujo (`RESERVA_HUD_REM`), para que la escena y los seis controles
+    entren sin desplazar la página; la pantalla completa no cambia (todo va bajo `:not(.sim-fs-activa)`). Resultado:
+    "Tu recorrido contra el ideal" (`crearGrabadorRecorrido` de `evaluacion.js`, eje trasero cada 0,1 s, hasta 900
+    puntos, sin puntos con el auto quieto; `puntoDeContacto` marca cada contacto con una cruz; `resumenRecorrido` da
+    el texto para el lector). Avisos por una región viva (`crearEscritorAnuncios`: dos avisos en la misma vuelta se
+    leen los dos) y "↺ Repetir" ignora los clics los primeros `GUARDA_REPETIR_MS` (el Espacio del freno puede seguir
+    apretado). `crearMandos(espejo)` traduce izquierda/derecha según el sentido; `duracionCartel(texto)` da a los
+    carteles de pantalla completa entre 5 y 12 s según el largo. El cartel del paso reaparece si el auto queda quieto
+    fuera del espacio y se puede fijar tocándolo. `presentarChecklist()` muestra 0 de 4 mientras el auto no está
+    dentro del espacio (solo presentación). HUD, coach y checklist se refrescan cada 125 ms y solo escriben lo que
+    cambió. El resultado muestra "N movimientos · T s · K contactos"; el selector, el ícono `trofeo` y "Guiado ·
+    Libre" (oculto «Mejor intento:», `textoMejores`), y con 80 o más en guiado se ofrece "Probalo sin ayuda".
   - `fotogramas-guia.js`: cada fotograma guarda `recorrido`, el eje trasero desde el inicio hasta esa pose; la teoría
     lo dibuja con el token `--sim-guia` (el trazo del paso). `poseInicialPaso(esc, n)` es la pose del paso anterior
     después de frenar hasta quedar quieto (tomar el fotograma con v = 0 dejaba el auto torcido). `poseAlRepetir(esc,
@@ -445,12 +444,13 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   pregunta en el DOCX); las equivalentes reciben la misma explicación. La lista para el dueño está en
   `../Explicaciones - lista de preguntas.md` (fuera del repo).
 - `test/` — suite completa (`node test/test.mjs`, resultado esperado `Todo OK ✔`): `test.mjs` importa
-  `test-estacionamiento.mjs`, `test-decisiones.mjs`, `test-offline.mjs` (service worker, manifest, cabeceras,
-  SEO, persistencia, guardar señales), `test-medicion.mjs` (medición anónima) y `test-publicacion.mjs` (sin
-  código en línea, `_headers`, lo que se publica, links viejos del juego y la mudanza). Aparte, en Chromium con
-  la CSP puesta: `node test/test-navegador.mjs` (necesita playwright-core; `--publicar` prueba `publicar/`).
-  Después de publicar, contra producción y con `?medicion=prueba`: `node test/test-publicado.mjs` (encabezados, CSP
-  en cada pantalla, links de los reels, 404, service worker, medición y la mudanza de punta a punta).
+  `test-estacionamiento.mjs`, `test-decisiones.mjs`, `test-offline.mjs` (service worker, manifest, cabeceras, SEO,
+  persistencia, guardar señales), `test-medicion.mjs` (medición anónima) y `test-publicacion.mjs` (sin código en
+  línea, `_headers`, lo que se publica, links viejos del juego y la mudanza). Aparte, en Chromium con la CSP puesta:
+  `node test/test-navegador.mjs`, que también revisa los celulares chicos (también con las barras del navegador a la
+  vista), la letra agrandada y los 44 px para tocar (necesita playwright-core; `--publicar` prueba `publicar/`).
+  Después de publicar, contra producción y con `?medicion=prueba`: `node test/test-publicado.mjs` (encabezados, CSP en
+  cada pantalla, links de los reels, 404, service worker, medición y la mudanza de punta a punta).
 
 ## Juego de estacionar (`juego/`)
 

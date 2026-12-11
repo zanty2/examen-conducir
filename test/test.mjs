@@ -1038,6 +1038,22 @@ console.log('— Bordes de los controles y barras fijas —');
   check(/border: 1px solid var\(--borde-control\)/.test(regla('.controles-catalogo select,\n.controles-catalogo input[type="search"]')), 'el buscador y el select del catálogo usan --borde-control');
   check(/border: 1px solid var\(--borde-control\)/.test(regla('.mapa-examen-grid button')), 'los botones del mapa del examen usan --borde-control');
 
+  // Texto de los botones: 16 px en negrita no es «texto grande», así que necesita 4,5:1 en los
+  // dos temas. Cada variante hereda de .btn lo que no declara.
+  const enTema = (t, valor) => {
+    const v = (valor || '').trim(), token = (v.match(/^var\(--([\w-]+)\)$/) || [])[1];
+    return (token ? t[token] || '' : v).replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i, '#$1$1$2$2$3$3');
+  };
+  const declara = (selector, prop) => (regla(selector).match(new RegExp(`(?:^|[;\\s])${prop}: ([^;]+);`)) || [])[1];
+  for (const [tema, t] of Object.entries(temas)) {
+    for (const boton of ['.btn', '.btn.secundario', '.btn.peligro']) {
+      const valor = contraste(...['color', 'background'].map(p => enTema(t, declara(boton, p) || declara('.btn', p))));
+      check(valor >= 4.5, `${tema}: el texto de ${boton} sobre su fondo (${valor.toFixed(2)}:1, mínimo 4,5:1)`);
+    }
+  }
+  check(/background: [^;]*var\(--rojo\)/.test(regla('.btn.peligro:hover')),
+    'con el mouse encima, «Entregar examen» sigue rojo (.btn:hover le cambiaba el fondo)');
+
   // Pantallas bajas: encabezado, navegación y pestañas se van con el scroll;
   // el simulador (práctica y pantalla completa) no se toca.
   const bloquesBajos = [...css.matchAll(/@media \(max-height: 500px\)(?: and \(max-width: 700px\))? \{\n([\s\S]*?)\n\}\n/g)].map(m => m[1]);

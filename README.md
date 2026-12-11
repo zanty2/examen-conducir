@@ -116,13 +116,12 @@ mudanza: lleva a cada uno al dominio nuevo con su progreso. Ver [`PUBLICAR.md`](
 python3 -m http.server 8742 --directory .
 ```
 
-Abrir <http://localhost:8742>. No usar `file://`: la aplicación carga JSON. Al cambiar el CSS o
-un JS de entrada, subir el `?v=N` de `index.html` (hoy `v=45`, el mismo que piden `juego/index.html` y `404.html`). El `?v` no alcanza a los módulos que
-importa `js/app.js` (se piden sin versión): en producción los revalida el `Cache-Control` del
-`_headers`, pero este servidor no lo manda, así que después de cambiar de rama hay que recargar sin
-caché (Cmd+Shift+R) o el navegador puede mezclar módulos viejos y nuevos. En `localhost` el service
-worker también se registra: si algo parece viejo, en las herramientas del navegador (Application) usar
-"Unregister" y "Clear site data".
+Abrir <http://localhost:8742>. No usar `file://`: la aplicación carga JSON. Al cambiar el CSS o un JS de entrada,
+subir el `?v=N` de `index.html` (hoy `v=46`, el mismo que piden `juego/index.html` y `404.html`). El `?v` no alcanza a
+los módulos que importa `js/app.js` (se piden sin versión): en producción los revalida el `Cache-Control` del
+`_headers`, pero este servidor no lo manda, así que después de cambiar de rama hay que recargar sin caché
+(Cmd+Shift+R) o el navegador puede mezclar módulos viejos y nuevos. En `localhost` el service worker también se
+registra: si algo parece viejo, en las herramientas del navegador (Application) usar "Unregister" y "Clear site data".
 
 Para regenerar las imágenes WebP después de cambiar un PNG de señal:
 
@@ -174,7 +173,7 @@ En un navegador de verdad (Chromium sin ventana, con playwright-core y la CSP pu
 
 ```bash
 node test/test-navegador.mjs              # sitio: CSP, teoría y simulador, links viejos del juego, reel de origen,
-                                          # sin conexión, traspaso y aviso de carga
+                                          # sin conexión, traspaso, aviso de carga, celulares chicos y letra agrandada
 node test/test-navegador.mjs --publicar   # lo mismo sobre publicar/, más la 404
 node juego/test/test-navegador.mjs        # el juego
 ```
