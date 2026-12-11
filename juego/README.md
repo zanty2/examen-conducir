@@ -39,6 +39,7 @@ La lógica pura (sin DOM) va separada del navegador para que las pruebas la ejec
 | `herramientas/resolver.mjs` | Buscador: mínimo de movimientos y, entre esas, la de menos cambios de volante (solo a fondo o derecho si alcanza) → `js/soluciones.js`. `--rapido`: solo el mínimo. |
 | `herramientas/servir.mjs` | Levanta el servidor del sitio (`../herramientas/servir.mjs`: todas las interfaces, sin caché, con los encabezados publicados) en el 8743: todo `web/`, con el juego en `/juego/`. |
 | `herramientas/generar-imagenes.mjs` | Regenera `img/compartir.png` (con `imagen-compartir.html`: el nivel 3 y su maniobra) e `img/icono-180.png`. Usa playwright-core. |
+| `herramientas/grabar-reel.mjs` | Graba un nivel en video vertical para los reels (ver «Clips para los reels»). `grabar-reel-escenas.js` dice qué se ve en cada cuadro y `grabar-reel.html` lo pinta. Usa playwright-core y ffmpeg. |
 | `test/test.mjs` | Suite base, sin dependencias: física, colisiones exactas, victoria, niveles, rutas, que la solución de cada nivel gane con el motor, y reglas del código (ES2020, nada en línea, sin emojis, red solo para la medición, peso y lo que toma del sitio). |
 | `test/test-navegador.mjs` | Chromium con un celular táctil emulado y la CSP puesta: vertical, horizontal acostado y forzado (también con las medidas de Instagram), fluidez con la CPU 4× más lenta, la guía y la medición. |
 | `test/repeticion.mjs` | Juega una lista de tramos con el motor del juego, como un jugador. |
@@ -135,6 +136,24 @@ una por separado (se guarda):
   HUD ni controles, para grabar la pantalla y armar reels. Las bandas oscuras de arriba y abajo quedan
   libres para textos.
 - `?fps` en la dirección muestra los cuadros por segundo en el HUD.
+
+### Clips para los reels
+
+`node juego/herramientas/grabar-reel.mjs <nivel>` graba un nivel en 1080 × 1920 a 60 cuadros por segundo, sin HUD,
+controles, textos ni sonido, y lo guarda en `reels/`, al lado de `web/` (fuera del repositorio). No graba la pantalla:
+calcula cada cuadro con el motor del juego y lo pinta con su dibujo, así que no se pierde ninguno y sale siempre igual.
+Nada sale a internet ni cuenta en la medición. Con `--ayuda` están todas las opciones; las que más se usan:
+
+- `--escena=`: `solucion` (la de siempre), `situacion` (el nivel quieto, para el gancho), `solucion-con-marcas` (con
+  el recorrido y los autos fantasma), `toque` (un intento que termina tocando algo) o `todas`.
+- `--crucero=`, `--pausa=` y `--velocidad=`: el ritmo. La cochera dura 45 s; con
+  `--crucero=8 --pausa=0.3 --velocidad=1.2`, 27.
+- `--zoom=0.75 --subir=144`: deja toda la escena fuera de lo que tapa la interfaz de Instagram.
+- `--prores`: además del MP4, un ProRes 422 HQ para editar.
+
+Lo propio de cada nivel (en qué toca, los retoques de centímetros para que el clip termine derecho y los cambios del
+dibujo) está en `TOQUES`, `RETOCADAS` y `DIBUJO` de `grabar-reel-escenas.js`. Un nivel que no esté ahí se graba igual:
+el toque se arma solo a partir de la solución.
 
 ### Ver cómo se hace y guía
 
