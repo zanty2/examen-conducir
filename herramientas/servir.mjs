@@ -108,7 +108,7 @@ function mostrarDirecciones() {
   }
   const nombre = hostname().replace(/\.local$/, '');
   console.log(`  por nombre (misma Wi-Fi): http://${nombre}.local:${PUERTO}/`);
-  console.log(`Niveles del juego, en /juego/#/<nivel>: ${NIVELES.map(n => n.id).join(', ')}   (con /juego/?fps#/<nivel>, los cuadros por segundo)`);
+  console.log(`Niveles del juego, en /juego/<nivel>/: ${NIVELES.map(n => n.id).join(', ')}   (con ?fps se ven los cuadros por segundo)`);
 }
 
 servidor.on('error', e => {

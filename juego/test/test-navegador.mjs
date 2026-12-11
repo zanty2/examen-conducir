@@ -858,7 +858,8 @@ try {
     for (let i = 0; i < 5; i++) { await pg.click('[data-demo="siguiente"]'); await esperar(60); formas.push(await deformado()); }
     await esperar(120);
     d = await demo();
-    ok(d.terminado && /Así se hace/.test((await franja()).texto), 'al final: «Así se hace» y la invitación a probar');
+    f = await franja();
+    ok(d.terminado && f.paso === 'La idea' && f.texto.includes(await pg.evaluate(() => window.__juego.nivel.idea)), 'al final: «La idea» del nivel', f.texto);
     await pg.click('[data-demo="practicar"]');
     await esperar(120);
     const g = await pg.evaluate(() => ({ guia: window.__juego.guia, demo: window.__juego.demo, mov: window.__juego.partida.movimientos, estado: window.__juego.partida.estado, clase: document.body.className }));
@@ -1356,7 +1357,7 @@ try {
       localStorage.setItem('estacionar:mejores', JSON.stringify(Object.fromEntries(ids.map(id => [id, mejores.cochera]))));
     }, NIVELES.map(n => n.id));
     const losTres = await ganarElUltimo();
-    ok(soloElUltimo[0] && !losTres[0] && /Terminaste los tres niveles/.test(losTres[1]), '«¡Terminaste los tres niveles!» sale solo con los tres ganados', JSON.stringify([soloElUltimo, losTres]));
+    ok(soloElUltimo[0] && !losTres[0] && /Terminaste todos los niveles/.test(losTres[1]), '«¡Terminaste todos los niveles!» sale solo con todos ganados', JSON.stringify([soloElUltimo, losTres]));
     ok(losTres[2] === losTres[1], 'y se le avisa al lector de pantalla', losTres[2]);
     // La medición apagada en el pie del sitio, en otra pestaña, no se prende tocando otro ajuste.
     await pg.tap('#b-ajustes-menu');

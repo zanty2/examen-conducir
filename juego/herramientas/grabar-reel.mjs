@@ -90,7 +90,7 @@ nuevo sí se reemplaza.
 Ejemplos:
   node juego/herramientas/grabar-reel.mjs cuadra
   node juego/herramientas/grabar-reel.mjs encerrado --escena=todas --prores
-  node juego/herramientas/grabar-reel.mjs 1 --escena=toque --zoom=0.75 --subir=144
+  node juego/herramientas/grabar-reel.mjs cuadra --escena=toque --zoom=0.75 --subir=144
   node juego/herramientas/grabar-reel.mjs cochera --crucero=8 --pausa=0.3 --velocidad=1.2   (27 s en vez de 45)`;
 
 /* ------------------------------- opciones ------------------------------- */

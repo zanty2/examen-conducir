@@ -226,6 +226,7 @@ function ocultarAviso() {
 }
 
 function nombreObstaculo(o) {
+  if (o.nombre) return o.nombre;
   if (o.tipo === 'cordon') return 'el cordón';
   if (o.tipo === 'columna') return 'la columna';
   if (o.tipo === 'pared') return 'la pared';
@@ -368,7 +369,7 @@ function accion(nombre) {
     else {
       // Los reels llevan directo a un nivel: ganar el último no es haberlos terminado.
       const mejores = cargarMejores();
-      if (NIVELES.every(n => mejores[n.id])) mensajeMenu = '¡Terminaste los tres niveles!';
+      if (NIVELES.every(n => mejores[n.id])) mensajeMenu = '¡Terminaste todos los niveles!';
       location.hash = '#/';
     }
   } else if (nombre === 'compartir') {
@@ -479,10 +480,10 @@ function ubicarFranja(poses) {
 }
 
 function mostrarFinDemo() {
-  $('#demo-paso').textContent = 'Así se hace';
-  $('#demo-instruccion').textContent = 'Ahora probalo vos: el recorrido queda marcado en el piso.';
+  $('#demo-paso').textContent = 'La idea';
+  $('#demo-instruccion').textContent = nivel.idea;
   $('#demo-hasta').textContent = '';
-  $('#demo-vivo').textContent = 'Así se hace. Tocá «Probalo vos» para intentarlo con el recorrido marcado.';
+  $('#demo-vivo').textContent = `La idea: ${nivel.idea} Tocá «Probalo vos» para intentarlo con el recorrido marcado.`;
   medir();
 }
 

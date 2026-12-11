@@ -515,8 +515,6 @@ física, niveles, pantallas, controles, interfaz y «Ver cómo se hace») está 
   - Más niveles, con `resolver.mjs` como herramienta de diseño.
   - Niveles «de examen»: las maniobras y medidas por jurisdicción ya están investigadas
     ([informe](docs/investigacion/2026-12-11-examen-practico.md)); falta que el dueño levante la espera.
-  - Una línea escrita a mano por nivel con «la idea» (p. ej. «como no te podés pasar, das la vuelta y entrás de
-    culata»), además del paso a paso automático.
   - Con la medición: cuántos abren «Ver cómo se hace» en cada nivel (dice qué nivel frustra) y cuántos lo ganan
     después sin la guía (dice si enseña).
   - Dentro de Instagram, que no gira: detectar con el acelerómetro que el jugador acostó el celular y girar solo,

@@ -104,7 +104,7 @@ Van de más fácil a más difícil, medido con errores de centímetros al maneja
   encontramos», no una cota demostrada.
 - **`aire`:** con cuánta luz contra todo se busca la maniobra que se enseña. Sin él, 3 cm. Los niveles nuevos piden
   entre 9 y 16: la maniobra de «Ver cómo se hace» perdona más que la más corta posible.
-- **`idea`:** el truco en una frase, escrito a mano.
+- **`idea`:** el truco en una frase, escrito a mano. Es lo que queda en pantalla al terminar «Ver cómo se hace».
 - **Al cambiar la geometría de un nivel** (o sumar uno):
   1. `node juego/herramientas/resolver.mjs <nivel> --rapido` para conocer el mínimo, y actualizar `par`.
   2. `node juego/herramientas/resolver.mjs <nivel> --guardar`, que guarda la solución que muestra «Ver cómo se hace»
@@ -206,8 +206,8 @@ Pedido del dueño (no le salía la cochera): que nadie se frustre sin poder apre
   con pausas al cambiar de sentido. El volante y el pedal de la pantalla se mueven solos (con el esquema
   elegido). En el piso: el recorrido de cada movimiento (verde adelante, celeste atrás) y un auto
   fantasma numerado donde frena. Una franja dice «Paso 2 de 6 · Atrás · volante todo a la derecha →
-  todo a la izquierda · hasta la marca 2», con la parte en curso resaltada. Anterior, pausa y siguiente
-  arriba (en horizontal, donde van los botones del HUD); tocar la escena pausa.
+  todo a la izquierda · hasta la marca 2», con la parte en curso resaltada; al final dice «La idea» del nivel.
+  Anterior, pausa y siguiente arriba (en horizontal, donde van los botones del HUD); tocar la escena pausa.
 - **«Probalo vos»:** reinicia el nivel con el recorrido marcado. El paso que se muestra sigue a las marcas: pasa al
   siguiente cuando el auto queda quieto en la marca (a menos de 3 cm, o del 2 % de un paso largo), apenas pasado o ya
   sin lugar para seguir (menos de 4 cm libres en la segunda mitad del paso), y también cuando, a menos de 50 cm de la
@@ -217,7 +217,8 @@ Pedido del dueño (no le salía la cochera): que nadie se frustre sin poder apre
   panel dice «Lo hiciste con la guía. ¿Te sale sin ayuda?» y su botón principal (y Enter) reinicia sin
   la guía. Cuenta como guiado todo intento que arrancó con la guía, aunque se la saque en el medio.
 - En vertical la franja va entre el HUD y la escena (no tapa el nivel); en horizontal, arriba de la escena.
-- Los textos salen solos de la solución (tramos < 25 cm no se nombran). Si cambia una solución, cambian.
+- Los textos de los pasos salen solos de la solución (tramos < 25 cm no se nombran): si cambia una solución,
+  cambian. «La idea» está escrita a mano: si cambia la maniobra, releerla.
 
 ### Medición
 
