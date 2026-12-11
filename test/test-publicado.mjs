@@ -9,6 +9,7 @@
 // playwright-core (PLAYWRIGHT_CORE o la ruta de abajo). No es parte de la suite.
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync } from 'node:fs';
+import { NIVELES } from '../juego/js/niveles.js';
 
 const RUTAS_PLAYWRIGHT = [
   process.env.PLAYWRIGHT_CORE,
@@ -47,6 +48,16 @@ try {
   ok(oculto.status === 404, 'el _headers no se sirve', String(oculto.status));
   const juego = await pedir(`${NUEVO}/juego?${MARCA}`);
   ok(juego.status === 307 && /^\/juego\/\?/.test(juego.headers.get('location') || ''), '/juego lleva a /juego/', `${juego.status} → ${juego.headers.get('location')}`);
+  const malas = [];
+  for (const n of NIVELES) {
+    const r = await pedir(`${NUEVO}/juego/${n.id}/?${MARCA}`);
+    const html = await r.text();
+    const imagen = (html.match(/property="og:image" content="([^"]+)"/) || [])[1];
+    const img = imagen ? await pedir(imagen) : null;
+    if (r.status !== 200 || !html.includes(n.nombre) || imagen !== `${NUEVO}/juego/img/niveles/${n.id}.png`
+      || img.status !== 200 || img.headers.get('content-type') !== 'image/png') malas.push(`${n.id}: ${r.status}, ${imagen}`);
+  }
+  ok(!malas.length, 'cada nivel tiene su página, con su nombre y su imagen para compartir', malas.join(' | '));
   const viejo = await pedir(`${VIEJO}/?${MARCA}`);
   ok(viejo.status === 200 && viejo.headers.get('cache-control') === 'no-cache' && /sacaelregistro\.com\.ar/.test(await viejo.text()),
     'el dominio viejo sirve la página de mudanza, sin caché', String(viejo.status));
@@ -129,10 +140,11 @@ try {
     await contexto.close();
   }
 
-  // ------------------------------------------- links de los reels (los viejos)
+  // --------------------------------- links de los reels (los de ahora y los viejos)
   {
     const { contexto, pagina, errores } = await abrir();
     for (const [desde, hasta, nivel] of [
+      [`/juego/cochera/?r=reel04&${MARCA}`, `/juego/?r=reel04&${MARCA}#/cochera`, 'cochera'],
       [`/?r=reel03&${MARCA}#/cochera`, `/juego/?r=reel03&${MARCA}#/cochera`, 'cochera'],
       [`/?${MARCA}#/2/como`, `/juego/?${MARCA}#/2/como`, 'encerrado'],
       [`/?r=reel01&n=1&${MARCA}`, `/juego/?r=reel01&n=1&${MARCA}`, 'cuadra'],
