@@ -415,6 +415,7 @@ export function camaraAMundo(cam, px, py) {
 export function crearPintor(canvas) {
   const ctx = canvas.getContext('2d');
   const capa = document.createElement('canvas');
+  const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
   const cctx = capa.getContext('2d');
   let nivel = null;
   let cssW = 1, cssH = 1, dpr = 1;
@@ -558,7 +559,7 @@ export function crearPintor(canvas) {
       aMundo(ctx);
       const quietoFrac = Math.min(1, p.quieto / 0.5);
       pintarZona(ctx, nivel, p.cumple, quietoFrac, vista.destello || 0);
-      if (Math.floor(performance.now() / 420) % 2 === 0) {
+      if (sinMovimiento.matches || Math.floor(performance.now() / 420) % 2 === 0) {   // o quedan prendidas
         for (const o of nivel.obstaculos) if (o.balizas) pintarBalizas(ctx, o);
       }
       if (vista.ruta) pintarRuta(vista.ruta);

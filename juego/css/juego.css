@@ -107,6 +107,10 @@ body:has(#hoja-ajustes:not([hidden])) { overflow: hidden; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* en el celular parado, entre los seis botones quedan 70 a 130 px: en dos renglones entra entero */
+@media (min-width: 350px) and (max-width: 520px) {
+  #hud h1 { margin: 0 0 0 3px; font-size: .75rem; line-height: 1.2; white-space: normal; }
+}
 
 /* botones de solo ícono: como el del tema del sitio */
 .boton-hud {

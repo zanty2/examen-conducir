@@ -43,7 +43,7 @@ sin HUD, sin controles, sin textos y sin sonido.
 
   node juego/herramientas/grabar-reel.mjs <nivel> [opciones]        (desde web/)
 
-Nivel: ${NIVELES.map(n => `${n.id} (${n.numero})`).join(', ')} o «todos».
+Nivel: ${NIVELES.map(n => n.id).join(', ')} o «todos».
 
 Qué se graba:
   --escena=solucion    una de estas:
