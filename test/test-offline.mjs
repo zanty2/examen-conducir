@@ -214,6 +214,17 @@ function probarApagado(sw) {
   check(!/addEventListener\('fetch'/.test(sw), 'sw.js', 'el apagado no intercepta pedidos');
 }
 
+// La comprobación de después de publicar (test-publicado.mjs, que no es parte de la suite) espera al
+// service worker publicado. Con el interruptor nadie lo registra, y uno que no arranca no avisa: ready
+// no resuelve nunca y la comprobación quedaba colgada, sin llegar a la mudanza ni al resumen.
+function probarEsperaDelPublicado() {
+  const publicado = leer('test/test-publicado.mjs');
+  check(/Promise\.race\(\[navigator\.serviceWorker\.ready\b/.test(publicado), 'test/test-publicado.mjs',
+    'la espera del service worker tiene tope (si no se activa, ready no resuelve nunca)');
+  check(publicado.includes(String.raw`!/const PRECACHE = \[/.test(`) && publicado.includes(String.raw`/registration\.unregister\(\)/.test(`),
+    'test/test-publicado.mjs', 'reconoce el interruptor de apagado publicado como esApagado, y no espera un service worker');
+}
+
 function probarServiceWorker() {
   const sw = leer('sw.js');
   if (esApagado(sw)) {
@@ -713,6 +724,7 @@ export async function probar() {
   probarPortadaSinDatos();
   probarManifest();
   probarServiceWorker();
+  probarEsperaDelPublicado();
   await probarServiceWorkerSimulado();
   await probarPersistencia();
   probarGuardarSenales();

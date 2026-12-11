@@ -32,14 +32,19 @@ function ok(cond, nombre, detalle = '') {
 
 // ------------------------------------------------------- encabezados, sin navegador
 const pedir = url => fetch(url, { redirect: 'manual' });
+// Si lo publicado es el interruptor de apagado de CLAUDE.md (sin PRECACHE y con registration.unregister(),
+// como esApagado en test-offline.mjs), no hay service worker que esperar: la app ya no lo registra.
+let interruptor = false;
 try {
   const r = await pedir(`${NUEVO}/?${MARCA}`);
   ok(r.status === 200 && /script-src 'self'(;|$)/.test(r.headers.get('content-security-policy') || '')
     && r.headers.get('x-frame-options') === 'DENY' && r.headers.get('x-content-type-options') === 'nosniff',
   'la portada responde 200 con la CSP y las cabeceras de seguridad', String(r.status));
   const sw = await pedir(`${NUEVO}/sw.js`);
-  ok(sw.status === 200 && sw.headers.get('cache-control') === 'no-cache' && /PREFIJO = 'sacaelregistro-'/.test(await sw.text()),
-    'sw.js sin caché y con las cachés sacaelregistro-*');
+  const textoSw = await sw.text();
+  interruptor = !/const PRECACHE = \[/.test(textoSw) && /registration\.unregister\(\)/.test(textoSw);
+  ok(sw.status === 200 && sw.headers.get('cache-control') === 'no-cache' && /PREFIJO = 'sacaelregistro-'/.test(textoSw),
+    `sw.js sin caché y con las cachés sacaelregistro-*${interruptor ? ' (es el interruptor de apagado)' : ''}`);
   const js = await pedir(`${NUEVO}/js/app.js`);
   ok(js.headers.get('cache-control') === 'public, max-age=0, must-revalidate', 'los módulos se revalidan en cada carga', js.headers.get('cache-control'));
   const no = await pedir(`${NUEVO}/no-existe/x?${MARCA}`);
@@ -181,18 +186,31 @@ try {
     const { contexto, pagina, errores } = await abrir({ serviceWorkers: 'allow' });
     await pagina.goto(`${NUEVO}/?${MARCA}`);
     await lista(pagina);
-    const sw = await pagina.evaluate(async () => {
-      await navigator.serviceWorker.ready;
-      const nombres = await caches.keys();
-      const armazon = nombres.find(n => n.startsWith('sacaelregistro-armazon-'));
-      return { nombres, guardados: armazon ? (await (await caches.open(armazon)).keys()).length : 0 };
-    });
-    const precache = (readFileSync(new URL('../sw.js', import.meta.url), 'utf8').match(/PRECACHE\s*=\s*\[([\s\S]*?)\]/) || [, ''])[1].match(/['"`][^'"`]+['"`]/g) || [];
-    ok(sw.nombres.some(n => n.startsWith('sacaelregistro-armazon-')) && precache.length > 0 && sw.guardados >= precache.length,
-      'el service worker se instala y guarda el armazón', `${sw.guardados} guardados, ${precache.length} en PRECACHE`);
-    await pagina.reload();
-    await lista(pagina);
-    ok(await pagina.evaluate(() => !!navigator.serviceWorker.controller), 'al recargar, la página la sirve el service worker');
+    if (interruptor) {
+      // Con un perfil nuevo casi siempre da bien: no prueba que el apagado le llegue a quien ya lo tenía
+      // (eso no se ve después de publicar), pero la comprobación termina y no da dos fallas esperadas.
+      const e = await pagina.evaluate(async () => ({
+        registros: (await navigator.serviceWorker.getRegistrations()).length,
+        controlada: !!navigator.serviceWorker.controller,
+        caches: (await caches.keys()).filter(n => n.startsWith('sacaelregistro-')),
+      }));
+      ok(!e.registros && !e.controlada && !e.caches.length, 'con el interruptor, la visita no deja service worker ni cachés del sitio', JSON.stringify(e));
+    } else {
+      const sw = await pagina.evaluate(async () => {
+        // ready no falla nunca: si el service worker no llega a activarse, sin tope la comprobación
+        // quedaría esperando para siempre en vez de avisarlo y seguir.
+        const activo = await Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise(r => setTimeout(r, 30000, false))]);
+        const nombres = await caches.keys();
+        const armazon = nombres.find(n => n.startsWith('sacaelregistro-armazon-'));
+        return { activo, nombres, guardados: armazon ? (await (await caches.open(armazon)).keys()).length : 0 };
+      });
+      const precache = (readFileSync(new URL('../sw.js', import.meta.url), 'utf8').match(/PRECACHE\s*=\s*\[([\s\S]*?)\]/) || [, ''])[1].match(/['"`][^'"`]+['"`]/g) || [];
+      ok(sw.activo && sw.nombres.some(n => n.startsWith('sacaelregistro-armazon-')) && precache.length > 0 && sw.guardados >= precache.length,
+        'el service worker se instala y guarda el armazón', `${sw.activo ? '' : 'no se activó en 30 s; '}${sw.guardados} guardados, ${precache.length} en PRECACHE`);
+      await pagina.reload();
+      await lista(pagina);
+      ok(await pagina.evaluate(() => !!navigator.serviceWorker.controller), 'al recargar, la página la sirve el service worker');
+    }
     ok((await violaciones(pagina)).length === 0, 'con el service worker, sin choques con la CSP');
     ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
     await contexto.close();
