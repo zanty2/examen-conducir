@@ -27,7 +27,7 @@ La lógica pura (sin DOM) va separada del navegador para que las pruebas la ejec
 | `js/geometria.js` | Rectángulos redondeados (núcleo + radio), SAT, distancia exacta entre formas, inclusión en zona. |
 | `js/fisica.js` | Auto (`AUTO`, `MANEJO`), integración y avance con **contacto exacto** (bisección), holgura, trayectoria prevista. |
 | `js/niveles.js` | Los 3 niveles, `crearNivelCochera(parámetros)`, rutas (`nivelDeRuta`, `rutaDe`). |
-| `js/partida.js` | Un intento: movimientos, tiempo, paradas, deshacer, victoria, recorrido para la repetición. |
+| `js/partida.js` | Un intento: movimientos (un roce que no aleja el auto 1 cm de la última parada no cuenta), tiempo, paradas, deshacer, victoria, recorrido para la repetición. |
 | `js/demostracion.js` | «Ver cómo se hace»: maneja la solución guardada con el motor del juego, cuadro por cuadro; pasos con texto, recorrido y marca; qué paso mostrar en la guía. |
 | `js/soluciones.js` | La solución de cada nivel. La genera `herramientas/resolver.mjs`: no editar a mano. |
 | `js/entrada.js` | Controles táctiles (2 esquemas por mitad) y teclado → `{ deltaObjetivo, velVolante, velObjetivo }`. |
@@ -134,9 +134,9 @@ una por separado (se guarda):
   cercano (< 1 m) y sensor con pitidos.
 - El cartel del nivel se va con el primer toque. Los paneles de choque y de victoria se ubican en la
   mitad de la escena opuesta al punto que hay que ver.
-- **Repetición** (botón del panel de victoria): el intento ganado, sin lo deshecho, en pantalla completa sin
-  HUD ni controles, para grabar la pantalla y armar reels. Las bandas oscuras de arriba y abajo quedan
-  libres para textos.
+- **Repetición** (botón del panel de victoria): el intento ganado, sin lo deshecho ni la espera de antes de arrancar,
+  en pantalla completa sin HUD ni controles, para grabar la pantalla y armar reels. Las bandas oscuras de arriba y
+  abajo quedan libres para textos.
 - `?fps` en la dirección muestra los cuadros por segundo en el HUD.
 
 ### Clips para los reels
@@ -170,8 +170,11 @@ Pedido del dueño (no le salía el nivel 3): que nadie se frustre sin poder apre
   fantasma numerado donde frena. Una franja dice «Paso 2 de 6 · Atrás · volante todo a la derecha →
   todo a la izquierda · hasta la marca 2», con la parte en curso resaltada. Anterior, pausa y siguiente
   arriba (en horizontal, donde van los botones del HUD); tocar la escena pausa.
-- **«Probalo vos»:** reinicia el nivel con el recorrido marcado. El paso que se muestra sigue a los
-  movimientos del jugador; si está quieto cerca de la marca, ya muestra el siguiente. ✕ saca la guía.
+- **«Probalo vos»:** reinicia el nivel con el recorrido marcado. El paso que se muestra sigue a las marcas: pasa al
+  siguiente cuando el auto queda quieto en la marca (a menos de 3 cm, o del 2 % de un paso largo), apenas pasado o ya
+  sin lugar para seguir (menos de 4 cm libres en la segunda mitad del paso), y también cuando, a menos de 50 cm de la
+  marca, se aleja de ella más de lo que le faltaba. Frenar a mitad, arrancar en falso o ir y volver unos centímetros
+  no lo adelantan. ✕ saca la guía.
 - **Ganar con la guía** no deja récord ni da el reto por cumplido (seguirla siempre da el mínimo): el
   panel dice «Lo hiciste con la guía. ¿Te sale sin ayuda?» y su botón principal (y Enter) reinicia sin
   la guía. Cuenta como guiado todo intento que arrancó con la guía, aunque se la saque en el medio.

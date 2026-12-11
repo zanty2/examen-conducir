@@ -5,7 +5,8 @@ import { AUTO, MANEJO, crearEstado, copiarEstado, avanzar, crearMundo, formaAuto
 import { dentroDe, difAngulo } from './geometria.js';
 
 export const QUIETO_PARA_GANAR = 0.5;   // s quieto y bien ubicado para dar por estacionado
-const V_MOVIENDO = 0.02;                // m/s: por encima, el auto se está moviendo
+const V_MOVIENDO = 0.02;                // m/s: por debajo, cuenta como quieto al estacionar
+const ROCE = 0.01;                      // m desde la última parada: menos es un roce del pedal, no un movimiento
 
 export function objetivoCumplido(est, nivel, auto = AUTO) {
   const ob = nivel.objetivo;
@@ -17,11 +18,10 @@ export function objetivoCumplido(est, nivel, auto = AUTO) {
 }
 
 function foto(p) {
-  return { est: copiarEstado(p.est), movimientos: p.movimientos, signo: p.signo, largoRecorrido: p.recorrido.length };
-}
-
-function mismaPose(a, b) {
-  return Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6 && Math.abs(difAngulo(a.rumbo, b.rumbo)) < 1e-6;
+  return {
+    est: copiarEstado(p.est), movimientos: p.movimientos, signo: p.signo,
+    largoRecorrido: p.recorrido.length, holguraMin: p.holguraMin,
+  };
 }
 
 export function crearPartida(nivel, opciones = {}) {
@@ -65,9 +65,13 @@ export function crearPartida(nivel, opciones = {}) {
       if (p.estado !== 'jugando') return p.estado;
       const golpe = avanzar(p.est, ctrl, dt, p.mundo, auto, manejo);
       p.pasos++;
-      p.recorrido.push(copiarEstado(p.est));
       const v = p.est.v;
-      if (Math.abs(v) > V_MOVIENDO) {
+      // Antes de arrancar solo se guarda lo que cambia (el volante): lo que la
+      // persona tardó en arrancar no es parte de la maniobra.
+      const ultima = p.recorrido[p.recorrido.length - 1];
+      if (p.movimientos > 0 || v !== 0 || p.est.delta !== ultima.delta) p.recorrido.push(copiarEstado(p.est));
+      const parada = p.paradas[p.paradas.length - 1].est;
+      if (v !== 0 && Math.hypot(p.est.x - parada.x, p.est.y - parada.y) > ROCE) {
         const s = v > 0 ? 1 : -1;
         if (s !== p.signo) { p.movimientos++; p.signo = s; }
         p.enMarcha = true;
@@ -82,13 +86,13 @@ export function crearPartida(nivel, opciones = {}) {
         p.holguraMin = 0;
         return p.estado;
       }
-      if (v === 0 && p.seMovio) {
-        p.paradas.push(foto(p));
-        p.seMovio = false;
-      }
       if (p.pasos % 4 === 0 || v === 0) {
         const h = holgura(p.est, p.mundo, auto).d;
         if (h < p.holguraMin && p.enMarcha) p.holguraMin = h;
+      }
+      if (v === 0 && p.seMovio) {
+        p.paradas.push(foto(p));
+        p.seMovio = false;
       }
 
       p.cumple = objetivoCumplido(p.est, nivel, auto);
@@ -119,7 +123,7 @@ export function crearPartida(nivel, opciones = {}) {
     deshacer() {
       if (p.estado === 'ganado' || p.paradas.length === 0) return false;
       let destino = p.paradas[p.paradas.length - 1];
-      if (p.estado === 'jugando' && !p.seMovio && mismaPose(p.est, destino.est)) {
+      if (p.estado === 'jugando' && !p.seMovio) {
         if (p.paradas.length === 1) return false;
         p.paradas.pop();
         destino = p.paradas[p.paradas.length - 1];
@@ -129,6 +133,7 @@ export function crearPartida(nivel, opciones = {}) {
       p.recorrido.length = Math.max(1, destino.largoRecorrido);
       p.movimientos = destino.movimientos;
       p.signo = destino.signo;
+      p.holguraMin = destino.holguraMin;
       p.estado = 'jugando';
       p.contacto = null;
       p.quieto = 0;

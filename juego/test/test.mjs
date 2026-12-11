@@ -208,7 +208,7 @@ function ponerEn(p, pose) {
   const p = crearPartida(n);
   for (let i = 0; i < 60; i++) p.avanzar({ deltaObjetivo: 0, velObjetivo: -0.5 }, dt);
   while (p.est.v !== 0) p.avanzar({ deltaObjetivo: 0, velObjetivo: 0 }, dt);
-  const parada = { ...p.est };
+  const parada = { ...p.est }, libre = p.holguraMin;
   let n2 = 0;
   while (p.estado === 'jugando' && n2++ < 2000) p.avanzar({ deltaObjetivo: 0, velObjetivo: -1 }, dt);
   ok(p.estado === 'tocado' && p.contacto && p.contacto.obstaculo.modelo === 'suv', 'nivel 2: retroceder derecho toca la camioneta de atrás');
@@ -216,6 +216,7 @@ function ponerEn(p, pose) {
   p.avanzar({ velObjetivo: 1 }, dt);
   ok(p.est.x === quieto.x && p.est.y === quieto.y, 'después de tocar, el auto no se mueve más');
   ok(p.deshacer() && p.estado === 'jugando' && cerca(p.est.y, parada.y, 1e-9) && p.deshechos === 1, 'deshacer vuelve a la última parada y sigue el intento');
+  ok(p.holguraMin === libre && libre > 0.05, 'un toque deshecho no queda en «Pasaste a N cm de tocar»', `${p.holguraMin} en lugar de ${libre}`);
   ok(p.deshacer() && cerca(p.est.y, n.inicio.y, 1e-9), 'deshacer otra vez vuelve al inicio');
   ok(!p.deshacer(), 'en el inicio no hay más para deshacer');
 }
@@ -231,6 +232,29 @@ function ponerEn(p, pose) {
   ok(p.movimientos === 2, 'cambiar de sentido suma un movimiento', String(p.movimientos));
   p.reiniciar();
   ok(p.movimientos === 0 && p.tiempo === 0 && p.estado === 'jugando', 'reiniciar deja todo en cero');
+  tramo(0.018, 600); tramo(0, 10);
+  ok(p.movimientos === 1 && p.tiempo > 4, 'a menos de 2 cm/s también cuentan el movimiento y el tiempo', `${p.movimientos} mov. · ${p.tiempo.toFixed(1)} s`);
+  tramo(1, 40); tramo(0, 60); tramo(-0.05, 15); tramo(0, 10);
+  ok(p.movimientos === 1 && p.paradas.length === 3, 'un roce del pedal que no llega a mover el auto 1 cm no suma nada', `${p.movimientos} mov.`);
+  ok(p.deshacer() && p.paradas.length === 2, 'después de un roce, deshacer va a la parada de antes y no al mismo lugar');
+}
+
+{
+  // La repetición arranca con el auto, no cuando se abrió el nivel.
+  const p = crearPartida(nivelPorClave('cuadra'));
+  const pasos = (s, ctrl) => { for (let i = 0; i < Math.round(s / dt); i++) p.avanzar(ctrl, dt); };
+  pasos(8, { deltaObjetivo: 0, velObjetivo: 0 });
+  ok(p.recorrido.length === 1, 'mirar el nivel 8 s antes de arrancar no suma a la repetición', `${p.recorrido.length} poses`);
+  pasos(5, { deltaObjetivo: 0.3, velObjetivo: 0 });
+  pasos(1, { deltaObjetivo: 0.3, velObjetivo: 1 });
+  const anda = p.recorrido.findIndex(q => q.v !== 0);
+  ok(anda > 1 && anda * dt < 0.5, 'antes del primer movimiento solo queda el giro del volante', `${(anda * dt).toFixed(2)} s`);
+  const antes = p.recorrido.length;
+  pasos(2, { deltaObjetivo: 0.3, velObjetivo: 0 });
+  ok(p.recorrido.length - antes === Math.round(2 / dt), 'una pausa en medio de la maniobra sí queda, a velocidad real');
+  p.deshacer();
+  pasos(8, { deltaObjetivo: 0, velObjetivo: 0 });
+  ok(p.recorrido.length === 1, 'de vuelta en la salida con «Última parada», esperar tampoco suma', `${p.recorrido.length} poses`);
 }
 
 /* -------------------------------- niveles -------------------------------- */
@@ -313,6 +337,63 @@ for (const n of NIVELES) {
 
 /* ----------------------------- ver cómo se hace ----------------------------- */
 
+// Hace la maniobra entera con un tropiezo y devuelve cada vez que la guía no mostró el
+// paso que se estaba haciendo (o el siguiente, al frenar en una marca).
+function guiaConTropiezo(n, d, tropiezo) {
+  const p = crearPartida(n), mal = [];
+  const ver = k => { const g = pasoDeGuia(d, p); if (g !== k) mal.push(`paso ${g + 1} en lugar del ${k + 1}`); };
+  // Gira con el auto quieto, recorre s metros y frena. Devuelve lo que recorrió.
+  const mover = (dir, delta, s, k) => {
+    const avanzar = v => p.avanzar({ deltaObjetivo: delta, velVolante: MANEJO.velVolante, velObjetivo: v }, dt);
+    while (p.estado === 'jugando' && Math.abs(p.est.delta - delta) > 1e-9) avanzar(0);
+    let r = 0;
+    do {
+      const v = Math.abs(p.est.v);
+      avanzar(s - r <= (v * v) / (2 * MANEJO.frenado) + v * dt ? 0 : dir * 0.6);
+      r += Math.abs(p.est.v) * dt;
+      if (p.est.v !== 0) ver(k);
+    } while (p.est.v !== 0);
+    return r;
+  };
+  let falta = tropiezo === 'arrancar en falso' ? mover(-d.pasos[0].dir, 0, 0.05, 0) : 0;
+  d.pasos.forEach((paso, k) => {
+    paso.tramos.forEach((t, j) => {
+      ver(k);
+      falta += t.s;
+      if (j === 0 && tropiezo === 'frenar a mitad de un paso') falta -= mover(t.dir, t.delta, t.s * 0.8, k);
+      for (const hecho of j === 0 && tropiezo === 'ir y volver unos centímetros' ? [0.4, 0.6, 0.8] : []) {
+        falta -= mover(t.dir, t.delta, falta - t.s * (1 - hecho), k);
+        ver(k);
+        falta += mover(-t.dir, t.delta, Math.min(0.05, t.s * 0.2), k);
+        ver(k);
+      }
+      ver(k);
+      falta -= mover(t.dir, t.delta, falta, k);
+    });
+  });
+  if (p.estado === 'tocado') mal.push('tocó algo antes de terminar');
+  return mal;
+}
+
+// Hace los primeros pasos pasándose de cada marca lo que diga `demas` (m) y el siguiente hasta que
+// quedan 3 cm libres. Devuelve qué paso muestra la guía ahí quieto y al arrancar para el otro lado.
+function guiaSinLugar(n, demas) {
+  const d = prepararDemostracion(n), p = crearPartida(n), vistos = new Set();
+  for (let k = 0; k <= demas.length; k++) {
+    const { dir, tramos } = d.pasos[k], delta = tramos[tramos.length - 1].delta;
+    const avanzar = v => p.avanzar({ deltaObjetivo: delta, velObjetivo: v }, dt);
+    while (Math.abs(p.est.delta - delta) > 1e-9) avanzar(0);
+    let falta = tramos.reduce((suma, t) => suma + t.s, demas[k]);
+    while (p.estado === 'jugando' && (k < demas.length ? falta > 0 : p.medirHolgura().d > 0.03)) {
+      avanzar(dir * 0.1);
+      falta -= Math.abs(p.est.v) * dt;
+    }
+    while (p.est.v !== 0) avanzar(0);
+    if (k === demas.length) for (let i = 0; i < 60; i++) { vistos.add(pasoDeGuia(d, p) + 1); avanzar(-dir * 0.1); }
+  }
+  return [...vistos].join(' y ');
+}
+
 {
   for (const n of NIVELES) {
     const d = prepararDemostracion(n);
@@ -344,7 +425,33 @@ for (const n of NIVELES) {
       ok(pasoDeGuia(d, p) === 1, `nivel ${n.numero}: quieto en la marca 1, la guía ya muestra el paso 2`);
       p.est.x += 1.5;
       ok(pasoDeGuia(d, p) === 0, `nivel ${n.numero}: lejos de la marca, la guía sigue en el paso 1`);
+      // Dónde frenó y dónde está andando, en metros antes de la marca 1 (3 cm, o el 2 % de un paso largo, ya es la marca).
+      const { dir, tramos } = d.pasos[0], justo = Math.max(0.03, 0.02 * tramos.reduce((suma, t) => suma + t.s, 0));
+      const antesDeLaMarca = m => ({ x: c.x - dir * m * Math.cos(c.rumbo), y: c.y - dir * m * Math.sin(c.rumbo) });
+      const guia = (freno, esta) => {
+        const sentido = Math.sign(freno - esta) * dir;
+        Object.assign(p.paradas[0].est, antesDeLaMarca(freno), { rumbo: c.rumbo });
+        Object.assign(p.est, antesDeLaMarca(esta), { v: sentido * 0.1 });
+        Object.assign(p, { seMovio: Math.abs(freno - esta) > 0.01, signo: sentido });
+        return pasoDeGuia(d, p) + 1;
+      };
+      ok(guia(-0.1, -0.1) === 2, `nivel ${n.numero}: pasarse 10 cm de la marca 1 también es haber llegado`);
+      ok(guia(justo - 0.005, justo + 0.004) === 2 && guia(justo - 0.005, justo + 0.01) === 2,
+        `nivel ${n.numero}: al salir de la marca 1 la guía no vuelve por un instante al paso 1`);
+      ok(guia(justo + 0.004, justo - 0.005) === 1, `nivel ${n.numero}: al arrancar hacia la marca 1 la guía no muestra por un instante el paso 2`);
+      ok(guia(0.2, 0.35) === 1 && guia(0.2, 0.45) === 2,
+        `nivel ${n.numero}: quien frena 20 cm antes y se va para el otro lado pasa al paso 2 cuando se alejó más de esos 20 cm`);
+      ok(guia(0.6, 1.5) === 1, `nivel ${n.numero}: volver desde lejos de la marca 1 para rehacer el paso no adelanta la guía`);
     }
+    for (const tropiezo of ['frenar a mitad de un paso', 'arrancar en falso', 'ir y volver unos centímetros']) {
+      const mal = guiaConTropiezo(n, d, tropiezo);
+      ok(!mal.length, `nivel ${n.numero}: ${tropiezo} no adelanta la guía`, `${mal.length} veces: ${[...new Set(mal)].join(', ')}`);
+    }
+  }
+  for (const [numero, demas, paso] of [[2, [0, 0], 4], [2, [0, 0.15], 4], [3, [0.15], 3]]) {
+    const muestra = guiaSinLugar(NIVELES[numero - 1], demas);
+    ok(muestra === String(paso), `nivel ${numero}: sin lugar para llegar a la marca ${paso - 1} (pasado ${demas[demas.length - 1] * 100} cm de la ${paso - 2}), la guía sigue con el paso ${paso}`,
+      `muestra el ${muestra}`);
   }
   const corto = describirMovimiento({ dir: -1, tramos: [{ dir: -1, delta: 0, s: 0.08 }, { dir: -1, delta: 0.61, s: 2 }] }, 2, 3, NIVELES[0]);
   ok(corto.texto === 'Atrás: volante todo a la derecha, hasta la marca 2.' && corto.parteDeTramo.join() === '0,0',

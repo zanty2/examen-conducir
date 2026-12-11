@@ -3,7 +3,7 @@
 // demostración (volante y pedal moviéndose, recorrido en el piso, un texto por
 // movimiento) y para la práctica con guía. Sin DOM: la suite la prueba en Node.
 
-import { MANEJO, rectAuto } from './fisica.js';
+import { MANEJO, holgura, rectAuto } from './fisica.js';
 import { difAngulo } from './geometria.js';
 import { crearPartida } from './partida.js';
 import { SOLUCIONES } from './soluciones.js';
@@ -168,16 +168,36 @@ export function prepararDemostracion(nivel, { crucero = CRUCERO } = {}) {
   };
 }
 
-// Paso a mostrar en la práctica con guía. Cada cambio de sentido empieza un
-// movimiento; si el auto está quieto cerca de la marca del movimiento actual,
-// ya se muestra el siguiente (lo que hay que hacer ahora).
-export function pasoDeGuia(datos, partida) {
-  const n = datos.pasos.length;
-  let i = Math.max(0, partida.movimientos - 1);
-  if (partida.movimientos > 0 && i < n && Math.abs(partida.est.v) < 0.01) {
-    const q = datos.pasos[i].pose;
-    const e = partida.est;
-    if (Math.hypot(e.x - q.x, e.y - q.y) < 0.5 && Math.abs(difAngulo(e.rumbo, q.rumbo)) < 0.2) i++;
+// Paso a mostrar en la práctica con guía. Un paso queda hecho cuando el auto frena
+// en la marca (o apenas pasado, o ya sin lugar para seguir) y también cuando,
+// cerca de ella, se aleja más de lo que le faltaba para llegar. Un arranque en
+// falso o un ida y vuelta para corregir no adelantan la guía.
+export function pasoDeGuia({ pasos }, { est, paradas, seMovio, mundo }) {
+  const ultimo = pasos.length - 1;
+  const poses = paradas.map(p => p.est);
+  if (seMovio || est.v === 0) poses.push(est);    // recién arranca: todavía es la parada
+  let i = 0, inicio = poses[0], cerca = poses[0]; // del paso i: dónde empezó y dónde menos le faltó
+  // metros que faltan para la altura de la marca (negativo: se pasó)
+  const falta = e => {
+    const { pose: q, dir } = pasos[i];
+    return dir * ((q.x - e.x) * Math.cos(q.rumbo) + (q.y - e.y) * Math.sin(q.rumbo));
+  };
+  const llego = e => {
+    const { pose: q, tramos } = pasos[i];
+    if (Math.hypot(e.x - q.x, e.y - q.y) >= 0.5 || Math.abs(difAngulo(e.rumbo, q.rumbo)) >= 0.2) return false;
+    // 3 cm, o el 2 % de un paso largo: en los niveles justos, seguir desde más lejos termina en un toque
+    if (falta(e) < Math.max(0.03, 0.02 * tramos.reduce((suma, t) => suma + t.s, 0))) return true;
+    // Quien se pasó de la marca anterior se queda sin lugar antes de llegar a esta: pedirle más es hacerlo
+    // tocar. Recién con menos de 4 cm: quien en el nivel 2 pasa al movimiento siguiente con más, no sale.
+    return falta(e) < falta(inicio) / 2 && holgura(e, mundo).d < 0.04;
+  };
+  for (const e of poses) {
+    if (falta(e) <= falta(cerca)) cerca = e;
+    else if (i < ultimo && (llego(cerca) || (falta(cerca) < 0.5 && falta(e) > 2 * falta(cerca)))) {
+      i++;
+      inicio = cerca;
+      cerca = e;
+    }
   }
-  return Math.min(i, n - 1);
+  return i < ultimo && !seMovio && llego(cerca) ? i + 1 : i;
 }
