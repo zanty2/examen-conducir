@@ -173,7 +173,8 @@ El juego tiene su propia suite, también sin dependencias: `node juego/test/test
 En un navegador de verdad (Chromium sin ventana, con playwright-core y la CSP puesta), sin que nada salga de la compu:
 
 ```bash
-node test/test-navegador.mjs              # sitio: CSP, teoría y simulador, links viejos del juego, reel de origen,
+node test/test-navegador.mjs              # sitio: CSP, teoría y simulador, links viejos del juego, página por nivel
+                                          # y «Compartir», reel de origen,
                                           # sin conexión, traspaso, aviso de carga, celulares chicos y letra agrandada,
                                           # y lo que pasa entre pantallas (otra pestaña, banco lento, doble toque, tema)
 node test/test-navegador.mjs --publicar   # lo mismo sobre publicar/, más la 404

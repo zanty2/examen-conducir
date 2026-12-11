@@ -223,7 +223,7 @@ estilo de Vercel, escena del simulador, casilla en el pie) están en «Integraci
 | 2026-12-10 | **Pedido del dueño:** el juego con exactamente el estilo del sitio publicado en Vercel (estructura, colores de los dos temas y tipografía) y sin emojis, con íconos de línea. El menú pasa a ser una página del sitio. | El juego es una sección más de «Sacá el registro». |
 | 2026-12-10 | La medición del juego pasa a ser la de todo el sitio (`js/medicion.js`): mismo identificador, una sola elección para apagarla y solo desde el sitio publicado (`DESTINO.dominios`). | Etapa 5. Así no se cuentan las vistas previas de Vercel, y quien la apagó en el juego publicado sigue sin contarse en ninguna sección. |
 | 2026-12-11 | Siete niveles: entran `vuelta`, `justo`, `porton` y `doble-fila` entre `cuadra` y `encerrado`, de más fácil a más difícil. **Nombres, orden y cuáles quedan son provisorios: decide el dueño.** | Situaciones que no estaban y que se ven en la calle, cada una con un truco distinto. El orden sale de una medición: cuántas veces sale igual la maniobra con errores de centímetros. |
-| 2026-12-11 | El nivel se nombra por su `id` en todos lados; el número es solo el lugar en la lista. `#/1`, `#/2` y `#/3` siguen llevando a los tres niveles viejos. | Sumar un nivel en el medio no cambia los links de los reels, los récords ni la medición. |
+| 2026-12-11 | El nivel se nombra por su `id` en todos lados; el número es solo el lugar en la lista. `#/1`, `#/2` y `#/3` siguen llevando a los tres niveles viejos. | Sumar un nivel en el medio no cambia los links de los reels, los récords ni la medición (los eventos llevan `nivel`, el id; ya no llevan `numero`). |
 | 2026-12-11 | Una página por nivel, `/juego/<id>/`, que es la que manda «Compartir» (con `?r=compartido`). No van en el sitemap. | WhatsApp e Instagram no ven lo que va después del `#`: todos los links mostraban la misma imagen. Para un buscador son la misma página. |
 
 ### Pendientes del dueño (no resolver por cuenta propia)
@@ -672,7 +672,9 @@ con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teóri
   - `simulador_terminado`, una vez por intento: `maniobra`, `modo`, `ayudas`, `nota`, `movimientos`,
     `segundos`, `contactos`, `desde_paso` y `sentido`.
   - `senales_guardadas` (guardar sin conexión) y `app_instalada`, sin sección: se hacen desde cualquier pantalla.
-  - Los del juego. Lo pide su brief: llegadas (y desde qué reel), niveles jugados y regreso.
+  - Los del juego. Lo pide su brief: llegadas (y desde qué reel), niveles jugados y regreso. El nivel va en `nivel`,
+    por su id. Lo registrado antes de publicar los siete niveles trae también `numero`, con la lista vieja (1 cuadra,
+    2 encerrado, 3 cochera): no filtrar por él.
     - `$pageview` al cargar, con `nivel_inicial` y `orientacion`.
     - `nivel_abierto`, con `desde`: `link`, `menu`, `siguiente` o `navegacion`.
     - `nivel_ganado`, con movimientos, segundos, intentos, toques, `con_guia` y `record`.

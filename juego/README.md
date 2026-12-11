@@ -164,8 +164,10 @@ una por separado (se guarda):
   horizontal y ajustes (con la hoja abierta, el intento queda en pausa; la hoja abre siempre desde arriba). Píldora
   con tiempo y movimientos, arriba a la izquierda (en la cochera, con el celular parado, abajo a la derecha: arriba
   tapaba el auto contra la pared del fondo). Etiqueta en cm al obstáculo más cercano (< 1 m) y sensor con pitidos.
-- El cartel del nivel se va con el primer toque. Los paneles de choque y de victoria se ubican en la mitad de la
-  escena opuesta al punto que hay que ver, también al girar el celular. En horizontal, el del choque es una franja
+- El cartel del nivel se va con el primer toque. En horizontal va arriba al medio, en el lugar de la píldora del
+  tiempo, que aparece cuando el cartel se va: así se ven el auto y la meta. Los paneles de choque y de victoria se
+  ubican en la mitad de la escena opuesta al punto que hay que ver, también al girar el celular; el de victoria
+  llega 0,9 s después, para que se vea dónde quedó el auto. En horizontal, el del choque es una franja
   arriba o abajo con los tres botones en fila. Si no entran (letra grande, zoom, pantalla baja), se desplazan con el
   dedo y abren desde el título.
 - **Zoom con dos dedos:** agranda el menú y Ajustes, como en el resto del sitio, y lo agrandado se recorre con el dedo.
