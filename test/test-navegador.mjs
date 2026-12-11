@@ -430,6 +430,13 @@ try {
       ok(sinRed.nivel === 'cochera' && sinRed.hojas === 2 && sinRed.url === `${BASE}juego/?r=reel02#/cochera`,
         `sin conexión, /${direccion} abre el juego aunque no se haya visitado (no la portada rota)`, sinRed.url.replace(BASE, '/'));
     }
+    await pagina.goto(`${BASE}juego/doble-fila/?r=reel03`).catch(() => {});
+    await pagina.waitForFunction(() => window.__juego && window.__juego.nivel, null, { timeout: 10000 }).catch(() => {});
+    const porPagina = await pagina.evaluate(() => [location.pathname + location.search + location.hash, window.__juego && window.__juego.nivel.id].join(' · '));
+    ok(porPagina === '/juego/?r=reel03#/doble-fila · doble-fila', 'sin conexión, el link compartido de un nivel abre ese nivel', porPagina);
+    await pagina.goto(`${BASE}juego/cochera/?r=reel04#/cochera/como`).catch(() => {});
+    await pagina.waitForFunction(() => window.__juego && window.__juego.demo, null, { timeout: 10000 }).catch(() => {});
+    ok(await pagina.evaluate(() => !!(window.__juego && window.__juego.demo)), 'y el que lleva a «Ver cómo se hace», también');
     await pagina.goto(`${BASE}#/preguntas`);
     const teorico = await lista(pagina).then(() => pagina.locator('h1').first().innerText(), () => 'no arranca');
     ok(teorico !== 'no arranca', 'y el teórico también abre', teorico);

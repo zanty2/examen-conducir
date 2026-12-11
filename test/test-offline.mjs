@@ -12,6 +12,7 @@ import { dirname, join, resolve, relative } from 'node:path';
 import { Script, createContext, runInContext } from 'node:vm';
 import { reglasEncabezados } from '../herramientas/encabezados.mjs';
 import { DESTINO } from '../js/medicion.js';
+import { NIVELES } from '../juego/js/niveles.js';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -423,6 +424,20 @@ async function probarServiceWorkerSimulado() {
     e = await evento('fetch', { request: pedido(ruta, { mode: 'navigate' }) });
     const r = await e.respondio;
     check(r.destino === `${origen}/${destino}` && !sw.pedidos.length, archivo, `/${ruta} lleva a /${destino} también sin red`, r.destino || 'error de red');
+  }
+  // Las páginas por nivel, que no se guardan, van directo al nivel adentro del juego.
+  for (const [ruta, destino] of [
+    ...NIVELES.map(n => [`juego/${n.id}/`, `juego/#/${n.id}`]),
+    ['juego/cochera/?r=reel02', 'juego/?r=reel02#/cochera'],
+    ['juego/cochera/?r=reel02#/cochera/como', 'juego/?r=reel02#/cochera/como'],
+  ]) {
+    e = await evento('fetch', { request: pedido(ruta, { mode: 'navigate' }) });
+    const r = await e.respondio;
+    check(r.destino === `${origen}/${destino}` && !sw.pedidos.length, archivo, `/${ruta} va a /${destino} también sin red`, r.destino || 'error de red');
+  }
+  for (const ruta of ['juego/js/', 'juego/img/', 'otra/cochera/']) {
+    e = await evento('fetch', { request: pedido(ruta, { mode: 'navigate' }) });
+    check(!(await e.respondio).destino, archivo, `/${ruta} no es la página de un nivel`);
   }
   // Una página sin copia no se reemplaza por la portada: en otra carpeta sus rutas no andan.
   const sinCopia = () => evento('fetch', { request: pedido('otra/', { mode: 'navigate' }) });

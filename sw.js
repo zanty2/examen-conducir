@@ -16,6 +16,8 @@
 //   se pide con cache: 'no-cache', para no guardar la versión vieja que el
 //   navegador tenga en su caché HTTP (el _headers de Cloudflare deja img/ un
 //   día y más; ver herramientas/encabezados.mjs).
+// - Las páginas por nivel (/juego/cochera/), que existen para compartirlas, no
+//   se guardan: se va directo al nivel adentro del juego, que sí está guardado.
 // - Solo GET del mismo origen y respuestas 200; la copia se guarda sin ?v.
 //
 // Si se corrige una imagen conservando su nombre, subir VERSION_IMAGENES.
@@ -89,11 +91,18 @@ const PRECACHE = [
 const base = self.registration.scope;
 const dirImagenes = new URL('img/', base).href;
 const juegoSinBarra = new URL('juego', base).href;
+const PAGINA_DE_NIVEL = /^juego\/(?!(?:css|js|img)\/)([a-z0-9-]+)\/$/;
 
 // Clave sin ?v, # ni index.html: una sola copia por archivo.
 function clave(url) {
   const u = new URL(url);
   return u.origin + u.pathname.replace(/\/index\.html$/, '/');
+}
+
+// /juego/cochera/?r=x → /juego/?r=x#/cochera (vacío si no es la página de un nivel).
+function rutaEnElJuego(url) {
+  const [, nivel] = clave(url).slice(base.length).match(PAGINA_DE_NIVEL) || [];
+  return nivel ? `${base}juego/${url.search}${url.hash || `#/${nivel}`}` : '';
 }
 
 function guardable(res) {
@@ -176,6 +185,11 @@ self.addEventListener('fetch', event => {
   // /juego, sin la barra final: a /juego/, como el servidor, pero también sin conexión.
   if (clave(request.url) === juegoSinBarra) {
     event.respondWith(Response.redirect(`${juegoSinBarra}/${url.search}`));
+    return;
+  }
+  const enElJuego = request.mode === 'navigate' && rutaEnElJuego(url);
+  if (enElJuego) {
+    event.respondWith(Response.redirect(enElJuego));
     return;
   }
   event.respondWith(url.href.startsWith(dirImagenes) ? cachePrimero(event) : redPrimero(event));
