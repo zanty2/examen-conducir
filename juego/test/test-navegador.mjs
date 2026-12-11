@@ -1300,6 +1300,10 @@ try {
     await esperar(200);
     const siguiente = await pg.evaluate(() => location.hash);
     ok(alGanar.join() === 'true,siguiente' && siguiente === `#/${NIVELES[1].id}`, 'al ganar, el foco va a «Siguiente nivel»: soltar el Espacio no lo activa y Enter sí', `${alGanar} → ${siguiente}`);
+    // Lo que sigue choca marcha atrás: en «Te encerraron» el auto de atrás está a 40 cm (el segundo nivel
+    // de la lista puede ser otro).
+    await pg.evaluate(() => { location.hash = '#/encerrado'; });
+    await pg.waitForFunction(() => window.__juego.nivel && window.__juego.nivel.id === 'encerrado' && window.__juego.partida && window.__juego.partida.estado === 'jugando');
     // Lo que se oculta con el foco adentro lo deja en la escena, y ahí lleva también «Saltar al contenido».
     const alLienzo = [];
     const activar = async selector => { await pg.focus(selector); await tecla('Enter'); alLienzo.push(await foco()); };
