@@ -38,6 +38,7 @@ let horizontal = false;  // diseño acostado (celular girado o forzado)
 let girado = false;      // horizontal forzado con el celular parado (giro por CSS)
 let demo = null;         // «Ver cómo se hace» en curso: { datos, t, pausado, terminado, paso }
 let guia = null;         // práctica con el recorrido marcado: { datos, paso }
+let franja = null;       // con qué se eligió el lado de la franja del paso: { poses, medida }
 let intentoGuiado = false; // el intento en curso tuvo la guía: no cuenta como récord
 const demostraciones = new Map();   // se calculan una vez por nivel
 let medicion;            // eventos anónimos de uso (../../js/medicion.js, la de todo el sitio)
@@ -90,6 +91,9 @@ function medir() {
   if (!escena || $('#app').hidden) return;
   pintor.ajustar(escena.clientWidth, escena.clientHeight, horizontal);
   ubicarPanel();
+  // Si giró (o se forzó el horizontal) con la franja abierta, vuelve a elegir el lado: en pausa o en
+  // «La idea» no pasa por mostrarPaso().
+  if ((demo || guia) && franja && franja.medida !== medidaFranja()) ubicarFranja(franja.poses);
 }
 
 // Con el navegador ya acostado no hay nada que forzar: el botón se esconde.
@@ -408,6 +412,7 @@ function empezarDemostracion(desde = 'boton') {
   ocultarAviso();
   cerrarAjustes();
   guia = null;
+  franja = null;
   demo = { datos, t: 0, pausado: false, terminado: false, paso: -1, parte: -1 };
   document.body.classList.remove('guiando');
   document.body.classList.add('demostrando');
@@ -452,6 +457,7 @@ function terminarGuia() {
 function limpiarDemostracion() {
   demo = null;
   guia = null;
+  franja = null;
   intentoGuiado = false;
   document.body.classList.remove('demostrando', 'guiando');
   $('#demo-texto').hidden = true;
@@ -480,11 +486,18 @@ function mostrarPaso(datos, k, parte = -1) {
   medir();   // según el texto, la franja cambia de alto y con ella la escena
 }
 
+// La orientación y la escena con que se eligió el lado de la franja: si cambian, medir() la reubica.
+function medidaFranja() {
+  const e = $('#escena');
+  return `${horizontal} ${e.clientWidth} ${e.clientHeight}`;
+}
+
 // Acostado, la franja va sobre la escena: arriba, salvo que abajo tape menos del auto en este
 // paso y del lugar adonde va. Se mide con lo que ocupa de verdad, que cambia con el texto, la
 // letra y el nivel (en la cochera va siempre abajo y más angosta: juego.css).
 function ubicarFranja(poses) {
   const f = $('#demo-texto'), e = $('#escena');
+  franja = { poses, medida: medidaFranja() };
   if (!horizontal) { f.classList.remove('demo-abajo'); return; }
   const tapa = abajo => {
     f.classList.toggle('demo-abajo', abajo);

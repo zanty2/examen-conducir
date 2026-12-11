@@ -1132,6 +1132,33 @@ try {
       trabados.map(x => `no llegó a ${x}`).join(' · '));
     await caso.contexto.close();
   }
+  // Al girar el celular con la franja abierta, vuelve a elegir el lado: con el paso en pausa (corriendo, cada
+  // parte nueva la reubica, pero hay partes de más de 9 s) y en «La idea», donde ya no cambia nada.
+  {
+    const caso = await abrir(ANDROID);
+    const pg = caso.pagina;
+    await pg.goto(`${BASE}#/doble-fila`);
+    await pg.waitForFunction(() => window.__juego && window.__juego.partida);
+    await abrirPasos(pg);
+    for (const k of [1, 2, 3]) if (!(await irAlPaso(pg, k))) throw new Error(`doble-fila: «Paso siguiente» no llegó al paso ${k + 1}`);
+    const vistos = [];
+    const mirar = async cuando => {   // con los autos del último paso, que es el que queda a la vista en «La idea»
+      await esperar(300);
+      const [ahora, arriba, abajo] = [await tapado(pg, '#demo-texto', 3), await tapado(pg, '#demo-texto', 3, 'arriba'), await tapado(pg, '#demo-texto', 3, 'abajo')];
+      vistos.push({ cuando, bien: ahora <= Math.min(arriba, abajo) + 0.02, texto: `${cuando}: ${Math.round(ahora * 100)} % (arriba ${Math.round(arriba * 100)}, abajo ${Math.round(abajo * 100)})` });
+    };
+    await pg.setViewportSize({ width: 740, height: 360 });
+    await mirar('paso 4 en pausa');
+    await pg.click('[data-demo="siguiente"]');
+    await pg.waitForFunction(() => window.__juego.demo.terminado && document.querySelector('#demo-paso').textContent === 'La idea');
+    await mirar('después, en «La idea»');
+    await pg.setViewportSize({ width: 360, height: 740 });
+    await esperar(300);
+    await pg.setViewportSize({ width: 740, height: 360 });
+    await mirar('«La idea», parado y otra vez acostado');
+    ok(vistos.every(v => v.bien), 'doble-fila, girado de parado a 740 × 360 con «Ver cómo se hace» abierto: la franja va del lado en que menos tapa', vistos.map(v => v.texto).join(' · '));
+    await caso.contexto.close();
+  }
 
   // Con la pantalla agrandada: arrastra con un dedo hasta que `sel` queda a la vista y lo toca.
   // Devuelve la escala con que lo tocó (0 si no llegó a verlo).
