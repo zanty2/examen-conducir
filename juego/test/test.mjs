@@ -1,6 +1,6 @@
 // Suite del juego: node test/test.mjs  →  «Todo OK»
 // Sin dependencias. Cubre física, colisiones exactas, condición de victoria,
-// niveles, rutas, la repetición de una solución por nivel y reglas del código.
+// niveles, rutas, la repetición de una solución por nivel, teclado y reglas del código.
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -14,6 +14,7 @@ import { repetir } from './repeticion.mjs';
 import { calcularCamara, camaraAPantalla, camaraAMundo } from '../js/dibujo.js';
 import { SOLUCIONES } from '../js/soluciones.js';
 import { prepararDemostracion, describirMovimiento, pasoDeGuia } from '../js/demostracion.js';
+import { crearEntrada } from '../js/entrada.js';
 import { crearMedicion, esLocal, leerOrigen, describirEntorno, DESTINO } from '../../js/medicion.js';
 import { archivoEncabezados } from '../../herramientas/encabezados.mjs';
 import { PUBLICO } from '../../herramientas/preparar-publicacion.mjs';
@@ -288,6 +289,8 @@ for (const n of NIVELES) {
   ok(nivelDeRuta('', '?n=1') === NIVELES[0], 'ruta ?n=1 (sin fragmento)');
   ok(nivelDeRuta('#/ENCERRADO') === NIVELES[1], 'ruta sin distinguir mayúsculas');
   ok(nivelDeRuta('#/') === null && nivelDeRuta('#/nada') === null && nivelDeRuta('') === null, 'rutas sin nivel van al menú');
+  ok(nivelDeRuta('#/', '?n=2') === null, '«#/» es el menú aunque la dirección traiga ?n= (ahí va «Niveles»)');
+  ok(nivelDeRuta('#/cochera', '?n=2') === NIVELES[2], 'el nivel del fragmento manda sobre ?n=');
   ok(NIVELES.every(n => nivelDeRuta(rutaDe(n)) === n), 'rutaDe y nivelDeRuta son inversas');
   ok(new Set(NIVELES.map(n => n.id)).size === NIVELES.length, 'ids únicos');
 }
@@ -456,6 +459,65 @@ function guiaSinLugar(n, demas) {
   const corto = describirMovimiento({ dir: -1, tramos: [{ dir: -1, delta: 0, s: 0.08 }, { dir: -1, delta: 0.61, s: 2 }] }, 2, 3, NIVELES[0]);
   ok(corto.texto === 'Atrás: volante todo a la derecha, hasta la marca 2.' && corto.parteDeTramo.join() === '0,0',
     'los ajustes de centímetros no se nombran, pero cuentan como parte del paso', corto.texto);
+}
+
+/* -------------------------------- teclado -------------------------------- */
+
+{
+  // Las teclas manejan solo con un intento en juego; en el menú, en Ajustes y en los paneles son del navegador.
+  const oyentes = {}, acciones = [];
+  let maneja = false, recien = false;
+  globalThis.window = { addEventListener: (tipo, f) => { oyentes[tipo] = f; } };
+  const entrada = crearEntrada({ innerHTML: '', querySelector: () => null, querySelectorAll: () => [] }, {
+    obtenerManejo: () => MANEJO, obtenerAjustes: () => ({ pxTope: 110 }), alAccion: a => acciones.push(a), manejando: () => maneja,
+    recienTermino: () => recien,
+  });
+  delete globalThis.window;
+  const est = crearEstado({ x: 0, y: 0, rumbo: 0 });
+  const pedal = () => entrada.control(est).velObjetivo;
+  // Manda una tecla con el foco en un elemento y dice si el juego la anuló.
+  const tecla = (code, { tipo = 'keydown', en = 'BODY', ...mas } = {}) => {
+    let anulada = false;
+    const closest = s => (s.toUpperCase().split(', ').includes(en) ? {} : null);
+    oyentes[tipo]({ code, key: code, target: { tagName: en, closest }, preventDefault: () => { anulada = true; }, ...mas });
+    return anulada;
+  };
+  const soltar = (code, mas) => tecla(code, { tipo: 'keyup', ...mas });
+  const deCero = siManeja => { maneja = siManeja; entrada.soltar(); entrada.sincronizar(0.3); acciones.length = 0; };
+
+  deCero(false);
+  ok(!tecla('Enter', { en: 'A' }) && !tecla('Enter', { en: 'BUTTON' }) && !tecla('Space', { en: 'BUTTON' }) && !acciones.length,
+    'teclado sin manejar: Enter y Espacio activan el enlace o el botón enfocado');
+  deCero(false);
+  ok(!['ArrowDown', 'Space', 'KeyC'].some(c => tecla(c)) && pedal() === 0 && entrada.control(est).deltaObjetivo === 0.3,
+    'teclado sin manejar: las flechas y el Espacio desplazan la página y no mueven el auto ni el volante');
+  deCero(false);
+  ok(tecla('Escape', { en: 'INPUT' }) && !tecla('KeyR', { en: 'INPUT' }) && acciones.join() === 'menu',
+    'desde un campo de Ajustes solo llega Escape', acciones.join());
+
+  deCero(true);
+  const avanza = tecla('ArrowUp') && pedal() > 0;
+  ok(avanza && tecla('Space', { en: 'BUTTON' }) && pedal() === 0, 'teclado manejando: ↑ avanza y el Espacio frena, aunque el foco esté en un botón');
+  // Ganó o tocó con el Espacio apretado: se abre el panel y el foco va a su botón.
+  maneja = false;
+  ok(tecla('Space', { en: 'BUTTON', repeat: true }) && soltar('Space', { en: 'BUTTON' }), 'soltar el Espacio con el que se frenaba no activa el botón del panel');
+  ok(!tecla('Space', { en: 'BUTTON' }) && !soltar('Space', { en: 'BUTTON' }), 'apretarlo de nuevo, sí');
+  // El que iba a frenar llega tarde: el Espacio de apenas terminado sigue siendo del freno.
+  deCero(false);
+  recien = true;
+  ok(tecla('Space', { en: 'BUTTON' }) && soltar('Space', { en: 'BUTTON' }), 'el Espacio apretado apenas termina el intento tampoco activa el botón del panel');
+  recien = false;
+
+  deCero(true);
+  const delNavegador = [['KeyR', 'ctrlKey'], ['KeyR', 'metaKey'], ['KeyD', 'ctrlKey'], ['KeyS', 'metaKey'], ['KeyH', 'ctrlKey'], ['ArrowLeft', 'altKey'], ['ArrowLeft', 'metaKey']];
+  ok(!delNavegador.some(([c, con]) => tecla(c, { [con]: true })) && !acciones.length && pedal() === 0 && entrada.control(est).deltaObjetivo === 0.3,
+    'con Ctrl, Cmd o Alt la combinación es del navegador: recargar, atrás, favoritos', acciones.join());
+  deCero(true);
+  ok(tecla('KeyZ', { ctrlKey: true }) && tecla('KeyZ', { metaKey: true }) && acciones.join() === 'deshacer,deshacer', 'Ctrl+Z y Cmd+Z vuelven a la última parada');
+  tecla('ArrowUp');
+  const iba = pedal() > 0;
+  tecla('MetaLeft', { key: 'Meta', metaKey: true });
+  ok(iba && pedal() === 0, 'al apretar Cmd se sueltan las teclas: la Mac no avisa si después se sueltan');
 }
 
 /* -------------------------------- medición -------------------------------- */

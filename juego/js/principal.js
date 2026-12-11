@@ -42,6 +42,10 @@ const demostraciones = new Map();   // se calculan una vez por nivel
 let medicion;            // eventos anónimos de uso (../../js/medicion.js, la de todo el sitio)
 let origenNivel = 'link';  // cómo se llega al próximo nivel que se abre: link | menu | siguiente | navegacion
 let estadisticas = null;   // del nivel abierto, para la medición: { intentos, toques }
+let puntoPanel = null;     // lo que el panel no tiene que tapar: dónde tocó o dónde quedó el auto
+let panelDesde = -Infinity;   // cuándo se abrió el panel
+let mensajeMenu = '';      // para la próxima vez que se muestre el menú
+let abrioAjustes = null;   // el botón que abrió Ajustes: al cerrar, el foco vuelve a él
 
 // Botón del medio de «Ver cómo se hace»: pausa, seguir o ver de nuevo.
 const ICONOS = { pausa: icono('pausa'), seguir: icono('reproducir'), otraVez: icono('reiniciar') };
@@ -84,6 +88,7 @@ function medir() {
   const escena = $('#escena');
   if (!escena || $('#app').hidden) return;
   pintor.ajustar(escena.clientWidth, escena.clientHeight, horizontal);
+  ubicarPanel();
 }
 
 // Con el navegador ya acostado no hay nada que forzar: el botón se esconde.
@@ -113,10 +118,17 @@ function alternarHorizontal() {
 // `#/cochera/como` abre el nivel directo en «Ver cómo se hace» (sirve para
 // mandar el link de la solución, por ejemplo desde un reel).
 function enrutar() {
+  const cambia = !$('#menu').hidden || !$('#app').hidden;
   const n = nivelDeRuta(location.hash, location.search);
-  if (!n) { mostrarMenu(); return; }
-  abrirNivel(n);
-  if (/\/como\/?$/.test(location.hash)) empezarDemostracion('link');
+  if (n) {
+    abrirNivel(n);
+    if (/\/como\/?$/.test(location.hash)) empezarDemostracion('link');
+  } else {
+    mostrarMenu(mensajeMenu);
+    mensajeMenu = '';
+  }
+  // Lo que tenía el foco quedó oculto: pasa a la pantalla nueva (en la carga no se toca).
+  if (cambia) $(n ? '#lienzo' : '#menu h1').focus({ preventScroll: true });
 }
 
 function orientacionActual() {
@@ -126,6 +138,7 @@ function orientacionActual() {
 function mostrarMenu(mensaje = '') {
   if (repeticion) { repeticion = null; document.body.classList.remove('repitiendo'); $('#fin-repeticion').hidden = true; }
   limpiarDemostracion();
+  cerrarAjustes();
   nivel = null;
   partida = null;
   entrada.soltar();
@@ -154,6 +167,7 @@ function mostrarMenu(mensaje = '') {
   }
   $('#menu-mensaje').textContent = mensaje;
   $('#menu-mensaje').hidden = !mensaje;
+  if (mensaje) anunciar(mensaje);
 }
 
 function abrirNivel(n) {
@@ -213,26 +227,33 @@ function formatoTiempo(s) {
   return s < 60 ? `${s.toFixed(1).replace('.', ',')} s` : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 }
 
-// El panel va en la mitad de la escena opuesta a `punto` (lo que hay que ver:
-// dónde tocó o dónde quedó el auto).
-function mostrarPanel(html, clase, punto = null) {
+function mostrarPanel(html, clase, punto) {
   const p = $('#panel');
-  let lado = '';
-  if (punto) {
-    const q = pintor.aPantalla(punto.x, punto.y);
-    const escena = $('#escena');
-    if (horizontal) { if (q.x > escena.clientWidth * 0.5) lado = ' panel-izquierda'; }
-    else if (q.y > escena.clientHeight * 0.5) lado = ' panel-arriba';
-  }
-  p.className = `panel ${clase}${lado}`;
+  p.className = `panel ${clase}`;
   p.innerHTML = html;
   p.hidden = false;
-  const primero = p.querySelector('button');
-  if (primero) setTimeout(() => primero.focus({ preventScroll: true }), 50);
+  puntoPanel = punto;
+  panelDesde = performance.now();
+  ubicarPanel();
+  const primero = p.querySelector('.panel-botones button');
+  setTimeout(() => primero.focus({ preventScroll: true }), 50);
+}
+
+// El panel va en la parte de la escena opuesta a lo que hay que ver: arriba o
+// abajo y, acostado, el de victoria (alto y angosto) a la izquierda o a la derecha.
+function ubicarPanel() {
+  if (!puntoPanel) return;
+  const p = $('#panel'), escena = $('#escena');
+  const q = pintor.aPantalla(puntoPanel.x, puntoPanel.y);
+  const alCostado = horizontal && p.classList.contains('panel-gano');
+  p.classList.toggle('panel-izquierda', alCostado && q.x > escena.clientWidth * 0.5);
+  p.classList.toggle('panel-arriba', !alCostado && q.y > escena.clientHeight * 0.5);
 }
 
 function ocultarPanel() {
-  $('#panel').hidden = true;
+  const p = $('#panel');
+  if (p.contains(document.activeElement)) $('#lienzo').focus({ preventScroll: true });   // si no, el foco se pierde
+  p.hidden = true;
 }
 
 function alTocar() {
@@ -309,7 +330,7 @@ function alGanar() {
 /* ------------------------------ acciones ------------------------------ */
 
 function accion(nombre) {
-  if (nombre === 'menu') { location.hash = '#/'; return; }
+  if (nombre === 'menu') { if (nivel) location.hash = '#/'; return; }
   if (!partida) return;
   if (nombre === 'reiniciar') {
     if (estadisticas && (partida.movimientos > 0 || partida.estado !== 'jugando')) estadisticas.intentos++;
@@ -332,7 +353,12 @@ function accion(nombre) {
     if (partida.estado !== 'ganado') return;
     const i = NIVELES.indexOf(nivel);
     if (i + 1 < NIVELES.length) { origenNivel = 'siguiente'; location.hash = rutaDe(NIVELES[i + 1]); }
-    else { location.hash = '#/'; setTimeout(() => mostrarMenu('¡Terminaste los tres niveles!'), 0); }
+    else {
+      // Los reels llevan directo a un nivel: ganar el último no es haberlos terminado.
+      const mejores = cargarMejores();
+      if (NIVELES.every(n => mejores[n.id])) mensajeMenu = '¡Terminaste los tres niveles!';
+      location.hash = '#/';
+    }
   } else if (nombre === 'compartir') {
     compartir();
   } else if (nombre === 'repeticion') {
@@ -367,6 +393,8 @@ function empezarDemostracion(desde = 'boton') {
   $('#demo-cerrar').setAttribute('aria-label', 'Cerrar «Ver cómo se hace»');
   actualizarBarraDemo();
   medir();
+  // El botón que la abrió quedó oculto. Abierta con el link no había foco, y en la carga no se toca.
+  if (document.activeElement !== document.body) $('#lienzo').focus({ preventScroll: true });
   medicion.evento('demostracion_abierta', { nivel: nivel.id, numero: nivel.numero, desde, orientacion: orientacionActual() });
 }
 
@@ -388,6 +416,7 @@ function terminarDemostracion(practicar) {
     $('#demo-texto').hidden = true;
   }
   medir();
+  $('#lienzo').focus({ preventScroll: true });   // el botón que la cerró quedó oculto
 }
 
 function terminarGuia() {
@@ -395,6 +424,7 @@ function terminarGuia() {
   document.body.classList.remove('guiando');
   $('#demo-texto').hidden = true;
   medir();
+  $('#lienzo').focus({ preventScroll: true });
 }
 
 function limpiarDemostracion() {
@@ -423,6 +453,7 @@ function mostrarPaso(datos, k, parte = -1) {
   });
   $('#demo-hasta').textContent = paso.hasta;
   $('#demo-vivo').textContent = paso.texto;
+  medir();   // según el texto, la franja cambia de alto y con ella la escena
 }
 
 function mostrarFinDemo() {
@@ -430,6 +461,7 @@ function mostrarFinDemo() {
   $('#demo-instruccion').textContent = 'Ahora probalo vos: el recorrido queda marcado en el piso.';
   $('#demo-hasta').textContent = '';
   $('#demo-vivo').textContent = 'Así se hace. Tocá «Probalo vos» para intentarlo con el recorrido marcado.';
+  medir();
 }
 
 function actualizarBarraDemo() {
@@ -527,6 +559,7 @@ function alGanarDeNuevo() {
   // Vuelve a mostrar el panel de victoria sin registrar otra vez el resultado.
   const panel = $('#panel');
   panel.hidden = false;
+  panel.querySelector('[data-accion="repeticion"]').focus({ preventScroll: true });
 }
 
 function pintarRepeticion(t) {
@@ -581,8 +614,9 @@ function aviso(texto) {
 
 /* ------------------------------- ajustes ------------------------------- */
 
-function abrirAjustes() {
+function abrirAjustes(e) {
   const h = $('#hoja-ajustes');
+  if (e) abrioAjustes = e.currentTarget;   // «Restablecer» la vuelve a abrir sin un botón
   h.querySelector(`input[name="pantalla"][value="${ajustes.pantalla}"]`).checked = true;
   h.querySelector(`input[name="direccion"][value="${ajustes.direccion}"]`).checked = true;
   h.querySelector(`input[name="pedal"][value="${ajustes.pedal}"]`).checked = true;
@@ -593,12 +627,23 @@ function abrirAjustes() {
   h.querySelector('#aj-tope').value = ajustes.pxTope;
   pintarValoresAjustes();
   h.hidden = false;
+  h.querySelector('.hoja-contenido').scrollTop = 0;   // el navegador recuerda hasta dónde se había bajado
+  fondoInerte(true);
   entrada.soltar();
   h.querySelector('input[name="pantalla"]:checked').focus({ preventScroll: true });
 }
 
 function cerrarAjustes() {
-  $('#hoja-ajustes').hidden = true;
+  const h = $('#hoja-ajustes');
+  if (h.hidden) return;
+  h.hidden = true;
+  fondoInerte(false);
+  abrioAjustes.focus({ preventScroll: true });
+}
+
+// Con Ajustes abierto, el foco no sale a lo que la hoja tapa.
+function fondoInerte(si) {
+  for (const s of ['.skip-link', '.site-header', '#app', '#menu']) $(s).inert = si;
 }
 
 function pintarValoresAjustes() {
@@ -606,7 +651,7 @@ function pintarValoresAjustes() {
   $('#aj-tope-valor').textContent = `${ajustes.pxTope} px`;
 }
 
-function leerAjustes() {
+function leerAjustes(e) {
   const h = $('#hoja-ajustes');
   const antes = { ...ajustes };
   ajustes.pantalla = h.querySelector('input[name="pantalla"]:checked').value;
@@ -617,8 +662,9 @@ function leerAjustes() {
   ajustes.vMaxKmh = Number(h.querySelector('#aj-vmax').value);
   ajustes.pxTope = Number(h.querySelector('#aj-tope').value);
   guardarAjustes(ajustes);
+  // La medición, solo con su casilla: puede haber cambiado en otra pestaña con la hoja abierta.
   const conMedicion = h.querySelector('#aj-medir').checked;
-  if (conMedicion !== medicion.activa) medicion.fijarActiva(conMedicion);
+  if (e.target.id === 'aj-medir' && conMedicion !== medicion.activa) medicion.fijarActiva(conMedicion);
   aplicarManejo();
   sonido.fijarActivo(ajustes.sonido);
   if (antes.direccion !== ajustes.direccion || antes.pedal !== ajustes.pedal) {
@@ -673,7 +719,8 @@ function bucle(t) {
     if (t - fps.desde > 1000) { fps.valor = Math.round(fps.cuadros * 1000 / (t - fps.desde)); fps.cuadros = 0; fps.desde = t; }
   }
 
-  acumulador += dt;
+  const enPausa = !$('#hoja-ajustes').hidden;   // con Ajustes abierto el intento espera
+  if (!enPausa) acumulador += dt;
   const pasoFijo = manejo.dt;
   let pasos = 0;
   while (acumulador >= pasoFijo && pasos < 24) {
@@ -699,7 +746,7 @@ function bucle(t) {
   }
 
   const h = partida.medirHolgura();
-  sonido.sensor(h.d, Math.abs(v) > 0.02);
+  sonido.sensor(h.d, !enPausa && Math.abs(v) > 0.02);
   const frenando = Math.abs(v) > 0.02 && (ctrl.velObjetivo === 0 || Math.sign(ctrl.velObjetivo) !== Math.sign(v) || Math.abs(ctrl.velObjetivo) < Math.abs(v) - 0.05);
   const destello = Math.max(0, 1 - (t - inicioNivel) / 2600) * (0.5 + 0.5 * Math.sin((t - inicioNivel) / 160));
   pintor.pintar({
@@ -720,6 +767,7 @@ function rutaDeGuia() {
       $('#demo-paso').textContent = '¡Bien!';
       $('#demo-instruccion').textContent = 'Llegaste siguiendo la guía.';
       $('#demo-hasta').textContent = '';
+      medir();
     }
   } else if (k !== guia.paso) {
     guia.paso = k;
@@ -735,7 +783,7 @@ function arrancar() {
   // Los íconos de línea del sitio (js/iconos.js) en los botones del HTML.
   for (const e of document.querySelectorAll('[data-icono]')) e.insertAdjacentHTML('afterbegin', icono(e.dataset.icono));
   const salto = document.querySelector('[data-skip]');
-  if (salto) salto.addEventListener('click', e => { e.preventDefault(); $('#menu').focus({ preventScroll: true }); });
+  if (salto) salto.addEventListener('click', e => { e.preventDefault(); $(nivel ? '#lienzo' : '#menu').focus({ preventScroll: true }); });
   aplicarManejo();
   // La medición de todo el sitio: una sola elección la apaga (acá en Ajustes o en el pie del sitio).
   medicion = iniciarMedicion({ ubicacion: location, referente: document.referrer, entorno: entornoDelNavegador, fijas: { seccion: 'juego' } });
@@ -754,6 +802,8 @@ function arrancar() {
       accion(nombre);
     },
     alTocar: () => { sonido.desbloquear(); ocultarAviso(); },
+    manejando: () => !!partida && partida.estado === 'jugando' && !demo && !repeticion && $('#hoja-ajustes').hidden,
+    recienTermino: () => performance.now() - panelDesde < 800,
   });
   entrada.fijarEsquema(ajustes.direccion, ajustes.pedal);
   document.body.dataset.direccion = ajustes.direccion;
@@ -778,7 +828,11 @@ function arrancar() {
     else if (q === 'practicar') terminarDemostracion(true);
   });
   $('#demo-cerrar').addEventListener('click', () => { if (demo) terminarDemostracion(false); else terminarGuia(); });
-  $('#escena').addEventListener('click', () => { if (demo) alternarPausaDemo(); });
+  // En el lienzo y no en #escena: los paneles están adentro y su click subiría hasta acá.
+  $('#lienzo').addEventListener('click', () => {
+    if (demo) alternarPausaDemo();
+    else if (repeticion) $('#fin-repeticion').hidden = false;   // para salir sin esperar el final
+  });
   $('#panel').addEventListener('click', e => {
     const b = e.target.closest('[data-accion]');
     if (b) accion(b.dataset.accion);
@@ -787,7 +841,7 @@ function arrancar() {
   $('#fin-repeticion').addEventListener('click', e => {
     const b = e.target.closest('[data-repeticion]');
     if (!b) return;
-    if (b.dataset.repeticion === 'otra') { repeticion.desde = 0; repeticion.fin = 0; $('#fin-repeticion').hidden = true; }
+    if (b.dataset.repeticion === 'otra') { repeticion.desde = 0; repeticion.fin = 0; $('#fin-repeticion').hidden = true; $('#lienzo').focus({ preventScroll: true }); }
     else terminarRepeticion();
   });
   const hoja = $('#hoja-ajustes');
@@ -798,6 +852,44 @@ function arrancar() {
   $('#aj-listo').addEventListener('click', cerrarAjustes);
   $('#aj-restablecer').addEventListener('click', restablecerAjustes);
   hoja.addEventListener('click', e => { if (e.target === hoja) cerrarAjustes(); });
+
+  // El segundo de un doble toque no cuenta si donde estaba el botón apareció otra cosa.
+  let anterior = null;
+  document.addEventListener('click', e => {
+    if (!e.detail) return;   // del teclado
+    const seguido = anterior && e.timeStamp - anterior.hora < 500 && Math.hypot(e.clientX - anterior.x, e.clientY - anterior.y) < 40;
+    if (seguido && !anterior.que.contains(document.elementFromPoint(anterior.x, anterior.y))) { e.preventDefault(); e.stopPropagation(); }
+    else anterior = { que: e.target.closest('a, button, label, #lienzo') || e.target, hora: e.timeStamp, x: e.clientX, y: e.clientY };
+  }, { capture: true });
+
+  // Con otro dedo en el nivel (un pulgar en el volante o en el pedal), el navegador no le da
+  // `click` al que toca un botón. Se lo da el juego si fue un toque corto y quieto.
+  const apoyados = new Map();   // dedo → dónde, cuándo y qué tocó, si fue en el nivel y si coincidió con otro de ahí
+  $('#pantalla').addEventListener('touchstart', e => {
+    const nuevos = new Set([...e.changedTouches].map(t => t.identifier));
+    const antes = [...e.touches].filter(t => !nuevos.has(t.identifier)).map(t => apoyados.get(t.identifier)).filter(Boolean);
+    for (const t of e.changedTouches) {
+      const dedo = { x: t.clientX, y: t.clientY, hora: e.timeStamp, que: t.target.closest('a, button, .ajuste') || t.target, enNivel: $('#app').contains(t.target), conOtro: false };
+      // Al que ya estaba el navegador tampoco le da el click: se lo da el juego, salvo que los dos toquen lo mismo.
+      for (const otro of antes) {
+        if (otro.enNivel) dedo.conOtro = true;
+        if (dedo.enNivel && dedo.que !== otro.que) otro.conOtro = true;
+      }
+      antes.push(dedo);
+      apoyados.set(t.identifier, dedo);
+    }
+  }, { passive: true });
+  $('#pantalla').addEventListener('touchend', e => {
+    for (const t of e.changedTouches) {
+      // Los mandos (data-boton) ya respondieron al apoyar; tocar afuera de Ajustes la cierra.
+      const b = t.target === hoja ? hoja : t.target.closest('a, button:not([data-boton]), .ajuste, #lienzo'), inicio = apoyados.get(t.identifier);
+      apoyados.delete(t.identifier);   // dos dedos que se levantan juntos pueden venir en dos avisos, los dos con la lista entera
+      if (!b || !inicio || !inicio.conOtro) continue;
+      if (e.timeStamp - inicio.hora > 700 || Math.hypot(t.clientX - inicio.x, t.clientY - inicio.y) > 15) continue;
+      if (e.cancelable) e.preventDefault();   // si este navegador sí le daba el click, que no sean dos
+      b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: t.clientX, clientY: t.clientY }));
+    }
+  });
 
   document.addEventListener('pointerdown', () => sonido.desbloquear(), { capture: true });
   document.addEventListener('keydown', () => sonido.desbloquear(), { capture: true });

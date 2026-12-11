@@ -209,11 +209,12 @@ export function nivelPorClave(clave) {
 }
 
 // Ruta del nivel: «#/2» o «#/encerrado»; también «?n=2» (por si un acortador
-// pierde el fragmento). Devuelve el nivel o null (menú).
+// pierde el fragmento). Devuelve el nivel o null (menú). «#/» es siempre el
+// menú: ahí va «Niveles», y la dirección puede seguir trayendo el ?n= del link.
 export function nivelDeRuta(hash, search = '') {
   const h = String(hash || '').replace(/^#\/?/, '').split(/[/?]/)[0];
   const porHash = nivelPorClave(h || null);
-  if (porHash) return porHash;
+  if (porHash || hash === '#/') return porHash;
   const n = new URLSearchParams(search).get('n');
   return nivelPorClave(n);
 }

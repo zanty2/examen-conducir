@@ -167,7 +167,7 @@ mudanza desde `examen-conducir.vercel.app` (traspaso del progreso y apagado del 
   la huella se regenera solo a propósito, con aprobación del dueño.
 
 El juego tiene su propia suite, también sin dependencias: `node juego/test/test.mjs` (resultado esperado
-`Todo OK (215 pruebas)`). Qué cubre está en [`juego/README.md`](juego/README.md).
+`Todo OK (227 pruebas)`). Qué cubre está en [`juego/README.md`](juego/README.md).
 
 En un navegador de verdad (Chromium sin ventana, con playwright-core y la CSP puesta), sin que nada salga de la compu:
 

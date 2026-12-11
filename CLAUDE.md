@@ -79,7 +79,7 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md); la
     10-12 que no vuelve al dibujo de Vercel. Lo que flota sobre ella usa `--sim-texto-fondo` y `--sim-texto`,
     con el anillo de foco `--sim-foco`.
   - El juego ya no se publica solo: se publica el sitio entero (etapa 6; el `preparar-publicacion.mjs` y el
-    `robots.txt` propios del juego se borraron). Pesa ≈ 46 KB comprimido propio y ≈ 118 KB con lo que toma del sitio
+    `robots.txt` propios del juego se borraron). Pesa ≈ 49 KB comprimido propio y ≈ 121 KB con lo que toma del sitio
     (tipografía y medición incluidas); la suite del juego pone topes de 60 y 140 KB.
 - **Decisiones del dueño del 10-12:**
   - Se mide todo el sitio con PostHog: anónimo, con aviso y con apagado. Reemplaza «Sin analítica»;
@@ -464,8 +464,8 @@ física, niveles, pantallas, controles, interfaz y «Ver cómo se hace») está 
 
   ```bash
   node juego/herramientas/servir.mjs     # el sitio entero en el 8743 (el juego en /juego/), también por Wi-Fi y Tailscale
-  node juego/test/test.mjs               # suite base, sin dependencias → «Todo OK (215 pruebas)»
-  node juego/test/test-navegador.mjs     # Chromium con celular táctil emulado y la CSP → «Navegador OK (75 pruebas)»
+  node juego/test/test.mjs               # suite base, sin dependencias → «Todo OK (227 pruebas)»
+  node juego/test/test-navegador.mjs     # Chromium con celular táctil emulado y la CSP → «Navegador OK (118 pruebas)»
   ```
 
   - En el celular: el servidor imprime las direcciones de la misma Wi-Fi y de Tailscale; el juego está en

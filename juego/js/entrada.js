@@ -57,9 +57,12 @@ function html(direccion, pedal) {
     <div class="mando mando-pedal" data-esquema="${pedal}">${ped}</div>`;
 }
 
-export function crearEntrada(contenedor, { obtenerManejo, obtenerAjustes, alAccion, alTocar }) {
+// `manejando` dice si hay un intento en juego: si no, las teclas son del navegador.
+// `recienTermino`, si acaba de terminar: el que iba a frenar llega tarde con el Espacio.
+export function crearEntrada(contenedor, { obtenerManejo, obtenerAjustes, alAccion, alTocar, manejando = () => true, recienTermino = () => false }) {
   const teclas = { izq: false, der: false, adelante: false, atras: false, freno: false, lento: false };
   const botones = { izq: false, der: false, adelante: false, atras: false };
+  let frenoSostenido = false;   // el Espacio que se apretó para frenar es del freno hasta que se suelta
   let objetivoVolante = 0;
   let centrando = false;
   let arrastreVolante = null;   // { id, x0, base }
@@ -109,20 +112,29 @@ export function crearEntrada(contenedor, { obtenerManejo, obtenerAjustes, alAcci
     b.addEventListener('pointerup', soltar);
     b.addEventListener('pointercancel', soltar);
     b.addEventListener('lostpointercapture', soltar);
+    // Enter y los lectores de pantalla mandan un click suelto, sin apoyar nada.
+    if (nombre === 'recto') b.addEventListener('click', e => { if (!e.detail && manejando()) centrando = true; });
     b.addEventListener('contextmenu', e => e.preventDefault());
   }
 
   function conectarVolante(zona) {
+    let dedo = null;   // el que tiene el volante, hasta que se levanta
+    const agarrar = e => {
+      dedo = e.pointerId;
+      arrastreVolante = { id: e.pointerId, x0: local(e).x, base: objetivoVolante };
+      zona.classList.add('activo');
+    };
     zona.addEventListener('pointerdown', e => {
       if (arrastreVolante) return;
       e.preventDefault();
       alTocar && alTocar();
       try { zona.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ }
       centrando = false;
-      arrastreVolante = { id: e.pointerId, x0: local(e).x, base: objetivoVolante };
-      zona.classList.add('activo');
+      agarrar(e);
     });
     zona.addEventListener('pointermove', e => {
+      // Reiniciar o deshacer sueltan los mandos: el dedo que siguió apoyado los vuelve a agarrar.
+      if (!arrastreVolante && e.pointerId === dedo && manejando()) agarrar(e);
       if (!arrastreVolante || e.pointerId !== arrastreVolante.id) return;
       const m = obtenerManejo();
       const px = obtenerAjustes().pxTope;
@@ -136,6 +148,7 @@ export function crearEntrada(contenedor, { obtenerManejo, obtenerAjustes, alAcci
       }
     });
     const fin = e => {
+      if (e.pointerId === dedo) dedo = null;
       if (!arrastreVolante || e.pointerId !== arrastreVolante.id) return;
       arrastreVolante = null;
       zona.classList.remove('activo');
@@ -146,19 +159,26 @@ export function crearEntrada(contenedor, { obtenerManejo, obtenerAjustes, alAcci
   }
 
   function conectarPedal(zona) {
+    let dedo = null;
+    const agarrar = e => {
+      dedo = e.pointerId;
+      arrastrePedal = { id: e.pointerId, y0: local(e).y, dy: 0 };
+      zona.classList.add('activo');
+    };
     zona.addEventListener('pointerdown', e => {
       if (arrastrePedal) return;
       e.preventDefault();
       alTocar && alTocar();
       try { zona.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ }
-      arrastrePedal = { id: e.pointerId, y0: local(e).y, dy: 0 };
-      zona.classList.add('activo');
+      agarrar(e);
     });
     zona.addEventListener('pointermove', e => {
+      if (!arrastrePedal && e.pointerId === dedo && manejando()) agarrar(e);
       if (!arrastrePedal || e.pointerId !== arrastrePedal.id) return;
       arrastrePedal.dy = arrastrePedal.y0 - local(e).y;
     });
     const fin = e => {
+      if (e.pointerId === dedo) dedo = null;
       if (!arrastrePedal || e.pointerId !== arrastrePedal.id) return;
       arrastrePedal = null;
       zona.classList.remove('activo');
@@ -191,18 +211,30 @@ export function crearEntrada(contenedor, { obtenerManejo, obtenerAjustes, alAcci
   const ACCIONES = { KeyR: 'reiniciar', KeyZ: 'deshacer', Backspace: 'deshacer', Enter: 'siguiente', Escape: 'menu', KeyH: 'como' };
 
   function alBajarTecla(e) {
-    if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    // En la Mac no llega el aviso de una tecla que se suelta con Cmd apretada: al bajar Cmd se sueltan todas.
+    if (e.key === 'Meta') { for (const k of Object.keys(teclas)) teclas[k] = false; return; }
+    // Con Ctrl, Cmd o Alt la combinación es del navegador (menos Ctrl+Z y Cmd+Z, que deshacen).
+    if (e.altKey || ((e.ctrlKey || e.metaKey) && e.code !== 'KeyZ')) return;
+    const foco = e.target && e.target.closest ? e.target : null;
+    if (foco && /INPUT|SELECT|TEXTAREA/.test(foco.tagName) && e.code !== 'Escape') return;
     const t = TECLAS[e.code];
     if (t) {
+      // Sin un intento en juego, las flechas desplazan y el Espacio activa el botón enfocado. Si
+      // se venía frenando con el Espacio, o se lo aprieta apenas terminó, no: activaría solo el
+      // botón del panel que se acaba de abrir.
+      const maneja = manejando();
+      if (t === 'freno' && !e.repeat) frenoSostenido = maneja || recienTermino();
+      if (!maneja && !(t === 'freno' && frenoSostenido)) return;
       e.preventDefault();
+      if (!maneja) return;
       alTocar && alTocar();
       teclas[t] = true;
       if (t === 'izq' || t === 'der') centrando = false;
       return;
     }
-    if (e.code === 'KeyC' || e.code === 'KeyE') { centrando = true; return; }
+    if (e.code === 'KeyC' || e.code === 'KeyE') { if (manejando()) centrando = true; return; }
     if (!e.repeat && ACCIONES[e.code]) {
-      if (e.code === 'Enter' && e.target && e.target.tagName === 'BUTTON') return;
+      if (e.code === 'Enter' && foco && foco.closest('a, button')) return;
       e.preventDefault();
       alAccion && alAccion(ACCIONES[e.code]);
     }
@@ -210,6 +242,7 @@ export function crearEntrada(contenedor, { obtenerManejo, obtenerAjustes, alAcci
   function alSubirTecla(e) {
     const t = TECLAS[e.code];
     if (t) teclas[t] = false;
+    if (t === 'freno' && frenoSostenido) { frenoSostenido = false; e.preventDefault(); }   // Firefox activa el botón al soltar
   }
   window.addEventListener('keydown', alBajarTecla);
   window.addEventListener('keyup', alSubirTecla);

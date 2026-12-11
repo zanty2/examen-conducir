@@ -12,11 +12,11 @@ comandos se corren desde `web/`.
 
 ## Arquitectura
 
-HTML + Canvas 2D + módulos ES, sin dependencias externas ni compilación. Lo propio pesa ≈ 46 KB comprimido
-(148 KB sin comprimir) y la suite exige menos de 60 KB comprimido.
+HTML + Canvas 2D + módulos ES, sin dependencias externas ni compilación. Lo propio pesa ≈ 49 KB comprimido (157 KB sin
+comprimir) y la suite exige menos de 60 KB comprimido.
 
 Del sitio toma la hoja de estilos, los íconos de línea, el tema, la medición, la tipografía y dos imágenes (lista
-`DEL_SITIO` de la suite). Con eso suma ≈ 118 KB comprimido, y la suite exige menos de 140.
+`DEL_SITIO` de la suite). Con eso suma ≈ 121 KB comprimido, y la suite exige menos de 140.
 
 La lógica pura (sin DOM) va separada del navegador para que las pruebas la ejecuten en Node.
 
@@ -40,8 +40,8 @@ La lógica pura (sin DOM) va separada del navegador para que las pruebas la ejec
 | `herramientas/servir.mjs` | Levanta el servidor del sitio (`../herramientas/servir.mjs`: todas las interfaces, sin caché, con los encabezados publicados) en el 8743: todo `web/`, con el juego en `/juego/`. |
 | `herramientas/generar-imagenes.mjs` | Regenera `img/compartir.png` (con `imagen-compartir.html`: el nivel 3 y su maniobra) e `img/icono-180.png`. Usa playwright-core. |
 | `herramientas/grabar-reel.mjs` | Graba un nivel en video vertical para los reels (ver «Clips para los reels»). `grabar-reel-escenas.js` dice qué se ve en cada cuadro y `grabar-reel.html` lo pinta. Usa playwright-core y ffmpeg. |
-| `test/test.mjs` | Suite base, sin dependencias: física, colisiones exactas, victoria, niveles, rutas, que la solución de cada nivel gane con el motor, y reglas del código (ES2020, nada en línea, sin emojis, red solo para la medición, peso y lo que toma del sitio). |
-| `test/test-navegador.mjs` | Chromium con un celular táctil emulado y la CSP puesta: vertical, horizontal acostado y forzado (también con las medidas de Instagram), fluidez con la CPU 4× más lenta, la guía y la medición. |
+| `test/test.mjs` | Suite base, sin dependencias: física, colisiones exactas, victoria, niveles, rutas, teclado (qué teclas son del juego y cuáles del navegador), que la solución de cada nivel gane con el motor, y reglas del código (ES2020, nada en línea, sin emojis, red solo para la medición, peso y lo que toma del sitio). |
+| `test/test-navegador.mjs` | Chromium con un celular táctil emulado y la CSP puesta: vertical, horizontal acostado y forzado (también con las medidas de Instagram), fluidez con la CPU 4× más lenta, dos dedos a la vez, el doble toque, solo con el teclado (y dónde queda el foco), la guía, la repetición y la medición. |
 | `test/repeticion.mjs` | Juega una lista de tramos con el motor del juego, como un jugador. |
 
 Lo que usa del sitio, además de la hoja, la tipografía y las imágenes:
@@ -77,8 +77,9 @@ Lo que usa del sitio, además de la hoja, la tipografía y las imágenes:
 
 ### Niveles
 
-Calles en vertical, encuadre 3:4 dentro de la pantalla parada. Ruta por nivel: `#/cuadra`, `#/encerrado`,
-`#/cochera` (también `#/1`…`#/3` y `?n=2`, por si un acortador pierde el fragmento).
+Calles en vertical, encuadre 3:4 dentro de la pantalla parada. Ruta por nivel: `#/cuadra`, `#/encerrado`, `#/cochera`
+(también `#/1`…`#/3` y `?n=2`, por si un acortador pierde el fragmento). `#/` es siempre el menú, aunque la dirección
+siga trayendo el `?n=` del link.
 
 | # | Nivel | Situación | Mínimo hallado |
 |---|---|---|---|
@@ -120,7 +121,17 @@ una por separado (se guarda):
   **Flechas**: mantener la de cada lado gira a ritmo de mano (1,2 rad/s de rueda). «Recto» endereza en los dos.
 - Pedal **Deslizar** (por defecto): arrastre vertical relativo, velocidad proporcional (curva ^1,6 para
   tener más control lento), soltar frena. **Botones**: mantener adelante o atrás.
-- Teclado: flechas/WASD, Shift despacio, C endereza, R reinicia, Z deshace, Enter siguiente, Esc menú.
+- Con un pulgar apoyado en el volante o en el pedal, los botones responden igual al otro dedo: el navegador no les da
+  el click y se lo da `principal.js` si el toque fue corto y quieto. Después de «De nuevo» o «Última parada», ese
+  pulgar sigue manejando sin levantarlo. En Ajustes también, aunque cambiar los mandos rehaga el que tiene el pulgar,
+  y tocar afuera de la hoja la cierra.
+- En un doble toque, el segundo no cuenta si donde estaba el botón apareció otra cosa (lo que abrió o cerró el primero).
+- Teclado: flechas/WASD, Espacio frena, Shift despacio, C endereza, R reinicia, Z deshace, H ver cómo se hace, Enter
+  siguiente, Esc menú (o cierra Ajustes; en el menú no hace nada). Las flechas y el Espacio manejan solo con un
+  intento en juego. En el menú, en Ajustes y en los paneles son del navegador, igual que Enter sobre un enlace o un
+  botón (Enter en «Recto» endereza) y las combinaciones con Ctrl, Cmd o Alt, menos Ctrl+Z y Cmd+Z, que deshacen. El
+  Espacio con que se venía frenando, o el que se aprieta hasta 0,8 s después de que termina el intento, sigue siendo
+  del freno: no activa el botón del panel.
 
 ### Interfaz
 
@@ -129,14 +140,15 @@ una por separado (se guarda):
   paneles, botones y tarjetas son los de `../css/styles.css`, en claro y en oscuro. Jugando no se ve el
   encabezado. **Sin emojis:** íconos de línea de `../js/iconos.js`; solo quedan glifos de texto (✕, →, ←,
   ▶︎ con U+FE0E). La suite lo controla.
-- HUD: niveles, título, deshacer (volver a la última parada), pista (ver cómo se hace), reiniciar
-  (instantáneo), horizontal y ajustes. Píldora con tiempo y movimientos. Etiqueta en cm al obstáculo más
-  cercano (< 1 m) y sensor con pitidos.
-- El cartel del nivel se va con el primer toque. Los paneles de choque y de victoria se ubican en la
-  mitad de la escena opuesta al punto que hay que ver.
+- HUD: niveles, título, deshacer (volver a la última parada), pista (ver cómo se hace), reiniciar (instantáneo),
+  horizontal y ajustes (con la hoja abierta, el intento queda en pausa; la hoja abre siempre desde arriba). Píldora
+  con tiempo y movimientos. Etiqueta en cm al obstáculo más cercano (< 1 m) y sensor con pitidos.
+- El cartel del nivel se va con el primer toque. Los paneles de choque y de victoria se ubican en la mitad de la
+  escena opuesta al punto que hay que ver, también al girar el celular. En horizontal, el del choque es una franja
+  arriba o abajo con los tres botones en fila.
 - **Repetición** (botón del panel de victoria): el intento ganado, sin lo deshecho ni la espera de antes de arrancar,
   en pantalla completa sin HUD ni controles, para grabar la pantalla y armar reels. Las bandas oscuras de arriba y
-  abajo quedan libres para textos.
+  abajo quedan libres para textos. Un toque en la escena muestra «Ver otra vez» y «Salir» sin esperar el final.
 - `?fps` en la dirección muestra los cuadros por segundo en el HUD.
 
 ### Clips para los reels

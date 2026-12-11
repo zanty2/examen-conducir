@@ -1,6 +1,6 @@
 // Prueba en un navegador real (Chromium de Playwright) con un celular emulado:
 // pantalla táctil, arrastres de pulgar, dos pulgares a la vez, reintento,
-// esquemas de control, rutas, paneles y rendimiento con la CPU frenada.
+// esquemas de control, rutas, paneles, teclado y rendimiento con la CPU frenada.
 //
 //   node test/test-navegador.mjs [carpeta-de-capturas]
 //
@@ -11,6 +11,7 @@ import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { calcularCamara, camaraAPantalla } from '../js/dibujo.js';
 
 const RUTAS_PLAYWRIGHT = [
   process.env.PLAYWRIGHT_CORE,
@@ -70,6 +71,17 @@ const estado = pagina => pagina.evaluate(() => {
   const p = window.__juego.partida;
   return p && { ...p.est, estado: p.estado, movimientos: p.movimientos, tiempo: p.tiempo, nivel: p.nivel.id, deshechos: p.deshechos };
 });
+
+// Pone el auto bien estacionado (la física se prueba en la suite base) y espera la victoria.
+async function estacionar(pagina, movimientos = 3) {
+  await pagina.evaluate(m => {
+    const p = window.__juego.partida, { zona, rumbo } = p.nivel.objetivo;
+    const d = 4.4 / 2 - 0.95;   // del eje trasero al centro del auto
+    Object.assign(p.est, { x: zona.cx - Math.cos(rumbo) * d, y: zona.cy - Math.sin(rumbo) * d, rumbo, v: 0, delta: 0 });
+    Object.assign(p, { movimientos: m, enMarcha: true, tiempo: 12.3 });
+  }, movimientos);
+  await pagina.waitForFunction(() => window.__juego.partida.estado === 'ganado', null, { timeout: 3000 }).catch(() => {});
+}
 
 const ANDROID = {
   viewport: { width: 360, height: 740 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
@@ -296,6 +308,206 @@ try {
   ok(mediana < 20, 'con la CPU 4× más lenta el juego anda a ~60 cuadros por segundo', `mediana ${mediana.toFixed(1)} ms, p95 ${p95.toFixed(1)} ms`);
   await contexto.close();
 
+  // Con un pulgar apoyado en el volante, el navegador no le da `click` a lo que toca otro dedo:
+  // los botones tienen que responder igual, una sola vez, y el volante seguir en la mano.
+  {
+    const { contexto: ctx, pagina: pg, cdp: c } = await abrir(ANDROID);
+    await pg.goto(`${BASE}#/encerrado`);
+    await pg.waitForFunction(() => window.__juego && window.__juego.partida);
+    const pulgar = { ...(await centro(pg, '.zona-volante')), id: 1 };
+    const pie = { ...(await centro(pg, '.zona-pedal')), id: 2 };
+    const chocar = async () => {   // marcha atrás contra la camioneta, sin soltar el volante
+      await toques(c, 'touchStart', [pulgar, pie]);
+      await toques(c, 'touchMove', [pulgar, { ...pie, y: pie.y + 60 }]);
+      await pg.waitForFunction(() => window.__juego.partida.estado === 'tocado', null, { timeout: 4000 }).catch(() => {});
+      await toques(c, 'touchEnd', [pie]);   // con la lista se levantan solo esos dedos
+    };
+    const tocar = async (selector, apoyado = pulgar) => {
+      const dedo = { ...(await centro(pg, selector)), id: 3 };
+      await toques(c, 'touchStart', [apoyado, dedo]);
+      await esperar(60);
+      await toques(c, 'touchEnd', [dedo]);
+      await esperar(120);
+      return estado(pg);
+    };
+    await chocar();
+    let e = await tocar('#panel [data-accion="reiniciar"]');
+    ok(e.estado === 'jugando' && e.movimientos === 0, 'con el otro pulgar en el volante, «De nuevo» responde al primer toque', e.estado);
+    for (let i = 1; i <= 6; i++) { await toques(c, 'touchMove', [{ ...pulgar, x: pulgar.x + i * 12 }]); await esperar(16); }
+    await esperar(200);
+    e = await estado(pg);
+    ok(e.delta > 0.2, 'y ese pulgar sigue girando el volante sin volver a apoyarlo', `δ ${(e.delta * 180 / Math.PI).toFixed(0)}°`);
+    await chocar();
+    e = await tocar('#panel [data-accion="deshacer"]');
+    ok(e.estado === 'jugando' && e.deshechos === 1, 'también «Última parada»', e.estado);
+    // Un dedo que descansa sobre un botón mientras se maneja no lo aprieta al levantarse.
+    const indice = { ...(await centro(pg, '#b-reiniciar')), id: 4 };
+    await toques(c, 'touchStart', [pulgar, indice]);
+    await toques(c, 'touchStart', [pulgar, indice, pie]);
+    await toques(c, 'touchMove', [pulgar, indice, { ...pie, y: pie.y - 20 }]);
+    await esperar(900);
+    await toques(c, 'touchEnd', [indice]);
+    await esperar(120);
+    e = await estado(pg);
+    ok(e.movimientos === 1, 'un dedo que descansaba en «Reiniciar» no reinicia al levantarse');
+    await toques(c, 'touchEnd', []);
+    // Al revés, con el pulgar del pedal apoyado: después de «De nuevo» lo agarra desde cero.
+    const abajo = { ...pie, y: pie.y + 60 };
+    await toques(c, 'touchStart', [pie]);
+    await toques(c, 'touchMove', [abajo]);
+    await pg.waitForFunction(() => window.__juego.partida.estado === 'tocado', null, { timeout: 4000 }).catch(() => {});
+    const quieto = (await tocar('#panel [data-accion="reiniciar"]', abajo)).v;
+    for (let i = 1; i <= 6; i++) { await toques(c, 'touchMove', [{ ...abajo, y: abajo.y - i * 8 }]); await esperar(16); }
+    await esperar(150);
+    e = await estado(pg);
+    ok(quieto === 0 && e.v > 0.05, 'el pulgar del pedal también sigue: quieto no acelera y al deslizarlo, sí', `${quieto} → ${e.v.toFixed(2)} m/s`);
+    await toques(c, 'touchEnd', []);
+    await tocar('#b-como');
+    await tocar('#lienzo');
+    ok((await pg.evaluate(() => window.__juego.demo)).pausado, 'tocar la escena también pausa la demostración con otro dedo apoyado');
+    await tocar('#demo-cerrar');
+    await tocar('#b-girar');
+    const girado = () => pg.evaluate(() => window.__juego.orientacion.girado);
+    ok(await girado(), 'los botones de arriba responden una sola vez (girar no va y vuelve)');
+    await toques(c, 'touchEnd', []);
+    // Dos dedos que se levantan juntos pueden venir en dos avisos, los dos con la lista entera.
+    await pg.evaluate(() => {
+      const [zona, boton] = ['.zona-volante', '#b-girar'].map(s => document.querySelector(s));
+      const [a, b] = [zona, boton].map((target, i) => new Touch({ identifier: 90 + i, target, clientX: 9, clientY: 9 }));
+      const avisar = (tipo, touches, changedTouches) => changedTouches[changedTouches.length - 1].target.dispatchEvent(new TouchEvent(tipo, { bubbles: true, cancelable: true, touches, changedTouches }));
+      avisar('touchstart', [a], [a]);
+      avisar('touchstart', [a, b], [b]);
+      avisar('touchend', [], [b, a]);
+      avisar('touchend', [], [a, b]);
+    });
+    ok(!(await girado()), 'ni dos veces si los dos dedos se levantan juntos');
+    // Ajustes con el pulgar en el volante: «Listo» después de cambiar los mandos (se rehacen y el
+    // del pulgar sale de la página) y tocar afuera de la hoja.
+    const hojaAbierta = () => pg.evaluate(() => !document.querySelector('#hoja-ajustes').hidden);
+    await toques(c, 'touchStart', [pulgar]);
+    await tocar('#b-ajustes');
+    await tocar('#hoja-ajustes .ajuste:has([value="flechas"])');
+    const elegida = await pg.evaluate(() => document.querySelector('[name="direccion"]:checked').value);
+    await pg.evaluate(() => document.querySelector('#aj-listo').scrollIntoView({ block: 'center' }));
+    await tocar('#aj-listo');
+    const conListo = await hojaAbierta();
+    await tocar('#b-ajustes');
+    await pg.evaluate(() => document.querySelector('#aj-restablecer').scrollIntoView({ block: 'center' }));
+    await tocar('#aj-restablecer');
+    const afuera = await pg.evaluate(() => {
+      const hoja = document.querySelector('#hoja-ajustes');
+      for (let y = 2; y < innerHeight; y += 6) for (const x of [4, innerWidth / 2]) if (document.elementFromPoint(x, y) === hoja) return { x, y, id: 3 };
+      return null;
+    });
+    if (afuera) { await toques(c, 'touchStart', [pulgar, afuera]); await esperar(60); await toques(c, 'touchEnd', [afuera]); await esperar(120); }
+    ok(elegida === 'flechas' && !conListo && afuera && !(await hojaAbierta()),
+      'con el pulgar en el volante, «Listo» cierra Ajustes después de cambiar los mandos, y tocar afuera también', JSON.stringify([elegida, conListo, afuera]));
+    await toques(c, 'touchEnd', []);
+    const corrida = await pg.evaluate(() => {
+      const forma = document.querySelector('.hoja-contenido');
+      document.querySelector('#b-ajustes').click();
+      forma.scrollTop = forma.scrollHeight;
+      const bajada = forma.scrollTop;
+      document.querySelector('#aj-listo').click();
+      document.querySelector('#b-ajustes').click();
+      const alReabrir = forma.scrollTop;
+      document.querySelector('#aj-listo').click();
+      return [bajada, alReabrir];
+    });
+    ok(corrida[0] > 0 && corrida[1] === 0, 'Ajustes abre desde arriba, aunque la última vez se haya bajado', corrida.join(' → '));
+    // Un toque corto en «Recto» mientras otro dedo aprieta «De nuevo»: el navegador no le da el click a ninguno.
+    await chocar();
+    await toques(c, 'touchEnd', []);
+    const deNuevo = { ...(await centro(pg, '#panel [data-accion="reiniciar"]')), id: 3 };
+    const recto = { ...(await centro(pg, '.boton-recto')), id: 4 };
+    await toques(c, 'touchStart', [deNuevo]);
+    await toques(c, 'touchStart', [deNuevo, recto]);
+    await esperar(40);
+    await toques(c, 'touchEnd', [recto]);
+    await esperar(40);
+    await toques(c, 'touchEnd', []);
+    await esperar(120);
+    e = await estado(pg);
+    ok(e.estado === 'jugando' && e.movimientos === 0, '«De nuevo» responde aunque en el medio otro dedo toque «Recto»', e.estado);
+    // Doble toque: el segundo no cuenta si donde estaba el botón apareció otra cosa; en el mismo botón, sí.
+    const doble = async selector => {
+      const p = { ...(await centro(pg, selector)), id: 5 };
+      for (let i = 0; i < 2; i++) { await toques(c, 'touchStart', [p]); await esperar(30); await toques(c, 'touchEnd', []); await esperar(60); }
+      await esperar(250);
+    };
+    await chocar();
+    await toques(c, 'touchEnd', []);
+    await doble('#panel [data-accion="como"]');
+    const corre = await pg.evaluate(() => !!window.__juego.demo && !window.__juego.demo.pausado);
+    await esperar(600);
+    // Dos dedos a la vez en la escena: un solo click, la demostración se pausa una vez.
+    const escena = await centro(pg, '#lienzo');
+    const [uno, otro] = [{ ...escena, id: 6 }, { ...escena, x: escena.x + 10, id: 7 }];
+    await toques(c, 'touchStart', [uno]);
+    await toques(c, 'touchStart', [uno, otro]);
+    await esperar(40);
+    await toques(c, 'touchEnd', [otro]);
+    await esperar(40);
+    await toques(c, 'touchEnd', []);
+    await esperar(120);
+    ok(await pg.evaluate(() => window.__juego.demo.pausado), 'dos dedos a la vez en la escena: la demostración se pausa una sola vez');
+    const paso = () => pg.evaluate(() => window.__juego.demo.paso);
+    const pasoAntes = await paso();
+    await esperar(600);
+    await doble('[data-demo="siguiente"]');
+    const pasos = (await paso()) - pasoAntes;
+    await pg.evaluate(() => document.querySelector('#demo-cerrar').click());
+    await esperar(600);
+    await doble('#b-ajustes');
+    const sigueAbierta = await hojaAbierta();
+    await pg.evaluate(() => document.querySelector('#aj-listo').click());
+    await esperar(600);
+    await doble('#b-menu');
+    const salida = await pg.evaluate(() => location.pathname + location.hash);
+    ok(corre && pasos === 2 && sigueAbierta && salida === '/juego/#/',
+      'doble toque: «Ver cómo se hace» no queda en pausa, Ajustes no se cierra y «Niveles» no sale del juego; «Paso siguiente» avanza dos', JSON.stringify([corre, pasos, sigueAbierta, salida]));
+    await pg.evaluate(() => { location.hash = '#/'; });
+    await pg.waitForFunction(() => !document.querySelector('#menu').hidden);
+    const niveles = [1, 3].map(n => `#lista-niveles li:nth-child(${n}) a`);
+    await toques(c, 'touchStart', [{ ...(await centro(pg, niveles[0])), id: 5 }, { ...(await centro(pg, niveles[1])), id: 6 }]);
+    await esperar(60);
+    await toques(c, 'touchEnd', []);
+    await esperar(200);
+    ok(await pg.evaluate(() => location.hash) === '#/', 'en el menú, apoyar dos dedos (para agrandar) no abre un nivel');
+    await ctx.close();
+  }
+
+  // Link con ?n= (por si un acortador pierde el fragmento): «Niveles» lleva al menú.
+  {
+    const { contexto: ctx, pagina: pg } = await abrir(ANDROID);
+    const ver = () => pg.evaluate(() => ({
+      menu: !document.querySelector('#menu').hidden, hoja: !document.querySelector('#hoja-ajustes').hidden,
+      abiertos: window.__juego.eventos.filter(x => x.evento === 'nivel_abierto').length,
+    }));
+    await pg.goto(`${BASE}?r=prueba&n=2`);
+    await pg.waitForFunction(() => window.__juego && window.__juego.partida);
+    const entro = await pg.evaluate(() => window.__juego.nivel.id);
+    await pg.tap('#b-menu');
+    await esperar(200);
+    const volvio = await ver();
+    await pg.reload();
+    await pg.waitForFunction(() => window.__juego);
+    const recargado = await ver();
+    ok(entro === 'encerrado' && volvio.menu && volvio.abiertos === 1 && recargado.menu && recargado.abiertos === 0,
+      'entrando con ?n=2, «Niveles» lleva al menú, también al recargar', `${entro} → ${JSON.stringify([volvio, recargado])}`);
+    // «Atrás» con Ajustes abierto: la hoja no queda encima del menú.
+    await pg.goto(BASE);
+    await pg.waitForFunction(() => window.__juego);
+    await pg.tap('#lista-niveles a');
+    await pg.waitForFunction(() => window.__juego.partida);
+    await pg.tap('#b-ajustes');
+    await pg.goBack();
+    await esperar(200);
+    const atras = await ver();
+    ok(atras.menu && !atras.hoja, 'volver atrás con Ajustes abierto no deja la hoja sobre el menú', JSON.stringify(atras));
+    await ctx.close();
+  }
+
   // iPhone con la pantalla más baja (barra de Instagram abajo): todo entra.
   const ios = await abrir(IPHONE);
   await ios.pagina.goto(`${BASE}#/cochera`);
@@ -411,6 +623,38 @@ try {
     if (forzar) await pg.click('#b-girar');
     const juego = await pg.evaluate(() => ({ o: window.__juego.orientacion, scroll: document.scrollingElement.scrollHeight - innerHeight }));
     ok(juego.o.horizontal && juego.o.girado === forzar && juego.scroll <= 0, `${nombre}: horizontal sin desplazar la página`);
+    // El panel del choque entra entero y deja ver dónde tocó: arriba en un nivel, abajo en el otro.
+    const verToque = async () => {
+      const m = await pg.evaluate(() => {
+        const p = window.__juego.partida, e = document.querySelector('#escena'), r = e.getBoundingClientRect();
+        return { ...window.__juego.orientacion, ...p.contacto.punto, encuadre: p.nivel.encuadre, ancho: e.clientWidth, alto: e.clientHeight, izq: r.left, der: r.right, arriba: r.top };
+      });
+      const q = camaraAPantalla(calcularCamara(m.encuadre, m.ancho, m.alto, m.horizontal), m.x, m.y);
+      const punto = m.girado ? [m.der - q.y, m.arriba + q.x] : [m.izq + q.x, m.arriba + q.y];
+      return pg.evaluate(([x, y]) => (document.elementFromPoint(x, y).closest('#panel') ? 'tapado' : 'a la vista'), punto);
+    };
+    for (const nivel of ['cuadra', 'encerrado']) {
+      await pg.evaluate(h => { location.hash = h; }, `#/${nivel}`);
+      await pg.waitForFunction(id => window.__juego.nivel.id === id, nivel);
+      await pg.keyboard.down('ArrowLeft');
+      await esperar(600);
+      await pg.keyboard.down('ArrowUp');
+      await pg.waitForFunction(() => window.__juego.partida.estado === 'tocado', null, { timeout: 6000 }).catch(() => {});
+      await pg.keyboard.up('ArrowUp');
+      await pg.keyboard.up('ArrowLeft');
+      const choque = [await verToque(), await sobra('#panel')];
+      if (CAPTURAS) await pg.screenshot({ path: `${CAPTURAS}/${forzar ? 'forzado-instagram' : 'acostado-chrome'}-toque-${nivel}.png` });
+      if (!forzar) {   // se para el celular con el panel abierto
+        await pg.setViewportSize({ width: 360, height: 740 });
+        await esperar(200);
+        choque[0] += `, parado ${await verToque()}`;
+        await pg.setViewportSize(viewport);
+        await esperar(200);
+      }
+      ok(!/tapado/.test(choque[0]) && choque[1] <= 0, `${nombre}: el panel del choque entra y no tapa dónde tocó (${nivel})`, `${choque[0]}, sobra ${choque[1]}px`);
+    }
+    await pg.evaluate(() => { location.hash = '#/cuadra'; });
+    await pg.waitForFunction(() => window.__juego.nivel.id === 'cuadra');
     await pg.evaluate(() => {
       const p = window.__juego.partida; const z = p.nivel.objetivo.zona; const d = 4.4 / 2 - 0.95;
       p.est.x = z.cx + z.largo / 2 - 0.88 - 0.12; p.est.y = z.cy + d; p.est.rumbo = -Math.PI / 2;
@@ -429,6 +673,39 @@ try {
     await caso.contexto.close();
   }
 
+  // Repetición: toda la pantalla también en horizontal, sin el recuadro de la guía, y se corta tocándola.
+  for (const [nombre, viewport, forzar] of [
+    ['acostado 740 × 360', { width: 740, height: 360 }, false],
+    ['forzado 360 × 740 y con la guía', { width: 360, height: 740 }, true],
+  ]) {
+    const { contexto: ctx, pagina: pg } = await abrir({ ...ANDROID, viewport });
+    await pg.goto(`${BASE}#/cuadra`);
+    await pg.waitForFunction(() => window.__juego && window.__juego.partida);
+    if (forzar) { await pg.tap('#b-girar'); await pg.tap('#b-como'); await pg.tap('[data-demo="practicar"]'); await esperar(120); }
+    await estacionar(pg);
+    const ver = () => pg.evaluate(() => {
+      const r = document.querySelector('#escena').getBoundingClientRect();
+      return {
+        llena: [r.left, r.top, innerWidth - r.right, innerHeight - r.bottom].every(x => Math.abs(x) <= 1),
+        franja: getComputedStyle(document.querySelector('#demo-texto')).display !== 'none',
+        botones: !document.querySelector('#fin-repeticion').hidden,
+        foco: document.activeElement.id,
+      };
+    });
+    await pg.tap('#panel [data-accion="repeticion"]');
+    const empieza = await ver();
+    await pg.tap('#lienzo');
+    const tocada = await ver();
+    await pg.tap('[data-repeticion="otra"]');
+    const otraVez = await ver();
+    await pg.tap('#lienzo');
+    if (tocada.botones) await pg.tap('[data-repeticion="salir"]');
+    const salio = await pg.evaluate(() => !document.body.classList.contains('repitiendo') && !document.querySelector('#panel').hidden && document.activeElement.dataset.accion);
+    ok(empieza.llena && !empieza.franja && !empieza.botones, `repetición, ${nombre}: solo la escena, en toda la pantalla`, JSON.stringify(empieza));
+    ok(tocada.botones && !otraVez.botones && otraVez.foco === 'lienzo' && salio === 'repeticion', `repetición, ${nombre}: un toque muestra «Ver otra vez» y «Salir»; «Ver otra vez» deja el foco en la escena`, JSON.stringify([tocada.botones, otraVez.botones, otraVez.foco, salio]));
+    await ctx.close();
+  }
+
   // «Ver cómo se hace» y práctica con guía.
   {
     const caso = await abrir(ANDROID);
@@ -438,6 +715,14 @@ try {
       const t = document.querySelector('#demo-texto');
       return { visible: !t.hidden, paso: document.querySelector('#demo-paso').textContent, texto: t.textContent };
     });
+    // Cuánto se deforma el dibujo: la franja del paso cambia de alto según el texto y el lienzo la tiene que seguir.
+    const deformado = () => pg.evaluate(() => {
+      const l = document.querySelector('#lienzo'), r = l.getBoundingClientRect();
+      return Math.abs((r.height / l.height) / (r.width / l.width) - 1);
+    });
+    const formas = [];
+    // Abierta desde un panel, ese mismo toque no la tiene que pausar.
+    const corre = async () => { await esperar(800); const d = await demo(); return !!d && !d.pausado && d.t > 0.4; };
     await pg.goto(`${BASE}#/cochera`);
     await pg.waitForFunction(() => window.__juego && window.__juego.partida);
     await pg.click('#b-como');
@@ -454,6 +739,7 @@ try {
     ok(vista.hud === 'none' && vista.barra === 'flex' && vista.escena > 380 && vista.scroll <= 0,
       'la demostración reemplaza al HUD y deja la escena grande, sin desplazar', `escena ${Math.round(vista.escena)} px`);
     await esperar(1500);
+    formas.push(await deformado());
     const t1 = (await demo()).t;
     await pg.click('[data-demo="pausa"]');
     await esperar(400);
@@ -465,7 +751,7 @@ try {
     f = await franja();
     ok(f.paso === 'Paso 2 de 6' && /Atrás · volante todo a la derecha/.test(f.texto) && /hasta la marca 2/.test(f.texto),
       '⏭ salta al paso siguiente, con sentido, volante y marca', f.texto);
-    for (let i = 0; i < 5; i++) await pg.click('[data-demo="siguiente"]');
+    for (let i = 0; i < 5; i++) { await pg.click('[data-demo="siguiente"]'); await esperar(60); formas.push(await deformado()); }
     await esperar(120);
     d = await demo();
     ok(d.terminado && /Así se hace/.test((await franja()).texto), 'al final: «Así se hace» y la invitación a probar');
@@ -475,6 +761,7 @@ try {
     f = await franja();
     ok(g.guia && g.guia.paso === 0 && !g.demo && g.mov === 0 && g.estado === 'jugando' && /guiando/.test(g.clase) && f.visible && f.paso === 'Paso 1 de 6',
       '«Probalo vos» reinicia el nivel con la guía en el paso 1', JSON.stringify(g.guia));
+    formas.push(await deformado());
     if (CAPTURAS) await pg.screenshot({ path: `${CAPTURAS}/guia-cochera.png` });
     await pg.click('#demo-cerrar');
     ok(!(await pg.evaluate(() => window.__juego.guia)) && !(await franja()).visible, '✕ saca la guía');
@@ -498,6 +785,11 @@ try {
     const boton = await pg.evaluate(() => !!document.querySelector('#panel [data-accion="como"]'));
     if (boton) await pg.click('#panel [data-accion="como"]');
     ok(boton && !!(await demo()), 'después de un toque, el panel ofrece «Ver cómo se hace»');
+    const correTrasTocar = await corre();
+    await pg.tap('#lienzo');
+    const pausaAlTocar = (await demo()).pausado;
+    await pg.tap('#lienzo');
+    ok(correTrasTocar && pausaAlTocar && !(await demo()).pausado, 'y arranca sola; tocar la escena la pausa y la sigue');
     // Ganar con la guía no deja récord; «Ahora sin la guía» saca la guía y vuelve a contar.
     const ganarCuadra = () => pg.evaluate(() => {
       const p = window.__juego.partida;
@@ -519,6 +811,7 @@ try {
     const conGuia = await victoria();
     await esperar(120);
     const franjaGano = await franja();
+    formas.push(await deformado());
     ok(/con la guía/.test(conGuia.texto) && !/mínimo que encontramos/.test(conGuia.texto) && conGuia.principal === 'sinGuia' && !conGuia.record,
       'ganar con la guía no deja récord y propone hacerlo sin ayuda', conGuia.texto);
     ok(franjaGano.visible && /Llegaste siguiendo la guía/.test(franjaGano.texto) && !/tocá/.test(franjaGano.texto),
@@ -532,8 +825,11 @@ try {
     const solo = await victoria();
     ok(/Estacionado/.test(solo.texto) && !/con la guía/.test(solo.texto) && solo.principal === 'siguiente' && solo.record && solo.record.movimientos === 3,
       'sin la guía vuelve a contar como récord', JSON.stringify(solo.record));
+    await pg.click('#panel .enlace[data-accion="como"]');
+    ok(await corre(), '«Ver cómo», desde el panel de victoria, también arranca sola');
+    ok(formas.length === 8 && Math.max(...formas) < 0.01, 'la demostración y la guía no deforman la escena en ningún paso', formas.map(x => `${(x * 100).toFixed(1)} %`).join(' '));
     const huella = await pg.evaluate(() => window.__juego.eventos.map(x => [x.evento, x.desde || '', x.con_guia === undefined ? '' : String(x.con_guia)].join(':')));
-    ok(['demostracion_abierta:boton:', 'demostracion_abierta:link:', 'demostracion_abierta:toque:', 'guia_iniciada::', 'nivel_ganado::true', 'nivel_ganado::false'].every(h => huella.includes(h)),
+    ok(['demostracion_abierta:boton:', 'demostracion_abierta:link:', 'demostracion_abierta:toque:', 'demostracion_abierta:victoria:', 'guia_iniciada::', 'nivel_ganado::true', 'nivel_ganado::false'].every(h => huella.includes(h)),
       'medición: de dónde se abre «Ver cómo se hace», la guía y las victorias con y sin guía', huella.join(' '));
     // El menú es una página del sitio: su encabezado, la barra de secciones abajo con
     // «Juego» marcado y el botón de tema (jugando, el encabezado no está: lo miden
@@ -583,6 +879,163 @@ try {
     ok(m.demo && m.botones && m.scroll <= 0, `${nombre}: la demostración y sus controles entran en pantalla`);
     if (CAPTURAS) { await esperar(2500); await pg.screenshot({ path: `${CAPTURAS}/demo-${forzar ? 'forzado' : 'acostado'}.png` }); }
     await caso.contexto.close();
+  }
+
+  // En la compu, solo con el teclado.
+  {
+    const { contexto: ctx, pagina: pg } = await abrir({ viewport: { width: 1000, height: 520 } });
+    const tecla = k => pg.keyboard.press(k);
+    const foco = () => pg.evaluate(() => { const f = document.activeElement; return f.id || f.dataset.accion || (f.closest('#menu') ? `menú ${f.tagName}` : f.tagName); });
+    const hojaAbierta = () => pg.evaluate(() => !document.querySelector('#hoja-ajustes').hidden);
+    await pg.goto(BASE);
+    await pg.waitForFunction(() => window.__juego);
+    const alCargar = await foco();
+    await tecla('ArrowDown');
+    await esperar(400);
+    const desplazado = await pg.evaluate(() => scrollY);
+    const tema = await pg.evaluate(() => document.documentElement.dataset.tema);
+    await pg.focus('#btn-tema');
+    await tecla('Space');
+    const temaNuevo = await pg.evaluate(() => document.documentElement.dataset.tema);
+    ok(desplazado > 0 && temaNuevo !== tema, 'menú con teclado: ↓ desplaza la página y el Espacio activa el botón enfocado', `${desplazado} px, ${tema} → ${temaNuevo}`);
+    const enElMenu = async () => [await foco(), await pg.evaluate(() => history.length)].join();
+    const antesDeEscape = await enElMenu();
+    await tecla('Escape');
+    await esperar(150);
+    const conEscape = await enElMenu();
+    ok(conEscape === antesDeEscape, 'en el menú, Escape no mueve el foco ni suma historial', `${antesDeEscape} → ${conEscape}`);
+    await pg.focus('#lista-niveles a');
+    await tecla('Enter');
+    await pg.waitForFunction(() => window.__juego.partida, null, { timeout: 3000 }).catch(() => {});
+    const enNivel = [await pg.evaluate(() => location.hash), await foco()];
+    ok(enNivel[0] === '#/cuadra', 'menú con teclado: Enter abre el nivel enfocado', enNivel[0]);
+    if (enNivel[0] !== '#/cuadra') await pg.evaluate(() => { location.hash = '#/cuadra'; });
+    await pg.waitForFunction(() => window.__juego.partida);
+    await pg.keyboard.down('ArrowRight');
+    await esperar(300);
+    await pg.keyboard.up('ArrowRight');
+    const doblado = (await estado(pg)).delta;
+    await pg.focus('.boton-recto');
+    await tecla('Enter');
+    await esperar(600);
+    const enderezado = (await estado(pg)).delta;
+    ok(doblado > 0.1 && Math.abs(enderezado) < 0.01, 'Enter en «Recto» endereza el volante', `${doblado.toFixed(2)} → ${enderezado.toFixed(2)}`);
+    // Con el foco en un botón del HUD, el Espacio sigue siendo el freno.
+    await pg.keyboard.down('ArrowUp');
+    await esperar(400);
+    await pg.focus('#b-reiniciar');
+    await tecla('Space');
+    await pg.keyboard.up('ArrowUp');
+    ok((await estado(pg)).movimientos === 1, 'manejando, ↑ avanza y el Espacio frena sin apretar el botón enfocado');
+    // Ajustes: pausa el intento, las teclas quedan en la hoja y Escape la cierra.
+    await pg.evaluate(() => {
+      const empezar = OscillatorNode.prototype.start;
+      window.__pitidos = 0;
+      OscillatorNode.prototype.start = function (...a) { window.__pitidos++; return empezar.apply(this, a); };
+      Object.assign(window.__juego.partida.est, { x: 7.2, y: 10.9, rumbo: -Math.PI / 2, v: -0.4, delta: 0 });   // marcha atrás, a medio metro del otro auto
+    });
+    await pg.focus('#b-ajustes');
+    await tecla('Enter');
+    const antes = { ...(await estado(pg)), pitidos: await pg.evaluate(() => window.__pitidos) };
+    const adentro = [];
+    for (const k of ['Shift+Tab', 'Shift+Tab', 'Tab', 'Tab', 'Tab']) {
+      await tecla(k);
+      adentro.push(await pg.evaluate(() => document.activeElement === document.body || !!document.activeElement.closest('#hoja-ajustes')));
+    }
+    await pg.focus('#aj-listo');
+    await pg.keyboard.down('ArrowDown');
+    await esperar(500);
+    await pg.keyboard.up('ArrowDown');
+    const despues = { ...(await estado(pg)), pitidos: await pg.evaluate(() => window.__pitidos) };
+    ok(await hojaAbierta() && antes.v < 0 && despues.tiempo === antes.tiempo && despues.y === antes.y && despues.pitidos === antes.pitidos,
+      'con Ajustes abierto el intento queda en pausa: ni tiempo, ni auto, ni sensor', JSON.stringify([antes, despues].map(x => [x.tiempo, x.y, x.pitidos])));
+    await pg.focus('input[name="pantalla"]:checked');
+    await tecla('Escape');
+    const alCerrar = [await hojaAbierta(), await foco(), await pg.evaluate(() => document.querySelectorAll('[inert]').length)];
+    ok(adentro.every(Boolean) && alCerrar.join() === 'false,b-ajustes,0', 'en Ajustes el foco no sale de la hoja; Escape la cierra y lo devuelve al botón que la abrió', JSON.stringify([adentro, alCerrar]));
+    await esperar(200);
+    ok((await estado(pg)).tiempo > despues.tiempo, 'al cerrar Ajustes el intento sigue');
+    // Ganar con el Espacio apretado: soltarlo no activa el panel, y Enter es «Siguiente nivel».
+    await pg.keyboard.down('Space');
+    await estacionar(pg);
+    await esperar(120);
+    await pg.keyboard.down('Space');   // repetición de la tecla sostenida
+    await pg.keyboard.up('Space');
+    await esperar(60);
+    const alGanar = [await pg.evaluate(() => !document.querySelector('#panel').hidden), await foco()];
+    await tecla('Enter');
+    await esperar(200);
+    const siguiente = await pg.evaluate(() => location.hash);
+    ok(alGanar.join() === 'true,siguiente' && siguiente === '#/encerrado', 'al ganar, el foco va a «Siguiente nivel»: soltar el Espacio no lo activa y Enter sí', `${alGanar} → ${siguiente}`);
+    // Lo que se oculta con el foco adentro lo deja en la escena, y ahí lleva también «Saltar al contenido».
+    const alLienzo = [];
+    const activar = async selector => { await pg.focus(selector); await tecla('Enter'); alLienzo.push(await foco()); };
+    await tecla('h');
+    await activar('[data-demo="practicar"]');
+    await activar('#demo-cerrar');
+    await activar('.skip-link');
+    await activar('#b-como');
+    await activar('#demo-cerrar');
+    await pg.keyboard.down('ArrowDown');
+    await pg.waitForFunction(() => window.__juego.partida.estado === 'tocado', null, { timeout: 4000 }).catch(() => {});
+    await pg.keyboard.up('ArrowDown');
+    await activar('#panel [data-accion="reiniciar"]');
+    ok(alLienzo.join() === 'lienzo,lienzo,lienzo,lienzo,lienzo,lienzo' && (await estado(pg)).estado === 'jugando',
+      'al abrir o cerrar la demostración, la guía o el panel, el foco queda en la escena; «Saltar al contenido» también lleva ahí', alLienzo.join());
+    // Frenar un instante tarde: el Espacio no activa «De nuevo», que se acaba de enfocar; un rato después, sí.
+    await pg.keyboard.down('ArrowDown');
+    await pg.waitForFunction(() => window.__juego.partida.estado === 'tocado', null, { timeout: 4000 }).catch(() => {});
+    await pg.keyboard.up('ArrowDown');
+    await esperar(200);
+    await tecla('Space');
+    const tarde = await estado(pg);
+    await esperar(900);
+    await tecla('Space');
+    const despuesDeUnRato = await estado(pg);
+    ok(tarde.estado === 'tocado' && tarde.movimientos > 0 && despuesDeUnRato.estado === 'jugando' && despuesDeUnRato.movimientos === 0,
+      'el Espacio de frenar un instante tarde no activa «De nuevo»; un rato después, sí', JSON.stringify([tarde, despuesDeUnRato].map(x => [x.estado, x.movimientos])));
+    await tecla('Escape');
+    await esperar(200);
+    const enMenu = await foco();
+    ok(alCargar === 'BODY' && enNivel[1] === 'lienzo' && enMenu === 'menú H1', 'el foco va a la pantalla nueva al abrir un nivel y al volver al menú (no en la carga)', [alCargar, enNivel[1], enMenu].join(' → '));
+    await pg.focus('.site-header nav a');
+    await tecla('Enter');
+    await pg.waitForURL(/\/#\/preguntas$/, { timeout: 3000 }).catch(() => {});
+    ok(/\d\/#\/preguntas$/.test(pg.url()), 'menú con teclado: Enter en un enlace del sitio sale del juego', pg.url());
+    await ctx.close();
+  }
+
+  // Los reels llevan directo a un nivel: el cartel del final, solo con los tres ganados.
+  {
+    const { contexto: ctx, pagina: pg } = await abrir(ANDROID);
+    const ganarElUltimo = async () => {
+      await pg.evaluate(() => { location.hash = '#/cochera'; });
+      await pg.waitForFunction(() => window.__juego.partida);
+      await estacionar(pg, 8);
+      await pg.tap('#panel [data-accion="siguiente"]');
+      await esperar(200);
+      return pg.evaluate(() => [document.querySelector('#menu-mensaje').hidden, document.querySelector('#menu-mensaje').textContent, document.querySelector('#vivo').textContent]);
+    };
+    await pg.goto(`${BASE}#/cochera`);
+    await pg.waitForFunction(() => window.__juego && window.__juego.partida);
+    const soloElUltimo = await ganarElUltimo();
+    await pg.evaluate(() => {
+      const mejores = JSON.parse(localStorage.getItem('estacionar:mejores'));
+      localStorage.setItem('estacionar:mejores', JSON.stringify({ ...mejores, cuadra: mejores.cochera, encerrado: mejores.cochera }));
+    });
+    const losTres = await ganarElUltimo();
+    ok(soloElUltimo[0] && !losTres[0] && /Terminaste los tres niveles/.test(losTres[1]), '«¡Terminaste los tres niveles!» sale solo con los tres ganados', JSON.stringify([soloElUltimo, losTres]));
+    ok(losTres[2] === losTres[1], 'y se le avisa al lector de pantalla', losTres[2]);
+    // La medición apagada en el pie del sitio, en otra pestaña, no se prende tocando otro ajuste.
+    await pg.tap('#b-ajustes-menu');
+    const sitio = await ctx.newPage();
+    await sitio.goto(BASE.replace('juego/', ''));
+    await sitio.locator('.pie-medicion input').uncheck();
+    await pg.bringToFront();
+    await pg.tap('label:has(#aj-guias)');
+    const medir = await pg.evaluate(() => [localStorage.getItem('estacionar:medir'), window.__juego.medicionActiva, window.__juego.ajustes.guias]);
+    ok(medir.join() === 'false,false,false', 'cambiar otro ajuste no vuelve a prender la medición apagada en otra pestaña', medir.join());
+    await ctx.close();
   }
 
   ok(externos.length === 0, 'ningún pedido sale del servidor local (sin clave y en la compu, la medición no manda)', externos.slice(0, 3).join(' '));

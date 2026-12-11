@@ -18,6 +18,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* Foco de todo el juego con el anillo del sitio (lo que flota sobre la
    escena usa --sim-foco, que se ve sobre el asfalto). */
 #pantalla :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+#pantalla [tabindex="-1"]:focus { outline: none; }   /* adonde va el foco al cambiar de pantalla */
 
 /* -------------------------------- modos -------------------------------- */
 /* Página (el menú con el celular parado o en la compu): encabezado y barra del
@@ -253,12 +254,16 @@ body.repitiendo #hud,
 body.repitiendo #controles,
 body.repitiendo #datos,
 body.repitiendo #aviso,
+body.repitiendo #demo-texto,
 body.repitiendo #panel { display: none !important; }
-body.repitiendo #app {
+/* html: para ganarle a la grilla de la guía y a la de horizontal */
+html body.repitiendo #app {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   grid-template-areas: "escena";
+  max-width: none;
   padding: 0;
+  border: 0;
 }
 /* los botones del final flotan sobre la escena: con los colores de sus carteles */
 .fin-repeticion {
@@ -693,12 +698,26 @@ body.horizontal #panel {
   transform: translateY(-50%);
 }
 body.horizontal #panel.panel-izquierda { right: auto; left: 12px; }
+/* el del choque, en una franja abajo o arriba: así no tapa dónde tocó */
+body.horizontal #panel.panel-toque {
+  left: 12px;
+  top: auto;
+  bottom: 8px;
+  width: auto;
+  max-width: 480px;
+  margin-inline: auto;
+  padding: .5rem .75rem .6rem;
+  transform: none;
+}
+body.horizontal #panel.panel-toque.panel-arriba { top: 8px; bottom: auto; }
 body.horizontal .panel-titulo { font-size: 1.3rem; }
 body.horizontal .panel-stats { margin: 2px 0; }
 body.horizontal .panel-dato,
 body.horizontal .panel-sub { margin: 1px 0; font-size: .875rem; }
-/* victoria en horizontal: los tres secundarios en una fila, ícono arriba del texto */
+/* en horizontal, los tres del choque o los tres secundarios de la victoria en una fila, ícono arriba del texto */
+body.horizontal .panel-toque .panel-botones,
 body.horizontal .panel-gano .panel-botones { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: .5rem; }
+body.horizontal .panel-toque .panel-botones .btn,
 body.horizontal .panel-gano .panel-botones .btn.secundario {
   grid-column: auto;
   flex-direction: column;
@@ -709,6 +728,7 @@ body.horizontal .panel-gano .panel-botones .btn.secundario {
   font-size: .75rem;
   line-height: 1.15;
 }
+body.horizontal .panel-toque .panel-botones .btn .ico,
 body.horizontal .panel-gano .panel-botones .btn.secundario .ico { width: 20px; height: 20px; vertical-align: 0; }
 body.horizontal .panel-gano .panel-botones .btn.secundario .flecha-sig { order: -1; font-size: 1.1rem; line-height: 1; }
 body.horizontal .fin-repeticion { left: 50%; right: auto; width: min(420px, 80%); transform: translateX(-50%); }

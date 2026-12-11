@@ -93,7 +93,7 @@
     <button type="button" class="demo-cerrar" id="demo-cerrar" aria-label="Cerrar">✕</button>
   </div>
   <div id="escena">
-    <canvas id="lienzo" role="img"></canvas>
+    <canvas id="lienzo" role="img" tabindex="-1"></canvas>
     <div id="datos" aria-hidden="true"><span id="datos-nivel"></span><span class="datos-reloj" data-icono="reloj"></span><span id="datos-texto"></span></div>
     <div id="aviso" hidden></div>
     <div id="panel" class="panel" hidden role="dialog" aria-live="polite"></div>
@@ -110,7 +110,7 @@
   <div class="home">
     <a class="menu-volver" href="../#/"><span aria-hidden="true">←</span> Sacá el registro</a>
     <div class="home-intro">
-      <h1>¿Cómo salís de esta?</h1>
+      <h1 tabindex="-1">¿Cómo salís de esta?</h1>
       <p class="home-bajada">El juego de estacionar: situaciones reales y un auto que dobla como uno de verdad. Un toque y perdés.</p>
     </div>
     <p id="menu-mensaje" class="menu-mensaje" hidden></p>
