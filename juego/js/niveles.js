@@ -7,7 +7,8 @@
 //   inicio     pose del eje trasero del auto del jugador
 //   obstaculos rectángulos redondeados: tocar cualquiera termina el intento
 //   objetivo   zona donde tiene que quedar el auto, rumbo, tolerancia y, si hace
-//              falta, cómo se nombra el final en «Ver cómo se hace» (`hasta`)
+//              falta, cómo se nombra el final en «Ver cómo se hace» (`hasta`) y a
+//              cuánto del borde se pinta la flecha de salida (`flecha`)
 //   decorado   lo que solo se dibuja (veredas, líneas, árboles, entradas de garaje)
 //   idea       el truco en una frase, escrito a mano
 //   aire       con cuánta luz contra todo se busca la maniobra que se enseña (m);
@@ -143,7 +144,7 @@ function nivelVuelta() {
     nombre: 'Entraste de contramano',
     situacion: 'Viene uno de frente y la esquina quedó lejos: pegá la vuelta acá.',
     meta: 'Dejalo entero en el carril, mirando para donde va la flecha.',
-    idea: 'Cruzado no entrás, salvo frente a los garajes: la trompa en el de la izquierda, la cola en el de enfrente, y en cada cambio de marcha das vuelta todo el volante.',
+    idea: 'Cruzado no entrás, salvo frente a los garajes: la trompa casi hasta el cordón de la izquierda, la cola casi hasta el de enfrente, y en cada cambio de marcha das vuelta todo el volante.',
     encuadre: ENCUADRE_CALLE,
     inicio: { x: 4.95, y: 10.4, rumbo: ARRIBA },
     obstaculos: [
@@ -269,7 +270,7 @@ function nivelDobleFila() {
     id: 'doble-fila', par: 4, aire: 0.12,
     nombre: 'Te taparon',
     situacion: 'Te dejaron un auto en doble fila. Y el que espera tu lugar no retrocede.',
-    meta: 'Salí al carril libre, mirando para adelante.',
+    meta: 'Salí al carril, mirando para adelante.',
     idea: 'Si derecho no salís, torcé el auto adentro del lugar: un poquito para atrás a la derecha, un poquito para adelante a la izquierda, y cuando la cola apunta al hueco salís de una.',
     encuadre: { x1: 0, y1: 0, x2: 11.4, y2: 15.2 },
     inicio: { x: xCola + 0.95, y: y0, rumbo: 0 },
@@ -279,6 +280,7 @@ function nivelDobleFila() {
       zona: rectEjes(cordonIzq + 0.06, -20, xTapa - 0.06, 40),
       rumbo: ARRIBA, tolAngulo: 15 * GRADOS, ambosSentidos: false,
       hasta: 'hasta salir al carril',
+      flecha: 2.5,   // m desde el borde: más cerca, parado la tapa el tiempo
     },
     decorado: {
       suelo: 'calle',
@@ -317,7 +319,7 @@ function nivelPorton() {
     nombre: 'El portón de casa',
     situacion: 'Llegaste a casa: calle angosta y autos enfrente. Guardá el auto.',
     meta: 'Pasá el portón y dejalo adentro, derecho. De trompa o de cola.',
-    idea: 'No lo encares de trompa: pasate y entrá de cola. Cuando el pilar no te deje seguir, meté la trompa en el hueco de enfrente y quedás derecho al portón.',
+    idea: 'No lo encares de trompa: pasate y entrá de cola. Cuando el pilar no te deje seguir, meté la trompa en el hueco de enfrente y terminá de doblar para atrás.',
     encuadre: { x1: 0, y1: 0, x2, y2: alto },
     inicio: { x: 3.97, y: alto - 0.41 - 0.95, rumbo: ARRIBA },
     obstaculos: [
@@ -439,11 +441,12 @@ export function nivelPorClave(clave) {
 }
 
 // Ruta del nivel: «#/encerrado»; también «?n=encerrado» (por si un acortador
-// pierde el fragmento). Devuelve el nivel o null (menú).
+// pierde el fragmento). Devuelve el nivel o null (menú). «#/» es siempre el
+// menú: ahí va «Niveles», y la dirección puede seguir trayendo el ?n= del link.
 export function nivelDeRuta(hash, search = '') {
   const h = String(hash || '').replace(/^#\/?/, '').split(/[/?]/)[0];
   const porHash = nivelPorClave(h || null);
-  if (porHash) return porHash;
+  if (porHash || hash === '#/') return porHash;
   const n = new URLSearchParams(search).get('n');
   return nivelPorClave(n);
 }

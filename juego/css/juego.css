@@ -212,6 +212,9 @@ body:has(#hoja-ajustes:not([hidden])) { overflow: hidden; }
 }
 .panel-toque .panel-titulo { color: var(--mal); font-size: 1.4rem; }
 .panel-gano .panel-titulo { color: var(--ok); }
+/* al ganar, primero se ve dónde quedó el auto */
+#panel.panel-demora { animation: llega-panel .25s ease-out .9s backwards; }
+@keyframes llega-panel { from { opacity: 0; pointer-events: none; } }
 .panel-sub, .panel-dato { margin: .15rem 0; color: var(--tinta-suave); }
 .panel-dato strong { color: var(--tinta); }
 .panel-record { color: var(--tinta); font-weight: 650; }
@@ -497,7 +500,7 @@ body.compacto .home-bajada { margin-top: .2rem; max-width: none; font-size: .9re
 body.compacto .menu-mensaje { margin-bottom: .6rem; padding: .45rem .8rem; }
 body.compacto .home-lista {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(7.75rem, 25% - .5rem), 1fr));   /* con letra grande, menos columnas */
   gap: .5rem;
   margin-bottom: .6rem;
   border-top: 0;
@@ -684,7 +687,11 @@ body.horizontal .zona-flechas [data-boton="izq"] { grid-row: 2; grid-column: 1; 
 body.horizontal .zona-flechas [data-boton="der"] { grid-row: 2; grid-column: 2; }
 body.horizontal .zona-flechas .volante-chico { grid-row: 1; grid-column: 1 / -1; justify-self: end; margin: 4px 6px 0 0; }
 
-body.horizontal #aviso { right: auto; max-width: min(72%, 460px); }
+/* arriba y al medio, en el lugar del tiempo (que todavía no corre): a los costados
+   quedan a la vista de dónde salís y adónde vas, y abajo los autos */
+body.horizontal #aviso { top: 8px; width: fit-content; max-width: min(60%, 460px); margin-inline: auto; }
+body.horizontal.compacto #aviso { gap: .2rem; padding: .5rem .7rem; font-size: .84rem; line-height: 1.3; }
+body.horizontal #escena:has(#aviso:not([hidden])) #datos { display: none; }
 body.horizontal #panel {
   left: auto;
   right: 12px;
@@ -779,4 +786,5 @@ body.horizontal .demo-texto {
   margin: 8px;
   box-shadow: var(--sombra-alta);
 }
+body.horizontal .demo-texto.demo-abajo { align-self: end; }   /* si arriba tapa el auto: ver ubicarFranja() */
 body.horizontal.guiando #datos { display: none; }

@@ -20,6 +20,7 @@ import { readFileSync } from 'node:fs';
 import { hostname, networkInterfaces } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { NIVELES } from '../juego/js/niveles.js';
 import { DESTINO } from '../js/medicion.js';
 import { archivoEncabezados, encabezadosDe } from './encabezados.mjs';
 import { paginaDeRuta } from './paginas-niveles.mjs';
@@ -107,7 +108,7 @@ function mostrarDirecciones() {
   }
   const nombre = hostname().replace(/\.local$/, '');
   console.log(`  por nombre (misma Wi-Fi): http://${nombre}.local:${PUERTO}/`);
-  console.log('Niveles del juego: /juego/#/cuadra  /juego/#/encerrado  /juego/#/cochera   (agregá ?fps para ver los cuadros por segundo)');
+  console.log(`Niveles del juego, en /juego/#/<nivel>: ${NIVELES.map(n => n.id).join(', ')}   (con /juego/?fps#/<nivel>, los cuadros por segundo)`);
 }
 
 servidor.on('error', e => {

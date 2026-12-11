@@ -202,8 +202,9 @@ function probarPaginasDeNivel() {
     const pedidos = t => [...t.matchAll(/\s(?:href|src)="([^"]+)"/g)].map(m => m[1]);
     const enElJuego = pedidos(html).map(d => new URL(d, `${NUEVO}juego/`).href);
     const enElNivel = pedidos(p).map(d => new URL(d, url).href);
-    const distintos = enElJuego.filter((d, i) => d !== enElNivel[i] && !d.includes('#menu') && d !== `${NUEVO}juego/`);
+    const distintos = enElJuego.filter((d, i) => d !== enElNivel[i] && !d.startsWith(`${NUEVO}juego/#`) && d !== `${NUEVO}juego/`);
     check(enElNivel.length === enElJuego.length && !distintos.length, f, `${n.id}: los mismos archivos y links que la página del juego`, distintos.join(', '));
+    check(pedidos(html).filter(d => d[0] === '#').join() === pedidos(p).filter(d => d[0] === '#').join(), f, `${n.id}: los links de la misma página siguen siendo internos (si no, «Juego» la recarga)`);
   }
   check(paginaDeRuta('/juego/cochera/', html) && ['/juego/', '/juego/cochera', '/juego/otra/', '/juego/js/', '/cochera/'].every(r => paginaDeRuta(r, html) === null),
     f, 'solo las direcciones de los niveles tienen página');

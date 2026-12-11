@@ -194,6 +194,15 @@ try {
   await pagina.waitForFunction(() => window.__juego.partida.estado === 'ganado', null, { timeout: 3000 }).catch(() => {});
   const ganado = await pagina.evaluate(() => !document.querySelector('#panel').hidden && document.querySelector('#panel').textContent);
   ok(/Estacionado/.test(ganado || '') && /3/.test(ganado || ''), 'quieto adentro del lugar 0,5 s: «¡Estacionado!» con los movimientos');
+  const panelVisto = () => pagina.evaluate(() => {
+    const p = document.querySelector('#panel'), r = p.getBoundingClientRect();
+    return { opacidad: Number(getComputedStyle(p).opacity), alTocar: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('#panel') ? 'panel' : 'escena' };
+  });
+  const alGanar = await panelVisto();
+  await esperar(1300);
+  const despuesDeGanar = await panelVisto();
+  ok(alGanar.opacidad === 0 && alGanar.alTocar === 'escena' && despuesDeGanar.opacidad === 1 && despuesDeGanar.alTocar === 'panel',
+    'al ganar se ve un segundo dónde quedó el auto y después llega el panel', JSON.stringify([alGanar, despuesDeGanar]));
   if (CAPTURAS) await pagina.screenshot({ path: `${CAPTURAS}/nivel1-gano.png` });
 
   // Repetición para grabar: solo la escena, en toda la pantalla.
@@ -211,7 +220,7 @@ try {
   await pagina.waitForSelector('#fin-repeticion:not([hidden])', { timeout: 8000 });
   await pagina.click('[data-repeticion="salir"]');
   const despues = await pagina.evaluate(() => ({ clase: document.body.classList.contains('repitiendo'), panel: !document.querySelector('#panel').hidden }));
-  ok(!despues.clase && despues.panel, 'al salir de la repetición vuelve el panel de victoria');
+  ok(!despues.clase && despues.panel && (await panelVisto()).opacidad === 1, 'al salir de la repetición vuelve el panel de victoria, sin espera');
 
   await pagina.click('#panel [data-accion="siguiente"]');
   const segundo = NIVELES[1].id;
@@ -225,6 +234,7 @@ try {
   ok(ganadoEv && ganadoEv.nivel === 'cuadra' && ganadoEv.con_guia === false && ganadoEv.record === true && ganadoEv.movimientos === 3 && ganadoEv.intentos >= 1,
     'medición: la victoria registra movimientos, intentos, récord y que fue sin guía', ganadoEv && `${ganadoEv.intentos} intentos, ${ganadoEv.toques} toques`);
   ok(abiertoEv && abiertoEv.nivel === segundo && abiertoEv.desde === 'siguiente', 'medición: el nivel abierto con «Siguiente nivel» queda registrado así');
+  ok(registrados.every(x => x.numero === undefined), 'medición: el nivel va por su id, no por su número (que cambia con el orden de la lista)');
 
   // Esquema alternativo: flechas + botones.
   await pagina.click('#b-ajustes');
@@ -397,6 +407,76 @@ try {
     const vuelta = await pg.evaluate(() => ({ o: window.__juego.orientacion, giro: getComputedStyle(document.querySelector('#pantalla')).transform }));
     ok(!vuelta.o.horizontal && !vuelta.o.girado && vuelta.giro === 'none', '«Volver a vertical» deshace el giro');
     await forzado.contexto.close();
+  }
+
+  // Acostado, el cartel del principio y la franja de la demostración van sobre la escena:
+  // en ningún nivel ni en ningún paso tapan medio auto.
+  for (const [nombre, viewport, forzar] of [
+    ['acostado 844 × 390', { width: 844, height: 390 }, false],
+    ['forzado 360 × 640', { width: 360, height: 640 }, true],
+  ]) {
+    const caso = await abrir({ ...ANDROID, viewport });
+    const pg = caso.pagina;
+    await pg.goto(BASE);
+    await pg.waitForFunction(() => window.__juego);
+    if (forzar) await pg.click('#b-girar-menu');
+    const cartel = [], franja = [];
+    for (const { id } of NIVELES) {
+      await pg.evaluate(i => { location.hash = `#/${i}`; }, id);
+      await pg.waitForFunction(i => window.__juego.nivel && window.__juego.nivel.id === i, id);
+      const m = await pg.evaluate(async () => {
+        const { calcularCamara, camaraAPantalla } = await import('/juego/js/dibujo.js');
+        const { rectAuto } = await import('/juego/js/fisica.js');
+        const { prepararDemostracion } = await import('/juego/js/demostracion.js');
+        const { nivel, partida } = window.__juego, escena = document.querySelector('#escena');
+        const cam = calcularCamara(nivel.encuadre, escena.clientWidth, escena.clientHeight, true);
+        // Porcentaje del auto que queda debajo de un cartel, en la peor de esas posiciones.
+        const tapado = (s, poses) => Math.round(100 * Math.max(...poses.map(p => {
+          const c = document.querySelector(s), x = c.offsetLeft - (escena.contains(c) ? 0 : escena.offsetLeft), y = c.offsetTop;
+          const r = rectAuto(p), cos = Math.cos(r.ang), sen = Math.sin(r.ang);
+          let debajo = 0;
+          for (let i = 0; i < 100; i++) {
+            const a = ((i % 10) / 9 - 0.5) * r.largo, b = (Math.floor(i / 10) / 9 - 0.5) * r.ancho;
+            const q = camaraAPantalla(cam, r.cx + a * cos - b * sen, r.cy + a * sen + b * cos);
+            if (q.x >= x && q.x <= x + c.offsetWidth && q.y >= y && q.y <= y + c.offsetHeight) debajo++;
+          }
+          return debajo / 100;
+        })));
+        const salida = { cartel: tapado('#aviso', [partida.est]), pasos: [] };
+        document.querySelector('#b-como').click();
+        const { cuadros, pasos } = prepararDemostracion(nivel);
+        for (const paso of pasos) {
+          await new Promise(r => setTimeout(r, 60));   // hasta que se escribe la franja
+          salida.pasos.push(tapado('#demo-texto', cuadros.slice(paso.desde, paso.parada + 1).filter((c, i) => i % 10 === 0)));
+          document.querySelector('[data-demo="siguiente"]').click();
+        }
+        return salida;
+      });
+      cartel.push([id, m.cartel]);
+      franja.push([id, Math.max(...m.pasos)]);
+    }
+    const lista = t => t.map(([id, p]) => `${id} ${p} %`).join(', ');
+    ok(cartel.every(([, p]) => p < 50), `${nombre}: el cartel del nivel deja ver el auto`, lista(cartel));
+    ok(franja.every(([, p]) => p < 50), `${nombre}: la franja del paso deja ver el auto en toda la maniobra`, lista(franja));
+    await caso.contexto.close();
+  }
+
+  // Con la letra del celular agrandada, los nombres siguen adentro de su tarjeta en el menú acostado.
+  {
+    const caso = await abrir({ ...ANDROID, viewport: { width: 640, height: 360 } });
+    const pg = caso.pagina;
+    await pg.goto(BASE);
+    await pg.waitForFunction(() => window.__juego);
+    const salen = await pg.evaluate(() => {
+      document.documentElement.style.fontSize = '130%';
+      return [...document.querySelectorAll('.home-fila strong')].filter(s => {
+        const nombre = document.createRange();
+        nombre.selectNodeContents(s);
+        return nombre.getBoundingClientRect().right > s.closest('.home-fila').getBoundingClientRect().right;
+      }).map(s => s.textContent);
+    });
+    ok(!salen.length, 'menú acostado con letra al 130 %: ningún nombre se sale de su tarjeta', salen.join(', '));
+    await caso.contexto.close();
   }
 
   // Tamaños reales: acostado con la barra de Chrome (≈ 280 px de alto) y forzado

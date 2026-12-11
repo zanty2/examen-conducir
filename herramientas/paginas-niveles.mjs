@@ -21,7 +21,7 @@ export const imagenDeNivel = nivel => `juego/img/niveles/${nivel.id}.png`;
 // Dirección escrita en /juego/ pasada a una que sirve una carpeta más abajo.
 function desdeLaRaiz(direccion) {
   if (/^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(direccion)) return direccion;   // https:, /algo
-  if (/^#(?!\/)/.test(direccion)) return direccion;                      // «Saltar al contenido»
+  if (direccion.startsWith('#')) return direccion;   // al arrancar, la dirección ya es la de /juego/
   return new URL(direccion, `${SITIO}/juego/`).href.slice(SITIO.length);
 }
 

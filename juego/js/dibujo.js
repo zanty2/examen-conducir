@@ -243,12 +243,11 @@ function pintarCalle(ctx, nivel, vis) {
     ctx.fillRect(x < 5 ? x - 0.16 : x, y1, 0.16, y2 - y1);
   }
   // Entrada de garaje: el cordón amarillo en todo el hueco (por eso no hay nadie
-  // estacionado), la bajada y el portón cerrado, de 2,5 m.
+  // estacionado) y el portón cerrado, de 2,5 m. Sin la bajada pintada: se toca como
+  // cualquier cordón, y gris parecía que se podía subir.
   for (const g of d.entradas || []) {
     const lado = g.x < 5 ? -1 : 1, centro = (g.y1 + g.y2) / 2;
     const franja = (desde, hasta, y1, y2) => ctx.fillRect(g.x + lado * (lado < 0 ? hasta : desde), y1, hasta - desde, y2 - y1);
-    ctx.fillStyle = P.bajada;
-    franja(0, 1.2, centro - 1.25, centro + 1.25);
     ctx.fillStyle = P.peligro;
     franja(0, 0.16, g.y1, g.y2);
     ctx.fillStyle = P.pared;
@@ -337,6 +336,7 @@ function pintarZona(ctx, nivel, cumple, quietoFrac, destello) {
   if (ob.tipo === 'salir') {
     const e = nivel.encuadre;
     const baja = ob.rumbo > 0;   // se sale por abajo
+    const borde = ob.flecha || 1.6;
     const desde = Math.max(e.y1, y1), hasta = Math.min(e.y2, y1 + z.ancho);
     ctx.setLineDash([0.45, 0.35]);
     ctx.strokeStyle = color;
@@ -352,7 +352,7 @@ function pintarZona(ctx, nivel, cumple, quietoFrac, destello) {
     ctx.setLineDash([]);
     ctx.globalAlpha = 0.5 + 0.5 * destello;
     ctx.fillStyle = color;
-    pintarFlecha(ctx, z.cx, baja ? e.y2 - 1.6 : e.y1 + 1.6, ob.rumbo, { punta: 1.1, hombro: 0, cola: 1.0, ala: 0.8, cana: 0.28 });
+    pintarFlecha(ctx, z.cx, baja ? e.y2 - borde : e.y1 + borde, ob.rumbo, { punta: 1.1, hombro: 0, cola: 1.0, ala: 0.8, cana: 0.28 });
     ctx.restore();
     return;
   }

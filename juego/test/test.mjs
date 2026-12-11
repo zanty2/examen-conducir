@@ -289,6 +289,8 @@ for (const n of NIVELES) {
   ok(['cuadra', 'encerrado', 'cochera'].every((x, i) => id(`#/${i + 1}`) === x && id('', `?n=${i + 1}`) === x) && id('#/4') === null,
     'los links viejos por número (#/3, ?n=3) llevan al mismo nivel que siempre');
   ok(nivelDeRuta('#/') === null && nivelDeRuta('#/nada') === null && nivelDeRuta('') === null, 'rutas sin nivel van al menú');
+  ok(nivelDeRuta('#/', '?n=2') === null, '«#/» es el menú aunque la dirección traiga ?n= (ahí va «Niveles»)');
+  ok(id('#/cochera', '?n=2') === 'cochera', 'el nivel del fragmento manda sobre ?n=');
   ok(NIVELES.every(n => nivelDeRuta(rutaDe(n)) === n), 'rutaDe y nivelDeRuta son inversas');
   ok(new Set(NIVELES.map(n => n.id)).size === NIVELES.length, 'ids únicos');
 }
@@ -312,6 +314,10 @@ for (const n of NIVELES) {
       ok(cerca(ida.x, 3.3, 1e-9) && cerca(ida.y, 7.1, 1e-9), `nivel ${n.numero}: pantalla ↔ mundo es reversible${girar ? ' (girado)' : ''}`);
     }
   }
+  // «Te taparon» se sale por arriba a la izquierda, donde va el tiempo: la flecha empieza más abajo.
+  const { encuadre, objetivo } = nivelPorClave('doble-fila');
+  const punta = camaraAPantalla(calcularCamara(encuadre, 360, 410), objetivo.zona.cx, encuadre.y1 + objetivo.flecha - 1.1);
+  ok(punta.y >= 37, 'parado a 360 px, el tiempo no tapa la flecha de salida', `${punta.y.toFixed(0)} px`);
   const cam = calcularCamara(NIVELES[0].encuadre, 468, 360, true);
   const a = camaraAPantalla(cam, 5, 10), arriba = camaraAPantalla(cam, 5, 9), derecha = camaraAPantalla(cam, 6, 10);
   ok(arriba.x > a.x && cerca(arriba.y, a.y, 1e-9), 'horizontal: lo que en el nivel va hacia arriba, en pantalla va hacia la derecha');
@@ -368,7 +374,7 @@ for (const n of NIVELES) {
       Object.assign(p.est, { x: c.x, y: c.y, rumbo: c.rumbo, v: 0 });
       p.movimientos = 1;
       ok(pasoDeGuia(d, p) === 1, `nivel ${n.numero}: quieto en la marca 1, la guía ya muestra el paso 2`);
-      p.est.x += 1.5;
+      p.est.y += 1.5;
       ok(pasoDeGuia(d, p) === 0, `nivel ${n.numero}: lejos de la marca, la guía sigue en el paso 1`);
     }
   }
