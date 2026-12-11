@@ -1360,8 +1360,10 @@ function iniciarAvisoConexion() {
 }
 
 // Pie: el aviso de la medición anónima es la casilla para apagarla. La elección vale
-// para todo el sitio (el juego la muestra en sus ajustes); al volver con «atrás» se
-// relee, por si cambió en el juego.
+// para todo el sitio (el juego la muestra en sus ajustes): al volver con «atrás» se
+// relee, por si cambió en el juego, y si cambia en otra pestaña se ve en el momento,
+// como el tema. Pintarla no guarda nada (no dispara `change`), así que dos pestañas
+// no se contestan: por eso acá sirve el evento storage y en la sesión del quiz no.
 function iniciarAvisoMedicion() {
   const aviso = document.querySelector('[data-medicion]');
   if (!aviso) return;
@@ -1372,6 +1374,7 @@ function iniciarAvisoMedicion() {
   // Al cambiar de pantalla el pie sube: el segundo toque de un doble toque no la cambia.
   aviso.addEventListener('click', e => { if (performance.now() - dibujadoEn < 500) e.preventDefault(); });
   window.addEventListener('pageshow', mostrar);
+  window.addEventListener('storage', e => { if (e.key === 'estacionar:medir') mostrar(); });
   aviso.hidden = false;
 }
 

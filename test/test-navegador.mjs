@@ -7,7 +7,8 @@
 // aviso de carga, la página sin JavaScript y que todo entre y se pueda tocar en un
 // celular chico o con la letra agrandada. Y lo que pasa de una pantalla a otra: empezar
 // con una práctica sin terminar, seguirla en otra página, el contenido corregido a mitad
-// de una, el banco que tarda o no llega, el doble toque y el tema elegido en otra pestaña.
+// de una, el banco que tarda o no llega, el doble toque y el tema y la medición elegidos en
+// otra pestaña.
 //
 //   node test/test-navegador.mjs              la carpeta del repositorio
 //   node test/test-navegador.mjs --publicar   ./publicar como lo sirve Cloudflare (404.html incluido);
@@ -919,6 +920,29 @@ try {
     await pagina.evaluate(t => localStorage.setItem('tema', t), elegido);
     await pagina.locator('#btn-tema').click();
     ok(await tema(pagina) === elegido, 'el primer toque del botón cambia lo que se ve, aunque lo guardado sea otro', await tema(pagina));
+    ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
+    await contexto.close();
+  }
+
+  // ------------------------------------------------ la medición, en dos páginas
+  // Como el tema: la casilla del pie sigue a la elección hecha en otra pestaña (acá, en los
+  // ajustes del juego). Antes mostraba la de antes hasta recargar.
+  {
+    const { contexto, pagina, errores } = await abrir();
+    const juego = await contexto.newPage();
+    await pagina.goto(`${BASE}#/senales`);
+    await lista(pagina);
+    await juego.goto(`${BASE}juego/`);
+    await juego.waitForFunction(() => window.__juego && window.__juego.nivel !== undefined);
+    const casilla = () => pagina.evaluate(() => document.querySelector('[data-medicion] input').checked);
+    const sigue = m => pagina.waitForFunction(v => document.querySelector('[data-medicion] input').checked === v, m, { timeout: 2000 }).then(() => true, () => false);
+    for (const medir of [false, true]) {
+      if (await juego.locator('#hoja-ajustes').isHidden()) await juego.locator('#b-ajustes-menu').click();
+      await juego.waitForTimeout(550); // el juego descarta el segundo de dos toques seguidos
+      await juego.locator('#aj-medir').setChecked(medir);
+      ok(await sigue(medir) && await pagina.evaluate(() => window.__medicion.activa) === medir,
+        `la medición ${medir ? 'prendida' : 'apagada'} en el juego, en otra pestaña, se ve en la casilla del pie`, `casilla ${await casilla() ? 'marcada' : 'sin marcar'}`);
+    }
     ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
     await contexto.close();
   }
