@@ -757,6 +757,14 @@ try {
       const punto = m.girado ? [m.der - q.y, m.arriba + q.x] : [m.izq + q.x, m.arriba + q.y];
       return pg.evaluate(([x, y]) => (document.elementFromPoint(x, y).closest('#panel') ? 'tapado' : 'a la vista'), punto);
     };
+    // La píldora del tiempo: cuánto se ve (su opacidad, 0 si no está) y cuánto de ella queda debajo del panel.
+    const pildora = () => pg.evaluate(() => {
+      const d = document.querySelector('#datos'), p = document.querySelector('#panel'), s = getComputedStyle(d);
+      const se = s.display === 'none' ? 0 : Number(s.opacity), a = d.getBoundingClientRect(), b = p.getBoundingClientRect();
+      const debajo = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+      return { se, px: se && !p.hidden ? Math.round(debajo) : 0, arriba: p.classList.contains('panel-arriba') };
+    });
+    const pildoraChoque = [];
     for (const nivel of ['cuadra', 'encerrado']) {
       await pg.evaluate(h => { location.hash = h; }, `#/${nivel}`);
       await pg.waitForFunction(id => window.__juego.nivel.id === id, nivel);
@@ -766,7 +774,7 @@ try {
       await pg.waitForFunction(() => window.__juego.partida.estado === 'tocado', null, { timeout: 6000 }).catch(() => {});
       await pg.keyboard.up('ArrowUp');
       await pg.keyboard.up('ArrowLeft');
-      const choque = [await verToque(), await sobra('#panel')];
+      const choque = [await verToque(), await sobra('#panel')], conChoque = await pildora();
       if (CAPTURAS) await pg.screenshot({ path: `${CAPTURAS}/${forzar ? 'forzado-instagram' : 'acostado-chrome'}-toque-${nivel}.png` });
       if (!forzar) {   // se para el celular con el panel abierto
         await pg.setViewportSize({ width: 360, height: 740 });
@@ -776,7 +784,13 @@ try {
         await esperar(200);
       }
       ok(!/tapado/.test(choque[0]) && choque[1] <= 0, `${nombre}: el panel del choque entra y no tapa dónde tocó (${nivel})`, `${choque[0]}, sobra ${choque[1]}px`);
+      await pg.click('#panel [data-accion="deshacer"]');
+      const cerrado = await pildora();
+      pildoraChoque.push({ ...conChoque, vuelve: cerrado.se === 1, texto: `${nivel}: ${conChoque.arriba ? 'arriba' : 'abajo'}, ${conChoque.px} px² debajo, al cerrarlo ${cerrado.se === 1 ? 'vuelve' : 'no vuelve'}` });
     }
+    // Arriba, la franja va donde está la píldora: la píldora se va mientras está (asomaba su punta) y vuelve después.
+    ok(pildoraChoque.some(x => x.arriba) && pildoraChoque.every(x => !x.px && x.vuelve),
+      `${nombre}: el panel del choque arriba no deja la píldora del tiempo debajo, y al cerrarlo la píldora vuelve`, pildoraChoque.map(x => x.texto).join(' · '));
     await pg.evaluate(() => { location.hash = '#/cuadra'; });
     await pg.waitForFunction(() => window.__juego.nivel.id === 'cuadra');
     await pg.evaluate(() => {

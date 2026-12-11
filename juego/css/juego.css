@@ -737,6 +737,8 @@ body.horizontal #panel.panel-toque {
   transform: none;
 }
 body.horizontal #panel.panel-toque.panel-arriba { top: 8px; bottom: auto; }
+/* la franja de arriba va donde está la píldora del tiempo: mientras está, la píldora no (asomaba su punta) */
+body.horizontal #escena:has(#panel.panel-toque.panel-arriba:not([hidden])) #datos { display: none; }
 body.horizontal .panel-titulo { font-size: 1.3rem; }
 body.horizontal .panel-stats { margin: 2px 0; }
 body.horizontal .panel-dato,
