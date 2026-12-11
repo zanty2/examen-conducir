@@ -28,8 +28,8 @@ Web estática (HTML + CSS + JS vanilla, sin dependencias ni build) en la carpeta
 | [web/js/quiz.js](../js/quiz.js) | Lógica de ítems, sesión, examen (módulo puro, testeable) |
 | [web/js/data.js](../js/data.js) | Carga/caché de JSON y filtros de banco |
 | [web/data/preguntas.json](../data/preguntas.json) | 135 preguntas con trazabilidad al DOCX |
-| [web/data/senales.json](../data/senales.json) | 263 señales con categoría, subcategoría y fuente (manual CABA o app) |
-| web/img/senales/*.png | 263 recortes (224 del PDF oficial a 220 dpi + 39 de los videos de la app) |
+| [web/data/senales.json](../data/senales.json) | 263 señales con categoría, subcategoría y fuente (manual CABA o app) **[Estado actual: 321 registros; la interfaz muestra las 137 de la app.]** |
+| web/img/senales/*.png | 263 recortes (224 del PDF oficial a 220 dpi + 39 de los videos de la app) **[Estado actual: 321; ver § 13.]** |
 | web/img/senales/*.webp | Desde el 2026-09-26: copia WebP de cada una de las 137 visibles, la que se muestra (el PNG queda de respaldo) |
 | [web/test/test.mjs](../test/test.mjs) | Pruebas de integridad de datos y lógica |
 
@@ -337,7 +337,7 @@ del pie. Mientras tanto, lo legal queda al mínimo y plegado en "ⓘ Informació
 
 ---
 
-## 21. El juego de estacionar y la integración (2026-12-01 al 2026-12-10)
+## 21. El juego de estacionar y la integración (desde el 2026-12-01)
 
 El 1 de diciembre de 2026 el dueño cambió el orden del producto (brief en `juego/docs/contexto-producto.md`):
 primero un juego web de estacionar, difundido con reels propios; el teórico pasa a ser el segundo módulo y el cobro
@@ -479,3 +479,7 @@ unificó con la guía del sitio. Las rutas son las de cada momento: hasta la int
 - 2026-12-10, 18:02: con el OK del dueño, push a `main` (`b630d20..ecdfd84`), que subió el registro de la etapa 6
   (`28d80d0`) y la etapa 7 (`ecdfd84`). Vercel armó el deploy de producción `1p2imgupc` con la misma mudanza;
   Cloudflare no se tocó. `test/test-publicado.mjs`: 40 de 40.
+- 2026-12-11: la vista previa «juego» de `../.claude/launch.json` dejó de apuntar a la carpeta archivada: ahora
+  corre `web/juego/herramientas/servir.mjs` en el 8743, igual que `../Probar juego.command`. El cambio lo aplicó
+  el dueño (esa carpeta `.claude/` es de la sesión principal). Comprobado levantándola: sirve el sitio entero con
+  sus encabezados, el juego abre en `/juego/` sin errores en la consola y sin pedidos a otro servidor.

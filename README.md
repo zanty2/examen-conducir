@@ -1,4 +1,4 @@
-# Práctica de examen de conducir
+# Sacá el registro
 
 Web estática para practicar el examen teórico de conducir: preguntas multiple choice,
 señales de tránsito, examen completo con revisión, catálogo y una sección de
@@ -85,8 +85,8 @@ mudanza: lleva a cada uno al dominio nuevo con su progreso. Ver [`PUBLICAR.md`](
     contactos con autos y cordón) y el aspecto "Distancia a los otros autos" mide solo contra los autos;
   - la guía vuelve atrás cuando el alumno sale a realinearse (`deVueltaAlCarril` en cada escenario);
   - el progreso guarda el mejor intento por modo (`mejoresPorModo[tipo] = { guiado, libre, libreConAyudas }`,
-    junto a `mejores`); el selector dice "🏆 Guiado · Libre" (oculto «Mejor intento:») y con 80 o más en guiado el
-    resultado ofrece "Probalo sin ayuda";
+    junto a `mejores`); el selector muestra el ícono `trofeo` y "Guiado · Libre" (oculto «Mejor intento:») y con
+    80 o más en guiado el resultado ofrece "Probalo sin ayuda";
   - HUD, coach y checklist se refrescan a ~8 Hz y solo escriben lo que cambió; el lienzo usa
     `devicePixelRatio` con tope 2;
   - el stepper de la teoría hace un solo anuncio por cambio de paso.

@@ -105,12 +105,16 @@ que ocupaba la raíz de `sacaelregistro.com.ar` y no sabe recibirlo.
 ## Si algo sale mal
 
 - **El sitio nuevo tiene un problema:** `npx wrangler@4 rollback` vuelve a la versión anterior del Worker (antes de
-  `b4fd4e72`, la primera del sitio entero, estaba `32a31418`, la del juego solo en la raíz). Con la mudanza ya hecha, conviene arreglar y volver a
-  publicar antes que volver atrás: la gente del teórico ya está llegando al dominio nuevo.
+  `b4fd4e72`, la primera del sitio entero, estaba `32a31418`, la del juego solo en la raíz). Con la mudanza ya hecha,
+  conviene arreglar y volver a publicar antes que volver atrás: la gente del teórico ya está llegando al dominio
+  nuevo.
 - **El service worker del sitio nuevo deja a la gente con una versión rota:** «Interruptor de apagado» en
   `CLAUDE.md`, ahora con el prefijo `sacaelregistro-`.
-- **La mudanza tiene un problema:** «Instant Rollback» de Vercel (o `vercel rollback`) vuelve al teórico viejo
-  en el dominio viejo (el deploy de producción anterior a la mudanza es el `5mpq24gfy`, del 09-12). Desde Git: revertir el commit en `main` y pushear.
+- **La mudanza tiene un problema:** arreglarla y volver a pushear. «Instant Rollback» ya no lleva al teórico viejo:
+  el plan gratis de Vercel solo vuelve al deploy de producción inmediatamente anterior, y ese (`rh5rrkxgt`) también es
+  de la mudanza. Para que el dominio viejo vuelva a servir el sitio entero: `git show 4d149d6:vercel.json > vercel.json`,
+  poner ahí `"buildCommand": ""` (la suite exige la mudanza y frenaría el deploy), commit y push a `main` con el OK
+  del dueño.
 - **La CSP bloquea algo publicado:** aparece como error en la consola. Se arregla en el código, sin
   `unsafe-inline`. Si es urgente, `herramientas/encabezados.mjs` arma la política para el próximo
   `preparar-publicacion.mjs`.

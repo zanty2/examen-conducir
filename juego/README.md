@@ -13,7 +13,7 @@ comandos se corren desde `web/`.
 ## Arquitectura
 
 HTML + Canvas 2D + módulos ES, sin dependencias externas ni compilación. Lo propio pesa ≈ 46 KB comprimido
-(149 KB sin comprimir) y la suite exige menos de 60 KB comprimido.
+(148 KB sin comprimir) y la suite exige menos de 60 KB comprimido.
 
 Del sitio toma la hoja de estilos, los íconos de línea, el tema, la medición, la tipografía y dos imágenes (lista
 `DEL_SITIO` de la suite). Con eso suma ≈ 118 KB comprimido, y la suite exige menos de 140.
@@ -22,7 +22,7 @@ La lógica pura (sin DOM) va separada del navegador para que las pruebas la ejec
 
 | Archivo | Qué hace |
 |---|---|
-| `index.html` | La página del juego. El encabezado, la barra de secciones y el `?v` de la hoja son los de `../index.html`: la suite los compara, así que se cambian en los dos. |
+| `index.html` | La página del juego. El encabezado, la barra de secciones y el `?v` de la hoja son los de `../index.html`: la suite del sitio (`node test/test.mjs`) los compara, así que se cambian en los dos. |
 | `css/juego.css` | Solo acomoda el juego con las variables de `../css/styles.css`: escena, HUD, controles y paneles, en vertical y en horizontal. |
 | `js/geometria.js` | Rectángulos redondeados (núcleo + radio), SAT, distancia exacta entre formas, inclusión en zona. |
 | `js/fisica.js` | Auto (`AUTO`, `MANEJO`), integración y avance con **contacto exacto** (bisección), holgura, trayectoria prevista. |

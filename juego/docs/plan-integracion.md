@@ -68,8 +68,8 @@ El sitio unificado conviene armarlo sobre `web/`, sumándole el juego como carpe
 3. **Juego como sección.**
    - Mover el juego a `web/juego/`: página propia, rutas `#/cuadra`, `#/encerrado` y `#/cochera`, el
      encabezado del sitio y la redirección de los links viejos.
-   - Sus pruebas (222 + 75) corren desde `web/`: `node juego/test/test.mjs` y
-     `node juego/test/test-navegador.mjs`.
+   - Sus pruebas (222 + 75 ese día; después, 7 pasaron a la suite del sitio) corren desde `web/`:
+     `node juego/test/test.mjs` y `node juego/test/test-navegador.mjs`.
    - Con el estilo del sitio: sus botones, tarjetas, encabezado y barra de secciones, e íconos de línea en
      vez de emojis. **Hecha el 2026-12-10.**
 4. **Simulador con el estilo del juego.**
@@ -115,7 +115,7 @@ El sitio unificado conviene armarlo sobre `web/`, sumándole el juego como carpe
    - [`../../PUBLICAR.md`](../../PUBLICAR.md) es el único y suma la redirección del `.com`, por si el dueño lo compra.
    - `../../../juego/` quedó archivado: su `wrangler.jsonc` pasó a llamarse `wrangler.jsonc.archivado`, para que
      no se pueda publicar desde ahí.
-   - `Probar juego.command` sirve `web/`.
+   - `Probar juego.command` sirve `web/`; la vista previa «juego» de `.claude/launch.json`, desde el 2026-12-11.
 
 Cada etapa termina con la suite completa en verde, capturas en celular (vertical, horizontal e Instagram)
 y un informe al dueño. Las etapas 2 y 4 cambian lo que se ve: se muestran antes de seguir.
@@ -134,7 +134,7 @@ y un informe al dueño. Las etapas 2 y 4 cambian lo que se ve: se muestran antes
 ## Riesgos
 
 - **Cambios visibles:** el teórico está publicado y lo usa gente; la portada y el simulador van a cambiar.
-  Hasta publicar, todo vivió en la rama `integracion`; desde el 2026-12-10 está entera en `main`.
+  Hasta publicar, todo vivió en la rama `integracion`; desde el 2026-12-10 está entera en la `main` de GitHub.
 - **Service worker:** quien ya visitó `examen-conducir.vercel.app` tiene su copia sin conexión. Al
   redirigir el dominio hay que dejar ahí un service worker que se apague solo; el «interruptor» de
   `web/CLAUDE.md` sirve para eso. **Resuelto en la etapa 6:** `dominio-viejo/sw.js` es ese interruptor y

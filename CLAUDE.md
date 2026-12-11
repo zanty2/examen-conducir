@@ -61,7 +61,8 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md); la
     - Los links viejos del juego por número (`#/3`, `?n=3`) también van a `/juego/`.
   - 7: documentación unificada. Esta guía absorbió la del juego (su arquitectura quedó en
     [`juego/README.md`](juego/README.md) y su registro de estado, en `docs/INFORME.md`, § 21), `PUBLICAR.md` es el
-    único y `../juego/` quedó archivado. `../Probar juego.command` sirve `web/`.
+    único y `../juego/` quedó archivado. `../Probar juego.command` sirve `web/` y, desde el 2026-12-11, también la
+    vista previa «juego» de `../.claude/launch.json`.
 - **Estilo único (pedido del dueño del 10-12):** todo el sitio, el juego incluido, tiene exactamente el
   estilo publicado en Vercel: estructura, colores del tema claro y del oscuro (los tokens de `main`),
   Bricolage Grotesque en los títulos y la fuente del sistema en el texto. **Sin emoji de color:** los
@@ -84,7 +85,7 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md); la
   - Se mide todo el sitio con PostHog: anónimo, con aviso y con apagado. Reemplaza «Sin analítica»;
     hecho en la etapa 5 (ver «Medición anónima»).
   - La casilla de la medición queda a la vista en el pie, no solo plegada en «ⓘ Información».
-  - Commits locales sin push.
+  - Commits locales: a GitHub se sube solo con su OK, cada vez (ver «Publicación»).
   - Rótulo genérico del banco.
   - Estilo exacto de Vercel en todo el sitio, juego incluido, sin emojis: íconos de línea (ver «Estilo único»).
   - La escena del simulador se queda con el dibujo del juego (etapa 4); el estilo de Vercel rige para todo lo demás.
@@ -99,10 +100,10 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md); la
   - En navegador, con la CSP: `node test/test-navegador.mjs` (y `--publicar` para probar `publicar/`).
   - Publicar: `node herramientas/preparar-publicacion.mjs` y `npx wrangler@4 deploy` (solo con el OK del dueño);
     después, `node test/test-publicado.mjs` comprueba producción con `?medicion=prueba`.
-  - `../Probar juego.command` (doble clic) corre `node juego/herramientas/servir.mjs` en el 8743 y abre
-    `http://localhost:8743/juego/`. La vista previa «juego» de `../.claude/launch.json` tiene que correr ese mismo
-    archivo (`web/juego/herramientas/servir.mjs`): si apunta a `../juego/herramientas/servir.mjs`, sirve la carpeta
-    archivada.
+  - `../Probar juego.command` (doble clic) y la vista previa «juego» de `../.claude/launch.json` corren
+    `node juego/herramientas/servir.mjs` en el 8743: el sitio entero, con el juego en `/juego/`. El lanzador abre
+    `http://localhost:8743/juego/`; la vista previa abre `/`, y el juego está en `/juego/`. (Hasta el 2026-12-11
+    la vista previa apuntaba a la carpeta archivada.)
   - **Nunca publicar desde `../juego/`** (archivado): era el mismo Worker y pisaría el sitio entero con el juego viejo.
 - **Push a `main`:** desde la etapa 6 solo publica la mudanza en Vercel (siempre la misma), pero igual nada se
   sube a GitHub sin el OK del dueño (una rama pusheada publica una vista previa).
@@ -253,10 +254,11 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   `js/tema-inicial.js` (script clásico, compartido con el juego) aplica el tema guardado antes de pintar, y después
   de `js/app.js`, `js/aviso-carga.js` vigila 12 s: si la app no arrancó (`window.__appLista`), el spinner se
   reemplaza por un aviso con Reintentar. En el `<head>`: viewport con `viewport-fit=cover`, `manifest.webmanifest`,
-  `theme-color` claro (`#ffffff`) y oscuro (`#182029`; `js/tema.js` los pisa con el `--superficie` del tema
+  `theme-color` claro (`#fbfaf7`) y oscuro (`#16181b`; `js/tema.js` los pisa con el `--superficie` del tema
   elegido con el botón), `canonical`, Open Graph y `twitter:card` con `img/compartir.png` (1200 × 630, URL absoluta),
-  favicon `img/iconos/favicon-32.png`, `apple-touch-icon` de 180 y un `<noscript>`. El título de la pestaña en la
-  portada sale de `data-titulo-pestana` de la vista; en el resto, "<h1> — Práctica de examen de conducir".
+  favicon `img/iconos/favicon-32.png` y `apple-touch-icon` de 180. Sin JavaScript, un `<noscript>` adentro de
+  `#app` pide activarlo. El título de la pestaña en la portada sale de `data-titulo-pestana` de la vista; en el
+  resto, "<h1> — Sacá el registro".
 - `js/iconos.js` — íconos de línea (SVG en línea, mismo trazo, `currentColor`): preguntas, señales, examen,
   catálogo, estacionar, juego, trofeo, reloj, tendencia, estrella, pista, teclado y aviso, más los del juego
   (niveles, deshacer, reiniciar, horizontal, ajustes, repetición, compartir, objetivo, anterior, pausa,
@@ -344,8 +346,9 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
     otro orden; el porcentaje y la revisión miden el primer intento. El examen nunca relanza.
   - `versionDatos()` / `actualizarSesion()`: la sesión guarda el `version` de `preguntas.json` y
     `senales.json`; al continuar con otra versión, los ítems corregidos se rearman y los que ya no están se quitan.
-  - `marcarTiempo()` / `textoDuracion()`: el simulacro mide tiempo activo (el resultado muestra "⏱ 23 min", con "Tiempo:" oculto para lectores de pantalla), sin límite ni
-    cuenta regresiva; el porcentaje va en color neutro (no hay umbral oficial confirmado).
+  - `marcarTiempo()` / `textoDuracion()`: el simulacro mide tiempo activo (el resultado muestra el ícono `reloj` y
+    "23 min", con "Tiempo:" oculto para lectores de pantalla), sin límite ni cuenta regresiva; el porcentaje va en
+    color neutro (no hay umbral oficial confirmado).
   - `accionDeTecla()`: atajos opcionales del quiz (1-4/A-D, Enter, ←/→, M), sin repetición de tecla.
 - `data/` — preguntas (135 crudas / 133 utilizables), señales (321 almacenadas / 137 visibles) y
   contenido de estacionamiento. **No se modifica como efecto secundario de otra tarea.**
@@ -380,8 +383,8 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
     auto queda quieto fuera del espacio y se puede fijar tocándolo. `presentarChecklist()` muestra 0 de 4 mientras
     el auto no está dentro del espacio (solo presentación). HUD, coach y checklist se refrescan cada 125 ms y
     solo escriben lo que cambió. El resultado muestra "N movimientos · T s · K contactos"; el selector,
-    "🏆 Guiado · Libre" (oculto «Mejor intento:», `textoMejores`), y con 80 o más en guiado se ofrece
-    "Probalo sin ayuda".
+    el ícono `trofeo` y "Guiado · Libre" (oculto «Mejor intento:», `textoMejores`), y con 80 o más en guiado se
+    ofrece "Probalo sin ayuda".
   - `fotogramas-guia.js`: cada fotograma guarda `recorrido`, el eje trasero desde el inicio hasta esa pose;
     la teoría lo dibuja con el token `--sim-guia` (el trazo del paso). `poseInicialPaso(esc, n)` es la pose del
     paso anterior después de frenar hasta quedar quieto (tomar el fotograma con v = 0 dejaba el auto torcido).
@@ -526,7 +529,7 @@ Si el service worker publicado causa un problema (por ejemplo, deja a la gente c
    });
    ```
 
-2. En `js/app.js`, quitar la llamada `registrarServiceWorker();` de la última línea (la función puede quedar),
+2. En `js/app.js`, quitar la llamada `registrarServiceWorker();`, casi al final del archivo (la función puede quedar),
    para que la app no lo vuelva a registrar en cada visita. No se recargan las pestañas abiertas a propósito:
    con la app todavía registrando el service worker, eso sería un bucle de recargas.
 3. Subir el `?v` de `index.html` (cambió `app.js`) y correr `node test/test.mjs`: `test-offline.mjs` reconoce el
