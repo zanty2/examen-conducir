@@ -173,7 +173,8 @@ function nivelVuelta() {
 // Paralelo en un hueco de 5,20 m: el auto más 80 cm. Con 5 cm más ya sale en tres
 // movimientos, y con 5,10 pide cinco.
 function nivelJusto() {
-  const deco = calle();
+  // La flecha, atrás del auto: adelante asomaba por debajo de la trompa en cada parada.
+  const deco = { ...calle(), flechas: [{ x: 4.95, y: 13.2 }] };
   const yHueco1 = 6.40, yHueco2 = yHueco1 + 5.20;
   const yPickup = yHueco1 - MODELOS.pickup.largo;
   // Las dos filas siguen fuera del encuadre: es el único lugar de la cuadra.
@@ -323,9 +324,9 @@ function nivelPorton() {
       veredaEnfrente,
       rectEjes(xCordon, -30, xFrente, bajada.y1, { tipo: 'cordon' }),
       rectEjes(xCordon, bajada.y2, xFrente, 45, { tipo: 'cordon' }),
-      pared(xFrente, yArriba - 0.20, lejos, yArriba),         // medianeras
-      pared(xFrente, yAbajo, lejos, yAbajo + 0.20),
-      pared(xFondo, yArriba, lejos, yAbajo),                  // fondo del garaje
+      pared(xFrente, yArriba - 0.20, xFondo + 0.20, yArriba), // medianeras
+      pared(xFrente, yAbajo, xFondo + 0.20, yAbajo + 0.20),
+      pared(xFondo, yArriba, xFondo + 0.20, yAbajo),          // fondo del garaje
       pared(xFrente, -30, xFrente + 0.20, yArriba - 0.20),    // frentes
       pared(xFrente, yAbajo + 0.20, xFrente + 0.20, 45),
       pilar(y0 - 1.20 - 0.40), pilar(y0 + 1.20),              // portón de 2,40 m
@@ -347,12 +348,15 @@ function nivelPorton() {
         { x1: xFrente, y1: yArriba, x2: xFondo, y2: yAbajo, color: 'piso' },
       ],
       // Del lado de la casa, vereda y patio van juntos: los separa el muro.
-      veredas: [veredaEnfrente, rectEjes(xCordon, -30, lejos, bajada.y1), rectEjes(xCordon, bajada.y2, lejos, 45)],
+      veredas: [
+        veredaEnfrente, rectEjes(xCordon, -30, lejos, bajada.y1), rectEjes(xCordon, bajada.y2, lejos, 45),
+        rectEjes(xFondo + 0.20, bajada.y1, lejos, bajada.y2),
+      ],
       arboles: [
         { x: xFrente + 1.45, y: 1.9, r: 0.90 }, { x: xFrente + 3.55, y: 4.1, r: 1.10 },
         { x: xFrente + 1.55, y: 11.3, r: 1.00 }, { x: xFrente + 3.85, y: 13.2, r: 1.15 },
       ],
-      flechas: [{ x: xCordon - 1.65, y: 2.4 }],
+      flechas: [{ x: 3.97, y: 3.7 }],   // en la línea del auto: cuando para encima, la tapa entera
     },
   };
 }
