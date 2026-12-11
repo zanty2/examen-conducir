@@ -1341,6 +1341,21 @@ try {
     await esperar(200);
     const siguiente = await pg.evaluate(() => location.hash);
     ok(alGanar.join() === 'true,siguiente' && siguiente === `#/${NIVELES[1].id}`, 'al ganar, el foco va a «Siguiente nivel»: soltar el Espacio no lo activa y Enter sí', `${alGanar} → ${siguiente}`);
+    // El panel de victoria llega 0,9 s después del final: un Espacio de antes de verlo, o de apenas verlo, sigue
+    // siendo del freno y no activa «Siguiente nivel», que ya tiene el foco. Con el panel a la vista, sí.
+    await pg.evaluate(() => { location.hash = '#/cuadra'; });
+    await pg.waitForFunction(() => window.__juego.nivel && window.__juego.nivel.id === 'cuadra' && window.__juego.partida && window.__juego.partida.estado === 'jugando');
+    await estacionar(pg);
+    await esperar(850);
+    await tecla('Space');
+    await esperar(200);
+    const sinVerlo = [await pg.evaluate(() => location.hash), (await estado(pg)).estado, await foco()];
+    await esperar(1000);
+    await tecla('Space');
+    await esperar(200);
+    const viendolo = await pg.evaluate(() => location.hash);
+    ok(sinVerlo.join() === '#/cuadra,ganado,siguiente' && viendolo === `#/${NIVELES[1].id}`,
+      'al ganar, el Espacio de antes de que se vea el panel no activa «Siguiente nivel»; con el panel a la vista, sí', `${sinVerlo} → ${viendolo}`);
     // Lo que sigue choca marcha atrás: en «Te encerraron» el auto de atrás está a 40 cm (el segundo nivel
     // de la lista puede ser otro).
     await pg.evaluate(() => { location.hash = '#/encerrado'; });

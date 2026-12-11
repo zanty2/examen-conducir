@@ -44,7 +44,7 @@ let medicion;            // eventos anónimos de uso (../../js/medicion.js, la d
 let origenNivel = 'link';  // cómo se llega al próximo nivel que se abre: link | menu | siguiente | navegacion
 let estadisticas = null;   // del nivel abierto, para la medición: { intentos, toques }
 let puntoPanel = null;     // lo que el panel no tiene que tapar: dónde tocó o dónde quedó el auto
-let panelDesde = -Infinity;   // cuándo se abrió el panel
+let panelDesde = -Infinity;   // cuándo se empieza a ver el panel
 let mensajeMenu = '';      // para la próxima vez que se muestre el menú
 let abrioAjustes = null;   // el botón que abrió Ajustes: al cerrar, el foco vuelve a él
 
@@ -253,7 +253,9 @@ function mostrarPanel(html, clase, punto) {
   p.hidden = false;
   p.scrollTop = 0;   // el navegador recuerda cuánto se había desplazado el panel anterior
   puntoPanel = punto;
-  panelDesde = performance.now();
+  // El de victoria llega con demora (`panel-demora`, en juego.css): el Espacio es del freno hasta 0,8 s
+  // después de que se lo ve, no de que se abrió, o activaría un botón que todavía no se ve.
+  panelDesde = performance.now() + (parseFloat(getComputedStyle(p).animationDelay) || 0) * 1000;
   ubicarPanel();
   const primero = p.querySelector('.panel-botones button');
   setTimeout(() => primero.focus({ preventScroll: true }), 50);
