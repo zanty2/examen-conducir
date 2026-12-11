@@ -1,0 +1,111 @@
+<!doctype html>
+<!-- Pinta los cuadros de los clips para reels con el dibujo del juego (js/dibujo.js)
+     y se los manda a grabar-reel.mjs, que abre esta página en un Chromium sin
+     ventana. No se publica. -->
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Clips para reels</title>
+</head>
+<body>
+<script type="module">
+  import { crearPintor } from '../js/dibujo.js';
+
+  // El pulso de la marca roja del toque sale de performance.now(): con un reloj
+  // propio, el mismo cuadro se pinta siempre igual.
+  let reloj = 0;
+  performance.now = () => reloj;
+
+  // En memoria común y no en la placa de video: se lee cada cuadro entero.
+  function crearLienzo() {
+    const lienzo = document.createElement('canvas');
+    return { lienzo, ctx: lienzo.getContext('2d', { willReadFrequently: true }) };
+  }
+
+  // Solo el paso en curso y el siguiente. Los demás quedan vacíos en su lugar: el
+  // dibujo del juego los saltea y los números no cambian.
+  function pasosCercanos(pasos, actual) {
+    const cercanos = [];
+    for (const i of [actual, actual + 1]) if (pasos[i]) cercanos[i] = pasos[i];
+    return cercanos;
+  }
+
+  // pedido: { nivel, ancho, alto, arriba, altoEscena, fondo, cuadros, pasos, pasoAPaso,
+  // sinZona, png }. El nivel trae como encuadre lo que tiene que verse en la franja de
+  // la escena, que empieza `arriba` píxeles por debajo del borde.
+  window.grabar = async pedido => {
+    const { nivel, ancho, alto, arriba, altoEscena, fondo, cuadros, pasos, pasoAPaso, sinZona, png } = pedido;
+    const dpr = devicePixelRatio;
+
+    function crearEscena(zona) {
+      const { lienzo } = crearLienzo();
+      const pintor = crearPintor(lienzo);
+      pintor.ajustar(ancho / dpr, altoEscena / dpr);
+      pintor.fijarNivel({ ...nivel, objetivo: { ...nivel.objetivo, zona } });
+      if (lienzo.width !== ancho || lienzo.height !== altoEscena) throw new Error(`la escena salió de ${lienzo.width} × ${lienzo.height}`);
+      return { lienzo, pintor };
+    }
+    // El juego pinta la zona encima de los autos estacionados y de las columnas, y en un
+    // clip quieto parece un error de capas. Acá va debajo: la escena se pinta también sin
+    // zona (puesta tan lejos que no se ve) y los obstáculos se toman de esa.
+    const { zona } = nivel.objetivo;
+    const pelada = crearEscena({ ...zona, cx: 1e6 });
+    const conZona = sinZona ? null : crearEscena(zona);
+    const escenas = conZona ? [conZona, pelada] : [pelada];
+
+    const { lienzo: hoja, ctx } = crearLienzo();
+    hoja.width = ancho;
+    hoja.height = alto;
+    ctx.fillStyle = fondo;
+    ctx.fillRect(0, 0, ancho, alto);
+
+    const escala = pelada.pintor.escala * dpr;   // px de la hoja por metro
+    const enLaHoja = (x, y) => {
+      const p = pelada.pintor.aPantalla(x, y);
+      return { x: p.x * dpr, y: p.y * dpr + arriba };
+    };
+    const obstaculos = new Path2D();
+    for (const o of nivel.obstaculos) {
+      const forma = new Path2D(), borde = 0.02;   // m: el contorno dibujado sobresale un poco
+      forma.roundRect(-o.largo / 2 - borde, -o.ancho / 2 - borde, o.largo + 2 * borde, o.ancho + 2 * borde, o.radio + borde);
+      const p = enLaHoja(o.cx, o.cy);
+      obstaculos.addPath(forma, new DOMMatrix().translate(p.x, p.y).scale(escala).rotate(o.ang * 180 / Math.PI));
+    }
+
+    for (const c of cuadros) {
+      reloj = c.reloj;
+      const vista = {
+        partida: { est: c.est, estado: c.contacto ? 'tocado' : 'jugando', contacto: c.contacto, cumple: c.cumple, quieto: c.quieto },
+        guias: false, holgura: null, destello: c.destello, freno: c.freno, reversa: c.reversa,
+        ruta: pasos && { pasos: pasoAPaso ? pasosCercanos(pasos, c.paso) : pasos, actual: c.paso },
+      };
+      for (const e of escenas) e.pintor.pintar(vista);
+      ctx.save();
+      if (conZona) {
+        ctx.drawImage(conZona.lienzo, 0, arriba);
+        ctx.clip(obstaculos);
+      }
+      ctx.drawImage(pelada.lienzo, 0, arriba);
+      ctx.restore();
+      if (c.contacto) {
+        // Rojo sobre el auto naranja, el aro del juego (28 cm de radio, 8 de ancho) casi
+        // no se ve: va entre dos aros blancos.
+        const p = enLaHoja(c.contacto.punto.x, c.contacto.punto.y);
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 0.05 * escala;
+        for (const r of [0.215, 0.345]) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r * escala, 0, 2 * Math.PI);
+          ctx.stroke();
+        }
+      }
+      // Como Blob: Playwright copia en sus avisos el cuerpo de los pedidos comunes, y con
+      // cuadros de 8 MB tardaba veinte veces más.
+      const cuerpo = png ? await new Promise(listo => hoja.toBlob(listo, 'image/png')) : new Blob([ctx.getImageData(0, 0, ancho, alto).data]);
+      const r = await fetch(`/cuadro?veces=${c.veces}`, { method: 'POST', body: cuerpo });
+      if (!r.ok) throw new Error(await r.text());
+    }
+  };
+</script>
+</body>
+</html>
