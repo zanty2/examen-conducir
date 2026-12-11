@@ -22,7 +22,7 @@ const { chromium } = createRequire(import.meta.url)(rutaPw);
 
 const CAPTURAS = process.argv[2] || null;
 if (CAPTURAS) mkdirSync(CAPTURAS, { recursive: true });
-const PUERTO = 8799;
+const PUERTO = Number(process.env.PUERTO_PRUEBA) || 8799;   // otro puerto, para correr dos copias a la vez
 // servir.mjs levanta el sitio entero: el juego usa sus estilos, íconos e imágenes.
 const BASE = `http://localhost:${PUERTO}/juego/`;
 

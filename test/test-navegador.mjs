@@ -26,7 +26,7 @@ if (!rutaPw) { console.log('playwright-core no disponible: prueba de navegador s
 const { chromium } = createRequire(import.meta.url)(rutaPw);
 
 const PUBLICAR = process.argv.includes('--publicar');
-const PUERTO = 8797;
+const PUERTO = Number(process.env.PUERTO_PRUEBA) || 8797;   // otro puerto, para correr dos copias a la vez
 const BASE = `http://127.0.0.1:${PUERTO}/`;
 const VIEJO = 'https://examen-conducir.vercel.app/';
 const NUEVO = 'https://sacaelregistro.com.ar/';
