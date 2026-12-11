@@ -835,6 +835,19 @@ function entrarPorPaginaDeNivel() {
   if (nivelPorClave(id)) history.replaceState(null, '', `${juego}${location.search}${location.hash || `#/${id}`}`);
 }
 
+// La página de la que llegó la visita. Un link viejo de la raíz (/?r=reel03#/cochera, #/3, ?n=3) pasa
+// por la portada, que redirige acá y deja en la pestaña la anterior de verdad (navegar() en js/app.js):
+// sin eso, la medición diría que vino del propio sitio y no de Instagram (o directo). Vale una sola vez
+// y solo si se llegó desde el sitio: después, «Juego» desde el teórico vuelve a ser del sitio.
+function referenteDeLlegada() {
+  let dejado = null;
+  try {
+    dejado = sessionStorage.getItem('estacionar:referente');
+    sessionStorage.removeItem('estacionar:referente');
+  } catch (e) { /* sin almacenamiento */ }
+  return dejado !== null && document.referrer.startsWith(`${location.origin}/`) ? dejado : document.referrer;
+}
+
 function arrancar() {
   entrarPorPaginaDeNivel();
   iniciarTema();
@@ -844,7 +857,7 @@ function arrancar() {
   if (salto) salto.addEventListener('click', e => { e.preventDefault(); $(nivel ? '#lienzo' : '#menu').focus({ preventScroll: true }); });
   aplicarManejo();
   // La medición de todo el sitio: una sola elección la apaga (acá en Ajustes o en el pie del sitio).
-  medicion = iniciarMedicion({ ubicacion: location, referente: document.referrer, entorno: entornoDelNavegador, fijas: { seccion: 'juego' }, pantalla: rutaDelJuego });
+  medicion = iniciarMedicion({ ubicacion: location, referente: referenteDeLlegada(), entorno: entornoDelNavegador, fijas: { seccion: 'juego' }, pantalla: rutaDelJuego });
   pintor = crearPintor($('#lienzo'));
   sonido = crearSonido();
   sonido.fijarActivo(ajustes.sonido);

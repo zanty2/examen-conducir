@@ -1123,8 +1123,12 @@ async function navegar() {
   const { ruta, params } = leerRuta(location.hash);
   // El juego vivía en la raíz: los links viejos de sus niveles (#/cochera, #/cochera/como,
   // #/3 y ?n=3, la forma por si un acortador perdía el fragmento) siguen andando y
-  // conservan el ?r= del reel.
+  // conservan el ?r= del reel. Con la redirección, para el juego la página anterior pasa a ser
+  // esta, que no midió nada: le deja, sin parámetros, la página de la que llegó la visita
+  // (Instagram, otro sitio o ninguna), o la medición la contaría como llegada desde el propio
+  // sitio (referenteDeLlegada en juego/js/principal.js).
   if (esLinkDelJuego(ruta, location.search)) {
+    try { sessionStorage.setItem('estacionar:referente', document.referrer.split(/[?#]/)[0]); } catch { /* sin almacenamiento: el juego ve esta */ }
     location.replace(`juego/${location.search}${location.hash}`);
     return;
   }

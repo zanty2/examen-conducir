@@ -406,13 +406,27 @@ try {
     }
     const eventos = await pagina.evaluate(() => window.__juego.eventos);
     ok(eventos.some(e => e.ref === 'reel01'), 'el ?r= del reel llega a la medición del juego');
-    ok(eventos.some(e => e.$referrer === BASE) && eventos.every(e => !/\?/.test(e.$referrer || '')),
-      'la medición no manda los parámetros de la página anterior', [...new Set(eventos.map(e => e.$referrer).filter(Boolean))].join(' '));
+    // La portada redirige sin medir nada: para la medición del juego, la página anterior tiene que seguir
+    // siendo la de afuera (Instagram) o ninguna, no la portada, o PostHog la cuenta como llegada del sitio.
+    // La que deja la portada se usa una sola vez.
+    const anterior = async opciones => {
+      await pagina.goto(`${BASE}?r=reel03#/cochera`, opciones);
+      await pagina.waitForFunction(() => window.__juego && window.__juego.nivel, null, { timeout: 8000 }).catch(() => {});
+      return pagina.evaluate(() => {
+        const v = window.__juego.eventos.find(e => e.evento === '$pageview') || {};
+        return `${v.$referrer} ${v.$referring_domain}${sessionStorage.getItem('estacionar:referente') === null ? '' : ' (y quedó guardada)'}`;
+      }).catch(e => e.message.split('\n')[0]);
+    };
+    const deInstagram = await anterior({ referer: 'https://l.instagram.com/' });
+    const directo = await anterior();
+    ok(deInstagram === 'https://l.instagram.com/ l.instagram.com' && directo === '$direct $direct',
+      'un link viejo llega al juego con la página anterior de afuera (o directo), no con la portada', `${deInstagram} · ${directo}`);
     ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
     await contexto.close();
   }
 
   // ------------------------- el reel de origen, al pasar de una sección a la otra
+  const anteriores = [];   // la página anterior de cada visita
   for (const [entrada, toques] of [['juego/?r=reel02#/', ['Preguntas', 'Juego']], ['?r=reel02', ['Juego', 'Preguntas']]]) {
     const { contexto, pagina } = await abrir();
     await pagina.goto(`${BASE}${entrada}`);
@@ -421,10 +435,14 @@ try {
       await pagina.locator('nav[aria-label="Secciones"] a', { hasText: seccion }).click();
       await pagina.waitForFunction(s => (s === 'Juego' ? window.__juego : window.__appLista) && window.__medicion.eventos.length > 0, seccion);
       refs.push(`${seccion}: ${[...new Set(await pagina.evaluate(() => window.__medicion.eventos.map(e => String(e.ref))))]}`);
+      anteriores.push(...await pagina.evaluate(() => window.__medicion.eventos.filter(e => e.evento === '$pageview').map(e => e.$referrer)));
     }
     ok(refs.join() === toques.map(s => `${s}: reel02`).join(), `entrando por /${entrada}, las dos secciones conservan el reel de origen`, refs.join(', '));
     await contexto.close();
   }
+  // Del teórico en /?r=reel02 al juego, la página anterior es la portada, sin el ?r=.
+  ok(anteriores.includes(BASE) && anteriores.every(r => !/\?/.test(r)),
+    'la medición no manda los parámetros de la página anterior', [...new Set(anteriores)].join(' '));
 
   // ------------------------- la medición del teórico: secciones, preguntas y examen
   // Lo que puede llevar una pregunta respondida, además de lo común (lo que empieza con $ o utm_):

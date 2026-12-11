@@ -542,7 +542,7 @@ console.log('— Nombres accesibles y legibilidad —');
   {
     // Los casos (también #/1…#/3 y ?n=) están en test-publicacion.mjs, con esLinkDelJuego() de js/ruta.js.
     const app = readFileSync(join(raiz, 'js/app.js'), 'utf8');
-    check(/if \(esLinkDelJuego\(ruta, location\.search\)\) \{\n\s*location\.replace\(`juego\/\$\{location\.search\}\$\{location\.hash\}`\)/.test(app)
+    check(/if \(esLinkDelJuego\(ruta, location\.search\)\) \{[\s\S]{0,400}?location\.replace\(`juego\/\$\{location\.search\}\$\{location\.hash\}`\)/.test(app)
       && ['/cuadra', '/encerrado', '/cochera', '/cochera/como', '/cuadra/'].every(r => esLinkDelJuego(r)) && !['/', '/preguntas', '/simulador'].some(r => esLinkDelJuego(r)),
       'los links viejos de los niveles del juego (#/cochera, #/cochera/como) llevan a juego/ con su ?r= y su #');
   }

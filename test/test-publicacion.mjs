@@ -250,7 +250,7 @@ function probarLinksDelJuego() {
   for (const [hash, search, esperado] of casos) {
     check(esLinkDelJuego(leerRuta(hash).ruta, search) === esperado, 'js/ruta.js', `${hash || '(sin #)'}${search} ${esperado ? 'va' : 'no va'} al juego`);
   }
-  check(/if \(esLinkDelJuego\(ruta, location\.search\)\) \{\s*location\.replace\(`juego\/\$\{location\.search\}\$\{location\.hash\}`\);/.test(leer('js/app.js')),
+  check(/if \(esLinkDelJuego\(ruta, location\.search\)\) \{[\s\S]{0,400}?location\.replace\(`juego\/\$\{location\.search\}\$\{location\.hash\}`\);/.test(leer('js/app.js')),
     'js/app.js', 'el router manda esos links a juego/ con el ?r= y el nivel');
 }
 
