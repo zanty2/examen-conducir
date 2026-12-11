@@ -522,6 +522,11 @@ try {
     await pagina.waitForFunction(() => window.__juego && window.__juego.nivel, null, { timeout: 10000 }).catch(() => {});
     const porPagina = await pagina.evaluate(() => [location.pathname + location.search + location.hash, window.__juego && window.__juego.nivel.id].join(' · '));
     ok(porPagina === '/juego/?r=reel03#/doble-fila · doble-fila', 'sin conexión, el link compartido de un nivel abre ese nivel', porPagina);
+    // Escrita a mano, sin la barra final: con red la agrega el servidor; sin red, el service worker.
+    await pagina.goto(`${BASE}juego/porton?r=reel05`).catch(() => {});
+    await pagina.waitForFunction(() => window.__juego && window.__juego.nivel, null, { timeout: 10000 }).catch(() => {});
+    const sinBarra = await pagina.evaluate(() => [location.pathname + location.search + location.hash, window.__juego && window.__juego.nivel.id].join(' · ')).catch(() => 'error de red');
+    ok(sinBarra === '/juego/?r=reel05#/porton · porton', 'y sin la barra final (/juego/porton), también', sinBarra);
     await pagina.goto(`${BASE}juego/cochera/?r=reel04#/cochera/como`).catch(() => {});
     await pagina.waitForFunction(() => window.__juego && window.__juego.demo, null, { timeout: 10000 }).catch(() => {});
     ok(await pagina.evaluate(() => !!(window.__juego && window.__juego.demo)), 'y el que lleva a «Ver cómo se hace», también');

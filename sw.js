@@ -16,8 +16,9 @@
 //   se pide con cache: 'no-cache', para no guardar la versión vieja que el
 //   navegador tenga en su caché HTTP (el _headers de Cloudflare deja img/ un
 //   día y más; ver herramientas/encabezados.mjs).
-// - Las páginas por nivel (/juego/cochera/), que existen para compartirlas, no
-//   se guardan: se va directo al nivel adentro del juego, que sí está guardado.
+// - Las páginas por nivel (/juego/cochera/, también sin la barra final), que
+//   existen para compartirlas, no se guardan: se va directo al nivel adentro
+//   del juego, que sí está guardado.
 // - Solo GET del mismo origen y respuestas 200; la copia se guarda sin ?v.
 //
 // Si se corrige una imagen conservando su nombre, subir VERSION_IMAGENES.
@@ -91,7 +92,9 @@ const PRECACHE = [
 const base = self.registration.scope;
 const dirImagenes = new URL('img/', base).href;
 const juegoSinBarra = new URL('juego', base).href;
-const PAGINA_DE_NIVEL = /^juego\/(?!(?:css|js|img)\/)([a-z0-9-]+)\/$/;
+// Con la barra final o sin ella: sin ella, la red la manda a la dirección con la barra, y sin
+// conexión no habría nadie que lo hiciera. Las carpetas del juego no son niveles, con barra o sin.
+const PAGINA_DE_NIVEL = /^juego\/(?!(?:css|js|img)(?:\/|$))([a-z0-9-]+)\/?$/;
 
 // Clave sin ?v, # ni index.html: una sola copia por archivo.
 function clave(url) {

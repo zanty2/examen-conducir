@@ -425,17 +425,22 @@ async function probarServiceWorkerSimulado() {
     const r = await e.respondio;
     check(r.destino === `${origen}/${destino}` && !sw.pedidos.length, archivo, `/${ruta} lleva a /${destino} también sin red`, r.destino || 'error de red');
   }
-  // Las páginas por nivel, que no se guardan, van directo al nivel adentro del juego.
+  // Las páginas por nivel, que no se guardan, van directo al nivel adentro del juego. También sin la
+  // barra final: con red la agrega el servidor, sin red no hay quién.
   for (const [ruta, destino] of [
     ...NIVELES.map(n => [`juego/${n.id}/`, `juego/#/${n.id}`]),
+    ...NIVELES.map(n => [`juego/${n.id}`, `juego/#/${n.id}`]),
     ['juego/cochera/?r=reel02', 'juego/?r=reel02#/cochera'],
     ['juego/cochera/?r=reel02#/cochera/como', 'juego/?r=reel02#/cochera/como'],
+    ['juego/cochera?r=reel02', 'juego/?r=reel02#/cochera'],
+    ['juego/doble-fila?r=reel04#/doble-fila/como', 'juego/?r=reel04#/doble-fila/como'],
   ]) {
+    sw.pedidos.length = 0;
     e = await evento('fetch', { request: pedido(ruta, { mode: 'navigate' }) });
     const r = await e.respondio;
     check(r.destino === `${origen}/${destino}` && !sw.pedidos.length, archivo, `/${ruta} va a /${destino} también sin red`, r.destino || 'error de red');
   }
-  for (const ruta of ['juego/js/', 'juego/img/', 'otra/cochera/']) {
+  for (const ruta of ['juego/css/', 'juego/js/', 'juego/img/', 'juego/css', 'juego/js', 'juego/img', 'otra/cochera/', 'otra/cochera']) {
     e = await evento('fetch', { request: pedido(ruta, { mode: 'navigate' }) });
     check(!(await e.respondio).destino, archivo, `/${ruta} no es la página de un nivel`);
   }
