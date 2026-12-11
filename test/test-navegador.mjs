@@ -1080,6 +1080,18 @@ try {
       return { pagina: document.documentElement.scrollWidth, sobra: Math.max(...[...r.children].map(t => t.getBoundingClientRect().right)) - r.getBoundingClientRect().right };
     });
     ok(revision.pagina === ancho && revision.sobra < 1, `${con}: las tres tarjetas de «Revisá tu examen» entran en el panel`, `página de ${revision.pagina} px, sobran ${Math.max(0, revision.sobra).toFixed(0)}`);
+
+    // Las opciones del simulador («Lado» y «Ayuda») bajan de renglón si no entran: cortadas, se
+    // salían de su recuadro, ensanchaban la página y el celular la corría de costado.
+    await pagina.goto(`${BASE}#/simulador`);
+    await pagina.locator('#cfg-sim').waitFor();
+    await agrandarLetra(pagina, letra);
+    const opciones = await pagina.evaluate(() => ({
+      pagina: document.documentElement.scrollWidth,
+      cortadas: [...document.querySelectorAll('.sim-modos strong')].filter(s => s.getBoundingClientRect().right > s.closest('label').getBoundingClientRect().right + 0.5).map(s => s.textContent.trim()),
+    }));
+    ok(opciones.pagina === ancho && !opciones.cortadas.length, `${con}: las opciones del simulador entran en sus recuadros sin ensanchar la página`,
+      `página de ${opciones.pagina} px${opciones.cortadas.length ? `; se salen: ${opciones.cortadas.join(', ')}` : ''}`);
     await contexto.close();
   }
 
