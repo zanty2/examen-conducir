@@ -802,6 +802,48 @@ try {
     const panel = await sobra('#panel');
     ok(panel <= 0, `${nombre}: el panel de victoria entra entero`, `${panel}px`);
     if (CAPTURAS) await pg.screenshot({ path: `${CAPTURAS}/${forzar ? 'forzado-instagram' : 'acostado-chrome'}-gano.png` });
+    // Y deja ver el auto. En «El portón de casa» queda al medio de la escena: el panel al costado, de dos tercios
+    // de ancho, lo tapaba entero de cualquiera de los dos lados. Se gana en la pose final de «Ver cómo se hace».
+    await pg.evaluate(() => { location.hash = '#/porton'; });
+    await pg.waitForFunction(() => window.__juego.nivel.id === 'porton');
+    await pg.evaluate(async () => {
+      const { prepararDemostracion } = await import('/juego/js/demostracion.js');
+      const p = window.__juego.partida, d = prepararDemostracion(p.nivel), f = d.cuadros[d.cuadros.length - 1];
+      Object.assign(p.est, { x: f.x, y: f.y, rumbo: f.rumbo, delta: f.delta, v: 0 });
+      Object.assign(p, { movimientos: d.pasos.length, enMarcha: true, tiempo: 20 });
+    });
+    await pg.waitForFunction(() => window.__juego.partida.estado === 'ganado', null, { timeout: 3000 }).catch(() => {});
+    const alGanar = await pildora();
+    await esperar(1300);   // llega a los 0,9 s: antes no recibe toques y elementFromPoint no lo ve
+    const autoTapado = await pg.evaluate(async () => {   // de 72 puntos del auto, en cuántos se toca el panel
+      const { calcularCamara, camaraAPantalla } = await import('/juego/js/dibujo.js');
+      const { rectAuto } = await import('/juego/js/fisica.js');
+      const j = window.__juego, e = document.querySelector('#escena'), r = e.getBoundingClientRect();
+      const cam = calcularCamara(j.nivel.encuadre, e.clientWidth, e.clientHeight, j.orientacion.horizontal), a = rectAuto(j.partida.est);
+      let n = 0;
+      for (let i = 0; i < 72; i++) {
+        const u = ((i % 12 + 0.5) / 12 - 0.5) * a.largo, v = (((i / 12 | 0) + 0.5) / 6 - 0.5) * a.ancho;
+        const q = camaraAPantalla(cam, a.cx + u * Math.cos(a.ang) - v * Math.sin(a.ang), a.cy + u * Math.sin(a.ang) + v * Math.cos(a.ang));
+        const [x, y] = j.orientacion.girado ? [r.right - q.y, r.top + q.x] : [r.left + q.x, r.top + q.y];
+        if (document.elementFromPoint(x, y).closest('#panel')) n++;
+      }
+      return Math.round(100 * n / 72);
+    });
+    const conPanel = await pildora(), sobraPorton = await sobra('#panel');
+    if (CAPTURAS) await pg.screenshot({ path: `${CAPTURAS}/${forzar ? 'forzado-instagram' : 'acostado-chrome'}-gano-porton.png` });
+    ok(autoTapado <= 25 && sobraPorton <= 0, `${nombre}: el panel de victoria entra entero y deja ver el auto en «El portón de casa»`, `${autoTapado} % del auto debajo, sobra ${sobraPorton}px`);
+    // Ahí va en una franja arriba, donde está la píldora del tiempo: la píldora sigue hasta que llega el panel y no queda debajo.
+    ok(alGanar.se === 1 && conPanel.arriba && !conPanel.px, `${nombre}: con la franja de victoria arriba, la píldora del tiempo se ve hasta que llega el panel y no queda debajo`,
+      `al ganar se ve ${alGanar.se}; con el panel ${conPanel.arriba ? 'arriba' : 'no arriba'}, ${conPanel.px} px² debajo`);
+    if (!forzar) {   // se para el celular con el panel ya a la vista y se vuelve a acostar
+      await pg.setViewportSize({ width: 360, height: 740 });
+      await esperar(200);
+      await pg.setViewportSize(viewport);
+      await esperar(200);
+      const girado = await pildora();
+      ok(girado.arriba && !girado.se, `${nombre}: al girar con el panel de victoria ya a la vista, la píldora del tiempo no vuelve a asomar debajo de la franja`,
+        `${girado.arriba ? 'arriba' : 'no arriba'}, la píldora se ve ${girado.se}`);
+    }
     await pg.evaluate(() => { location.hash = '#/'; });
     await pg.waitForFunction(() => !document.querySelector('#menu').hidden);
     const menu = await sobra('#menu');
@@ -1015,11 +1057,13 @@ try {
   // Sin compartir propio (el navegador de Instagram en Android) se copia el link, y el aviso sale con
   // el panel de victoria abierto: queda arriba del panel y no le saca los toques a «Compartir». Un doble
   // toque (el botón sigue ahí y la guarda de los toques seguidos lo deja pasar) copia y cuenta un solo
-  // «compartido»; otro toque un rato después, sí.
+  // «compartido»; otro toque un rato después, sí. Acostado no tapa ningún botón: en «Te taparon» el panel es una
+  // franja abajo, donde sale el aviso, y el aviso va justo arriba de ella.
   for (const [nombre, viewport, id, pose] of [
     ['360 × 620', { width: 360, height: 620 }, 'encerrado', { x: 5, y: 5.4, rumbo: -Math.PI / 2 }],
     ['360 × 620', { width: 360, height: 620 }, 'cochera', { x: 6.375, y: 1.9, rumbo: 0 }],
     ['acostado 740 × 280', { width: 740, height: 280 }, 'cuadra', { x: 7.89, y: 10.375, rumbo: -Math.PI / 2 }],
+    ['acostado 740 × 360', { width: 740, height: 360 }, 'doble-fila', { x: 2.12, y: 7.44, rumbo: -1.806 }],
   ]) {
     const caso = await abrir({ ...ANDROID, viewport });
     const pg = caso.pagina;
@@ -1045,10 +1089,15 @@ try {
       const t = document.querySelector('#tostada'), r = t.getBoundingClientRect();
       const b = document.querySelector('#panel [data-accion="compartir"]').getBoundingClientRect();
       const boton = !!document.elementFromPoint(b.left + b.width / 2, b.bottom - 3).closest('[data-accion="compartir"]');
+      const tapa = [...document.querySelectorAll('#panel .btn')].filter(x => {
+        const q = x.getBoundingClientRect();
+        return q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom;
+      }).map(x => x.textContent.trim());
       t.style.pointerEvents = 'auto';   // elementFromPoint saltea lo que no recibe toques
-      return { texto: t.textContent, entero: [0.1, 0.5, 0.9].every(k => document.elementFromPoint(r.left + r.width * k, r.top + r.height / 2) === t), boton, copiado: window.__copiado };
+      return { texto: t.textContent, entero: [0.1, 0.5, 0.9].every(k => document.elementFromPoint(r.left + r.width * k, r.top + r.height / 2) === t), boton, tapa, copiado: window.__copiado };
     });
     ok(visto.entero && visto.boton && /Link copiado/.test(visto.texto) && visto.copiado.includes(id), `${nombre}, ${id}: «Link copiado» se ve arriba del panel de victoria`, JSON.stringify(visto));
+    if (viewport.width > viewport.height) ok(!visto.tapa.length, `${nombre}, ${id}: «Link copiado» no tapa ningún botón del panel de victoria`, visto.tapa.join(', ') || 'ninguno');
     await caso.contexto.close();
   }
 
