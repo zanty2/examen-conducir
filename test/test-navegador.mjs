@@ -258,6 +258,28 @@ try {
     ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
     await contexto.close();
   }
+  // Un link con un paso que no es entero (paso=2.5) se ignora, como en el simulador: la guía
+  // quedaba sin ningún paso a la vista, con «▶︎ Paso 2.5», y guardaba 1.5.
+  {
+    const { contexto, pagina, errores } = await abrir();
+    const mal = [];
+    for (const maniobra of ['paralelo', 'oblicuo', 'perpendicular']) {
+      await pagina.goto('about:blank');
+      await pagina.goto(`${BASE}#/estacionamiento?tipo=${maniobra}&paso=2.5`);
+      const panel = pagina.locator(`#teo-panel-${maniobra}`);
+      await panel.waitFor();
+      const quedo = await panel.evaluate((p, m) => ({
+        visibles: [...p.querySelectorAll('.teo-paso:not([hidden])')].map(a => Number(a.dataset.paso) + 1),
+        contador: p.querySelector('[data-paso-actual]').textContent,
+        direccion: location.hash.replace(/.*\?/, ''),
+        guardado: JSON.parse(localStorage.getItem('examen-conducir:estacionamiento'))?.pasos?.[m],
+      }), maniobra);
+      if (quedo.visibles.join() !== '1' || quedo.contador !== '1' || /2\.5/.test(quedo.direccion) || quedo.guardado !== 0) mal.push(`${maniobra}: ${JSON.stringify(quedo)}`);
+    }
+    ok(mal.length === 0, 'un link con un paso que no es entero abre la guía en el paso 1 y no lo guarda', mal.join(' | '));
+    ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
+    await contexto.close();
+  }
 
   // ------------------------------------------------ el simulador, manejando
   // El último paso suelto arranca con el auto ya dentro del espacio.

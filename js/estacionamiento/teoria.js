@@ -348,7 +348,10 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
       anterior.addEventListener('click', () => activarPaso(pasoActivo(stepper) - 1, true, true));
       siguiente.addEventListener('click', () => activarPaso(pasoActivo(stepper) + 1, true, true));
 
-      const pedido = tipo === tipoInicial && Number(params.get('paso')) > 0 ? Number(params.get('paso')) - 1 : null;
+      // Solo un entero, como en pasoPedido() del simulador: con paso=2.5 no quedaba ningún
+      // paso a la vista y se guardaba 1.5.
+      const n = Number(params.get('paso'));
+      const pedido = tipo === tipoInicial && Number.isInteger(n) && n > 0 ? n - 1 : null;
       const inicial = pedido ?? Number(guardado.pasos?.[tipo] || 0);
       activarPaso(inicial);
     }
