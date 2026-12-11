@@ -208,8 +208,11 @@ export function elegirPorEnfoque(pool, n, { enfoque = 'azar', historial = null, 
   else {
     const entrada = x => historial.items[x.clave];
     const vistas = conEstado.filter(x => x.estado !== 'nueva');
-    const vencidas = unaPorClave(vistas.filter(x => entrada(x).proxima <= ahora));
-    const resto = unaPorClave(vistas.filter(x => entrada(x).proxima > ahora));
+    // Espera su día solo lo que tiene una fecha que su caja puede dar: una más lejana se anotó
+    // con el reloj del celular adelantado, y ese ítem no volvería a tocar hasta entonces.
+    const espera = x => entrada(x).proxima > ahora && entrada(x).proxima <= proximaDe(entrada(x).caja, ahora);
+    const vencidas = unaPorClave(vistas.filter(x => !espera(x)));
+    const resto = unaPorClave(vistas.filter(espera));
     // Con días de calendario, lo visto el mismo día empata en la próxima
     // fecha: desempata lo que se vio hace más tiempo.
     const porProxima = (a, b) => entrada(a).proxima - entrada(b).proxima || entrada(a).ultimaVista - entrada(b).ultimaVista;

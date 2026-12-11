@@ -373,6 +373,28 @@ async function probarMudanza() {
     'js/traspaso.js', 'sin traspaso no toca nada');
   check(recibirTraspaso({ ubicacion: { pathname: '/', search: '', hash: '#traspaso=@@' }, almacen: vacio, historial }).length === 0 && historial.direcciones.join() === '/',
     'js/traspaso.js', 'con un traspaso roto, limpia la dirección y sigue');
+  // La práctica a medias se recibe una sola vez: terminarla o descartarla acá borra su clave, y la
+  // copia del dominio viejo sigue allá. Lo demás se puede volver a traer.
+  const SESION = 'examen-conducir:sesion-activa';
+  const conSesion = correrMudanza({ datos: { tema: 'oscuro', [SESION]: 'la de allá' } }).url;
+  const entrarOtraVez = en => recibirTraspaso({ ubicacion: { pathname: '/', search: '', hash: conSesion.slice(conSesion.indexOf('#')) }, almacen: en, historial });
+  const deVuelta = almacen();
+  const primera = entrarOtraVez(deVuelta);
+  deVuelta.removeItem(SESION);   // lo que hace borrarSesion() al terminarla o descartarla
+  deVuelta.removeItem('tema');
+  const segunda = entrarOtraVez(deVuelta);
+  check(primera.sort().join() === `${SESION},tema` && segunda.join() === 'tema', 'js/traspaso.js',
+    'una práctica terminada o descartada acá no vuelve al entrar otra vez por el dominio viejo', segunda.join());
+  // Si acá había otra a medias, la del dominio viejo no se pierde: llega una vez, cuando esa se cierra.
+  const ocupado = almacen({ [SESION]: 'la de acá' });
+  const quedo = [0, 1, 2].map(() => {
+    entrarOtraVez(ocupado);
+    const queda = ocupado.getItem(SESION);
+    ocupado.removeItem(SESION);
+    return queda;
+  });
+  check(quedo.join() === 'la de acá,la de allá,', 'js/traspaso.js',
+    'con otra práctica a medias acá, la del dominio viejo llega una sola vez y sin pisarla', quedo.join());
   const app = leer('js/app.js');
   const imports = [...app.matchAll(/^import\b.*$/gm)].map(m => m[0]);
   check(imports[0] === "import './traspaso.js';", 'js/app.js', 'importa js/traspaso.js antes que todo (antes que progreso.js y la medición)', imports[0]);

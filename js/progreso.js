@@ -56,18 +56,34 @@ export function guardarSesion(sesion, opts) {
   return escribir(CLAVE_SESION, { sesion, opts, actualizado: Date.now() });
 }
 
+// Lo guardado puede haber llegado en un link (js/traspaso.js acepta lo que traiga): lo que no
+// tiene la forma que escribe la app se descarta entero, así ninguna vista deja de dibujarse.
+const listaONada = x => x === undefined || Array.isArray(x);
+const textoONada = x => x === undefined || x === null || typeof x === 'string';
+const TEXTOS_DE_ITEM = ['tipo', 'id', 'modo', 'img', 'alt', 'categoria', 'respuestaLarga', 'explicacion', 'notas'];
+
+function optsValidas(opts) {
+  return !!opts && typeof opts.feedback === 'boolean' && !!opts.titulo && typeof opts.titulo === 'string'
+    && typeof opts.volver === 'string' && opts.volver.startsWith('#/') && textoONada(opts.tipo)
+    && listaONada(opts.armado?.categorias) && listaONada(opts.armado?.ids) && Number.isFinite(opts.armado?.n ?? 0);
+}
+
 // Sesión o resultado guardados: { sesion, opts } con ítems y respuestas coherentes.
 function validarQuiz(valor) {
-  if (!valor?.sesion || !valor.opts || typeof valor.opts.feedback !== 'boolean' || !valor.opts.titulo
-      || !Array.isArray(valor.sesion.items) || !Array.isArray(valor.sesion.respuestas)) return null;
+  if (!valor?.sesion || !optsValidas(valor.opts) || (valor.opts.origen !== undefined && !optsValidas(valor.opts.origen))
+      || !Array.isArray(valor.sesion.items) || !Array.isArray(valor.sesion.respuestas) || !listaONada(valor.sesion.marcadas)) return null;
   const total = valor.sesion.items.length;
   if (!total || valor.sesion.respuestas.length !== total) return null;
-  const itemsValidos = valor.sesion.items.every(item => item && Array.isArray(item.opciones)
+  const itemsValidos = valor.sesion.items.every(item => item && typeof item.enunciado === 'string'
+    && Array.isArray(item.opciones) && item.opciones.every(o => typeof o === 'string') && TEXTOS_DE_ITEM.every(k => textoONada(item[k]))
     && Number.isInteger(item.correcta) && item.correcta >= 0 && item.correcta < item.opciones.length);
+  if (!itemsValidos) return null;
   const respuestasValidas = valor.sesion.respuestas.every((r, i) => r === null
     || (Number.isInteger(r) && r >= 0 && r < valor.sesion.items[i].opciones.length));
-  if (!itemsValidos || !respuestasValidas) return null;
-  valor.sesion.actual = Math.max(0, Math.min(total - 1, Number(valor.sesion.actual) || 0));
+  if (!respuestasValidas) return null;
+  const actual = Number.isFinite(valor.sesion.actual) ? Math.trunc(valor.sesion.actual) : 0;
+  valor.sesion.actual = Math.max(0, Math.min(total - 1, actual));
+  if (valor.sesion.marcadas) valor.sesion.marcadas = valor.sesion.marcadas.map(Boolean);
   return valor;
 }
 
@@ -110,6 +126,8 @@ export function resultadoParaMostrar(enMemoria, guardadoOk) {
 }
 
 const MAX_EXAMENES = 10;
+// Lo que se suma o se compara: un valor que llegó en un link y no es un número cuenta como 0.
+const numero = x => (Number.isFinite(x) ? x : 0);
 
 // `examenes`: los porcentajes de los últimos simulacros, del más viejo al más nuevo.
 export function guardarResultadoQuiz(tipo, porcentaje) {
@@ -117,8 +135,8 @@ export function guardarResultadoQuiz(tipo, porcentaje) {
   const examenes = Array.isArray(previo.examenes) ? previo.examenes.filter(Number.isFinite) : [];
   if (tipo === 'examen') examenes.push(porcentaje);
   const guardado = escribir(CLAVE_RESUMEN, {
-    intentos: (previo.intentos || 0) + 1,
-    mejores: { ...(previo.mejores || {}), [tipo]: Math.max(previo.mejores?.[tipo] || 0, porcentaje) },
+    intentos: numero(previo.intentos) + 1,
+    mejores: { ...(previo.mejores || {}), [tipo]: Math.max(numero(previo.mejores?.[tipo]), porcentaje) },
     examenes: examenes.slice(-MAX_EXAMENES),
   });
   if (guardado) pedirPersistencia();
@@ -149,7 +167,17 @@ export function guardarPasoParking(tipo, paso) {
 }
 
 export function cargarParking() {
-  return leer(CLAVE_PARKING, { version: VERSION, pasos: {}, intentos: {}, mejores: {} });
+  const guardado = leer(CLAVE_PARKING, { version: VERSION, pasos: {}, intentos: {}, mejores: {} });
+  // Con un paso que no sea un entero, la guía quedaría sin ninguno a la vista.
+  return { ...guardado, pasos: Object.fromEntries(Object.entries(guardado.pasos || {}).filter(([, paso]) => Number.isInteger(paso))) };
+}
+
+// Portada: "Paralelo 92 · Oblicuo 88". Solo las maniobras que existen y solo números: se
+// dibuja como HTML y lo guardado puede haber llegado en un link.
+const MANIOBRAS = { paralelo: 'Paralelo', oblicuo: 'Oblicuo', perpendicular: 'Perpendicular' };
+export function mejoresParking(parking) {
+  return Object.entries(MANIOBRAS).filter(([id]) => Number.isFinite(parking.mejores?.[id]))
+    .map(([id, nombre]) => `${nombre} ${parking.mejores[id]}`).join(' · ');
 }
 
 // Mejor nota de cada modo. `mejores` sigue guardando la mejor de todas (la
@@ -184,8 +212,8 @@ export function guardarResultadoParking(tipo, nota, modo = 'guiado', usoAyudas =
   }
   const guardado = escribir(CLAVE_PARKING, {
     ...previo,
-    intentos: { ...(previo.intentos || {}), [tipo]: (previo.intentos?.[tipo] || 0) + 1 },
-    mejores: { ...(previo.mejores || {}), [tipo]: Math.max(previo.mejores?.[tipo] || 0, nota) },
+    intentos: { ...(previo.intentos || {}), [tipo]: numero(previo.intentos?.[tipo]) + 1 },
+    mejores: { ...(previo.mejores || {}), [tipo]: Math.max(numero(previo.mejores?.[tipo]), nota) },
     mejoresPorModo: { ...(previo.mejoresPorModo || {}), [tipo]: porModo },
   });
   if (guardado) pedirPersistencia();

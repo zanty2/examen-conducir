@@ -5,7 +5,9 @@
 // dos secciones, el sitio sin conexión, el traspaso del progreso desde
 // examen-conducir.vercel.app de punta a punta, el tema guardado antes de pintar, el
 // aviso de carga, la página sin JavaScript y que todo entre y se pueda tocar en un
-// celular chico o con la letra agrandada.
+// celular chico o con la letra agrandada. Y lo que pasa de una pantalla a otra: empezar
+// con una práctica sin terminar, seguirla en otra página, el contenido corregido a mitad
+// de una, el banco que tarda o no llega, el doble toque y el tema elegido en otra pestaña.
 //
 //   node test/test-navegador.mjs              la carpeta del repositorio
 //   node test/test-navegador.mjs --publicar   ./publicar como lo sirve Cloudflare (404.html incluido);
@@ -19,6 +21,7 @@ import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { versionDatos } from '../js/quiz.js';
 
 const RUTAS_PLAYWRIGHT = [
   process.env.PLAYWRIGHT_CORE,
@@ -183,6 +186,20 @@ const zonaTactil = (pagina, selector) => pagina.evaluate(sel => {
   const largo = (dx, dy) => { let n = 0; for (let d = -40; d <= 40; d++) n += c.contains(document.elementFromPoint(x + d * dx, y + d * dy)) ? 1 : 0; return n; };
   return { ancho: largo(1, 0), alto: largo(0, 1) };
 }, selector);
+
+// La sesión a medias que quedó guardada, y contestar y seguir como una persona: el quiz
+// ignora los toques de los primeros 500 ms.
+const guardada = pagina => pagina.evaluate(() => JSON.parse(localStorage.getItem('examen-conducir:sesion-activa')));
+const contestar = async (pagina, opcion = 0) => {
+  await pagina.locator('button.opcion').first().waitFor();
+  await pagina.waitForTimeout(540);
+  await pagina.locator('button.opcion').nth(opcion).click();
+};
+const seguir = async pagina => {
+  await pagina.waitForTimeout(540);
+  await pagina.locator('#siguiente').click();
+};
+const EMPEZAR = '#cfg button[type="submit"]';
 
 try {
   // ------------------------------------------------ el sitio con la CSP puesta
@@ -455,6 +472,359 @@ try {
     ok(estado.eventos.length && estado.eventos.every(e => !String(e.$current_url).includes('traspaso')) && estado.eventos[0].ref === 'examen-conducir',
       'la medición ve la visita con ref examen-conducir y nunca el traspaso', estado.eventos.map(e => e.$current_url).join(' '));
     ok((await violaciones(pagina)).length === 0, 'el traspaso no choca con la CSP');
+    ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
+    await contexto.close();
+  }
+
+  // ----------------------- un link #traspaso= que no armó el dominio viejo
+  // A quien nunca entró, ese link le deja guardado lo que traiga.
+  {
+    const item = { tipo: 'pregunta', id: 'q001', enunciado: 'Uno', opciones: ['Sí', 'No'], correcta: 0 };
+    for (const [que, clave, valor, detalle] of [
+      ['etiquetas en las notas de estacionamiento', 'estacionamiento', { mejores: {
+        paralelo: `<meta http-equiv="refresh" content="0;url=${BASE}robots.txt">`, oblicuo: 88, perpendicular: '<a href="https://otro.invalid/">otro</a>' } },
+      'Mejores intentos: Oblicuo 88'],
+      ['una sesión con otra forma', 'sesion-activa', { sesion: { items: [item], actual: 0, respuestas: [0], marcadas: 5 },
+        opts: { feedback: true, titulo: 'Práctica', tipo: 'preguntas', volver: '#/preguntas' } }, null],
+    ]) {
+      const { contexto, pagina, errores } = await abrir();
+      const paquete = { v: 1, ruta: '#/', datos: { [`examen-conducir:${clave}`]: JSON.stringify({ version: 1, ...valor }) } };
+      await pagina.goto(`${BASE}#traspaso=${Buffer.from(JSON.stringify(paquete)).toString('base64url')}`);
+      await pagina.waitForTimeout(600);   // un <meta refresh> ya se la habría llevado
+      const portada = await pagina.evaluate(() => ({
+        ruta: location.pathname + location.hash, h1: document.querySelector('#app h1')?.textContent ?? null,
+        notas: document.querySelector('#app .home-fila .home-meta')?.textContent.trim() ?? null,
+        ajeno: document.querySelectorAll('#app meta, #app a[href^="http"]').length,
+      }));
+      ok(portada.ruta === '/#/' && portada.h1 === 'Prepará tu examen de conducir' && portada.notas === detalle && !portada.ajeno && !errores.length,
+        `un link #traspaso= con ${que} no toca la portada`, JSON.stringify({ ...portada, errores }));
+      await contexto.close();
+    }
+
+    // Etiquetas en todos los textos de todas las claves que acepta: se ven como texto o se descartan.
+    const X = '<b data-ajena>x</b>';
+    const banco = { preguntas: JSON.parse(leer('data/preguntas.json')), senales: JSON.parse(leer('data/senales.json')) };
+    const senal = { tipo: 'senal', id: 'pare', img: 'img/senales/pare.png', enunciado: X, alt: `"${X}`, opciones: [X, `${X}2`], correcta: 0, categoria: X, respuestaLarga: X, explicacion: X };
+    const quiz = respuestas => ({ sesion: { items: [senal, senal], actual: 0, respuestas, marcadas: [false, false], version: versionDatos(banco) },
+      opts: { feedback: true, titulo: X, tipo: 'senales', volver: `#/senales"${X}` } });
+    const datos = { tema: X };
+    for (const [clave, valor] of Object.entries({
+      'sesion-activa': quiz([1, null]), 'ultimo-resultado': quiz([1, 0]),
+      resumen: { intentos: X, mejores: { examen: X, [X]: 9 }, examenes: [X, 80] },
+      estacionamiento: { mejores: { paralelo: X, [X]: 90 }, mejoresPorModo: { paralelo: { guiado: X, libre: X } }, pasos: { paralelo: X } },
+      historial: { items: { q001: { vistas: X, fallos: X, ultimoFallo: X, caja: X, proxima: X }, [X]: { vistas: 1, fallos: 1 } } },
+    })) datos[`examen-conducir:${clave}`] = JSON.stringify({ version: 1, ...valor });
+    const { contexto, pagina, errores } = await abrir();
+    await pagina.goto(`${BASE}#traspaso=${Buffer.from(JSON.stringify({ v: 1, ruta: '#/', datos })).toString('base64url')}`);
+    const malas = [];
+    for (const ruta of ['#/', '#/continuar', '#/resultado', '#/preguntas', '#/senales', '#/examen', '#/catalogo', '#/estacionamiento', '#/simulador']) {
+      await pagina.goto(`${BASE}${ruta}`);
+      await lista(pagina);
+      if (await pagina.locator('[data-ajena]').count() || !(await pagina.locator('#app h1').count())) malas.push(ruta);
+    }
+    ok(!malas.length && !errores.length, 'un link #traspaso= con etiquetas en todas sus claves no las dibuja en ninguna pantalla', [...malas, ...errores].join(' | '));
+    await contexto.close();
+
+    // Un examen (sin corrección a la vista) con etiquetas en las marcadas: el botón «Marcar» las
+    // lleva en un atributo.
+    {
+      const { contexto, pagina, errores } = await abrir();
+      const fuera = `"><meta http-equiv="refresh" content="0;url=${BASE}robots.txt"><b data-ajena>x</b>`;
+      const examen = { sesion: { items: [senal, senal], actual: 0, respuestas: [0, null], marcadas: [fuera, fuera], version: versionDatos(banco) },
+        opts: { feedback: false, titulo: 'Examen completo', tipo: 'examen', volver: '#/examen' } };
+      const paquete = { v: 1, ruta: '#/continuar', datos: { 'examen-conducir:sesion-activa': JSON.stringify({ version: 1, ...examen }) } };
+      await pagina.goto(`${BASE}#traspaso=${Buffer.from(JSON.stringify(paquete)).toString('base64url')}`);
+      await pagina.waitForTimeout(600);   // un <meta refresh> ya se la habría llevado
+      const quedo = await pagina.evaluate(() => ({ ruta: location.pathname + location.hash,
+        marcar: document.querySelector('#marcar')?.getAttribute('aria-pressed') ?? null, ajeno: document.querySelectorAll('#app meta, [data-ajena]').length }));
+      ok(quedo.ruta === '/#/continuar' && quedo.marcar === 'true' && !quedo.ajeno && !errores.length,
+        'un link #traspaso= con etiquetas en las marcadas de un examen no las dibuja', JSON.stringify({ ...quedo, errores }));
+      await contexto.close();
+    }
+  }
+
+  // ----------------------------- empezar con una práctica sin terminar
+  // El aviso sale debajo de «Empezar»: en el celular tiene que verse entero, y si después se
+  // cambia lo elegido no puede arrancar la tanda de antes.
+  {
+    const { contexto, pagina, errores } = await abrir({ viewport: { width: 360, height: 640 } });
+    const marcar = (nombre, valor) => () => pagina.evaluate(([n, v]) => document.querySelector(`#cfg input[name="${n}"][value="${v}"]`).click(), [nombre, valor]);
+    const aviso = pagina.locator('.aviso-pendiente');
+    await pagina.goto(`${BASE}#/examen`);
+    await pagina.locator(EMPEZAR).click();
+    for (const [donde, ruta, boton, cambiar, esLaNueva] of [
+      ['Preguntas', '#/preguntas', EMPEZAR, marcar('n', '50'), g => g.sesion.items.length === 50],
+      ['Señales', '#/senales', EMPEZAR, marcar('modo', 'categoria'), g => g.opts.armado.modo === 'categoria'],
+      ['Examen', '#/examen', EMPEZAR, marcar('orden', 'mezclado'), g => g.opts.armado.mezclado === true],
+      ['Catálogo', '#/catalogo', '#practicar-filtro', () => pagina.locator('#f-cat').selectOption('Transitorias'), g => g.sesion.items.every(i => i.categoria === 'Transitorias')],
+    ]) {
+      await contestar(pagina);
+      await pagina.goto(`${BASE}${ruta}`);
+      await pagina.locator(boton).waitFor();
+      // El botón recién asomado sobre la barra de abajo, como queda al deslizar hasta verlo.
+      await pagina.evaluate(b => scrollBy({ behavior: 'instant',
+        top: document.querySelector(b).getBoundingClientRect().bottom + 10 - document.querySelector('.site-header nav').getBoundingClientRect().top }), boton);
+      await pagina.locator(boton).click();
+      const entero = await pagina.waitForFunction(() => {
+        const r = document.querySelector('.aviso-pendiente').getBoundingClientRect();
+        return r.top >= document.querySelector('.site-header').getBoundingClientRect().bottom && r.bottom <= document.querySelector('.site-header nav').getBoundingClientRect().top;
+      }, null, { timeout: 2000 }).then(() => true, () => false);
+      ok(entero, `${donde}: el aviso de lo que quedó sin terminar se ve entero, sin la barra encima`);
+      await cambiar();
+      if (!(await aviso.count())) await pagina.locator(boton).click();
+      await pagina.waitForTimeout(1050); // el aviso no atiende toques el primer segundo
+      await aviso.locator('button').click();
+      await pagina.locator('button.opcion').first().waitFor();
+      ok(esLaNueva(await guardada(pagina)), `${donde}: si con el aviso a la vista se cambia lo elegido, empieza lo nuevo`);
+    }
+    // Dos toques seguidos en el mismo punto de «Empezar»: con el scroll del aviso, el segundo cae
+    // sobre «Descartarlo y empezar».
+    await contestar(pagina);
+    const antes = (await guardada(pagina)).sesion.respuestas.join();
+    for (const pausa of [300, 700]) {
+      await pagina.goto(`${BASE}#/preguntas`);
+      await pagina.locator(EMPEZAR).waitFor();
+      const c = await pagina.evaluate(b => {
+        scrollBy({ behavior: 'instant', top: document.querySelector(b).getBoundingClientRect().bottom + 10 - document.querySelector('.site-header nav').getBoundingClientRect().top });
+        const r = document.querySelector(b).getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }, EMPEZAR);
+      await pagina.mouse.click(c.x, c.y);
+      await pagina.waitForTimeout(pausa);
+      await pagina.mouse.click(c.x, c.y);
+      await pagina.waitForTimeout(300);
+      ok((await guardada(pagina))?.sesion.respuestas.join() === antes, `dos toques seguidos en «Empezar» (${pausa} ms) no descartan lo que quedó sin terminar`);
+    }
+    ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
+    await contexto.close();
+  }
+
+  // -------------------------- una tarjeta o un aviso que quedaron viejos
+  // Otra pestaña (o Atrás) siguió con otra sesión: «Descartar» y «Descartarlo y empezar» no la borran.
+  {
+    const { contexto, pagina: vieja, errores } = await abrir();
+    const otra = await contexto.newPage();
+    const empezarEnOtra = async ruta => {
+      await otra.goto(`${BASE}${ruta}`);
+      await otra.locator(EMPEZAR).click();
+      await otra.waitForTimeout(1050);
+      await otra.locator('.aviso-pendiente button').click();
+      await contestar(otra);
+    };
+    await vieja.goto(`${BASE}#/preguntas`);
+    await vieja.locator(EMPEZAR).click();
+    await contestar(vieja);
+    await vieja.goto(`${BASE}#/`);
+    await vieja.locator('[data-descartar-sesion]').waitFor();
+    await empezarEnOtra('#/examen');
+    await vieja.locator('[data-descartar-sesion]').click();
+    ok((await guardada(vieja))?.opts.titulo === 'Examen completo' && /Examen completo/.test(await vieja.locator('.continuar-card').innerText()),
+      '«Descartar» en una tarjeta que quedó vieja no borra el examen de la otra página: muestra la tarjeta de ahora');
+    await vieja.goto(`${BASE}#/senales`);
+    await vieja.locator(EMPEZAR).click();
+    await vieja.locator('.aviso-pendiente').waitFor();
+    await empezarEnOtra('#/preguntas');
+    await vieja.locator('.aviso-pendiente button').click();
+    ok((await guardada(vieja))?.opts.titulo === 'Práctica de preguntas' && /Práctica de preguntas/.test(await vieja.locator('.aviso-pendiente').innerText()),
+      '«Descartarlo y empezar» en un aviso que quedó viejo no borra la práctica de la otra página: avisa de nuevo');
+    ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
+    await contexto.close();
+  }
+
+  // ---------------------------------------- el mismo examen en dos páginas
+  // Otra pestaña, o volver con Atrás desde el juego: el navegador devuelve la página como quedó.
+  {
+    const { contexto, pagina: vieja, errores } = await abrir();
+    const volver = () => vieja.evaluate(() => { window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); });
+    await vieja.goto(`${BASE}#/examen`);
+    await vieja.locator(EMPEZAR).click();
+    for (let i = 0; i < 2; i++) { await contestar(vieja); await seguir(vieja); }
+    const nueva = await contexto.newPage();
+    await nueva.goto(`${BASE}#/continuar`);
+    for (let i = 0; i < 3; i++) { await contestar(nueva); await seguir(nueva); }
+    await volver();
+    const contador = await vieja.locator('.quiz-contador').innerText();
+    ok(contador === '6 / 70', 'al volver a una página que quedó atrás se ve el examen como está guardado', contador);
+    await contestar(vieja);
+    const respondidas = (await guardada(vieja)).sesion.respuestas.filter(r => r !== null).length;
+    ok(respondidas === 6, 'y un toque ahí no pisa lo contestado en la otra', `${respondidas} respondidas`);
+    await nueva.reload();
+    await nueva.locator('#entregar').click();
+    await nueva.waitForTimeout(550); // «Entregar examen» no atiende el segundo toque de «Revisar examen»
+    await nueva.locator('#confirmar-entrega').click();
+    await nueva.locator('.resultado-nota').waitFor();
+    await volver();
+    ok(await guardada(vieja) === null && await vieja.locator('button.opcion').count() === 0, 'un examen entregado en la otra no sigue abierto en la que quedó atrás');
+    ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
+    await contexto.close();
+  }
+
+  // ------------------------------- práctica a medias y contenido corregido
+  {
+    const { contexto, pagina, errores } = await abrir();
+    let corregida = null;   // id de la pregunta que cambia en la visita siguiente
+    await contexto.route('**/data/preguntas.json', route => {
+      const banco = JSON.parse(leer('data/preguntas.json'));
+      if (corregida) { banco.version = 'prueba'; banco.preguntas.find(q => q.id === corregida).texto += ' (corregida)'; }
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(banco) });
+    });
+    const contestarBien = async () => {
+      const { sesion } = await guardada(pagina);
+      await contestar(pagina, sesion.items[sesion.actual].correcta);
+      await seguir(pagina);
+    };
+    await pagina.goto(`${BASE}#/preguntas`);
+    await pagina.locator(EMPEZAR).click();
+    await pagina.locator('button.opcion').first().waitFor();
+    for (let i = 0; i < 4; i++) await contestarBien();
+    corregida = (await guardada(pagina)).sesion.items[1].id;
+    await pagina.reload();
+    await pagina.locator('.aviso-sugerida', { hasText: 'Contenido actualizado: 1 sin responder' }).waitFor();
+    for (let i = 0; i < 12 && !(await pagina.locator('.resultado-nota').count()); i++) await contestarBien();
+    const nota = await pagina.locator('.resultado-nota').innerText();
+    ok(nota === '100%', 'en una práctica, la pregunta corregida que ya había pasado se vuelve a preguntar antes del resultado', nota);
+    ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
+    await contexto.close();
+  }
+
+  // ------------------------------------------------ el banco que tarda
+  {
+    const { contexto, pagina, errores } = await abrir();
+    const esperas = {};     // archivo de data/ que no llega hasta su soltar()
+    const frenar = archivo => {
+      let soltar;
+      const llega = new Promise(r => { soltar = r; });
+      esperas[archivo] = { llega, soltar };
+    };
+    await contexto.route('**/data/*.json', async route => {
+      await esperas[new URL(route.request().url()).pathname.split('/').pop()]?.llega;
+      await route.continue();
+    });
+    const cargando = () => pagina.locator('#app .estado-carga', { hasText: 'Cargando…' }).waitFor({ timeout: 2000 }).then(() => true, () => false);
+    const ir = ruta => pagina.locator(`.site-header nav a[href="${ruta}"]`).click();
+    const hash = () => pagina.evaluate(() => location.hash);
+    frenar('preguntas.json');
+    frenar('estacionamiento.json');
+    await pagina.goto(BASE);
+    await pagina.locator('.home').waitFor();
+    await ir('#/preguntas');
+    ok(await cargando(), 'con el banco en camino, tocar una sección muestra «Cargando…»');
+    await ir('#/estacionamiento');
+    await pagina.locator('.teo-pagina').waitFor();
+    await ir('#/examen');
+    const llego = pagina.waitForResponse(/estacionamiento\.json$/);
+    esperas['estacionamiento.json'].soltar();
+    await llego;
+    await pagina.waitForTimeout(200);
+    ok(await hash() === '#/examen', 'la guía de estacionamiento que llega tarde no cambia la dirección de la sección elegida', await hash());
+    esperas['preguntas.json'].soltar();
+    await pagina.locator(EMPEZAR).waitFor();
+    ok(await hash() === '#/examen', 'y al llegar el banco se abre esa sección', await hash());
+
+    // Un resultado se dibuja sin el banco; «Otra tanda» lo necesita.
+    await ir('#/preguntas');
+    await pagina.locator(EMPEZAR).click();
+    await contestar(pagina);
+    const g = await guardada(pagina);
+    g.sesion.respuestas = g.sesion.items.map(i => i.correcta);
+    await pagina.evaluate(v => {
+      localStorage.setItem('examen-conducir:ultimo-resultado', JSON.stringify(v));
+      localStorage.removeItem('examen-conducir:sesion-activa');
+    }, g);
+    frenar('preguntas.json');
+    await pagina.goto(`${BASE}robots.txt`);
+    await pagina.goto(`${BASE}#/resultado`);
+    await pagina.locator('#nueva').click();
+    ok(await pagina.locator('#aviso-carga', { hasText: 'Cargando…' }).isVisible(), 'en el resultado, «Otra tanda» avisa que está cargando');
+    await pagina.locator('#nueva').click();
+    esperas['preguntas.json'].soltar();
+    await pagina.locator('button.opcion').first().waitFor();
+    await pagina.waitForTimeout(200);
+    const empezadas = await pagina.evaluate(() => window.__medicion.eventos.filter(e => e.evento === 'practica_iniciada').length);
+    ok(empezadas === 1, 'y dos toques mientras carga empiezan una sola tanda', `${empezadas}`);
+    ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
+    await contexto.close();
+  }
+
+  // ------------------------------------------------ el banco que no llega
+  {
+    const { contexto, pagina } = await abrir({}, { cortar: /^\/data\/preguntas\.json$/ });
+    const error = pagina.locator('#app .estado-error:not([data-visto])');
+    const como = () => pagina.evaluate(() => `${document.title} · foco en ${document.activeElement.tagName}`);
+    const ESPERADO = 'No pudimos cargar las preguntas y las señales — Sacá el registro · foco en H1';
+    await pagina.goto(BASE);
+    await pagina.locator('.home').waitFor();
+    await pagina.locator('.site-header nav a[href="#/examen"]').click();
+    await error.waitFor();
+    ok(await como() === ESPERADO, 'sin el banco, la pantalla de error tiene su título y recibe el foco', await como());
+    await error.evaluate(e => { e.dataset.visto = ''; });
+    await pagina.getByRole('button', { name: /Reintentar/ }).click();
+    await error.waitFor();
+    ok(await como() === ESPERADO, 'y si Reintentar vuelve a fallar, el foco no se pierde', await como());
+    await contexto.close();
+  }
+
+  // ---------------------------------------------------------- doble toque
+  // «Siguiente» aparece justo debajo del dedo: el segundo toque le cae encima.
+  {
+    const { contexto, pagina } = await abrir();
+    await pagina.goto(`${BASE}#/preguntas`);
+    await pagina.locator(EMPEZAR).click();
+    await pagina.locator('button.opcion').first().waitFor();
+    await pagina.waitForTimeout(540);
+    await pagina.evaluate(() => { document.querySelector('button.opcion').click(); document.querySelector('#siguiente').click(); });
+    const { sesion } = await guardada(pagina);
+    ok(sesion.actual === 0 && sesion.respuestas[0] !== null && await pagina.locator('#feedback .feedback').count() === 1, 'un doble toque en la respuesta no saltea la corrección', `ítem ${sesion.actual + 1}`);
+    await seguir(pagina);
+    ok((await guardada(pagina)).sesion.actual === 1, 'y «Siguiente», tocado después, pasa al otro ítem');
+    // Más lentos (400 ms entre toques): en «Siguiente» y en la respuesta.
+    const dosToques = (primero, segundo) => pagina.evaluate(([a, b]) => new Promise(listo => {
+      document.querySelector(a).click();
+      setTimeout(() => { document.querySelector(b).click(); listo(); }, 400);
+    }), [primero, segundo]);
+    await contestar(pagina);
+    await pagina.waitForTimeout(540);
+    await dosToques('#siguiente', 'button.opcion');
+    ok((await guardada(pagina)).sesion.respuestas[2] === null, 'un doble toque en «Siguiente» no contesta el ítem que aparece');
+    await pagina.waitForTimeout(540);
+    await dosToques('button.opcion', '#siguiente');
+    ok((await guardada(pagina)).sesion.actual === 2, 'un doble toque lento en la respuesta tampoco saltea la corrección');
+    // «Revisar examen» lleva a una pantalla más corta: el pie sube y el segundo toque caía en la
+    // casilla de la medición o en «Entregar examen».
+    await pagina.goto(`${BASE}#/examen`);
+    await pagina.locator(EMPEZAR).click();
+    await pagina.waitForTimeout(1050);
+    await pagina.locator('.aviso-pendiente button').click();
+    await contestar(pagina);
+    const casilla = pagina.locator('[data-medicion] input');
+    const medir = await casilla.isChecked();
+    await pagina.evaluate(() => {
+      document.querySelector('#entregar').click();
+      document.querySelector('[data-medicion] input').click();
+      document.querySelector('#confirmar-entrega').click();
+    });
+    ok(await casilla.isChecked() === medir && await guardada(pagina) !== null && await pagina.locator('#confirmar-entrega').count() === 1,
+      'un doble toque en «Revisar examen» no cambia la medición ni entrega el examen');
+    await contexto.close();
+  }
+
+  // ------------------------------------------------ el tema, en dos páginas
+  {
+    const { contexto, pagina, errores } = await abrir();
+    const tema = p => p.evaluate(() => document.documentElement.dataset.tema);
+    const otra = await contexto.newPage();
+    for (const p of [pagina, otra]) { await p.goto(BASE); await lista(p); }
+    const antes = await tema(pagina);
+    await otra.locator('#btn-tema').click();
+    const elegido = await tema(otra);
+    const llego = await pagina.waitForFunction(t => document.documentElement.dataset.tema === t, elegido, { timeout: 2000 }).then(() => true, () => false);
+    ok(elegido !== antes && llego, 'el tema elegido en otra pestaña se ve en esta', `${antes} → ${elegido}`);
+    // Atrás desde el juego: la página vuelve como estaba, sin haberse enterado del cambio.
+    await pagina.evaluate(t => { localStorage.setItem('tema', t); window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); }, antes);
+    ok(await tema(pagina) === antes, 'y al volver con Atrás, el elegido en el juego', await tema(pagina));
+    await pagina.evaluate(t => localStorage.setItem('tema', t), elegido);
+    await pagina.locator('#btn-tema').click();
+    ok(await tema(pagina) === elegido, 'el primer toque del botón cambia lo que se ve, aunque lo guardado sea otro', await tema(pagina));
     ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
     await contexto.close();
   }

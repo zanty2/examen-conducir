@@ -1280,6 +1280,9 @@ try {
     await pg.tap('#b-ajustes-menu');
     const sitio = await ctx.newPage();
     await sitio.goto(BASE.replace('juego/', ''));
+    // Como una persona: la casilla del pie no atiende los toques de los primeros 500 ms de una pantalla (doble toque).
+    await sitio.waitForFunction(() => window.__appLista === true);
+    await sitio.waitForTimeout(550);
     await sitio.locator('.pie-medicion input').uncheck();
     await pg.bringToFront();
     await pg.tap('label:has(#aj-guias)');

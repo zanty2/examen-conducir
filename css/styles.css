@@ -306,7 +306,7 @@ main:focus { outline: none; }
 @media (scripting: none) { .estado-carga { display: none; } }
 /* mientras dice «Cargando…» el pie no se ve: quedaba a la vista y saltaba al llegar el contenido */
 @media (scripting: enabled) { main:has(.estado-carga) ~ .site-footer { visibility: hidden; } }
-.estado-error strong { color: var(--mal); }
+.estado-error strong, .estado-error h1 { color: var(--mal); }
 .detalle-tecnico { max-width: 60ch; margin: .8rem auto 0; font-size: .85rem; text-align: left; }
 .detalle-tecnico summary { display: inline-flex; align-items: center; cursor: pointer; }
 .spinner {

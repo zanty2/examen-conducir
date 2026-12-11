@@ -145,6 +145,18 @@ export function irA(sesion, indice) {
   sesion.actual = Math.max(0, Math.min(sesion.items.length - 1, Number(indice) || 0));
 }
 
+// En la práctica, el próximo ítem sin responder, dando la vuelta al principio; -1 si no queda
+// ninguno. Es el de al lado, salvo que una corrección del contenido (actualizarSesion) haya
+// dejado sin respuesta uno anterior: en la práctica no hay mapa ni «Anterior» para volver.
+export function proximoSinResponder(sesion) {
+  const total = sesion.items.length;
+  for (let paso = 1; paso < total; paso++) {
+    const i = (sesion.actual + paso) % total;
+    if (sesion.respuestas[i] === null) return i;
+  }
+  return -1;
+}
+
 export function alternarMarcada(sesion) {
   if (!Array.isArray(sesion.marcadas) || sesion.marcadas.length !== sesion.items.length) {
     sesion.marcadas = new Array(sesion.items.length).fill(false);

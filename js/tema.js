@@ -34,12 +34,18 @@ function aplicar(tema) {
 export function iniciarTema() {
   aplicar(vigente());
   document.getElementById('btn-tema')?.addEventListener('click', () => {
-    const nuevo = vigente() === 'oscuro' ? 'claro' : 'oscuro';
+    // Desde lo que se ve, no desde lo guardado: puede haber cambiado en otra página o estar bloqueado.
+    const nuevo = document.documentElement.dataset.tema === 'oscuro' ? 'claro' : 'oscuro';
     try {
       localStorage.setItem(CLAVE, nuevo);
     } catch { /* si no se puede guardar, al menos cambia en esta visita */ }
     aplicar(nuevo);
   });
+  // Elegido en el juego o en otra pestaña: se aplica al volver (Atrás devuelve la página
+  // tal como quedó) o en el momento.
+  const releer = () => { if (guardado()) aplicar(guardado()); };
+  window.addEventListener('pageshow', releer);
+  window.addEventListener('storage', e => { if (e.key === CLAVE) releer(); });
   // si nunca eligió, acompaña los cambios del sistema (p. ej. al anochecer)
   consulta.addEventListener('change', () => {
     if (!guardado()) aplicar(vigente());

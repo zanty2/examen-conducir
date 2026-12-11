@@ -39,7 +39,9 @@ Para correrla: `python3 -m http.server 8742 --directory web` y abrir `http://loc
 
 - `node web/test/test.mjs` → **Todo OK**: integridad de los 2 JSON (índices de respuesta en rango, imágenes existentes, ids únicos, categorías válidas), generación de ítems de señal (4 opciones únicas, correcta apuntando al nombre), examen (50 ítems exactos, 40+10, sin repetidos, sin preguntas de respuesta sugerida), sesión (100% / 0% / respuesta inmutable).
 - Flujos probados en navegador (desktop y móvil 375px): práctica de señales con feedback correcto, práctica de preguntas, examen completo de 50 ítems hasta el resultado (revisión completa renderizada), catálogo con filtros y B/N.
-- Bugs encontrados y corregidos durante la verificación: botón "Siguiente" visible aunque `hidden` (CSS pisaba el atributo), y respuesta fantasma cuando el click que inicia el quiz caía sobre una opción tras el re-render (guarda de 300 ms).
+- Bugs encontrados y corregidos durante la verificación: botón "Siguiente" visible aunque `hidden` (CSS pisaba el
+  atributo), y respuesta fantasma cuando el click que inicia el quiz caía sobre una opción tras el re-render (guarda
+  de 300 ms; desde el 11-12-2026 es de 500 ms, y también vale para «Siguiente» recién aparecido).
 
 ## 4. Jurisdicción del examen (hallazgo importante)
 

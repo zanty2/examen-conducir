@@ -49,7 +49,7 @@ mudanza: lleva a cada uno al dominio nuevo con su progreso. Ver [`PUBLICAR.md`](
 - `/juego/#/cuadra`, `#/encerrado`, `#/cochera` (o `#/1`…`#/3`, con `/como` para «Ver cómo se hace») — el juego.
   Los links de cuando el juego ocupaba la raíz (`/?r=reel03#/cochera`, `#/3`, `?n=3`) llevan ahí con su `?r=`.
 - `/?r=examen-conducir#traspaso=…` — llegada desde el dominio viejo: `js/traspaso.js` guarda el progreso que trae
-  (sin pisar el de acá) y deja la ruta original.
+  (sin pisar el de acá; la práctica a medias, una sola vez) y deja la ruta original.
 
 ## Módulos
 
@@ -60,13 +60,13 @@ mudanza: lleva a cada uno al dominio nuevo con su progreso. Ver [`PUBLICAR.md`](
   automática desde el prototipo), detección de sesiones a medias y último resultado.
 - `js/data.js` — carga y filtros (`preguntasParaExamen`, `senalesTodas`, `buscarSenales`, …),
   `rutaImagenWebp` y `rutasParaPrecargar` (al empezar o retomar una sesión se precargan sus imágenes).
-- `js/quiz.js` — lógica pura de práctica y examen: opciones barajadas con referenciales fijas
-  (`OPCION_REFERENCIAL`, `presentarOpcion`), distractores de la misma familia, `GRUPOS_PREGUNTAS`
-  (una por grupo en el examen), `armarExamenCompleto`, `nuevaTanda`, `rearmarItems`, `desgloseResultado`,
-  `relanzarFallado` (lo fallado vuelve al final de la práctica) y `actualizarSesion`: una sesión guardada
-  lleva la versión del contenido (el campo `version` de `preguntas.json` y `senales.json`); si al continuar
-  no coincide, los ítems corregidos se arman de nuevo sin respuesta y los que ya no están se quitan.
-  Al corregir una respuesta o una señal, subir ese `version`.
+- `js/quiz.js` — lógica pura de práctica y examen: opciones barajadas con referenciales fijas (`OPCION_REFERENCIAL`,
+  `presentarOpcion`), distractores de la misma familia, `GRUPOS_PREGUNTAS` (una por grupo en el examen),
+  `armarExamenCompleto`, `nuevaTanda`, `rearmarItems`, `desgloseResultado`, `relanzarFallado` (lo fallado vuelve al
+  final de la práctica) y `actualizarSesion`: una sesión guardada lleva la versión del contenido (el campo `version`
+  de `preguntas.json` y `senales.json`); si al continuar no coincide, los ítems corregidos se arman de nuevo sin
+  respuesta (y `proximoSinResponder()` vuelve a ellos antes del resultado) y los que ya no están se quitan. Al
+  corregir una respuesta o una señal, subir ese `version`.
 - `js/repaso.js` — historial por ítem (`examen-conducir:historial`: vistas, fallos, último fallo y
   última vista por `q001`, `senal:<id>` o `forma:<id>`; las preguntas equivalentes comparten estado)
   y "Qué practicar": recomendado, solo las falladas, nunca vistas o al azar. Sin almacenamiento, al azar.
@@ -173,7 +173,8 @@ En un navegador de verdad (Chromium sin ventana, con playwright-core y la CSP pu
 
 ```bash
 node test/test-navegador.mjs              # sitio: CSP, teoría y simulador, links viejos del juego, reel de origen,
-                                          # sin conexión, traspaso, aviso de carga, celulares chicos y letra agrandada
+                                          # sin conexión, traspaso, aviso de carga, celulares chicos y letra agrandada,
+                                          # y lo que pasa entre pantallas (otra pestaña, banco lento, doble toque, tema)
 node test/test-navegador.mjs --publicar   # lo mismo sobre publicar/, más la 404
 node juego/test/test-navegador.mjs        # el juego
 ```

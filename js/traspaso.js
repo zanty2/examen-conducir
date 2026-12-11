@@ -43,15 +43,24 @@ export function leerTraspaso(hash) {
   }
 }
 
+// La práctica a medias se recibe una sola vez: al terminarla o descartarla acá se borra su
+// clave, y la copia del dominio viejo, que ya no cambia, la traería de vuelta en cada entrada.
+const SESION_RECIBIDA = 'sacaelregistro:sesion-recibida';
+
 // Guarda lo que falta. Devuelve las claves que se guardaron.
 export function aplicarTraspaso(datos, almacen) {
   const guardadas = [];
+  let yaRecibida = false;
+  try { yaRecibida = almacen.getItem(SESION_RECIBIDA) !== null; } catch { /* bloqueado: tampoco se va a guardar */ }
   for (const [clave, valor] of Object.entries(datos || {})) {
     if (!claveTraspasable(clave) || typeof valor !== 'string' || valor.length > TOPE_VALOR) continue;
+    const esSesion = clave.endsWith(':sesion-activa');
+    if (esSesion && yaRecibida) continue;
     try {
       if (almacen.getItem(clave) !== null) continue;   // lo de este dominio manda
       almacen.setItem(clave, valor);
       guardadas.push(clave);
+      if (esSesion) almacen.setItem(SESION_RECIBIDA, '1');
     } catch { /* almacenamiento lleno o bloqueado: se sigue con lo demás */ }
   }
   return guardadas;

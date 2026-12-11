@@ -3,7 +3,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from '../js/quiz.js';
+import { itemDePregunta, itemDeSenal, crearSesion, responder, resultado, armarExamenCompleto, alternarMarcada, irA, resumenSesion, explicacionDe, presentarOpcion, OPCION_REFERENCIAL, senalesParaPractica, TRANSITORIAS_ROMBO, nuevaTanda, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, GRUPOS_PREGUNTAS, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, proximoSinResponder, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from '../js/quiz.js';
 import { armarRuta, esLinkDelJuego, leerRuta, seccionDeQuiz } from '../js/ruta.js';
 import { preguntasParaPractica, buscarSenales, rutaImagenWebp, rutasParaPrecargar } from '../js/data.js';
 import { ESCENARIOS } from '../js/estacionamiento/escenarios.js';
@@ -417,6 +417,26 @@ console.log('— Sesión guardada con otra versión del contenido —');
   vacia.preguntas.preguntas = [];
   vacia.senales.senales = [];
   check(actualizarSesion(s, vacia).sesion.items.length === 0, 'si no queda nada, la sesión queda vacía (la interfaz avisa y la descarta)');
+
+  {
+    // En la práctica no hay mapa ni «Anterior»: si se corrigió una que ya había pasado, «Siguiente» tiene que volver a ella.
+    const practica = crearSesion(nuevaTanda(datos, { tipo: 'preguntas', n: 10 }));
+    practica.version = versionDatos(datos);
+    for (let i = 0; i < 4; i++) { irA(practica, i); responder(practica, practica.items[i].correcta); }
+    irA(practica, 4);
+    const corregido = JSON.parse(JSON.stringify(datos));
+    corregido.preguntas.version = 'otra';
+    corregido.preguntas.preguntas.find(q => q.id === practica.items[1].id).texto += ' (corregida)';
+    const alDia = actualizarSesion(practica, corregido).sesion;
+    const recorrido = [];
+    for (let i = alDia.actual; i >= 0 && recorrido.length < 20; i = proximoSinResponder(alDia)) {
+      irA(alDia, i);
+      recorrido.push(i + 1);
+      responder(alDia, alDia.items[i].correcta);
+    }
+    check(recorrido.join() === '5,6,7,8,9,10,2' && resultado(alDia).porcentaje === 100,
+      `práctica: la corregida que ya había pasado se pregunta antes del resultado (${recorrido.join()})`);
+  }
 }
 
 console.log('— Tiempo del simulacro —');
@@ -571,7 +591,7 @@ console.log('— Sesión guardada —');
   };
   const progreso = await import('../js/progreso.js');
   const items = armarExamenCompleto(usables, soloApp, soloApp, { nPreguntas: 3, nSenales: 1 });
-  const opts = { feedback: false, titulo: 'Examen completo', tipo: 'examen', armado: { tipo: 'examen', mezclado: false } };
+  const opts = { feedback: false, titulo: 'Examen completo', tipo: 'examen', volver: '#/examen', armado: { tipo: 'examen', mezclado: false } };
   const sesion = crearSesion(items);
   progreso.guardarSesion(sesion, opts);
   check(progreso.cargarSesion()?.opts.armado?.mezclado === false, 'la sesión guardada conserva cómo se armó');
@@ -610,7 +630,7 @@ console.log('— Sesión guardada —');
   check(progreso.partesProgreso({ mejores: { preguntas: 90 } }, 0).length === 0, 'sin examen ni errores, no hay línea');
   check(progreso.tendenciaExamenes({ examenes: [] }) === '' && progreso.tendenciaExamenes({}) === '', 'sin simulacros no hay tendencia');
   // #/continuar con dos pestañas: la guardada (de la otra) gana, salvo que esta no haya podido guardar.
-  const deEstaPestana = { sesion: crearSesion(items.slice(0, 2)), opts: { feedback: true, titulo: 'Práctica de preguntas', tipo: 'preguntas' } };
+  const deEstaPestana = { sesion: crearSesion(items.slice(0, 2)), opts: { feedback: true, titulo: 'Práctica de preguntas', tipo: 'preguntas', volver: '#/preguntas' } };
   progreso.guardarSesion(sesion, opts);
   check(progreso.sesionParaContinuar(deEstaPestana, true)?.opts.titulo === 'Examen completo', '#/continuar abre la sesión guardada, que puede ser de otra pestaña');
   check(progreso.sesionParaContinuar(deEstaPestana, false) === deEstaPestana, 'si el último guardado falló, #/continuar abre la copia en memoria');
@@ -642,6 +662,70 @@ console.log('— Sesión guardada —');
   check(progreso.resultadoParaMostrar(resultadoA, true)?.opts.titulo === 'Examen completo', '#/resultado abre el último guardado, aunque venga de otra pestaña');
   check(progreso.resultadoParaMostrar(resultadoA, false) === resultadoA, 'si no se pudo guardar el resultado, #/resultado abre la copia en memoria');
   check(progreso.resultadoParaMostrar(null, true)?.opts.titulo === 'Examen completo', 'sin copia en memoria, el guardado');
+  // Lo guardado puede haber llegado en un link (#traspaso=) o estar dañado: lo que no tiene la
+  // forma que escribe la app no llega a ninguna pantalla.
+  {
+    const leida = cambiar => {
+      const v = JSON.parse(JSON.stringify({ version: 1, sesion, opts: { ...opts, origen: opts } }));
+      cambiar(v.sesion, v.opts);
+      almacen.set('examen-conducir:sesion-activa', JSON.stringify(v));
+      return progreso.cargarSesion();
+    };
+    check(leida(() => {})?.opts.origen.titulo === 'Examen completo', 'una sesión sana (un repaso, con su origen) se abre');
+    check(leida((s, o) => {
+      for (const i of s.items) { delete i.explicacion; i.notas = 'Ver el artículo 48'; i.fuente = 'x'; }
+      delete s.marcadas;
+      delete o.armado;
+      delete o.origen;
+    })?.sesion.items.length === items.length, 'una sesión de una versión anterior (con notas; sin marcadas, armado ni origen) se sigue abriendo');
+    for (const [que, cambiar] of [
+      ['las marcadas no son una lista', s => { s.marcadas = 5; }],
+      ['el título no es texto', (s, o) => { o.titulo = { a: 1 }; }],
+      ['«Salir» lleva a otro sitio', (s, o) => { o.volver = 'https://otro.invalid/'; }],
+      ['«Salir» no lleva a ningún lado', (s, o) => { delete o.volver; }],
+      ['las categorías no son una lista', (s, o) => { o.armado.categorias = 5; }],
+      ['el origen del repaso no es una sesión', (s, o) => { o.origen = 5; }],
+      ['el origen del repaso vuelve a otro sitio', (s, o) => { o.origen.volver = 'https://otro.invalid/'; }],
+      ['un enunciado no es texto', s => { s.items[0].enunciado = { a: 1 }; }],
+      ['una opción no es texto', s => { s.items[0].opciones[0] = null; }],
+      ['una explicación no es texto', s => { s.items[0].explicacion = { a: 1 }; }],
+      ['una imagen no es texto', s => { s.items[0].img = 5; }],
+      // Con {"toString":0} en vez de un texto o un número, la vista tiraba un error y quedaba en «Cargando…».
+      ['un ítem respondido no es un ítem', s => { s.items[0] = null; s.respuestas[0] = 0; }],
+      ['un ítem respondido no tiene opciones', s => { delete s.items[0].opciones; s.respuestas[0] = 0; }],
+      ['«Salir» no es texto', (s, o) => { o.volver = { toString: 0 }; }],
+      ['el tipo no es texto', (s, o) => { o.tipo = { toString: 0 }; }],
+      ['el tipo del origen no es texto', (s, o) => { o.origen.tipo = { toString: 0 }; }],
+      ['la cantidad de la tanda no es un número', (s, o) => { o.armado.n = { toString: 0 }; }],
+      ['el tipo de un ítem no es texto', s => { s.items[0].tipo = { toString: 0 }; }],
+      ['el id de un ítem no es texto', s => { s.items[0].id = { toString: 0 }; }],
+      ['el modo de un ítem no es texto', s => { s.items[0].modo = { toString: 0 }; }],
+    ]) check(leida(cambiar) === null, `una sesión guardada en la que ${que} se descarta`);
+    check(leida(s => { s.actual = 0.5; })?.sesion.actual === 0, 'una posición con decimales se lleva a un ítem que existe');
+    check(leida(s => { s.actual = { toString: 0 }; })?.sesion.actual === 0, 'una posición que no es un número abre el primer ítem');
+    check(leida(s => { s.marcadas = s.items.map(() => '"><meta http-equiv="refresh" content="0;url=https://otro.invalid/">'); })
+      ?.sesion.marcadas.every(m => m === true), 'las marcadas se leen como sí o no: van en un atributo del HTML');
+  }
+  // Un resumen o unas notas con valores que no son números (un link #traspaso=): la práctica
+  // que se entrega se guarda igual, como si fuera la primera.
+  {
+    const raro = { toString: 0 };
+    almacen.set('examen-conducir:resumen', JSON.stringify({ version: 1, intentos: raro, mejores: { examen: raro }, examenes: [] }));
+    progreso.guardarResultadoQuiz('examen', 80);
+    const r = progreso.cargarResumen();
+    check(r.intentos === 1 && r.mejores.examen === 80 && r.examenes.join() === '80', 'un resumen con valores raros no impide guardar el examen entregado');
+    almacen.set('examen-conducir:estacionamiento', JSON.stringify({ version: 1, pasos: {}, intentos: { paralelo: raro }, mejores: { paralelo: raro } }));
+    progreso.guardarResultadoParking('paralelo', 90);
+    const pk = progreso.cargarParking();
+    check(pk.intentos.paralelo === 1 && pk.mejores.paralelo === 90, 'unas notas de estacionamiento con valores raros no impiden guardar la nueva');
+  }
+  // Portada: las notas de estacionamiento van como HTML, así que salen solo números.
+  almacen.set('examen-conducir:estacionamiento', JSON.stringify({ version: 1, pasos: { paralelo: 1.5, oblicuo: 2, perpendicular: 'x' },
+    mejores: { inventada: 100, perpendicular: 92, oblicuo: 0, paralelo: '<meta http-equiv="refresh" content="0;url=https://otro.invalid/">' } }));
+  const parking = progreso.cargarParking();
+  check(progreso.mejoresParking(parking) === 'Oblicuo 0 · Perpendicular 92', 'la portada muestra solo las notas que son números, de las maniobras que existen');
+  check(progreso.mejoresParking({}) === '' && progreso.mejoresParking({ mejores: null }) === '', 'sin intentos de estacionamiento, la portada no muestra nada');
+  check(JSON.stringify(parking.pasos) === '{"oblicuo":2}', 'un paso guardado que no es un número entero se ignora: la guía quedaría sin ningún paso a la vista');
   progreso.guardarSesion(sesion, opts);
   globalThis.localStorage.setItem = () => { throw new Error('QuotaExceededError'); };
   check(progreso.guardarSesion(sesion, opts) === false, 'guardarSesion avisa si no pudo guardar');
@@ -820,6 +904,24 @@ console.log('— Historial y qué practicar —');
       }
       check(bien, 'recomendado con un historial migrado grande: las 5 falladas, 8 repasos (los más viejos) y 7 nunca vistas');
     }
+
+    // Lo anotado con el reloj del celular adelantado no queda esperando hasta esa fecha.
+    for (const dias of [1, 5, 30]) {
+      const ahora = new Date(2026, 8, 20, 18).getTime();
+      const ha = normalizarHistorial(null);
+      const falladas = ['q001', 'q002', 'q003', 'q004', 'q005'];
+      falladas.forEach(id => anotar(ha, item(id), false, ahora + dias * DIA));
+      anotar(ha, item('q010'), true, ahora + dias * DIA);
+      let primero = true;
+      let vuelve = true;
+      for (let rep = 0; rep < 20; rep++) {
+        const diez = elegirPorEnfoque(pool, 10, { enfoque: 'recomendado', historial: ha, tipo: 'pregunta', ahora }).map(q => q.id);
+        primero = primero && falladas.every(id => diez.includes(id));
+        vuelve = vuelve && diez.includes('q010');
+      }
+      check(primero && vuelve, `con el reloj adelantado ${dias} día(s) y después corregido, recomendado trae lo fallado y lo acertado`);
+    }
+
     check(nuevaTanda(datos, { tipo: 'preguntas', n: 5, enfoque: 'recomendado' }, eleccion(hr, 'recomendado', t0 + DIA + 1))
       .some(i => i.id === 'q002'), 'la tanda recomendada usa el reloj que se le pasa');
 

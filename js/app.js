@@ -8,10 +8,10 @@ import './traspaso.js';
 import { el, escapar } from './dom.js';
 import { iniciarTema } from './tema.js';
 import { cargarDatos, preguntasParaPractica, senalesTodas, categoriasSenales, barajar, buscarSenales, rutaImagenWebp, rutasParaPrecargar } from './data.js';
-import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from './quiz.js';
+import { crearSesion, responder, resultado, letra, irA, alternarMarcada, resumenSesion, explicacionDe, presentarOpcion, nuevaTanda, poolDeSenales, armadoDe, rearmarItems, opcionesRepaso, desgloseResultado, relanzarFallado, rebarajarItem, versionDatos, actualizarSesion, actualizarEnSuLugar, proximoSinResponder, marcarTiempo, textoDuracion, nombreDeSenal, accionDeTecla, esMayusculas } from './quiz.js';
 import { contarParaRepasar, contarPorEstado, eleccion, leerHistorial, registrarRespuestas } from './repaso.js';
 import { armarRuta, esLinkDelJuego, leerRuta, seccionDeQuiz } from './ruta.js';
-import { borrarSesion, cargarParking, cargarResumen, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, partesProgreso, pedirPersistencia, resultadoParaMostrar, sesionParaContinuar, sesionSinTerminar, tendenciaExamenes } from './progreso.js';
+import { borrarSesion, cargarParking, cargarResumen, guardarResultadoQuiz, guardarSesion, guardarUltimoResultado, mejoresParking, partesProgreso, pedirPersistencia, resultadoParaMostrar, sesionParaContinuar, sesionSinTerminar, tendenciaExamenes } from './progreso.js';
 import { limpiarTeoria, vistaEstacionamiento } from './estacionamiento/teoria.js';
 import { icono } from './iconos.js';
 import { limpiarSimulador, vistaSimulador } from './estacionamiento/simulador.js';
@@ -24,9 +24,14 @@ const medicion = iniciarMedicion({ ubicacion: location, referente: document.refe
 
 // ---------- utilidades ----------
 
+// Cuándo se dibujó la pantalla actual: el segundo toque de un doble toque cae en lo que quedó
+// debajo del dedo (la casilla del pie, «Entregar examen»).
+let dibujadoEn = -Infinity;
+
 // `titulo` reemplaza al de la pestaña (en el quiz, el enunciado sería largo).
 function render(nodo, titulo = null) {
   app.replaceChildren(nodo);
+  dibujadoEn = performance.now();
   const foco = nodo.querySelector('h1');
   if (foco) {
     document.title = titulo || nodo.dataset?.tituloPestana || `${foco.textContent.trim()} — Sacá el registro`;
@@ -52,8 +57,10 @@ function marcarNav(ruta) {
 }
 
 function vistaError(err) {
+  // Con h1, render() pone el título de la pestaña y lleva el foco: el botón que se tocó ya no está.
   const v = el(`<div class="estado-error" role="alert">
-    <p><strong>No pudimos cargar las preguntas y las señales.</strong> Revisá tu conexión.</p>
+    <h1>No pudimos cargar las preguntas y las señales</h1>
+    <p>Revisá tu conexión.</p>
     ${location.protocol === 'file:' ? '<p>Abriste el archivo directamente (file://): serví la carpeta con un servidor local, por ejemplo <code>python3 -m http.server</code>.</p>' : ''}
     <p><button class="btn" type="button"><span aria-hidden="true">↺</span> Reintentar</button></p>
     <details class="detalle-tecnico"><summary>Detalle técnico</summary><p>${escapar(err?.message || String(err))}</p></details>
@@ -281,9 +288,12 @@ function vigilarImagenes(contenedor) {
   }, true);
 }
 
+// Con la página congelada (Atrás) o en otra pestaña, la sesión pudo cambiar: si ya no es la
+// de la tarjeta, se vuelve a dibujar la vista en vez de borrar otra.
 function conectarDescartar(v, vista) {
+  const mostrada = sesionVigente();
   v.querySelector('[data-descartar-sesion]')?.addEventListener('click', () => {
-    descartarSesion();
+    if (sesionVigente() === mostrada) descartarSesion();
     render(vista());
   });
 }
@@ -316,11 +326,8 @@ function filaPortada(href, nombre, titulo, detalle, extra = '') {
 
 function vistaInicio() {
   const resumen = cargarResumen();
-  const parking = cargarParking();
-  const nombresParking = { paralelo: 'Paralelo', oblicuo: 'Oblicuo', perpendicular: 'Perpendicular' };
-  const mejores = Object.keys(parking.mejores || {}).length
-    ? `<span class="home-meta">${icono('trofeo')} <span class="visualmente-oculto">Mejores intentos: </span>${Object.entries(parking.mejores).map(([id, nota]) => `${nombresParking[id] || escapar(id)} ${nota}`).join(' · ')}</span>`
-    : '';
+  const notas = mejoresParking(cargarParking());
+  const mejores = notas ? `<span class="home-meta">${icono('trofeo')} <span class="visualmente-oculto">Mejores intentos: </span>${notas}</span>` : '';
   const v = el(`<section class="home" data-titulo-pestana="Prepará tu examen de conducir">
     <div class="home-intro">
       <div class="home-senales" aria-hidden="true">${SENALES_PORTADA.map(id => imagenSenal(`img/senales/${id}.png`, { clase: 'home-senal' })).join('')}</div>
@@ -533,12 +540,21 @@ function iniciarQuiz(items, opts, avisarDespuesDe = null) {
         <button class="btn secundario" type="button">Descartarlo y empezar</button>
       </div>
     </div>`);
+    // Con el scroll, el botón queda donde estaba «Empezar»: un doble toque no descarta nada.
+    // Si la sesión cambió (otra pestaña, Atrás), se vuelve a avisar con la de ahora.
+    const avisadoEn = performance.now();
+    const avisada = sesionVigente();
     aviso.querySelector('button').addEventListener('click', () => {
-      descartarSesion();
-      iniciarQuiz(items, opts);
+      if (performance.now() - avisadoEn < 1000) return;
+      const sigue = sesionVigente() === avisada;
+      if (sigue) descartarSesion();
+      iniciarQuiz(items, opts, sigue ? null : avisarDespuesDe);
     });
     app.querySelector('.aviso-pendiente')?.remove();
     avisarDespuesDe.after(aviso);
+    aviso.scrollIntoView({ block: 'nearest' }); // si no, queda tapado por la barra de abajo
+    // Si después se cambia lo elegido, «Descartarlo y empezar» arrancaría la tanda de antes.
+    app.addEventListener('input', () => aviso.remove(), { once: true });
     return;
   }
   const sesion = crearSesion(items);
@@ -580,8 +596,10 @@ function renderPregunta(sesion, opts) {
   const item = sesion.items[sesion.actual];
   const n = sesion.actual + 1;
   const total = sesion.items.length;
-  const esUltima = n === total;
   const examen = !opts.feedback;
+  // El ítem que sigue: en el examen, el de al lado; en la práctica, el próximo sin responder.
+  const proximo = () => (examen ? (n < total ? n : -1) : proximoSinResponder(sesion));
+  const esUltima = proximo() < 0;
   if (!Array.isArray(sesion.marcadas) || sesion.marcadas.length !== total) sesion.marcadas = new Array(total).fill(false);
   const elegida = sesion.respuestas[sesion.actual];
   const estado = resumenSesion(sesion);
@@ -601,7 +619,7 @@ function renderPregunta(sesion, opts) {
       </ul>
       <div id="feedback" role="status"></div>
       ${examen ? `<div class="examen-herramientas">
-        <button type="button" class="btn texto" id="marcar" aria-pressed="${marcada}" aria-keyshortcuts="M"><span class="glifo-marca" aria-hidden="true">${marcada ? '⚑' : '⚐'}</span> Marcar</button>
+        <button type="button" class="btn texto" id="marcar" aria-pressed="${!!marcada}" aria-keyshortcuts="M"><span class="glifo-marca" aria-hidden="true">${marcada ? '⚑' : '⚐'}</span> Marcar</button>
       </div>` : ''}
       <div class="acciones quiz-acciones" ${!examen && elegida === null ? 'hidden' : ''}>
         <p class="quiz-veredicto" aria-hidden="true"></p>
@@ -635,6 +653,7 @@ function renderPregunta(sesion, opts) {
   const fb = v.querySelector('#feedback');
   const veredicto = v.querySelector('.quiz-veredicto');
   const montadoEn = performance.now();
+  let barraDesde = -Infinity;
 
   // Al empezar (o retomar) un examen o una práctica de señales se precargan
   // todas sus imágenes; en los ítems siguientes ya están pedidas.
@@ -673,7 +692,7 @@ function renderPregunta(sesion, opts) {
   botones.forEach(b => b.addEventListener('click', () => {
     // Evita respuestas fantasma: el click que montó la vista puede volver a
     // dispararse sobre la opción que quedó en la misma posición.
-    if (performance.now() - montadoEn < 300) return;
+    if (performance.now() - montadoEn < 500) return;
     const i = Number(b.dataset.i);
     responder(sesion, i);
     const relanzado = relanzarFallado(sesion, opts, rearmarUno);
@@ -700,6 +719,7 @@ function renderPregunta(sesion, opts) {
     }
     if (barra.hidden) {
       barra.hidden = false;
+      barraDesde = performance.now();
       btnSig.focus({ preventScroll: true });
       // En pantallas anchas no hay barra fija: se acerca "Siguiente" sin saltos.
       if (window.matchMedia('(min-width: 701px)').matches) barra.scrollIntoView({ block: 'nearest' });
@@ -707,8 +727,12 @@ function renderPregunta(sesion, opts) {
   }));
 
   btnSig.addEventListener('click', () => {
-    if (sesion.actual + 1 < sesion.items.length) {
-      irA(sesion, sesion.actual + 1);
+    // La barra aparece justo debajo del dedo: el segundo toque de un doble toque en la opción
+    // pasaría de ítem sin dejar ver la corrección.
+    if (performance.now() - barraDesde < 500) return;
+    const sigue = proximo();
+    if (sigue >= 0) {
+      irA(sesion, sigue);
       guardar(sesion, opts);
       renderPregunta(sesion, opts);
     } else if (examen) {
@@ -789,7 +813,10 @@ function renderRevisionEntrega(sesion, opts) {
   v.querySelector('#ir-pendiente')?.addEventListener('click', () => volverA(primeraPendiente));
   v.querySelector('#ir-marcada')?.addEventListener('click', () => volverA(primeraMarcada));
   v.querySelector('#volver-item').addEventListener('click', () => volverA(sesion.actual));
-  v.querySelector('#confirmar-entrega').addEventListener('click', () => entregar(sesion, opts));
+  v.querySelector('#confirmar-entrega').addEventListener('click', () => {
+    if (performance.now() - dibujadoEn < 500) return; // doble toque en «Revisar examen»
+    entregar(sesion, opts);
+  });
   render(v);
 }
 
@@ -870,9 +897,17 @@ function renderResultado(sesion, opts) {
   // tanto hay otra sesión a medias, se avisa antes de pisarla.
   const avisoCarga = v.querySelector('#aviso-carga');
   const acciones = v.querySelector('.acciones');
+  let esperando = false;
   const conBanco = async () => {
+    if (esperando) return 'fuera'; // otro toque mientras carga: empezaría dos prácticas
+    esperando = true;
+    avisoCarga.textContent = 'Cargando…';
+    avisoCarga.hidden = !!datos;
     const hash = location.hash;
-    if (await asegurarDatos({ mostrarError: false })) return 'ok';
+    const listo = await asegurarDatos({ mostrarError: false });
+    esperando = false;
+    avisoCarga.hidden = true;
+    if (listo) return 'ok';
     return location.hash === hash ? 'sin-banco' : 'fuera';
   };
   v.querySelector('#nueva')?.addEventListener('click', async () => {
@@ -1100,6 +1135,8 @@ async function navegar() {
   medirVista(rutas[ruta] ? ruta : '/', seccionMedida(ruta));
   const necesitaDatos = ![vistaInicio, vistaEstacionamiento, vistaSimulador].includes(vista);
   if (necesitaDatos && !datos) {
+    // Lo mismo que muestra index.html al abrir: si no, seguiría a la vista la pantalla anterior.
+    render(el('<div class="estado-carga" role="status"><div class="spinner" aria-hidden="true"></div><p>Cargando…</p></div>'));
     try {
       datos = await cargarDatos();
     } catch (err) {
@@ -1139,6 +1176,20 @@ function precargarDatos(turno) {
 }
 
 window.addEventListener('hashchange', navegar);
+
+// Al volver a ver esta página, la sesión pudo haber seguido en otra: otra pestaña, o la que se
+// abrió desde el juego (Atrás devuelve esta tal como quedó). Si cambió, se dibuja la guardada,
+// antes de que un toque la pise. No se usa el evento storage: dos pestañas con versiones
+// distintas del banco se contestarían sin parar (revisarVersion guarda).
+const sinTiempo = g => (g ? JSON.stringify({ ...g.sesion, tiempo: 0 }) : '');
+const sesionVigente = () => sinTiempo(sesionParaContinuar(sesionEnMemoria, guardadoOk));
+function releerSesion() {
+  if (document.hidden || leerRuta(location.hash).ruta !== '/continuar') return;
+  if (sesionVigente() !== sinTiempo(sesionEnMemoria)) navegar();
+}
+window.addEventListener('pageshow', releerSesion);
+window.addEventListener('focus', releerSesion);
+document.addEventListener('visibilitychange', releerSesion);
 
 // Un link al hash actual no dispara hashchange, así que el navegador no
 // re-renderiza: sin esto, el nav no saca de la revisión del examen (que se
@@ -1298,6 +1349,8 @@ function iniciarAvisoMedicion() {
   const mostrar = () => { casilla.checked = medicion.activa; };
   mostrar();
   casilla.addEventListener('change', () => medicion.fijarActiva(casilla.checked));
+  // Al cambiar de pantalla el pie sube: el segundo toque de un doble toque no la cambia.
+  aviso.addEventListener('click', e => { if (performance.now() - dibujadoEn < 500) e.preventDefault(); });
   window.addEventListener('pageshow', mostrar);
   aviso.hidden = false;
 }

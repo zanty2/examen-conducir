@@ -297,18 +297,24 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   (`safe-area-inset-left/right`); adentro de la pantalla completa los carteles y los controles no los vuelven a
   sumar. La suite lo comprueba; en un iPhone real conviene mirarlo después de tocar estas reglas.
 - `css/styles.css` — sistema visual, tokens de tema (`--foco`, `--sim-*`), responsive, teoría y simulador.
-- `js/app.js` — vistas principales, router, resultado (errores primero, desglose, "Nuevo examen" /
-  "Otra tanda" / "↺ Repetir" / "Repasar errores", "Recuperaste X de Y"), catálogo y aviso antes de pisar una sesión a medias.
-  El quiz vive en `#/continuar` (recargar lo retoma; abre la sesión guardada aunque venga de otra pestaña)
-  y el resultado en `#/resultado`, que reemplaza al quiz en el historial (`history.replaceState`). Sin
-  almacenamiento, la sesión y el resultado quedan en memoria durante la visita. La portada suma, solo con
-  datos propios, una línea de progreso (mejor examen, cuánto queda para repasar, "Último resultado →").
-  La portada, la teoría y el simulador **no esperan el banco**: se dibujan enseguida y, desde la portada,
-  `precargarDatos()` baja los JSON en segundo plano (si fallan, la portada sigue igual y la próxima pantalla
-  reintenta). Sin conexión aparece un aviso discreto (`.aviso-conexion`, `role="status"`, oculto en el simulador).
-  El pie ofrece "Guardar señales sin conexión (≈ N MB)" (`iniciarGuardarSenales`, 0,6 MB en WebP y 1,9 en PNG): solo con el service
-  worker controlando la página, baja las 137 visibles en el formato que pinta la interfaz (`soportaWebp()`) y
-  cuenta lo que de verdad quedó en la caché.
+- `js/app.js` — vistas principales, router, resultado (errores primero, desglose, "Nuevo examen" / "Otra tanda" / "↺
+  Repetir" / "Repasar errores", "Recuperaste X de Y"), catálogo y aviso antes de pisar una sesión a medias.
+  «Descartar» (en la tarjeta) y «Descartarlo y empezar» (en el aviso) borran solo la sesión que muestran
+  (`sesionVigente()`): si otra pestaña o Atrás la cambió, se vuelve a dibujar la vista o a avisar. Contra el doble
+  toque, lo que queda bajo el dedo no atiende el segundo toque: las opciones de un ítem nuevo y «Siguiente» recién
+  aparecido, 500 ms; «Entregar examen» y la casilla del pie después de cambiar de pantalla (`dibujadoEn`), 500 ms;
+  «Descartarlo y empezar», 1 s. El quiz vive en `#/continuar` (recargar lo retoma; abre la sesión guardada aunque
+  venga de otra pestaña, y `releerSesion()` la vuelve a leer al volver a la página, también con Atrás desde el juego.
+  No se usa el evento `storage`: dos pestañas con versiones distintas del banco se contestarían sin parar) y el
+  resultado en `#/resultado`, que reemplaza al quiz en el historial (`history.replaceState`). Sin almacenamiento, la
+  sesión y el resultado quedan en memoria durante la visita. La portada suma, solo con datos propios, una línea de
+  progreso (mejor examen, cuánto queda para repasar, "Último resultado →"). La portada, la teoría y el simulador **no
+  esperan el banco**: se dibujan enseguida y, desde la portada, `precargarDatos()` baja los JSON en segundo plano (si
+  fallan, la portada sigue igual y la próxima pantalla reintenta). Las demás pantallas muestran «Cargando…» mientras
+  el banco no llega y, si falla, `vistaError()`, con su título y «Reintentar». Sin conexión aparece un aviso discreto
+  (`.aviso-conexion`, `role="status"`, oculto en el simulador). El pie ofrece "Guardar señales sin conexión (≈ N MB)"
+  (`iniciarGuardarSenales`, 0,6 MB en WebP y 1,9 en PNG): solo con el service worker controlando la página, baja las
+  137 visibles en el formato que pinta la interfaz (`soportaWebp()`) y cuenta lo que de verdad quedó en la caché.
 - `js/ruta.js` — rutas hash con parámetros: `tipo`, `paso`, `sentido` (teoría); `ejercicio`, `modo`,
   `sentido`, `iniciar`, `paso` (simulador); `cat`, `q`, `bn`, `pag` (catálogo). `seccionDeQuiz()` marca en la
   navegación la sección de la que salió el quiz.
@@ -316,22 +322,26 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   `:estacionamiento` (migran automáticamente desde las viejas `boceto-ux:*`) y `:ultimo-resultado`
   (`guardarUltimoResultado` / `cargarUltimoResultado`). `sesionSinTerminar()` detecta una sesión a medias y
   `sesionParaContinuar()` elige la guardada (la copia en memoria solo si el último guardado falló); la usan
-  `#/continuar`, la tarjeta "Continuá…" y el aviso de sesión pendiente. `resultadoParaMostrar()` aplica el
-  mismo criterio al último resultado (portada y `#/resultado`). Con progreso guardado, `pedirPersistencia()`
-  pide una vez por visita `navigator.storage.persist()` (también al guardar las señales). El resumen
-  guarda los últimos 10 simulacros (`tendenciaExamenes`). En estacionamiento, `mejoresPorModo[tipo] =
-  { guiado, libre, libreConAyudas }` convive con `mejores` (la mejor nota general, que lee la portada);
+  `#/continuar`, la tarjeta "Continuá…" y el aviso de sesión pendiente. `resultadoParaMostrar()` aplica el mismo
+  criterio al último resultado (portada y `#/resultado`). Con progreso guardado, `pedirPersistencia()` pide una vez
+  por visita `navigator.storage.persist()` (también al guardar las señales). El resumen guarda los últimos 10
+  simulacros (`tendenciaExamenes`). En estacionamiento, `mejoresPorModo[tipo] = { guiado, libre, libreConAyudas }`
+  convive con `mejores` (la mejor nota general, que la portada lee con `mejoresParking()`: solo números y solo de las
+  tres maniobras). Lo guardado puede haber llegado en un link `#traspaso=`: `validarQuiz()` descarta la sesión o el
+  resultado que no tenga la forma que escribe la app (textos que no son texto, ítems sin opciones, «Salir» fuera de
+  `#/`) y lee las marcadas como sí o no. Al sumar un intento o una nota, lo que no es un número cuenta como 0;
   `mejoresParkingPorModo()` lee lo guardado antes como guiado. El tema usa la clave histórica `tema`.
-- `js/repaso.js` — historial por ítem (lógica pura), clave `examen-conducir:historial`: vistas, fallos,
-  último fallo y última vista por `q001`, `senal:<id>` o `forma:<id>`. Las equivalentes de `GRUPOS_PREGUNTAS`
-  comparten estado. Alimenta el fieldset "Qué practicar" (`ENFOQUES`: recomendado, fallos, nuevas, azar) y
-  "Repasar errores (N)". El reintento del final de la tanda no recupera el fallo. Sin almacenamiento, al azar.
-  Repetición espaciada con cajas de Leitner (`caja` 1-5 y `proxima`, campos agregados sin cambiar la versión 1):
-  al acertar sube de caja y vuelve a tocar a los `INTERVALOS_DIAS` 0/1/2/4/7 días **de calendario** (desde las 0:00
-  locales); al fallar vuelve a la caja 1. Una entrada sin caja la deduce (fallada la última vez → 1, acertada → 2).
-  "Recomendado": primero lo fallado (caja 1), después **uno y uno** los repasos vencidos de las cajas altas y lo
-  nunca visto (así una pila de vencidos no deja afuera lo nuevo), y al final lo que todavía no toca. El examen
-  sigue al azar y solo alimenta el historial.
+- `js/repaso.js` — historial por ítem (lógica pura), clave `examen-conducir:historial`: vistas, fallos, último fallo y
+  última vista por `q001`, `senal:<id>` o `forma:<id>`. Las equivalentes de `GRUPOS_PREGUNTAS` comparten estado.
+  Alimenta el fieldset "Qué practicar" (`ENFOQUES`: recomendado, fallos, nuevas, azar) y "Repasar errores (N)". El
+  reintento del final de la tanda no recupera el fallo. Sin almacenamiento, al azar. Repetición espaciada con cajas de
+  Leitner (`caja` 1-5 y `proxima`, campos agregados sin cambiar la versión 1): al acertar sube de caja y vuelve a
+  tocar a los `INTERVALOS_DIAS` 0/1/2/4/7 días **de calendario** (desde las 0:00 locales); al fallar vuelve a la
+  caja 1. Una entrada sin caja la deduce (fallada la última vez → 1, acertada → 2). "Recomendado": primero lo fallado
+  (caja 1), después **uno y uno** los repasos vencidos de las cajas altas y lo nunca visto (así una pila de vencidos
+  no deja afuera lo nuevo), y al final lo que todavía no toca. Una fecha más lejana que la que puede dar su caja (se
+  anotó con el reloj del celular adelantado) cuenta como vencida. El examen sigue al azar y solo alimenta el
+  historial.
 - `data/explicaciones.json` — el porqué de cada respuesta, por id de pregunta (`{ "preguntas": { "q001": "…" } }`),
   aparte del banco oficial para no tocarlo. `sumarExplicaciones()` (`js/data.js`) las copia a cada pregunta al
   cargar y `itemDePregunta()` las pasa a la corrección y la revisión. Si el archivo falta, las preguntas se
@@ -360,8 +370,10 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   - `nuevaTanda`, `armadoDe`, `rearmarItems`, `opcionesRepaso`, `desgloseResultado`.
   - `relanzarFallado()`: en la práctica, lo fallado vuelve una vez al final de la tanda con las opciones en
     otro orden; el porcentaje y la revisión miden el primer intento. El examen nunca relanza.
-  - `versionDatos()` / `actualizarSesion()`: la sesión guarda el `version` de `preguntas.json` y
-    `senales.json`; al continuar con otra versión, los ítems corregidos se rearman y los que ya no están se quitan.
+  - `versionDatos()` / `actualizarSesion()`: la sesión guarda el `version` de `preguntas.json` y `senales.json`; al
+    continuar con otra versión, los ítems corregidos se rearman y los que ya no están se quitan. En la práctica,
+    «Siguiente» va al próximo sin responder (`proximoSinResponder()`), así la pregunta corregida que ya había pasado
+    se vuelve a preguntar antes del resultado.
   - `marcarTiempo()` / `textoDuracion()`: el simulacro mide tiempo activo (el resultado muestra el ícono `reloj` y
     "23 min", con "Tiempo:" oculto para lectores de pantalla), sin límite ni cuenta regresiva; el porcentaje va en
     color neutro (no hay umbral oficial confirmado).
@@ -436,8 +448,10 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
     `index.html` traspasa el progreso al dominio nuevo y su `sw.js` apaga el service worker viejo. Todo lo
     demás redirige con 308 a la misma ruta del dominio nuevo; `/`, `/index.html` y `/sw.js` quedan afuera de la
     redirección, porque un navegador nunca sigue una redirección para el service worker.
-  - `js/traspaso.js` — recibe el progreso (`#traspaso=…`). Es el primer import de `js/app.js`, antes que
-    `progreso.js` y la medición. Guarda solo las claves que no existen y limpia la dirección.
+  - `js/traspaso.js` — recibe el progreso (`#traspaso=…`). Es el primer import de `js/app.js`, antes que `progreso.js`
+    y la medición. Guarda solo las claves que no existen y limpia la dirección. La práctica a medias se recibe una
+    sola vez (marca `sacaelregistro:sesion-recibida`): al terminarla o descartarla se borra su clave, y la copia del
+    dominio viejo la traería de vuelta.
   - Links viejos del juego: `esLinkDelJuego()` (`js/ruta.js`) reconoce `#/cuadra`, `#/encerrado`, `#/cochera`,
     `#/1`…`#/3` (con `/como` o sin) y `?n=…`, y `navegar()` los manda a `juego/` con su `?r=`.
 - `herramientas/convertir_senales_webp.mjs` — genera los `.webp` de las señales y el volante chico.

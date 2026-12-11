@@ -87,8 +87,8 @@ que ocupaba la raíz de `sacaelregistro.com.ar` y no sabe recibirlo.
     existe ahí y deja la dirección con la ruta original (`#/examen`). Ni el router ni la medición ven el traspaso.
   - Si la dirección pasara de 1 MB, quedan afuera primero la práctica a medias, el último resultado y el
     historial. El resumen de los simulacros y el tema viajan siempre.
-  - La copia en el dominio viejo no se borra, así que la mudanza se puede repetir. Un traspaso nunca pisa lo
-    que ya hay del lado nuevo.
+  - La copia en el dominio viejo no se borra, así que la mudanza se puede repetir. Un traspaso nunca pisa lo que ya
+    hay del lado nuevo, y la práctica a medias llega una sola vez: si se termina o se descarta acá, no vuelve.
 - **Copia sin conexión.** Quien ya usó el teórico tiene el service worker viejo instalado. La página de mudanza
   lo desregistra y borra sus cachés (`examen-conducir-*`) antes de irse. Además, `/sw.js` sirve uno que se
   apaga solo: el navegador lo baja al revisar si hay versión nueva.
