@@ -12,11 +12,11 @@ comandos se corren desde `web/`.
 
 ## Arquitectura
 
-HTML + Canvas 2D + módulos ES, sin dependencias externas ni compilación. Lo propio pesa ≈ 46 KB comprimido
-(148 KB sin comprimir) y la suite exige menos de 60 KB comprimido.
+HTML + Canvas 2D + módulos ES, sin dependencias externas ni compilación. Lo propio pesa ≈ 51 KB comprimido
+(165 KB sin comprimir) y la suite exige menos de 60 KB comprimido.
 
 Del sitio toma la hoja de estilos, los íconos de línea, el tema, la medición, la tipografía y dos imágenes (lista
-`DEL_SITIO` de la suite). Con eso suma ≈ 118 KB comprimido, y la suite exige menos de 140.
+`DEL_SITIO` de la suite). Con eso suma ≈ 123 KB comprimido, y la suite exige menos de 140.
 
 La lógica pura (sin DOM) va separada del navegador para que las pruebas la ejecuten en Node.
 
@@ -26,7 +26,7 @@ La lógica pura (sin DOM) va separada del navegador para que las pruebas la ejec
 | `css/juego.css` | Solo acomoda el juego con las variables de `../css/styles.css`: escena, HUD, controles y paneles, en vertical y en horizontal. |
 | `js/geometria.js` | Rectángulos redondeados (núcleo + radio), SAT, distancia exacta entre formas, inclusión en zona. |
 | `js/fisica.js` | Auto (`AUTO`, `MANEJO`), integración y avance con **contacto exacto** (bisección), holgura, trayectoria prevista. |
-| `js/niveles.js` | Los 3 niveles, `crearNivelCochera(parámetros)`, rutas (`nivelDeRuta`, `rutaDe`). |
+| `js/niveles.js` | Los 7 niveles en orden de dificultad, `crearNivelCochera(parámetros)`, rutas (`nivelDeRuta`, `rutaDe`). |
 | `js/partida.js` | Un intento: movimientos, tiempo, paradas, deshacer, victoria, recorrido para la repetición. |
 | `js/demostracion.js` | «Ver cómo se hace»: maneja la solución guardada con el motor del juego, cuadro por cuadro; pasos con texto, recorrido y marca; qué paso mostrar en la guía. |
 | `js/soluciones.js` | La solución de cada nivel. La genera `herramientas/resolver.mjs`: no editar a mano. |
@@ -35,10 +35,10 @@ La lógica pura (sin DOM) va separada del navegador para que las pruebas la ejec
 | `js/sonido.js` | Web Audio sin archivos: sensor de estacionamiento, golpe, acorde. |
 | `js/almacen.js` | Ajustes y mejores intentos en `localStorage` (todo con try/catch). |
 | `js/principal.js` | Arranque, rutas, HUD, paneles, ajustes, repetición, eventos de medición y bucle (física fija a 120 Hz). Pone los íconos de `../js/iconos.js` (`icono()` y los `data-icono` del HTML) y arranca el tema con `../js/tema.js`. |
-| `img/` | `compartir.png` (1200 × 630, la del link compartido). La pestaña y el ícono de iOS son los del sitio (`../img/iconos/`); `icono.svg` e `icono-180.png` quedan solo para `generar-imagenes.mjs`. |
-| `herramientas/resolver.mjs` | Buscador: mínimo de movimientos y, entre esas, la de menos cambios de volante (solo a fondo o derecho si alcanza) → `js/soluciones.js`. `--rapido`: solo el mínimo. |
+| `img/` | `compartir.png` (1200 × 630, la del link del juego) y `niveles/<id>.png` (la del link de cada nivel). La pestaña y el ícono de iOS son los del sitio (`../img/iconos/`); `icono.svg` e `icono-180.png` quedan solo para `generar-imagenes.mjs`. |
+| `herramientas/resolver.mjs` | Buscador: mínimo de movimientos y, entre esas, la de menos cambios de volante (solo a fondo o derecho si alcanza). Con un nivel, lo muestra; con `--guardar`, lo deja en `js/soluciones.js`. `--rapido`: solo el mínimo. |
 | `herramientas/servir.mjs` | Levanta el servidor del sitio (`../herramientas/servir.mjs`: todas las interfaces, sin caché, con los encabezados publicados) en el 8743: todo `web/`, con el juego en `/juego/`. |
-| `herramientas/generar-imagenes.mjs` | Regenera `img/compartir.png` (con `imagen-compartir.html`: el nivel 3 y su maniobra) e `img/icono-180.png`. Usa playwright-core. |
+| `herramientas/generar-imagenes.mjs` | Regenera con `imagen-compartir.html` la imagen del juego (la cochera y su maniobra) y la de cada nivel (como empieza, sin la solución), e `img/icono-180.png`. Usa playwright-core. |
 | `herramientas/grabar-reel.mjs` | Graba un nivel en video vertical para los reels (ver «Clips para los reels»). `grabar-reel-escenas.js` dice qué se ve en cada cuadro y `grabar-reel.html` lo pinta. Usa playwright-core y ffmpeg. |
 | `test/test.mjs` | Suite base, sin dependencias: física, colisiones exactas, victoria, niveles, rutas, que la solución de cada nivel gane con el motor, y reglas del código (ES2020, nada en línea, sin emojis, red solo para la medición, peso y lo que toma del sitio). |
 | `test/test-navegador.mjs` | Chromium con un celular táctil emulado y la CSP puesta: vertical, horizontal acostado y forzado (también con las medidas de Instagram), fluidez con la CPU 4× más lenta, la guía y la medición. |
@@ -75,21 +75,39 @@ Lo que usa del sitio, además de la hoja, la tipografía y las imágenes:
 
 ### Niveles
 
-Calles en vertical, encuadre 3:4 dentro de la pantalla parada. Ruta por nivel: `#/cuadra`, `#/encerrado`,
-`#/cochera` (también `#/1`…`#/3` y `?n=2`, por si un acortador pierde el fragmento).
+Calles en vertical, encuadre 3:4 dentro de la pantalla parada. Cada nivel se nombra por su `id`, que no cambia
+aunque cambie el orden: lo usan la dirección, los récords y la medición. El número es solo el lugar en la lista.
 
-| # | Nivel | Situación | Mínimo hallado |
+| # | Nivel (`id`) | Situación | Mínimo hallado |
 |---|---|---|---|
-| 1 | Lugar en la cuadra | Paralelo en un hueco de 6,45 m; a ≤ 45 cm del cordón, ±6° | 2 mov. |
-| 2 | Te encerraron | Salir con 40 cm adelante (camioneta) y 40 cm atrás | 4 mov. |
-| 3 | La última cochera | Última del pasillo (5 m): pared al fondo, columna; boca de 2,25 m para 1,76 m; ±4° | 6 mov. |
+| 1 | Lugar en la cuadra (`cuadra`) | Paralelo en un hueco de 6,45 m; a ≤ 45 cm del cordón, ±6° | 2 mov. |
+| 2 | Entraste de contramano (`vuelta`) | Pegar la vuelta donde entre fila y fila quedan 4 m, con dos entradas de garaje enfrentadas a medias | 3 mov. |
+| 3 | El lugar justo (`justo`) | Paralelo en un hueco de 5,20 m (el auto más 80 cm); ±4° | 4 mov. |
+| 4 | El portón de casa (`porton`) | Portón de 2,40 m en un pasaje de 3,30 m libres; de trompa son siete movimientos, de cola cuatro | 4 mov. |
+| 5 | Te taparon (`doble-fila`) | Salir de un lugar a 90° con un auto en doble fila a 1,50 m de la cola y otro esperando el lugar | 4 mov. |
+| 6 | Te encerraron (`encerrado`) | Salir con 40 cm adelante (camioneta) y 40 cm atrás | 4 mov. |
+| 7 | La última cochera (`cochera`) | Última del pasillo (5 m): pared al fondo, columna; boca de 2,25 m para 1,76 m; ±4° | 6 mov. |
 
-`par` de cada nivel = movimientos de la solución de `resolver.mjs` (discretización 10 cm / 3°, margen
-3 cm): es «el mínimo que encontramos», no una cota demostrada. **Al cambiar la geometría de un nivel:**
-`node juego/herramientas/resolver.mjs <nivel> --rapido` para conocer el mínimo, actualizar `par` y después
-`node juego/herramientas/resolver.mjs` (≈ 2,5 min; el 3 tarda ≈ 2,3), que guarda las soluciones que muestra «Ver
-cómo se hace». La suite falla si `par` y la solución no coinciden o si la solución deja de ganar con el
-motor del juego.
+Van de más fácil a más difícil, medido con errores de centímetros al manejar la solución (cuántas veces sale igual).
+
+- **Direcciones:** `#/cochera` adentro del juego y `/juego/cochera/` para compartir: es la misma página con el
+  título, la descripción y la imagen de ese nivel, porque WhatsApp e Instagram no ven lo que va después del `#`. Al
+  abrirla, `principal.js` entra al nivel y deja `/juego/#/cochera`. Las arma `../herramientas/paginas-niveles.mjs`: no
+  hay copias en el repositorio. También anda `?n=cochera`, por si un acortador pierde el fragmento, y los números de
+  cuando había tres niveles (`#/1` cuadra, `#/2` encerrado, `#/3` cochera) siguen llevando al mismo lugar.
+- **`par`** = movimientos de la solución de `resolver.mjs` (discretización 10 cm / 3°): es «el mínimo que
+  encontramos», no una cota demostrada.
+- **`aire`:** con cuánta luz contra todo se busca la maniobra que se enseña. Sin él, 3 cm. Los niveles nuevos piden
+  entre 9 y 16: la maniobra de «Ver cómo se hace» perdona más que la más corta posible.
+- **`idea`:** el truco en una frase, escrito a mano.
+- **Al cambiar la geometría de un nivel** (o sumar uno):
+  1. `node juego/herramientas/resolver.mjs <nivel> --rapido` para conocer el mínimo, y actualizar `par`.
+  2. `node juego/herramientas/resolver.mjs <nivel> --guardar`, que guarda la solución que muestra «Ver cómo se hace»
+     y deja las demás como están (la cochera tarda ≈ 2,3 min).
+  3. `node juego/herramientas/generar-imagenes.mjs`, para la imagen de su link.
+
+  La suite falla si `par` y la solución no coinciden, si la solución deja de ganar con el motor del juego o si falta
+  la imagen.
 
 ### Pantalla vertical y horizontal
 
@@ -157,7 +175,7 @@ el toque se arma solo a partir de la solución.
 
 ### Ver cómo se hace y guía
 
-Pedido del dueño (no le salía el nivel 3): que nadie se frustre sin poder aprender la solución.
+Pedido del dueño (no le salía la cochera): que nadie se frustre sin poder aprender la solución.
 
 - **Dónde se abre:** la pista del HUD, «Ver cómo se hace» en el panel del toque, «Ver cómo» al ganar con más
   movimientos que el mínimo, la tecla H y la ruta `#/<nivel>/como` (link directo a la solución, por

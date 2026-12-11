@@ -43,7 +43,7 @@ que ocupaba la raíz de `sacaelregistro.com.ar` y no sabe recibirlo.
      y `x-frame-options`.
    - `curl -sI https://sacaelregistro.com.ar/no-existe` responde 404, y `/juego` hace 307 a `/juego/`.
    - En el navegador, `https://sacaelregistro.com.ar/?medicion=prueba` y
-     `https://sacaelregistro.com.ar/?medicion=prueba#/cochera`: la portada y el juego en el nivel 3, sin errores en
+     `https://sacaelregistro.com.ar/?medicion=prueba#/cochera`: la portada y el juego en la cochera, sin errores en
      la consola (un error de CSP ahí significa que algo quedó en línea).
    - En PostHog (Live), las visitas aparecen marcadas como prueba.
 
@@ -71,9 +71,10 @@ que ocupaba la raíz de `sacaelregistro.com.ar` y no sabe recibirlo.
 - **Cambios del sitio:** `node herramientas/preparar-publicacion.mjs` y `npx wrangler@4 deploy`. Siguen valiendo las
   reglas del `?v=` y del service worker de `CLAUDE.md`. Después, `node test/test-publicado.mjs` y una fila en el
   registro de abajo.
-- **Si cambió el nivel 3 o el dibujo del juego:** antes de armar, `node juego/herramientas/generar-imagenes.mjs`
-  rehace la imagen que se ve al compartir el link del juego (`juego/img/compartir.png`). Es la misma para todos los
-  niveles: con rutas `#/`, ni los buscadores ni WhatsApp ven el nivel.
+- **Si cambió un nivel (la geometría, el nombre o la situación) o el dibujo del juego:** antes de armar,
+  `node juego/herramientas/generar-imagenes.mjs` rehace la imagen que se ve al compartir el link del juego
+  (`juego/img/compartir.png`) y la de cada nivel (`juego/img/niveles/`). Las páginas `/juego/<nivel>/` las escribe
+  `preparar-publicacion.mjs` con los textos del nivel: no hay nada que tocar a mano.
 - **Push a `main`:** solo cambia el dominio viejo, que publica siempre lo mismo (`dominio-viejo/`). Sirve para
   guardar el código en GitHub; no publica el sitio.
 

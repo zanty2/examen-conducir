@@ -6,6 +6,7 @@
 //
 //   node herramientas/resolver.mjs            → resuelve todos (modo para enseñar) y guarda js/soluciones.js
 //   node herramientas/resolver.mjs encerrado  → solo ese nivel (muestra, no guarda)
+//   --guardar                                 → con un nivel: lo guarda y deja los demás como están
 //   --rapido                                  → solo el mínimo de movimientos, sin ordenar por volantazos
 //   --salida=ruta                             → guarda en otro archivo
 //
@@ -236,7 +237,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const rapido = args.includes('--rapido');
   const salidaArg = args.find(a => a.startsWith('--salida='));
   const pedido = args.find(a => !a.startsWith('--'));
+  const otra = args.find(a => a.startsWith('--') && a !== '--rapido' && a !== '--guardar' && a !== salidaArg);
   const lista = pedido ? [nivelPorClave(pedido)] : NIVELES;
+  if (otra || !lista[0]) {
+    console.error(otra ? `No conozco ${otra}` : `No hay un nivel «${pedido}»: ${NIVELES.map(n => n.id).join(', ')}`);
+    process.exit(1);
+  }
   const salida = {};
   for (const nivel of lista) {
     const t0 = Date.now();
@@ -248,9 +254,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const p of prims) console.log(`   ${p.dir > 0 ? 'adelante' : 'atrás   '} volante ${(p.delta * 180 / Math.PI).toFixed(1).padStart(6)}°  ${p.s.toFixed(2)} m`);
     salida[nivel.id] = { movimientos: sol.movimientos, margen: nivel.aire || MARGEN, tramos: prims };
   }
-  if (!pedido || salidaArg) {
+  const guardar = !pedido || salidaArg || args.includes('--guardar');
+  if (guardar && !rapido && lista.every(n => salida[n.id])) {
     const destino = salidaArg ? salidaArg.slice('--salida='.length) : fileURLToPath(new URL('../js/soluciones.js', import.meta.url));
-    writeFileSync(destino, modulo(salida));
+    const { SOLUCIONES } = await import('../js/soluciones.js');
+    const juntas = { ...(pedido && !salidaArg ? SOLUCIONES : {}), ...salida };
+    writeFileSync(destino, modulo(Object.fromEntries(NIVELES.filter(n => juntas[n.id]).map(n => [n.id, juntas[n.id]]))));
     console.log(`guardado en ${destino}`);
+  } else if (guardar) {
+    console.log(rapido ? 'Con --rapido no se guarda: esa maniobra no es la de «Ver cómo se hace».' : 'No se guardó nada: falta la solución de algún nivel.');
   }
 }
