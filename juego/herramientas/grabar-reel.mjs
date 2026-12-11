@@ -43,7 +43,7 @@ sin HUD, sin controles, sin textos y sin sonido.
 
   node juego/herramientas/grabar-reel.mjs <nivel> [opciones]        (desde web/)
 
-Nivel: ${NIVELES.map(n => `${n.id} (${n.numero})`).join(', ')} o «todos».
+Nivel: ${NIVELES.map(n => n.id).join(', ')} o «todos».
 
 Qué se graba:
   --escena=solucion    una de estas:
@@ -266,6 +266,7 @@ async function levantarServidor(alRecibir) {
       res.writeHead(500).end(e.message);
     }
   });
+  servidor.keepAliveTimeout = 0;   // entre un clip y otro, ffmpeg puede tardar más de los 5 s que espera Node
   for (const puerto of PUERTOS) {
     // Si alguien contesta, el puerto es de otro (aunque el sistema deje compartirlo).
     const prueba = connect(puerto, '127.0.0.1');

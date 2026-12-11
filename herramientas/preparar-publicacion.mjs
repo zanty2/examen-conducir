@@ -1,8 +1,8 @@
 // Arma ./publicar con lo único que va al sitio público (sacaelregistro.com.ar, en
-// Cloudflare): el teórico, el juego en /juego/ y el `_headers` con la CSP. Es una
-// lista cerrada: pruebas, herramientas, documentos, notas y la carpeta del
-// dominio viejo no se publican nunca. Todo se copia tal cual, menos sw.js, que
-// sale con la huella de su copia (conHuella).
+// Cloudflare): el teórico, el juego en /juego/ (con una página por nivel) y el
+// `_headers` con la CSP. Es una lista cerrada: pruebas, herramientas, documentos,
+// notas y la carpeta del dominio viejo no se publican nunca. Todo se copia tal
+// cual, menos sw.js, que sale con la huella de su copia (conHuella).
 //
 //   node herramientas/preparar-publicacion.mjs
 //
@@ -16,7 +16,9 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { DESTINO } from '../js/medicion.js';
+import { NIVELES } from '../juego/js/niveles.js';
 import { archivoEncabezados, leerEncabezados } from './encabezados.mjs';
+import { imagenDeNivel, paginaDeNivel } from './paginas-niveles.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const SALIDA = join(RAIZ, 'publicar');
@@ -119,14 +121,20 @@ function preparar() {
   for (const p of PUBLICO) {
     cpSync(join(RAIZ, p), join(SALIDA, p), { recursive: true, filter: origen => !oculto(origen) });
   }
+  const paginaDelJuego = readFileSync(join(RAIZ, 'juego/index.html'), 'utf8');
+  for (const nivel of NIVELES) {
+    mkdirSync(join(SALIDA, 'juego', nivel.id));
+    writeFileSync(join(SALIDA, 'juego', nivel.id, 'index.html'), paginaDeNivel(paginaDelJuego, nivel));
+  }
   const encabezados = archivoEncabezados(DESTINO.host);
   writeFileSync(join(SALIDA, '_headers'), encabezados);
 
   // Lo que piden las páginas y lo que guarda el service worker tiene que estar adentro.
   const faltan = new Set();
-  for (const pagina of ['index.html', 'juego/index.html', '404.html']) {
-    for (const p of pedidosDe(RAIZ, pagina)) if (!existsSync(join(SALIDA, p))) faltan.add(`${p} (lo pide ${pagina})`);
+  for (const pagina of ['index.html', 'juego/index.html', '404.html', ...NIVELES.map(n => `juego/${n.id}/index.html`)]) {
+    for (const p of pedidosDe(SALIDA, pagina)) if (!existsSync(join(SALIDA, p))) faltan.add(`${p} (lo pide ${pagina})`);
   }
+  for (const n of NIVELES) if (!existsSync(join(SALIDA, imagenDeNivel(n)))) faltan.add(`${imagenDeNivel(n)} (node juego/herramientas/generar-imagenes.mjs)`);
   const sw = readFileSync(join(RAIZ, 'sw.js'), 'utf8');
   for (const a of precacheDe(sw)) if (!existsSync(join(SALIDA, a))) faltan.add(`${a} (PRECACHE de sw.js)`);
   const reglas = leerEncabezados(encabezados);

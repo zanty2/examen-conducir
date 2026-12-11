@@ -35,6 +35,17 @@ export const RETOCADAS = {
     { dir: 1, delta: 0, s: 8.08 }, { dir: -1, delta: AL_TOPE, s: 3 }, { dir: -1, delta: -AL_TOPE, s: 3 },
     { dir: -1, delta: 0, s: 0 },
   ],
+  // Después de ganar termina de enderezar (la guardada queda 6° torcida) y se va por la calle.
+  vuelta: [
+    { dir: 1, delta: 0, s: 1.5 }, { dir: 1, delta: -AL_TOPE, s: 2.7912 }, { dir: -1, delta: AL_TOPE, s: 4.1217 },
+    { dir: 1, delta: -AL_TOPE, s: 4.78 }, { dir: 1, delta: 0, s: 7 },
+  ],
+  // Lo mismo: se va por el carril en vez de quedar cruzado.
+  'doble-fila': [
+    { dir: -1, delta: AL_TOPE, s: 0.48 }, { dir: 1, delta: -AL_TOPE, s: 0.6366 }, { dir: -1, delta: AL_TOPE, s: 2.823 },
+    { dir: -1, delta: 0, s: 2.68 }, { dir: -1, delta: AL_TOPE, s: 2.8 }, { dir: 1, delta: 0, s: 6 },
+    { dir: 1, delta: AL_TOPE, s: 0.9 }, { dir: 1, delta: 0, s: 7 },
+  ],
   // La segunda marcha atrás, de un solo tirón (la guardada frena a los 8 cm y sigue: parece un
   // salto de edición) y, en vez de quedar cruzado en el carril, endereza y se va.
   encerrado: [
@@ -64,6 +75,26 @@ export const TOQUES = {
   encerrado: {
     tramos: [{ dir: -1, delta: AL_TOPE, s: 0.3064 }, { dir: 1, delta: -AL_TOPE, s: 0.4 }, { dir: -1, delta: AL_TOPE, s: 0.2 }, { dir: 1, delta: -AL_TOPE, s: 2.4 }],
     desde: 3, contra: 'pickup', punto: { x: 7.12, y: 5.6 },
+  },
+  // Sale para adelante antes de tiempo: con un metro y medio más de marcha atrás pasaba.
+  vuelta: {
+    tramos: [{ dir: 1, delta: 0, s: 1.5 }, { dir: 1, delta: -AL_TOPE, s: 2.79 }, { dir: -1, delta: AL_TOPE, s: 2.6 }, { dir: 1, delta: -AL_TOPE, s: 7 }],
+    desde: 2, contra: 'hatch', punto: { x: 2.68, y: 8.14 },
+  },
+  // La maniobra de manual, la de un hueco normal: acá la cola llega antes de enderezar.
+  justo: {
+    tramos: [{ dir: 1, delta: 0, s: 4.3 }, { dir: -1, delta: AL_TOPE, s: 3 }, { dir: -1, delta: -AL_TOPE, s: 3.2 }],
+    desde: 1, contra: 'sedan', punto: { x: 7.36, y: 11.6 },
+  },
+  // Lo encara de trompa: se come el pilar.
+  porton: {
+    tramos: [{ dir: 1, delta: 0, s: 3.2 }, { dir: 1, delta: AL_TOPE, s: 8 }],
+    desde: 0, contra: 'columna', punto: { x: 6, y: 6.4 },
+  },
+  // Acomoda el auto y sale para atrás sin enderezar: le roza la cola al que lo tapa.
+  'doble-fila': {
+    tramos: [{ dir: -1, delta: AL_TOPE, s: 0.48 }, { dir: 1, delta: -AL_TOPE, s: 0.6366 }, { dir: -1, delta: AL_TOPE, s: 8 }],
+    desde: 2, contra: 'hatch', punto: { x: 4.9, y: 7.72 },
   },
   // Entra de trompa, lo primero que probaría cualquiera: se come la columna.
   cochera: {
@@ -214,6 +245,10 @@ function antesDelTramo(cuadros, tramos, k) {
   return Math.max(0, cuadros.findIndex(c => c.mov === mov && c.tramo === tramo) - 1);
 }
 
+// Con balizas en la escena, el reloj del dibujo corre con el clip, de a medio parpadeo
+// (420 ms, como en js/dibujo.js): así titilan y los cuadros iguales se siguen agrupando.
+const relojBalizas = (nivel, k) => (nivel.obstaculos.some(o => o.balizas) ? Math.floor(k * 1000 / CPS / 420) * 420 : 0);
+
 // Los cuadros de una maniobra, con medio segundo quieto antes y uno después.
 function cuadrosDe(nivel, { tramos, datos, contacto, desde: tramoInicial = 0 }, { velocidad = 1, pausa }) {
   const { dt } = datos;
@@ -242,7 +277,7 @@ function cuadrosDe(nivel, { tramos, datos, contacto, desde: tramoInicial = 0 }, 
       freno: t > 0 && freno[i] && !tocado,          // al tocar el auto se clava: no está frenando
       reversa: t > 0 && reversa[tocado ? hasta : i],   // pero si venía marcha atrás, esa luz queda prendida
       contacto: tocado ? { punto: contacto.punto } : null,
-      reloj: tocado ? Math.max(0, t - dura) * 1000 : 0,   // ms desde el toque: mueve el pulso de la marca roja
+      reloj: tocado ? Math.max(0, t - dura) * 1000 : relojBalizas(nivel, k),   // ms desde el toque: mueve el pulso de la marca roja
       paso: cuadros[Math.max(i, Math.min(desde + 1, ultimo))].mov,   // antes de arrancar, ya es el que viene
     };
   });
@@ -255,7 +290,9 @@ function cuadrosQuietos(nivel, segundos, quieta) {
   const est = { x, y, rumbo, delta };
   const cuadro = { est, cumple: objetivoCumplido(est, nivel), quieto: 0, destello: 0, freno: false, reversa: false, contacto: null, reloj: 0, paso: 0 };
   const total = Math.round(segundos * CPS), vueltas = quieta ? 0 : Math.round(segundos);
-  return Array.from({ length: total }, (_, k) => ({ ...cuadro, destello: 0.5 - 0.5 * Math.cos(2 * Math.PI * vueltas * k / total) }));
+  return Array.from({ length: total }, (_, k) => ({
+    ...cuadro, destello: 0.5 - 0.5 * Math.cos(2 * Math.PI * vueltas * k / total), reloj: relojBalizas(nivel, k),
+  }));
 }
 
 // Los cuadros seguidos iguales se pintan una sola vez.

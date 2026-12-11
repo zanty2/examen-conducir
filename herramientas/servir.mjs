@@ -20,8 +20,10 @@ import { readFileSync } from 'node:fs';
 import { hostname, networkInterfaces } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { NIVELES } from '../juego/js/niveles.js';
 import { DESTINO } from '../js/medicion.js';
 import { archivoEncabezados, encabezadosDe } from './encabezados.mjs';
+import { paginaDeRuta } from './paginas-niveles.mjs';
 
 const PUBLICAR = process.argv.includes('--publicar');
 const RAIZ = fileURLToPath(new URL(PUBLICAR ? '../publicar/' : '..', import.meta.url));
@@ -75,6 +77,11 @@ const servidor = createServer(async (req, res) => {
       archivo = join(archivo, 'index.html');
       info = await stat(archivo).catch(() => null);
     }
+    const pagina = !info && !PUBLICAR && paginaDeRuta(ruta, await readFile(join(RAIZ, 'juego/index.html'), 'utf8'));
+    if (pagina) {   // /juego/<nivel>/: al publicar la escribe preparar-publicacion.mjs
+      res.writeHead(200, cabeceras(ruta, TIPOS['.html'])).end(pagina);
+      return;
+    }
     if (!info) {
       if (PUBLICAR) {
         res.writeHead(404, cabeceras(ruta, TIPOS['.html'])).end(await readFile(join(RAIZ, '404.html')));
@@ -101,7 +108,7 @@ function mostrarDirecciones() {
   }
   const nombre = hostname().replace(/\.local$/, '');
   console.log(`  por nombre (misma Wi-Fi): http://${nombre}.local:${PUERTO}/`);
-  console.log('Niveles del juego: /juego/#/cuadra  /juego/#/encerrado  /juego/#/cochera   (agregá ?fps para ver los cuadros por segundo)');
+  console.log(`Niveles del juego, en /juego/#/<nivel>: ${NIVELES.map(n => n.id).join(', ')}   (con /juego/?fps#/<nivel>, los cuadros por segundo)`);
 }
 
 servidor.on('error', e => {

@@ -1,8 +1,8 @@
 // Arranque, rutas, pantallas y bucle del juego.
 
-import { NIVELES, nivelDeRuta, rutaDe } from './niveles.js';
+import { NIVELES, nivelDeRuta, nivelPorClave, rutaDe } from './niveles.js';
 import { crearPartida, objetivoCumplido } from './partida.js';
-import { MANEJO, holgura } from './fisica.js';
+import { MANEJO, holgura, rectAuto } from './fisica.js';
 import { crearPintor } from './dibujo.js';
 import { crearEntrada } from './entrada.js';
 import { crearSonido } from './sonido.js';
@@ -205,7 +205,7 @@ function abrirNivel(n) {
   mostrarAviso();
   actualizarHud(true);
   estadisticas = { intentos: 1, toques: 0 };
-  medicion.evento('nivel_abierto', { nivel: n.id, numero: n.numero, desde: origenNivel, orientacion: orientacionActual() });
+  medicion.evento('nivel_abierto', { nivel: n.id, desde: origenNivel, orientacion: orientacionActual() });
   origenNivel = 'navegacion';
 }
 
@@ -329,10 +329,10 @@ function alGanar() {
     <p class="panel-stats"><strong>${r.movimientos}</strong> mov. · ${formatoTiempo(r.tiempo)}${deshacer}</p>
     ${cerca}${datos}
     <div class="panel-botones">${botones}
-    </div>`, 'panel-gano', { x: partida.est.x, y: partida.est.y });
+    </div>`, 'panel-gano panel-demora', { x: partida.est.x, y: partida.est.y });
   anunciar(`${titulo} ${r.movimientos} movimientos${intentoGuiado ? ', con la guía' : ''}.`);
   medicion.evento('nivel_ganado', {
-    nivel: nivel.id, numero: nivel.numero, movimientos: r.movimientos, par: nivel.par,
+    nivel: nivel.id, movimientos: r.movimientos, par: nivel.par,
     segundos: Math.round(r.tiempo), deshechos: r.deshechos || 0, con_guia: intentoGuiado, record,
     intentos: estadisticas ? estadisticas.intentos : 1, toques: estadisticas ? estadisticas.toques : 0,
     orientacion: orientacionActual(),
@@ -407,7 +407,7 @@ function empezarDemostracion(desde = 'boton') {
   medir();
   // El botón que la abrió quedó oculto. Abierta con el link no había foco, y en la carga no se toca.
   if (document.activeElement !== document.body) $('#lienzo').focus({ preventScroll: true });
-  medicion.evento('demostracion_abierta', { nivel: nivel.id, numero: nivel.numero, desde, orientacion: orientacionActual() });
+  medicion.evento('demostracion_abierta', { nivel: nivel.id, desde, orientacion: orientacionActual() });
 }
 
 function terminarDemostracion(practicar) {
@@ -423,7 +423,7 @@ function terminarDemostracion(practicar) {
     intentoGuiado = true;
     document.body.classList.add('guiando');
     $('#demo-cerrar').setAttribute('aria-label', 'Sacar la guía');
-    medicion.evento('guia_iniciada', { nivel: nivel.id, numero: nivel.numero, vio_demostracion: vio });
+    medicion.evento('guia_iniciada', { nivel: nivel.id, vio_demostracion: vio });
   } else {
     $('#demo-texto').hidden = true;
   }
@@ -465,8 +465,17 @@ function mostrarPaso(datos, k, parte = -1) {
     ins.appendChild(s);
   });
   $('#demo-hasta').textContent = paso.hasta;
+  ubicarFranja(datos.cuadros.slice(paso.desde, paso.parada + 1));
   $('#demo-vivo').textContent = paso.texto;
   medir();   // según el texto, la franja cambia de alto y con ella la escena
+}
+
+// Acostado, la franja va sobre la escena: arriba, salvo que en este paso el auto ande por ahí.
+function ubicarFranja(poses) {
+  const ys = poses.map(p => { const { cx, cy } = rectAuto(p); return pintor.aPantalla(cx, cy).y; });
+  const arriba = Math.min(...ys), abajo = $('#escena').clientHeight - Math.max(...ys);
+  // 115 px: lo que ocupa la franja más medio auto.
+  $('#demo-texto').classList.toggle('demo-abajo', horizontal && arriba < abajo && arriba < 115);
 }
 
 function mostrarFinDemo() {
@@ -571,6 +580,7 @@ function terminarRepeticion() {
 function alGanarDeNuevo() {
   // Vuelve a mostrar el panel de victoria sin registrar otra vez el resultado.
   const panel = $('#panel');
+  panel.classList.remove('panel-demora');
   panel.hidden = false;
   panel.querySelector('[data-accion="repeticion"]').focus({ preventScroll: true });
 }
@@ -601,11 +611,11 @@ function pintarRepeticion(t) {
 
 async function compartir() {
   const r = partida.resultado;
-  const url = `${location.origin}${location.pathname}${rutaDe(nivel)}`;
+  const url = new URL(`${nivel.id}/?r=compartido`, location.href.split('#')[0]).href;   // ver entrarPorPaginaDeNivel()
   const texto = r
     ? `Resolví «${nivel.nombre}» en ${r.movimientos} movimientos. ¿Vos en cuántos?`
     : `¿Cómo salís de esta? «${nivel.nombre}»`;
-  const medirCompartido = via => medicion.evento('compartido', { nivel: nivel.id, numero: nivel.numero, ganado: !!r, via });
+  const medirCompartido = via => medicion.evento('compartido', { nivel: nivel.id, ganado: !!r, via });
   try {
     if (navigator.share) { await navigator.share({ title: NOMBRE_JUEGO, text: texto, url }); medirCompartido('nativo'); return; }
     await navigator.clipboard.writeText(`${texto} ${url}`);
@@ -793,7 +803,15 @@ function rutaDeGuia() {
 
 /* -------------------------------- arranque -------------------------------- */
 
+// Los links compartidos llevan a /juego/<nivel>/, que tiene la vista previa de ese nivel
+// (../../herramientas/paginas-niveles.mjs). Ya adentro, la dirección es la de siempre.
+function entrarPorPaginaDeNivel() {
+  const [, juego, id] = location.pathname.match(/^(.*\/)([^/]+)\/$/) || [];
+  if (nivelPorClave(id)) history.replaceState(null, '', `${juego}${location.search}${location.hash || `#/${id}`}`);
+}
+
 function arrancar() {
+  entrarPorPaginaDeNivel();
   iniciarTema();
   // Los íconos de línea del sitio (js/iconos.js) en los botones del HTML.
   for (const e of document.querySelectorAll('[data-icono]')) e.insertAdjacentHTML('afterbegin', icono(e.dataset.icono));

@@ -6,6 +6,7 @@
 //
 //   node herramientas/resolver.mjs            → resuelve todos (modo para enseñar) y guarda js/soluciones.js
 //   node herramientas/resolver.mjs encerrado  → solo ese nivel (muestra, no guarda)
+//   --guardar                                 → con un nivel: lo guarda y deja los demás como están
 //   --rapido                                  → solo el mínimo de movimientos, sin ordenar por volantazos
 //   --salida=ruta                             → guarda en otro archivo
 //
@@ -16,6 +17,8 @@
 // mínimo de movimientos elige la de menos cambios de volante, y prueba primero
 // solo con el volante a fondo o derecho, que es lo que una persona puede
 // copiar mirando la demostración. Si así no llega al par, admite medio volante.
+// Un nivel con `aire` guarda una maniobra que pasa más lejos de todo: perdona los
+// centímetros de más de quien la copia.
 
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +27,7 @@ import { AUTO, MANEJO, crearMundo, formaAuto } from '../js/fisica.js';
 import { separacion } from '../js/geometria.js';
 import { objetivoCumplido } from '../js/partida.js';
 
-const MARGEN = 0.03;   // holgura que deja la solución contra todo (m)
+const MARGEN = 0.03;   // holgura que deja la solución contra todo (m); un nivel puede pedir más con `aire`
 const DS = 0.025;      // paso de muestreo sobre el recorrido del eje trasero (m)
 const LARGOS = [0.08, 0.2, 0.4, 0.7, 1.1, 1.6, 2.3, 3.2, 4.4, 6.0];
 const FRACCIONES = [-1, -0.5, 0, 0.5, 1];
@@ -36,8 +39,8 @@ const CELDA = 0.1, CELDA_ANG = 3 * Math.PI / 180;
 const FACTOR_BARRIDO = 1.7;
 
 // Distancia libre del auto inflado a todo (obstáculos y límites).
-function libreHasta(est, todos) {
-  const f = formaAuto(est, autoInflado);
+function libreHasta(est, todos, inflado) {
+  const f = formaAuto(est, inflado);
   let d = Infinity;
   for (const o of todos) {
     const lejos = Math.hypot(f.cx - o.forma.cx, f.cy - o.forma.cy) - f.envolvente - o.forma.envolvente;
@@ -49,13 +52,13 @@ function libreHasta(est, todos) {
   return d;
 }
 
-const autoInflado = {
+const inflar = margen => ({
   ...AUTO,
-  largo: AUTO.largo + 2 * MARGEN,
-  ancho: AUTO.ancho + 2 * MARGEN,
-  radio: AUTO.radio + MARGEN,
-  voladizoTras: AUTO.voladizoTras + MARGEN,
-};
+  largo: AUTO.largo + 2 * margen,
+  ancho: AUTO.ancho + 2 * margen,
+  radio: AUTO.radio + margen,
+  voladizoTras: AUTO.voladizoTras + margen,
+});
 
 // Pose después de recorrer `s` metros con el volante fijo en `delta`.
 export function poseEnArco(x, y, th, delta, dir, s) {
@@ -76,6 +79,7 @@ export function resolver(nivel, { maxMovimientos = 16, maxNodos = 600000, fracci
   const mundo = crearMundo(nivel.obstaculos, nivel.limites);
   const todos = [...mundo.obstaculos, ...mundo.limites];
   const salir = nivel.objetivo.tipo === 'salir';
+  const inflado = inflar(nivel.aire || MARGEN);
   const nodos = [];
   const mejor = new Map();
   const costo = n => (ensenar ? n.mov * 1000 + n.tramos : n.mov);
@@ -152,7 +156,7 @@ export function resolver(nivel, { maxMovimientos = 16, maxNodos = 600000, fracci
         while (s <= sMax + 1e-9) {
           const p = poseEnArco(n.x, n.y, n.th, delta, dir, s);
           const est = { x: p.x, y: p.y, rumbo: p.rumbo, v: 0, delta };
-          const d = libreHasta(est, todos);
+          const d = libreHasta(est, todos, inflado);
           if (d <= 0) break;
           libre = s;
           if (salir && objetivoCumplido(est, nivel).ok) {
@@ -233,7 +237,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const rapido = args.includes('--rapido');
   const salidaArg = args.find(a => a.startsWith('--salida='));
   const pedido = args.find(a => !a.startsWith('--'));
+  const otra = args.find(a => a.startsWith('--') && a !== '--rapido' && a !== '--guardar' && a !== salidaArg);
   const lista = pedido ? [nivelPorClave(pedido)] : NIVELES;
+  if (otra || !lista[0]) {
+    console.error(otra ? `No conozco ${otra}` : `No hay un nivel «${pedido}»: ${NIVELES.map(n => n.id).join(', ')}`);
+    process.exit(1);
+  }
   const salida = {};
   for (const nivel of lista) {
     const t0 = Date.now();
@@ -243,11 +252,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const prims = compactar(sol.primitivas);
     console.log(`${nivel.numero} ${nivel.id}: ${sol.movimientos} movimientos, ${prims.length} tramos, ${sol.expandidos} nodos, ${ms} ms`);
     for (const p of prims) console.log(`   ${p.dir > 0 ? 'adelante' : 'atrás   '} volante ${(p.delta * 180 / Math.PI).toFixed(1).padStart(6)}°  ${p.s.toFixed(2)} m`);
-    salida[nivel.id] = { movimientos: sol.movimientos, margen: MARGEN, tramos: prims };
+    salida[nivel.id] = { movimientos: sol.movimientos, margen: nivel.aire || MARGEN, tramos: prims };
   }
-  if (!pedido || salidaArg) {
+  const guardar = !pedido || salidaArg || args.includes('--guardar');
+  if (guardar && !rapido && lista.every(n => salida[n.id])) {
     const destino = salidaArg ? salidaArg.slice('--salida='.length) : fileURLToPath(new URL('../js/soluciones.js', import.meta.url));
-    writeFileSync(destino, modulo(salida));
+    const { SOLUCIONES } = await import('../js/soluciones.js');
+    const juntas = { ...(pedido && !salidaArg ? SOLUCIONES : {}), ...salida };
+    writeFileSync(destino, modulo(Object.fromEntries(NIVELES.filter(n => juntas[n.id]).map(n => [n.id, juntas[n.id]]))));
     console.log(`guardado en ${destino}`);
+  } else if (guardar) {
+    console.log(rapido ? 'Con --rapido no se guarda: esa maniobra no es la de «Ver cómo se hace».' : 'No se guardó nada: falta la solución de algún nivel.');
   }
 }

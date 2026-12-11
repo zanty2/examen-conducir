@@ -12,7 +12,9 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Script, createContext, runInContext } from 'node:vm';
 import { archivoEncabezados, encabezadosDe, leerEncabezados, politicaContenido } from '../herramientas/encabezados.mjs';
+import { imagenDeNivel, paginaDeNivel, paginaDeRuta } from '../herramientas/paginas-niveles.mjs';
 import { PUBLICO, conHuella, detalleDeFalla, pedidosDe, precacheDe } from '../herramientas/preparar-publicacion.mjs';
+import { NIVELES } from '../juego/js/niveles.js';
 import { DESTINO } from '../js/medicion.js';
 import { aplicarTraspaso, claveTraspasable, leerTraspaso, recibirTraspaso, rutaValida } from '../js/traspaso.js';
 import { esLinkDelJuego, leerRuta } from '../js/ruta.js';
@@ -201,6 +203,39 @@ function probarArmado() {
   check([...html404.matchAll(/\s(?:href|src)="([^"]+)"/g)].every(m => m[1].startsWith('/')), '404.html', 'rutas absolutas: se sirve en cualquier dirección que no existe');
   check(/<meta name="robots" content="noindex">/.test(html404) && /href="\/"/.test(html404) && /href="\/juego\/"/.test(html404) && /<h1>/.test(html404),
     '404.html', 'no se indexa y lleva a la portada y al juego');
+}
+
+// -------------------------------------------------------- páginas por nivel
+
+function probarPaginasDeNivel() {
+  console.log('— Una página por nivel del juego (/juego/<id>/) —');
+  const f = 'herramientas/paginas-niveles.mjs';
+  const html = leer('juego/index.html');
+  const deMeta = (p, nombre) => (p.match(new RegExp(`<meta (?:name|property)="${nombre}" content="([^"]*)"`)) || [])[1];
+  for (const n of NIVELES) {
+    const p = paginaDeNivel(html, n);
+    const url = `${NUEVO}juego/${n.id}/`;
+    check(!['css', 'js', 'img'].includes(n.id), f, `${n.id}: la dirección no pisa una carpeta del juego`);
+    check(deMeta(p, 'og:url') === url && p.includes(`<link rel="canonical" href="${url}">`), f, `${n.id}: su propia dirección`, deMeta(p, 'og:url'));
+    check(deMeta(p, 'og:title').startsWith(n.nombre) && p.includes(`<title>${deMeta(p, 'og:title')}</title>`), f, `${n.id}: su título`, deMeta(p, 'og:title'));
+    check(deMeta(p, 'og:description').startsWith(n.situacion) && deMeta(p, 'description') === deMeta(p, 'og:description'), f, `${n.id}: su situación en la descripción`);
+    check(deMeta(p, 'og:image') === NUEVO + imagenDeNivel(n) && deMeta(p, 'og:image:alt').startsWith(n.nombre), f, `${n.id}: su imagen`, deMeta(p, 'og:image'));
+    const png = existsSync(join(raiz, imagenDeNivel(n))) ? readFileSync(join(raiz, imagenDeNivel(n))) : null;
+    check(png && png.readUInt32BE(16) === 1200 && png.readUInt32BE(20) === 630 && png.length < 300 * 1024, imagenDeNivel(n),
+      'existe, mide 1200 × 630 y pesa menos de 300 KB (node juego/herramientas/generar-imagenes.mjs)');
+    // Se sirve una carpeta más abajo que la del juego: pide exactamente lo mismo.
+    const pedidos = t => [...t.matchAll(/\s(?:href|src)="([^"]+)"/g)].map(m => m[1]);
+    const enElJuego = pedidos(html).map(d => new URL(d, `${NUEVO}juego/`).href);
+    const enElNivel = pedidos(p).map(d => new URL(d, url).href);
+    const distintos = enElJuego.filter((d, i) => d !== enElNivel[i] && !d.startsWith(`${NUEVO}juego/#`) && d !== `${NUEVO}juego/`);
+    check(enElNivel.length === enElJuego.length && !distintos.length, f, `${n.id}: los mismos archivos y links que la página del juego`, distintos.join(', '));
+    check(pedidos(html).filter(d => d[0] === '#').join() === pedidos(p).filter(d => d[0] === '#').join(), f, `${n.id}: los links de la misma página siguen siendo internos (si no, «Juego» la recarga)`);
+  }
+  check(paginaDeRuta('/juego/cochera/', html) && ['/juego/', '/juego/cochera', '/juego/otra/', '/juego/js/', '/cochera/'].every(r => paginaDeRuta(r, html) === null),
+    f, 'solo las direcciones de los niveles tienen página');
+  let falla = '';
+  try { paginaDeNivel(html.replace('og:image"', 'og:otra"'), NIVELES[0]); } catch (e) { falla = e.message; }
+  check(/og:image/.test(falla), f, 'si la página del juego cambia de forma, avisa en vez de publicar a medias', falla);
 }
 
 // ----------------------------------------------------- links viejos del juego
@@ -406,6 +441,7 @@ export async function probar() {
   probarSinCodigoEnLinea();
   probarEncabezados();
   probarArmado();
+  probarPaginasDeNivel();
   probarLinksDelJuego();
   await probarMudanza();
   return fallos;

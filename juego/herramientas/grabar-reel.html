@@ -103,7 +103,10 @@
       // cuadros de 8 MB tardaba veinte veces más.
       const cuerpo = png ? await new Promise(listo => hoja.toBlob(listo, 'image/png')) : new Blob([ctx.getImageData(0, 0, ancho, alto).data]);
       const r = await fetch(`/cuadro?veces=${c.veces}`, { method: 'POST', body: cuerpo });
-      if (!r.ok) throw new Error(await r.text());
+      // La respuesta se lee siempre: si no, el navegador corta la conexión y abre otra por cada
+      // cuadro, y entre miles de conexiones alguna falla.
+      const queja = await r.text();
+      if (!r.ok) throw new Error(queja);
     }
   };
 </script>

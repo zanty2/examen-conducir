@@ -22,8 +22,8 @@ export function seccionDeQuiz(opts) {
 
 // Links viejos del juego, de cuando vivía en la raíz de sacaelregistro.com.ar:
 // #/cuadra, #/encerrado, #/cochera o #/1…#/3 (con /como o sin), y ?n=… en la
-// portada (por si un acortador perdía el fragmento). Mismas claves que
-// nivelDeRuta() de juego/js/niveles.js.
+// portada (por si un acortador perdía el fragmento). Solo los tres niveles que
+// había entonces: los que vinieron después nunca tuvieron links en la raíz.
 const NIVELES_DEL_JUEGO = ['1', '2', '3', 'cuadra', 'encerrado', 'cochera'];
 export function esLinkDelJuego(ruta, search = '') {
   const m = String(ruta || '').match(/^\/([^/]+)(\/como)?\/?$/);

@@ -829,6 +829,52 @@ try {
     await contexto.close();
   }
 
+  // ------------------------------------------------ una página por nivel del juego
+  {
+    const { contexto, pagina, errores } = await abrir();
+    await pagina.goto(`${BASE}juego/cochera/?r=reel03`);
+    const previa = await pagina.locator('meta[property="og:image"]').getAttribute('content');
+    ok(/\/juego\/img\/niveles\/cochera\.png$/.test(previa) && (await pagina.request.get(previa.replace('https://sacaelregistro.com.ar/', BASE))).ok(),
+      'el link de un nivel trae la imagen de ese nivel', previa);
+    await pagina.waitForFunction(() => window.__juego && window.__juego.nivel);
+    const llegada = await pagina.evaluate(() => ({ nivel: window.__juego.nivel.id, visita: window.__juego.eventos[0] }));
+    ok(llegada.nivel === 'cochera' && pagina.url() === `${BASE}juego/?r=reel03#/cochera`, 'entra directo al nivel y deja la dirección de siempre, con el ?r=', pagina.url());
+    ok(llegada.visita.ref === 'reel03' && llegada.visita.nivel_inicial === 'cochera', 'la visita cuenta el reel y el nivel');
+    ok(await pagina.evaluate(() => [...document.styleSheets].filter(h => h.cssRules.length > 50).length === 2)
+      && (await violaciones(pagina)).length === 0 && errores.length === 0, 'carga los estilos y los módulos una carpeta más abajo, sin chocar con la CSP', errores.join(' | '));
+    await pagina.locator('#b-menu').click();
+    await pagina.waitForFunction(() => !window.__juego.nivel);
+    ok(await pagina.locator('#lista-niveles a').count() > 2, 'desde ahí, «Niveles» lleva al menú');
+    await pagina.evaluate(() => { window.__marca = true; });
+    await pagina.locator('.site-header nav a[aria-current="page"]').click();
+    await pagina.waitForTimeout(300);
+    ok(await pagina.evaluate(() => window.__marca === true) && pagina.url() === `${BASE}juego/?r=reel03#/`, 'y «Juego» no recarga la página: sigue siendo la misma visita', pagina.url());
+    await contexto.close();
+  }
+
+  // ------------------------------------------------ el link que se comparte al ganar
+  {
+    const { contexto, pagina } = await abrir();
+    await pagina.addInitScript(() => {
+      Object.defineProperty(navigator, 'share', { configurable: true, value: async d => { window.__compartido = d; } });
+    });
+    await pagina.goto(`${BASE}juego/cuadra/?r=reel03`);
+    await pagina.waitForFunction(() => window.__juego && window.__juego.partida);
+    await pagina.evaluate(() => {   // el auto, bien estacionado: a los 0,5 s gana
+      const p = window.__juego.partida, z = p.nivel.objetivo.zona;
+      Object.assign(p.est, { x: z.cx + z.largo / 2 - 1, y: z.cy + 1.25, rumbo: -Math.PI / 2, v: 0, delta: 0 });
+    });
+    await pagina.locator('#panel [data-accion="compartir"]').click();
+    await pagina.waitForFunction(() => window.__compartido);
+    const { url, text } = await pagina.evaluate(() => window.__compartido);
+    ok(url === `${BASE}juego/cuadra/?r=compartido` && text.includes('Lugar en la cuadra'), '«Compartir» manda la página del nivel, con su vista previa', url);
+    await pagina.goto(url);
+    await pagina.waitForFunction(() => window.__juego && window.__juego.nivel);
+    const abre = await pagina.evaluate(() => ({ nivel: window.__juego.nivel.id, ref: window.__juego.eventos[0].ref }));
+    ok(abre.nivel === 'cuadra' && abre.ref === 'compartido', 'y ese link abre el nivel y se cuenta como compartido', JSON.stringify(abre));
+    await contexto.close();
+  }
+
   // ------------------------- tema antes de pintar y aviso de carga (sin la app)
   {
     const { contexto, pagina, errores } = await abrir({}, { cortar: /^\/js\/app\.js$/ });

@@ -46,7 +46,8 @@ mudanza: lleva a cada uno al dominio nuevo con su progreso. Ver [`PUBLICAR.md`](
   (escena espejada); `iniciar=1` salta el selector; `paso=N` (solo en guiado, 1…6 en el paralelo y 1…4 en
   los otros) arranca desde la pose con la que empieza ese paso. Ese intento no cuenta como mejor nota;
   `paso=1` o un número fuera de rango practican la maniobra completa. Lo usa "▶︎ Paso N" de la teoría.
-- `/juego/#/cuadra`, `#/encerrado`, `#/cochera` (o `#/1`…`#/3`, con `/como` para «Ver cómo se hace») — el juego.
+- `/juego/#/cochera` (o el `id` de otro nivel; con `/como`, «Ver cómo se hace») — el juego. `/juego/cochera/` es la
+  misma página con el título y la imagen de ese nivel, para compartirla: al abrirla queda `/juego/#/cochera`.
   Los links de cuando el juego ocupaba la raíz (`/?r=reel03#/cochera`, `#/3`, `?n=3`) llevan ahí con su `?r=`.
 - `/?r=examen-conducir#traspaso=…` — llegada desde el dominio viejo: `js/traspaso.js` guarda el progreso que trae
   (sin pisar el de acá; la práctica a medias, una sola vez) y deja la ruta original.
