@@ -14,6 +14,7 @@ import { icono } from '../../js/iconos.js';
 import { iniciarTema } from '../../js/tema.js';
 
 const $ = s => document.querySelector(s);
+const VISTA = $('meta[name="viewport"]').content;
 const NOMBRE_JUEGO = '¿Cómo salís de esta?';   // el juego (y la serie de reels)
 const MARCA = 'Sacá el registro';              // el sitio: sacaelregistro.com.ar
 const MOSTRAR_FPS = new URLSearchParams(location.search).has('fps');
@@ -113,6 +114,13 @@ function alternarHorizontal() {
   }
 }
 
+// Con dos dedos se agrandan el menú y Ajustes, como el resto del sitio. Manejando no: el
+// nivel quedaría con los botones afuera, y ni el lienzo ni los controles dejan achicarlo.
+// El maximum-scale devuelve a su tamaño lo que ya estaba agrandado.
+function permitirAgrandar(si) {
+  $('meta[name="viewport"]').content = si ? VISTA : `${VISTA}, maximum-scale=1, user-scalable=no`;
+}
+
 /* ------------------------------- rutas ------------------------------- */
 
 // `#/cochera/como` abre el nivel directo en «Ver cómo se hace» (sirve para
@@ -142,6 +150,7 @@ function mostrarMenu(mensaje = '') {
   nivel = null;
   partida = null;
   entrada.soltar();
+  permitirAgrandar(true);
   $('#app').hidden = true;
   document.body.classList.remove('jugando');
   $('#menu').hidden = false;
@@ -177,9 +186,11 @@ function abrirNivel(n) {
   $('#app').hidden = false;
   // Jugando, el juego ocupa la pantalla entera: sin el encabezado ni la barra del sitio.
   document.body.classList.add('jugando');
+  document.body.dataset.suelo = n.decorado.suelo;   // dónde van los carteles (juego.css)
   window.scrollTo(0, 0);
   cerrarAjustes();
   nivel = n;
+  permitirAgrandar(false);
   partida = crearPartida(n, { manejo });
   medir();
   pintor.fijarNivel(n);
@@ -232,6 +243,7 @@ function mostrarPanel(html, clase, punto) {
   p.className = `panel ${clase}`;
   p.innerHTML = html;
   p.hidden = false;
+  p.scrollTop = 0;   // el navegador recuerda cuánto se había desplazado el panel anterior
   puntoPanel = punto;
   panelDesde = performance.now();
   ubicarPanel();
@@ -438,6 +450,7 @@ function limpiarDemostracion() {
 // Texto del paso: «PASO 2 DE 6», qué hacer (con la parte en curso resaltada) y hasta dónde.
 function mostrarPaso(datos, k, parte = -1) {
   const paso = datos.pasos[k];
+  if (parte <= 0) $('#demo-texto').scrollTop = 0;   // paso nuevo (parte 0; en la guía, −1): la franja que no entra vuelve al título
   $('#demo-paso').textContent = `Paso ${k + 1} de ${datos.pasos.length}`;
   const ins = $('#demo-instruccion');
   ins.textContent = '';
@@ -627,6 +640,7 @@ function abrirAjustes(e) {
   h.querySelector('#aj-tope').value = ajustes.pxTope;
   pintarValoresAjustes();
   h.hidden = false;
+  permitirAgrandar(true);   // antes de tocar la hoja: si se fuerza el diseño con el zoom bloqueado, Chrome lo deja bloqueado
   h.querySelector('.hoja-contenido').scrollTop = 0;   // el navegador recuerda hasta dónde se había bajado
   fondoInerte(true);
   entrada.soltar();
@@ -638,6 +652,7 @@ function cerrarAjustes() {
   if (h.hidden) return;
   h.hidden = true;
   fondoInerte(false);
+  permitirAgrandar(!nivel);
   abrioAjustes.focus({ preventScroll: true });
 }
 
@@ -905,6 +920,7 @@ function arrancar() {
   medir();
   const inicial = nivelDeRuta(location.hash, location.search);
   medicion.visita({ nivel_inicial: inicial ? inicial.id : 'menu', como: /\/como\/?$/.test(location.hash), orientacion: orientacionActual() });
+  $('#carga').remove();   // entero: si tardó más de 12 s, adentro está el aviso de js/aviso-carga.js
   enrutar();
   requestAnimationFrame(t => { ultimoT = t; requestAnimationFrame(bucle); });
   // Para las pruebas automáticas en el navegador (solo lectura del estado).

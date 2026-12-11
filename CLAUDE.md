@@ -268,12 +268,13 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   imports. **Sin código ni estilos en línea** (lo exige la CSP; la suite lo controla): en el `<head>`,
   `js/tema-inicial.js` (script clásico, compartido con el juego) aplica el tema guardado antes de pintar, y después de
   `js/app.js`, `js/aviso-carga.js` vigila 12 s: si la app no arrancó (`window.__appLista`), el spinner se reemplaza
-  por un aviso con Reintentar. En el `<head>`: viewport con `viewport-fit=cover`, `manifest.webmanifest`,
-  `theme-color` claro (`#fbfaf7`) y oscuro (`#16181b`; `js/tema.js` los pisa con el `--superficie` del tema elegido
-  con el botón), `canonical`, Open Graph y `twitter:card` con `img/compartir.png` (1200 × 630, URL absoluta), favicon
-  `img/iconos/favicon-32.png` y `apple-touch-icon` de 180. Sin JavaScript, un `<noscript>` adentro de `#app` pide
-  activarlo. El título de la pestaña en la portada sale de `data-titulo-pestana` de la vista; en una tanda es "Ítem N
-  de T — <práctica>"; en el resto, "<h1> — Sacá el registro".
+  por un aviso con Reintentar. El juego usa el mismo archivo: ahí el spinner está en `#carga`, que
+  `juego/js/principal.js` saca entero al arrancar. En el `<head>`: viewport con `viewport-fit=cover`,
+  `manifest.webmanifest`, `theme-color` claro (`#fbfaf7`) y oscuro (`#16181b`; `js/tema.js` los pisa con el
+  `--superficie` del tema elegido con el botón), `canonical`, Open Graph y `twitter:card` con `img/compartir.png`
+  (1200 × 630, URL absoluta), favicon `img/iconos/favicon-32.png` y `apple-touch-icon` de 180. Sin JavaScript, un
+  `<noscript>` adentro de `#app` pide activarlo. El título de la pestaña en la portada sale de `data-titulo-pestana`
+  de la vista; en una tanda es "Ítem N de T — <práctica>"; en el resto, "<h1> — Sacá el registro".
 - `js/iconos.js` — íconos de línea (SVG en línea, mismo trazo, `currentColor`): preguntas, señales, examen,
   catálogo, estacionar, juego, trofeo, reloj, tendencia, estrella, pista, teclado y aviso, más los del juego
   (niveles, deshacer, reiniciar, horizontal, ajustes, repetición, compartir, objetivo, anterior, pausa,

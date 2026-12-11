@@ -37,8 +37,12 @@ html body.compacto {
   overscroll-behavior: none;
   touch-action: manipulation;
 }
+/* Tirar hacia abajo no recarga la página. Lo que se desplaza adentro (la hoja de
+   ajustes, el menú acostado) va sin overscroll-behavior: contain: con la pantalla
+   agrandada, no la dejaría recorrer con el dedo. */
 html:has(body.jugando),
-html:has(body.compacto) { overscroll-behavior: none; }
+html:has(body.compacto),
+html:has(#hoja-ajustes:not([hidden])) { overscroll-behavior: none; }
 
 #pantalla { position: relative; }
 body.jugando #pantalla,
@@ -186,13 +190,16 @@ body:has(#hoja-ajustes:not([hidden])) { overflow: hidden; }
 .aviso-meta { display: flex; align-items: flex-start; gap: .4rem; font-weight: 650; }
 .aviso-meta .ico { margin-top: .1em; vertical-align: 0; }
 
-/* paneles de choque y de victoria: la tarjeta (.panel) del sitio */
+/* paneles de choque y de victoria: la tarjeta (.panel) del sitio. Si no entra
+   en la escena (letra grande, zoom, pantalla baja), se desplaza con el dedo. */
 #panel {
   position: absolute;
   z-index: 6;
   left: 12px;
   right: 12px;
   bottom: 12px;
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
   margin: 0;
   padding: 1rem 1rem .9rem;
   box-shadow: var(--sombra-alta);
@@ -220,6 +227,11 @@ body:has(#hoja-ajustes:not([hidden])) { overflow: hidden; }
 .panel-gano .panel-botones { grid-template-columns: 1fr 1fr; }
 .panel-gano .panel-botones > .btn:not(.secundario),
 .panel-botones .boton-ancho { grid-column: 1 / -1; }
+/* parado, los que de a dos no entran (letra grande, pantalla angosta) van de a uno */
+body:not(.horizontal) .panel-botones { display: flex; flex-wrap: wrap; }
+body:not(.horizontal) .panel-botones .btn { flex: 1 1 0; }
+body:not(.horizontal) .panel-gano .panel-botones > .btn:not(.secundario),
+body:not(.horizontal) .panel-botones .boton-ancho { flex-basis: 100%; }
 
 .enlace {
   min-height: 0;
@@ -236,8 +248,10 @@ body:has(#hoja-ajustes:not([hidden])) { overflow: hidden; }
 
 #tostada {
   position: absolute;
+  z-index: 7;             /* arriba del panel: sale con el de victoria abierto */
+  pointer-events: none;   /* parado pisa el borde de «Compartir»: no le saca el segundo toque */
   left: 50%;
-  bottom: 16px;
+  bottom: 6px;            /* no corta el rótulo de los botones del panel */
   transform: translateX(-50%);
   max-width: 90%;
   padding: .45rem .9rem;
@@ -395,6 +409,7 @@ html body.repitiendo #app {
 
 .zona-botones-pedal {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);   /* todo el ancho: el centrado de .mando-zona los encoge */
   grid-template-rows: 1fr 1fr;
   gap: 6px;
   background: transparent;
@@ -471,7 +486,6 @@ body.compacto #menu {
   max-width: 1000px;
   height: 100%;
   overflow-y: auto;
-  overscroll-behavior: contain;
   padding: calc(12px + env(safe-area-inset-top, 0px)) 20px 14px;
   line-height: 1.35;
 }
@@ -547,7 +561,6 @@ body.compacto .menu-ayuda .menu-privacidad { display: none; }   /* acostado qued
   max-width: 520px;
   max-height: 92%;
   overflow-y: auto;
-  overscroll-behavior: contain;
   padding: 1.1rem 1rem calc(1rem + env(safe-area-inset-bottom));
   border: 1px solid var(--borde);
   border-bottom: 0;
@@ -577,6 +590,10 @@ body.compacto .menu-ayuda .menu-privacidad { display: none; }   /* acostado qued
 .rango { display: grid; gap: 6px; margin-bottom: 10px; }
 .rango output { color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
 .rango input { width: 100%; min-height: 0; margin: 0; accent-color: var(--azul); }
+/* En el forzado, Chromium decide si un arrastre mueve el deslizador con los ejes del
+   celular, salvo que el propio input tenga un rotate(): este no cambia nada a la vista.
+   Solo en el forzado: en vertical frenaría el desplazamiento de la hoja. */
+body.girado .rango input { transform: rotate(0deg); }
 .hoja-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 .sin-js { padding: 24px; text-align: center; }
@@ -693,7 +710,6 @@ body.horizontal #panel {
   bottom: auto;
   width: min(66%, 400px);
   max-height: calc(100% - 16px);
-  overflow-y: auto;
   padding: .75rem .75rem .65rem;
   transform: translateY(-50%);
 }
@@ -782,7 +798,7 @@ body.horizontal .hoja-botones .btn { padding: .5rem .7rem; font-size: .94rem; } 
 
 /* Demostración y guía en horizontal: los controles de la demostración van
    donde estaban los botones del HUD y la franja del paso, arriba de la escena
-   (en horizontal lo importante del nivel suele quedar abajo: cordón y lugares). */
+   (en la calle, acostado, lo importante del nivel queda abajo: cordón y lugares). */
 body.horizontal.demostrando .demo-barra { display: contents; }
 body.horizontal .demo-izq { grid-area: hudizq; padding: 2px 4px; }
 body.horizontal .demo-der { grid-area: hudder; justify-content: flex-end; padding: 2px 4px; }
@@ -792,7 +808,14 @@ body.horizontal .demo-texto {
   align-self: start;
   z-index: 5;
   max-width: 460px;
+  max-height: calc(100% - 16px);   /* si no entra (letra grande, zoom), se desplaza con el dedo */
+  overflow-y: auto;
   margin: 8px;
   box-shadow: var(--sombra-alta);
 }
 body.horizontal.guiando #datos { display: none; }
+
+/* En la cochera el auto anda por el pasillo, que queda arriba (acostado) o a la
+   izquierda (parado): los carteles van del lado de los autos de los vecinos. */
+body.horizontal[data-suelo="cochera"] .demo-texto { align-self: end; max-width: min(460px, 70%); }
+body[data-suelo="cochera"]:not(.horizontal) #datos { left: auto; right: 12px; top: auto; bottom: 12px; }

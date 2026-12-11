@@ -15,8 +15,8 @@ comandos se corren desde `web/`.
 HTML + Canvas 2D + módulos ES, sin dependencias externas ni compilación. Lo propio pesa ≈ 49 KB comprimido (157 KB sin
 comprimir) y la suite exige menos de 60 KB comprimido.
 
-Del sitio toma la hoja de estilos, los íconos de línea, el tema, la medición, la tipografía y dos imágenes (lista
-`DEL_SITIO` de la suite). Con eso suma ≈ 121 KB comprimido, y la suite exige menos de 140.
+Del sitio toma la hoja de estilos, los íconos de línea, el tema, la medición, el aviso de carga, la tipografía y dos
+imágenes (lista `DEL_SITIO` de la suite). Con eso suma ≈ 121 KB comprimido, y la suite exige menos de 140.
 
 La lógica pura (sin DOM) va separada del navegador para que las pruebas la ejecuten en Node.
 
@@ -41,7 +41,7 @@ La lógica pura (sin DOM) va separada del navegador para que las pruebas la ejec
 | `herramientas/generar-imagenes.mjs` | Regenera `img/compartir.png` (con `imagen-compartir.html`: el nivel 3 y su maniobra) e `img/icono-180.png`. Usa playwright-core. |
 | `herramientas/grabar-reel.mjs` | Graba un nivel en video vertical para los reels (ver «Clips para los reels»). `grabar-reel-escenas.js` dice qué se ve en cada cuadro y `grabar-reel.html` lo pinta. Usa playwright-core y ffmpeg. |
 | `test/test.mjs` | Suite base, sin dependencias: física, colisiones exactas, victoria, niveles, rutas, teclado (qué teclas son del juego y cuáles del navegador), que la solución de cada nivel gane con el motor, y reglas del código (ES2020, nada en línea, sin emojis, red solo para la medición, peso y lo que toma del sitio). |
-| `test/test-navegador.mjs` | Chromium con un celular táctil emulado y la CSP puesta: vertical, horizontal acostado y forzado (también con las medidas de Instagram), fluidez con la CPU 4× más lenta, dos dedos a la vez, el doble toque, solo con el teclado (y dónde queda el foco), la guía, la repetición y la medición. |
+| `test/test-navegador.mjs` | Chromium con un celular táctil emulado y la CSP puesta: vertical, horizontal acostado y forzado (también con las medidas de Instagram), fluidez con la CPU 4× más lenta, dos dedos a la vez, el doble toque, solo con el teclado (y dónde queda el foco), la guía (también con letra grande o zoom de página), los paneles en pantallas bajas, el zoom con dos dedos y el recorrido de lo agrandado, el aviso de carga, la repetición y la medición. |
 | `test/repeticion.mjs` | Juega una lista de tramos con el motor del juego, como un jugador. |
 
 Lo que usa del sitio, además de la hoja, la tipografía y las imágenes:
@@ -50,6 +50,8 @@ Lo que usa del sitio, además de la hoja, la tipografía y las imágenes:
   juego). Es lo único que usa la red.
 - `../js/tema-inicial.js`: aplica el tema guardado antes de pintar, en un archivo aparte por la CSP (desde la
   etapa 6). Lo cargan `../index.html` y `index.html`.
+- `../js/aviso-carga.js`: si a los 12 s el juego no arrancó, cambia «Cargando…» (`#carga`) por un aviso con
+  Reintentar. Es el mismo del teórico; al arrancar, `js/principal.js` saca `#carga` entero.
 - `../js/iconos.js` y `../js/tema.js`: los íconos de línea y el botón del tema.
 - `../sw.js`: guarda el juego para abrirlo sin conexión a quien ya pasó por el teórico (el juego no lo registra). Si se
   agrega, renombra o quita un módulo de `js/`, hay que actualizar su `PRECACHE`: lo pide la suite del sitio.
@@ -142,10 +144,16 @@ una por separado (se guarda):
   ▶︎ con U+FE0E). La suite lo controla.
 - HUD: niveles, título, deshacer (volver a la última parada), pista (ver cómo se hace), reiniciar (instantáneo),
   horizontal y ajustes (con la hoja abierta, el intento queda en pausa; la hoja abre siempre desde arriba). Píldora
-  con tiempo y movimientos. Etiqueta en cm al obstáculo más cercano (< 1 m) y sensor con pitidos.
+  con tiempo y movimientos, arriba a la izquierda (en la cochera, con el celular parado, abajo a la derecha: arriba
+  tapaba el auto contra la pared del fondo). Etiqueta en cm al obstáculo más cercano (< 1 m) y sensor con pitidos.
 - El cartel del nivel se va con el primer toque. Los paneles de choque y de victoria se ubican en la mitad de la
   escena opuesta al punto que hay que ver, también al girar el celular. En horizontal, el del choque es una franja
-  arriba o abajo con los tres botones en fila.
+  arriba o abajo con los tres botones en fila. Si no entran (letra grande, zoom, pantalla baja), se desplazan con el
+  dedo y abren desde el título.
+- **Zoom con dos dedos:** agranda el menú y Ajustes, como en el resto del sitio, y lo agrandado se recorre con el dedo.
+  Por eso la hoja de Ajustes y el menú acostado no llevan `overscroll-behavior: contain`: frena el arrastre en la caja
+  y la vista agrandada no se mueve. Manejando, el zoom está bloqueado (`permitirAgrandar()` en `js/principal.js`): un
+  nivel agrandado deja los botones afuera y no se puede achicar. No sacar ese bloqueo.
 - **Repetición** (botón del panel de victoria): el intento ganado, sin lo deshecho ni la espera de antes de arrancar,
   en pantalla completa sin HUD ni controles, para grabar la pantalla y armar reels. Las bandas oscuras de arriba y
   abajo quedan libres para textos. Un toque en la escena muestra «Ver otra vez» y «Salir» sin esperar el final.

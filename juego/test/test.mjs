@@ -644,6 +644,12 @@ function guiaSinLugar(n, demas) {
   ok(!/\son[a-z]+\s*=/i.test(html) && !/\sstyle\s*=/i.test(html) && !/<style\b/i.test(html)
     && [...html.matchAll(/<script\b([^>]*)>/gi)].every(m => /\ssrc=/.test(m[1])),
     'index.html sin código ni estilos en línea (lo exige la CSP del sitio publicado)');
+  ok(!/<meta name="viewport"[^>]*(user-scalable\s*=\s*(no|0)|maximum-scale)/.test(html),
+    'index.html deja agrandar la página con dos dedos (principal.js lo frena solo mientras se maneja)');
+  ok(/<div id="carga"><div class="estado-carga" role="status">/.test(html) && html.includes('<script src="../js/aviso-carga.js"></script>')
+    && readFileSync(new URL('../../js/aviso-carga.js', import.meta.url), 'utf8').includes('#carga .estado-carga')
+    && readFileSync(new URL('../js/principal.js', import.meta.url), 'utf8').includes("$('#carga').remove()"),
+    'mientras carga se ve «Cargando…» y, si un módulo no llega, el aviso con Reintentar');
   for (const f of archivos) {
     const fuente = readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8');
     ok(!/\son[a-z]+=["']|\sstyle=["']|setAttribute\(\s*['"](?:on|style)/i.test(fuente), `${f}: sin manejadores ni estilos en el HTML que arma (la CSP los bloquea)`);
@@ -692,7 +698,7 @@ function guiaSinLugar(n, demas) {
   // Desde la integración el juego toma del sitio los estilos, los íconos, el tema, la
   // tipografía de los títulos y las imágenes de la marca. La lista tiene que estar
   // completa: todo lo de ../ que pide index.html y todo módulo del sitio que se importa.
-  const DEL_SITIO = ['css/styles.css', 'js/tema-inicial.js', 'js/iconos.js', 'js/tema.js', 'js/medicion.js', 'fuentes/bricolage-grotesque.woff2', 'img/volante-96.png', 'img/iconos/favicon-32.png'];
+  const DEL_SITIO = ['css/styles.css', 'js/tema-inicial.js', 'js/aviso-carga.js', 'js/iconos.js', 'js/tema.js', 'js/medicion.js', 'fuentes/bricolage-grotesque.woff2', 'img/volante-96.png', 'img/iconos/favicon-32.png'];
   const pedidos = new Set();
   for (const m of html.matchAll(/(?:href|src)="\.\.\/([^"#?]+)/g)) {
     if (!m[1].endsWith('/') && !/apple-touch-icon/.test(m[1])) pedidos.add(m[1]);   // el de iOS solo se pide al agregar a inicio

@@ -242,6 +242,8 @@ try {
   await pagina.click('input[name="pedal"][value="botones"]');
   await pagina.click('#aj-listo');
   ok(await pagina.evaluate(() => !!document.querySelector('[data-boton="der"]') && !!document.querySelector('[data-boton="adelante"]')), 'ajustes: cambia a flechas y botones');
+  const anchos = await pagina.evaluate(() => ['.zona-botones-pedal', '[data-boton="adelante"]', '[data-boton="atras"]'].map(s => document.querySelector(s).getBoundingClientRect().width));
+  ok(anchos[1] >= 44 && anchos.every(x => Math.abs(x - anchos[0]) <= 1), 'los botones del pedal ocupan todo el ancho de su zona', anchos.map(Math.round).join(' '));
   await pagina.evaluate(() => { location.hash = '#/cochera'; });
   await pagina.waitForFunction(() => window.__juego.partida.nivel.id === 'cochera');
   const der = await centro(pagina, '[data-boton="der"]');
@@ -254,6 +256,16 @@ try {
   await esperar(500);
   e = await estado(pagina);
   ok(e.v === 0 && e.delta > 0.3, 'al soltar los botones frena y el volante queda girado');
+  // Con el segundo dedo: al primero Chromium le corrige la puntería hacia el botón más cercano.
+  const izq = await centro(pagina, '[data-boton="izq"]');
+  const zona = await centro(pagina, '.zona-botones-pedal');
+  await toques(cdp, 'touchStart', [{ x: izq.x, y: izq.y, id: 7 }]);
+  await toques(cdp, 'touchStart', [{ x: izq.x, y: izq.y, id: 7 }, { x: zona.x + zona.w / 2 - 10, y: adelante.y, id: 8 }]);
+  await esperar(300);
+  e = await estado(pagina);
+  await toques(cdp, 'touchEnd', []);
+  ok(e.v > 0.2, 'el pedal de botones responde también cerca del borde de su zona', `v ${e.v.toFixed(2)}`);
+  await esperar(500);
   const persiste = await pagina.evaluate(() => JSON.parse(localStorage.getItem('estacionar:ajustes')));
   ok(persiste.direccion === 'flechas' && persiste.pedal === 'botones', 'el esquema elegido queda guardado');
 
@@ -670,6 +682,16 @@ try {
     await pg.click('#b-ajustes-menu');
     const hoja = await sobra('.hoja-contenido');
     ok(menu <= 0 && hoja <= 0, `${nombre}: menú y ajustes sin desplazar`, `menú ${menu}px, ajustes ${hoja}px`);
+    // Los deslizadores siguen al dedo del 20 al 80 % de la pista, también con todo girado.
+    for (const sel of ['#aj-vmax', '#aj-tope']) {
+      const b = await centro(pg, sel);
+      const en = k => ({ x: b.x + (forzar ? 0 : b.w * k), y: b.y + (forzar ? b.h * k : 0), id: 9 });
+      await toques(caso.cdp, 'touchStart', [en(-0.3)]);
+      for (let i = 1; i <= 10; i++) { await toques(caso.cdp, 'touchMove', [en(-0.3 + i * 0.06)]); await esperar(16); }
+      await toques(caso.cdp, 'touchEnd', []);
+    }
+    const fino = await pg.evaluate(() => window.__juego.ajustes);
+    ok(fino.vMaxKmh >= 13 && fino.pxTope >= 180, `${nombre}: los deslizadores de Ajustes siguen al dedo`, `${fino.vMaxKmh} km/h, ${fino.pxTope} px`);
     await caso.contexto.close();
   }
 
@@ -850,6 +872,234 @@ try {
     const temaNuevo = await pg.evaluate(() => document.documentElement.dataset.tema);
     ok(sitio.secciones === 6 && sitio.actual === 'Juego' && sitio.barraAbajo && !!sitio.tema && temaNuevo !== sitio.tema,
       'el menú lleva la barra del sitio con «Juego» marcado y cambia de tema', `${JSON.stringify(sitio)} → ${temaNuevo}`);
+    await caso.contexto.close();
+  }
+
+  // Gana el nivel abierto con el auto en `pose`: de ahí sale de qué lado va el panel.
+  const ganarEn = async (pg, pose) => {
+    await pg.evaluate(q => {
+      const p = window.__juego.partida;
+      Object.assign(p.est, q, { v: 0, delta: 0 });
+      Object.assign(p, { movimientos: 3, enMarcha: true, tiempo: 12.3 });
+    }, pose);
+    await pg.waitForFunction(() => window.__juego.partida.estado === 'ganado' && !document.querySelector('#panel').hidden, null, { timeout: 4000 });
+  };
+
+  // Sin compartir propio (el navegador de Instagram en Android) se copia el link, y el aviso sale con
+  // el panel de victoria abierto: queda arriba del panel y no le saca los toques a «Compartir».
+  for (const [nombre, viewport, id, pose] of [
+    ['360 × 620', { width: 360, height: 620 }, 'encerrado', { x: 5, y: 5.4, rumbo: -Math.PI / 2 }],
+    ['360 × 620', { width: 360, height: 620 }, 'cochera', { x: 6.375, y: 1.9, rumbo: 0 }],
+    ['acostado 740 × 280', { width: 740, height: 280 }, 'cuadra', { x: 7.89, y: 10.375, rumbo: -Math.PI / 2 }],
+  ]) {
+    const caso = await abrir({ ...ANDROID, viewport });
+    const pg = caso.pagina;
+    await pg.addInitScript(() => {
+      delete Navigator.prototype.share;
+      navigator.clipboard.writeText = async t => { window.__copiado = t; };
+    });
+    await pg.goto(`${BASE}#/${id}`);
+    await pg.waitForFunction(() => window.__juego && window.__juego.partida);
+    await ganarEn(pg, pose);
+    await pg.tap('#panel [data-accion="compartir"]');
+    await pg.waitForSelector('#tostada:not([hidden])');
+    const visto = await pg.evaluate(() => {
+      const t = document.querySelector('#tostada'), r = t.getBoundingClientRect();
+      const b = document.querySelector('#panel [data-accion="compartir"]').getBoundingClientRect();
+      const boton = !!document.elementFromPoint(b.left + b.width / 2, b.bottom - 3).closest('[data-accion="compartir"]');
+      t.style.pointerEvents = 'auto';   // elementFromPoint saltea lo que no recibe toques
+      return { texto: t.textContent, entero: [0.1, 0.5, 0.9].every(k => document.elementFromPoint(r.left + r.width * k, r.top + r.height / 2) === t), boton, copiado: window.__copiado };
+    });
+    ok(visto.entero && visto.boton && /Link copiado/.test(visto.texto) && visto.copiado.includes(id), `${nombre}, ${id}: «Link copiado» se ve arriba del panel de victoria`, JSON.stringify(visto));
+    await caso.contexto.close();
+  }
+
+  // El panel de victoria que no entra se desplaza con el dedo hasta el último botón, y el de la victoria
+  // siguiente abre desde el título. Un 360 × 740 con el zoom de página al 150 y al 200 % mide 240 × 493 y 180 × 370.
+  for (const [nombre, viewport] of [
+    ['320 × 480', { width: 320, height: 480 }],
+    ['360 × 740 al 150 %', { width: 240, height: 493 }],
+    ['360 × 740 al 200 %', { width: 180, height: 370 }],
+  ]) {
+    const caso = await abrir({ ...ANDROID, viewport });
+    const pg = caso.pagina;
+    await pg.goto(`${BASE}#/cuadra`);
+    await pg.waitForFunction(() => window.__juego && window.__juego.partida);
+    const panel = () => pg.evaluate(() => {
+      const e = document.querySelector('#escena').getBoundingClientRect(), p = document.querySelector('#panel').getBoundingClientRect();
+      const entero = x => { const r = x.getBoundingClientRect(); return r.left >= p.left && r.right <= p.right && r.top >= Math.max(e.top, p.top) - 0.5 && r.bottom <= Math.min(e.bottom, p.bottom) + 0.5; };
+      return { x: p.left + p.width / 2, abajo: Math.min(e.bottom, p.bottom), titulo: entero(document.querySelector('.panel-titulo')), ultimo: entero([...document.querySelectorAll('#panel button')].pop()) };
+    });
+    await ganarEn(pg, { x: 7.89, y: 10.375, rumbo: -Math.PI / 2 });
+    const abre = await panel();
+    let llega = abre;
+    for (let i = 0; i < 10 && !llega.ultimo; i++) {
+      const y = llega.abajo - 10 - (i % 3) * 12;
+      await toques(caso.cdp, 'touchStart', [{ x: llega.x, y, id: 1 }]);
+      for (let k = 1; k <= 6; k++) { await toques(caso.cdp, 'touchMove', [{ x: llega.x, y: y - k * 16, id: 1 }]); await esperar(16); }
+      await toques(caso.cdp, 'touchEnd', []);
+      await esperar(150);
+      llega = await panel();
+    }
+    if (CAPTURAS) await pg.screenshot({ path: `${CAPTURAS}/panel-${viewport.width}x${viewport.height}.png` });
+    await pg.evaluate(() => document.querySelector('#panel [data-accion="reiniciar"]').click());
+    await ganarEn(pg, { x: 7.89, y: 10.375, rumbo: -Math.PI / 2 });
+    const otra = await panel();
+    ok(abre.titulo && !abre.ultimo && llega.ultimo && otra.titulo, `${nombre}: el panel de victoria se desplaza con el dedo hasta el último botón y el siguiente abre desde el título`,
+      JSON.stringify([abre, llega, otra].map(v => [v.titulo, v.ultimo])));
+    await caso.contexto.close();
+  }
+
+  // En la cochera el auto anda por el pasillo: la franja del paso (acostado) y la píldora con el tiempo
+  // (parado) van del lado de los autos de los vecinos, sin tapar ni el auto ni el lugar.
+  const tapado = (pg, cartel, paso = null) => pg.evaluate(async ([sel, k]) => {
+    const { calcularCamara, camaraAPantalla } = await import('./js/dibujo.js');
+    const { rectAuto } = await import('./js/fisica.js');
+    const { prepararDemostracion } = await import('./js/demostracion.js');
+    const { nivel, orientacion } = window.__juego;
+    const e = document.querySelector('#escena'), c = document.querySelector(sel), enEscena = c.offsetParent === e;
+    const x = c.offsetLeft - (enEscena ? 0 : e.offsetLeft), y = c.offsetTop - (enEscena ? 0 : e.offsetTop);
+    const camara = calcularCamara(nivel.encuadre, e.clientWidth, e.clientHeight, orientacion.horizontal);
+    const parte = r => {   // del rectángulo, cuánto queda debajo del cartel
+      let n = 0;
+      for (let i = 0; i < 72; i++) {
+        const u = ((i % 12 + 0.5) / 12 - 0.5) * r.largo, v = (((i / 12 | 0) + 0.5) / 6 - 0.5) * r.ancho;
+        const q = camaraAPantalla(camara, r.cx + u * Math.cos(r.ang) - v * Math.sin(r.ang), r.cy + u * Math.sin(r.ang) + v * Math.cos(r.ang));
+        if (q.x > x && q.x < x + c.offsetWidth && q.y > y && q.y < y + c.offsetHeight) n++;
+      }
+      return n / 72;
+    };
+    const autos = prepararDemostracion(nivel).cuadros.filter(q => k === null || q.mov === k);
+    return Math.max(parte({ ...nivel.objetivo.zona, ang: 0 }), ...autos.map(q => parte(rectAuto(q))));
+  }, [cartel, paso]);
+  for (const [nombre, viewport, forzar] of [
+    ['acostado 740 × 280', { width: 740, height: 280 }, false],
+    ['acostado 915 × 332', { width: 915, height: 332 }, false],
+    ['forzado 360 × 620', { width: 360, height: 620 }, true],
+    ['parado 360 × 620', { width: 360, height: 620 }, null],
+  ]) {
+    const caso = await abrir({ ...ANDROID, viewport });
+    const pg = caso.pagina;
+    await pg.goto(`${BASE}#/cochera`);
+    await pg.waitForFunction(() => window.__juego && window.__juego.partida);
+    if (forzar) await pg.click('#b-girar');
+    let peor = 0;
+    if (forzar === null) peor = await tapado(pg, '#datos');
+    else {
+      await pg.click('#b-como');
+      for (let k = 0; k < (await pg.evaluate(() => window.__juego.demo.pasos)); k++) {
+        if (k) await pg.click('[data-demo="siguiente"]');
+        await esperar(60);
+        peor = Math.max(peor, await tapado(pg, '#demo-texto', k));
+      }
+    }
+    ok(peor <= 0.02, `cochera, ${nombre}: ${forzar === null ? 'la píldora' : 'la franja del paso'} no tapa el auto ni el lugar`, `${Math.round(peor * 100)} %`);
+    if (CAPTURAS) await pg.screenshot({ path: `${CAPTURAS}/cochera-${forzar === null ? 'parado' : forzar ? 'forzado' : `acostado-${viewport.width}`}.png` });
+    await caso.contexto.close();
+  }
+
+  // Con la pantalla agrandada: arrastra con un dedo hasta que `sel` queda a la vista y lo toca.
+  // Devuelve la escala con que lo tocó (0 si no llegó a verlo).
+  const recorrerYTocar = async (pg, cdp, sel) => {
+    for (let i = 0; i < 20; i++) {
+      const r = await pg.evaluate(s => {
+        const v = visualViewport, b = document.querySelector(s).getBoundingClientRect();
+        return { x: b.left + b.width / 2 - v.offsetLeft, y: b.top + b.height / 2 - v.offsetTop, w: v.width, h: v.height, escala: v.scale };
+      }, sel);
+      const dx = r.x < 12 ? 1 : r.x > r.w - 12 ? -1 : 0, dy = r.y < 12 ? 1 : r.y > r.h - 12 ? -1 : 0;
+      if (!dx && !dy) {
+        await toques(cdp, 'touchStart', [{ x: r.x, y: r.y, id: 5 }]);
+        await esperar(40);
+        await toques(cdp, 'touchEnd', []);
+        await esperar(300);
+        return r.escala;
+      }
+      const a = { x: r.w * (0.5 - dx * 0.3), y: r.h * (0.5 - dy * 0.3) };   // del otro lado: lo de atrás sigue al dedo
+      await toques(cdp, 'touchStart', [{ ...a, id: 5 }]);
+      for (let k = 1; k <= 10; k++) { await toques(cdp, 'touchMove', [{ x: a.x + dx * r.w * 0.06 * k, y: a.y + dy * r.h * 0.06 * k, id: 5 }]); await esperar(16); }
+      await toques(cdp, 'touchEnd', []);
+      await esperar(300);
+    }
+    return 0;
+  };
+
+  // Con dos dedos se agrandan el menú y Ajustes, como el resto del sitio, y lo agrandado se recorre con el dedo.
+  // Manejando no: un nivel agrandado queda con los botones afuera y no se puede achicar.
+  {
+    const caso = await abrir(ANDROID);
+    const pg = caso.pagina;
+    const escala = async () => { await esperar(300); return pg.evaluate(() => visualViewport.scale); };
+    const pellizco = async y => {   // ya agrandada, el gesto caería afuera
+      if (await escala() === 1) await caso.cdp.send('Input.synthesizePinchGesture', { x: 180, y, scaleFactor: 2, relativeSpeed: 800, gestureSourceType: 'touch' });
+      return escala();
+    };
+    await pg.goto(BASE);
+    await pg.waitForFunction(() => window.__juego);
+    const menu = await pellizco(400);
+    await pg.evaluate(() => document.querySelector('#lista-niveles a').click());
+    const alAbrir = await escala();
+    const manejando = await pellizco(350);
+    await pg.evaluate(() => document.querySelector('#b-ajustes').click());
+    const enAjustes = await pellizco(400);
+    const listo = await recorrerYTocar(pg, caso.cdp, '#aj-listo');
+    const cerro = await pg.evaluate(() => document.querySelector('#hoja-ajustes').hidden);
+    if (!cerro) await pg.evaluate(() => document.querySelector('#aj-listo').click());
+    const alCerrar = await escala();
+    ok(menu > 1.5 && enAjustes > 1.5, 'con dos dedos se agrandan el menú y Ajustes', `${menu.toFixed(1)} y ${enAjustes.toFixed(1)}`);
+    ok(listo > 1.5 && cerro, 'agrandado, Ajustes se recorre con el dedo hasta «Listo», y tocarlo lo cierra', `escala al tocar ${listo.toFixed(1)}`);
+    ok(alAbrir === 1 && manejando === 1 && alCerrar === 1, 'al abrir el nivel y al cerrar Ajustes vuelve a su tamaño, y manejando no se agranda', [alAbrir, manejando, alCerrar].join(' '));
+    await caso.contexto.close();
+  }
+  // El menú forzado (acostado es igual: sin el encabezado del sitio y con su propio desplazamiento).
+  {
+    const caso = await abrir({ ...ANDROID, viewport: { width: 360, height: 620 } });
+    const pg = caso.pagina;
+    await pg.goto(BASE);
+    await pg.waitForFunction(() => window.__juego);
+    await pg.click('#b-girar-menu');
+    await caso.cdp.send('Input.synthesizePinchGesture', { x: 180, y: 310, scaleFactor: 2, relativeSpeed: 800, gestureSourceType: 'touch' });
+    await esperar(300);
+    const ajustes = await recorrerYTocar(pg, caso.cdp, '#b-ajustes-menu');
+    const abre = await pg.evaluate(() => !document.querySelector('#hoja-ajustes').hidden);
+    const listo = abre ? await recorrerYTocar(pg, caso.cdp, '#aj-listo') : 0;
+    const cierra = await pg.evaluate(() => document.querySelector('#hoja-ajustes').hidden);
+    ok(ajustes > 1.5 && abre && listo > 1.5 && cierra, 'forzado y agrandado, el menú se recorre con el dedo hasta «Controles y ajustes» y Ajustes, hasta «Listo»',
+      `escala ${ajustes.toFixed(1)} y ${listo.toFixed(1)}`);
+    await caso.contexto.close();
+  }
+
+  // Un módulo que no llega: «Cargando…» y, a los 12 s, el aviso con Reintentar (../js/aviso-carga.js).
+  {
+    const caso = await abrir({ ...ANDROID, serviceWorkers: 'block' });
+    const pg = caso.pagina;
+    const previos = errores.length;
+    let modulo = r => r.abort();
+    await caso.contexto.route('**/juego/js/geometria.js', r => modulo(r));
+    await pg.clock.install();
+    await pg.goto(`${BASE}#/cochera`);
+    const cargando = await pg.isVisible('#carga .estado-carga[role="status"]');
+    if (CAPTURAS) await pg.screenshot({ path: `${CAPTURAS}/cargando.png` });
+    await pg.clock.fastForward(12500);
+    const aviso = await pg.isVisible('#carga .estado-error[role="alert"] .btn');
+    if (CAPTURAS) await pg.screenshot({ path: `${CAPTURAS}/no-cargo.png` });
+    modulo = r => r.continue();
+    if (aviso) await pg.click('#carga .btn'); else await pg.reload();
+    await pg.waitForFunction(() => window.__juego && window.__juego.nivel, null, { timeout: 5000 }).catch(() => {});
+    const vuelve = await pg.evaluate(() => window.__juego && window.__juego.nivel.id);
+    ok(cargando && aviso && vuelve === 'cochera' && !(await pg.$('#carga')), 'si un módulo no llega: «Cargando…», a los 12 s Reintentar, y al tocarlo abre el nivel', JSON.stringify([cargando, aviso, vuelve]));
+    // Y si llega tarde, con el aviso ya puesto, el juego arranca y el aviso se va.
+    let llegar;
+    const tarde = new Promise(r => { llegar = r; });
+    modulo = async r => { await tarde; await r.continue(); };
+    await pg.goto('about:blank');
+    await pg.goto(BASE, { waitUntil: 'commit' });
+    await pg.waitForFunction(() => document.readyState === 'interactive');
+    await pg.clock.fastForward(12500);
+    const avisoTarde = await pg.isVisible('#carga .estado-error');
+    llegar();
+    await pg.waitForFunction(() => window.__juego, null, { timeout: 5000 }).catch(() => {});
+    ok(avisoTarde && await pg.isVisible('#menu') && !(await pg.$('.estado-carga, .estado-error')), 'si el módulo llega después del aviso, el juego arranca y el aviso se va');
+    errores.push(...errores.splice(previos).filter(x => !/ERR_FAILED/.test(x)));   // el corte a propósito
     await caso.contexto.close();
   }
 
@@ -1036,6 +1286,60 @@ try {
     const medir = await pg.evaluate(() => [localStorage.getItem('estacionar:medir'), window.__juego.medicionActiva, window.__juego.ajustes.guias]);
     ok(medir.join() === 'false,false,false', 'cambiar otro ajuste no vuelve a prender la medición apagada en otra pestaña', medir.join());
     await ctx.close();
+  }
+
+  // Con la letra grande o el zoom de página (740 × 360 al 200 % mide 370 × 180, y el forzado 360 × 640 al 150 %,
+  // 240 × 427) la franja de «Ver cómo se hace» no entra: queda en la pantalla con su ✕, el resto se ve con el
+  // dedo y cada paso empieza desde el título.
+  for (const [nombre, viewport, forzar] of [
+    ['acostado 740 × 360 al 200 %', { width: 370, height: 180 }, false],
+    ['forzado 360 × 640 al 150 %', { width: 240, height: 427 }, true],
+  ]) {
+    const caso = await abrir({ ...ANDROID, viewport });
+    const pg = caso.pagina;
+    await pg.goto(`${BASE}#/cochera`);
+    await pg.waitForFunction(() => window.__juego && window.__juego.partida);
+    if (forzar) await pg.click('#b-girar');
+    await pg.click('#b-como');
+    await pg.click('[data-demo="pausa"]');
+    const franja = () => pg.evaluate(() => {
+      const t = document.querySelector('#demo-texto'), r = t.getBoundingClientRect(), x = document.querySelector('#demo-cerrar').getBoundingClientRect();
+      const dentro = b => b.left >= -0.5 && b.top >= -0.5 && b.right <= innerWidth + 0.5 && b.bottom <= innerHeight + 0.5;
+      return { entra: dentro(r) && dentro(x), arriba: t.scrollTop, sobra: t.scrollHeight - t.clientHeight, r: { x: r.left, y: r.top, w: r.width, h: r.height }, cruz: { x: x.left + x.width / 2, y: x.top + x.height / 2 } };
+    });
+    const pasos = await pg.evaluate(() => window.__juego.demo.pasos);
+    const vistos = [];
+    let f;
+    for (let k = 0; k < pasos; k++) {
+      if (k) await pg.click('[data-demo="siguiente"]');
+      await esperar(60);
+      f = await franja();
+      const v = [f.entra, f.arriba];
+      if (f.sobra > 0) {   // el resto, con el dedo hacia arriba del jugador (en el forzado, hacia la derecha de la pantalla)
+        const { x, y, w, h } = f.r;
+        const a = forzar ? { x: x + w * 0.25, y: y + h / 2 } : { x: x + w / 2, y: y + h * 0.85 };
+        for (let n = 0; n < 3; n++) {
+          await toques(caso.cdp, 'touchStart', [{ ...a, id: 6 }]);
+          for (let i = 1; i <= 8; i++) { await toques(caso.cdp, 'touchMove', [{ x: a.x + (forzar ? w * 0.07 * i : 0), y: a.y - (forzar ? 0 : h * 0.09 * i), id: 6 }]); await esperar(16); }
+          await toques(caso.cdp, 'touchEnd', []);
+          await esperar(150);
+        }
+        v.push(await pg.evaluate(() => { const t = document.querySelector('#demo-texto'); return t.scrollHeight - t.clientHeight - t.scrollTop; }));
+      }
+      vistos.push(v);
+    }
+    await pg.click('[data-demo="anterior"]');   // de vuelta al título del último paso, para tocar la ✕
+    await pg.click('[data-demo="siguiente"]');
+    await esperar(60);
+    f = await franja();
+    await toques(caso.cdp, 'touchStart', [{ ...f.cruz, id: 6 }]);
+    await esperar(40);
+    await toques(caso.cdp, 'touchEnd', []);
+    await esperar(200);
+    const cierra = await pg.evaluate(() => !window.__juego.demo);
+    ok(vistos.every(([entra, arriba, falta = 0]) => entra && arriba === 0 && falta < 1) && vistos.some(v => v.length > 2) && cierra,
+      `cochera, ${nombre}: la franja del paso que no entra se desplaza con el dedo, con la ✕ a la vista, y cada paso empieza desde el título`, JSON.stringify(vistos.map(v => v.map(Number))));
+    await caso.contexto.close();
   }
 
   ok(externos.length === 0, 'ningún pedido sale del servidor local (sin clave y en la compu, la medición no manda)', externos.slice(0, 3).join(' '));
