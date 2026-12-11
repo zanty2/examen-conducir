@@ -12,7 +12,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Script, createContext, runInContext } from 'node:vm';
 import { archivoEncabezados, encabezadosDe, leerEncabezados, politicaContenido } from '../herramientas/encabezados.mjs';
-import { PUBLICO, pedidosDe } from '../herramientas/preparar-publicacion.mjs';
+import { PUBLICO, conHuella, detalleDeFalla, pedidosDe, precacheDe } from '../herramientas/preparar-publicacion.mjs';
 import { DESTINO } from '../js/medicion.js';
 import { aplicarTraspaso, claveTraspasable, leerTraspaso, recibirTraspaso, rutaValida } from '../js/traspaso.js';
 import { esLinkDelJuego, leerRuta } from '../js/ruta.js';
@@ -150,9 +150,34 @@ function probarArmado() {
       check(debajo(pedido) && existsSync(join(raiz, pedido)), 'herramientas/preparar-publicacion.mjs', `se publica lo que pide ${pagina}`, pedido);
     }
   }
-  const precache = [...(leer('sw.js').match(/const PRECACHE = \[([\s\S]*?)\];/) || [, ''])[1].matchAll(/'([^']+)'/g)].map(m => m[1]).filter(r => r !== './');
-  check(precache.length > 20 && precache.every(debajo), 'herramientas/preparar-publicacion.mjs', 'se publica todo lo que guarda el service worker',
-    precache.filter(r => !debajo(r)).join(', '));
+  // El interruptor de apagado (CLAUDE.md) no guarda nada: se publica tal cual.
+  const apagado = leer('dominio-viejo/sw.js');
+  check(conHuella(apagado, leer) === apagado, 'herramientas/preparar-publicacion.mjs', 'el service worker de apagado se publica sin tocar');
+  const sw = leer('sw.js');
+  if (/const PRECACHE = \[/.test(sw)) {
+    const precache = precacheDe(sw);
+    check(precache.length > 20 && precache.every(debajo), 'herramientas/preparar-publicacion.mjs', 'se publica todo lo que guarda el service worker',
+      precache.filter(r => !debajo(r)).join(', '));
+    // Sin la huella, la copia que guardó cada navegador no se renovaría nunca.
+    const contenido = new Map(precache.map(a => [a, leer(a)]));
+    const publicar = tocado => conHuella(sw, a => contenido.get(a) + (a === tocado ? '\n' : ''));
+    const publicado = publicar();
+    check(/^const VERSION_ARMAZON = '\d+-[0-9a-f]{12}';/m.test(publicado) && publicado === publicar(), 'herramientas/preparar-publicacion.mjs',
+      'el sw.js publicado lleva la huella de la copia (la misma si nada cambió)', (publicado.match(/^const VERSION_ARMAZON.*/m) || [''])[0]);
+    const iguales = precache.filter(a => publicar(a) === publicado);
+    check(!iguales.length, 'herramientas/preparar-publicacion.mjs', 'si cambia cualquier archivo de la copia, cambia la huella', iguales.join(', '));
+    try { new Script(publicado, { filename: 'publicar/sw.js' }); } catch (e) { check(false, 'herramientas/preparar-publicacion.mjs', 'el sw.js publicado es un script válido', e.message); }
+  }
+
+  // Si una suite falla, dice qué falló: el teórico informa por stderr y el juego por stdout.
+  for (const [caso, falla, detalle] of [
+    ['del teórico', { stdout: Buffer.from('— Ruta —\n'), stderr: Buffer.from('  ✘ js/ruta.js: lo que falló\n\n1 fallo(s).\n') }, '✘ js/ruta.js: lo que falló'],
+    ['del juego', { stdout: Buffer.from('✓ bien\n✗ lo que falló\n'), stderr: Buffer.from('') }, '✗ lo que falló'],
+    ['que se corta', { stdout: Buffer.from('— Ruta —\n'), stderr: Buffer.from('SyntaxError: Unexpected token\n') }, 'SyntaxError: Unexpected token'],
+  ]) {
+    const dicho = detalleDeFalla(falla);
+    check(dicho.includes(detalle) && !/✓|— Ruta/.test(dicho), 'herramientas/preparar-publicacion.mjs', `dice qué falló en una suite ${caso}`, JSON.stringify(dicho));
+  }
   const ignorado = leer('.gitignore');
   check(/^publicar\/$/m.test(ignorado) && /^\.wrangler\/$/m.test(ignorado), '.gitignore', 'publicar/ y .wrangler/ no van al repositorio');
 

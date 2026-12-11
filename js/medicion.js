@@ -3,14 +3,15 @@
 //
 // Para qué: saber cuánta gente llega (y desde qué reel), qué secciones y niveles
 // usa y si vuelve. Cada evento lleva un identificador al azar guardado en este
-// navegador (así se ve si la persona vuelve otro día) y uno de sesión. No se manda
-// nada personal y en PostHog se descarta la IP. Se apaga con una sola elección
-// para todo el sitio: la casilla del pie o la de los ajustes del juego.
+// navegador (así se ve si la persona vuelve otro día) y uno de sesión, que lleva
+// anotado el reel de origen. No se manda nada personal y en PostHog se descarta la
+// IP. Se apaga con una sola elección para todo el sitio: la casilla del pie o la de
+// los ajustes del juego.
 //
 // No sale nada a la red si falta la clave del proyecto, si se apagó, fuera del
 // sitio publicado (`DESTINO.dominios`: vistas previas, otras direcciones) o en la
-// compu, la red de la casa o Tailscale. Con `?medicion=prueba` se manda igual,
-// con los eventos marcados como prueba.
+// compu, la red de la casa o Tailscale. Con `?medicion=prueba` se manda igual, con
+// los eventos de toda esa visita marcados como prueba.
 
 export const DESTINO = {
   clave: 'phc_rJrX5rJUBLiDmA8yukdDrMdJjmsDTc6qLfdfidoi7D92',   // «Project token» de PostHog: pública por diseño (solo escribe)
@@ -25,7 +26,7 @@ export const DESTINO = {
 const PREFIJO = 'estacionar:';
 const SESION_MAX_MS = 30 * 60 * 1000;   // 30 minutos sin eventos: sesión nueva
 const REGISTRO_MAX = 60;
-const VERSION = '2026-12-10';
+const VERSION = '2026-12-11';
 const CAMPOS_UTM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
 
 // En la compu, la red de la casa o Tailscale no se mide (son pruebas).
@@ -137,7 +138,8 @@ export function leerActiva(almacen = almacenLocal()) {
 function enviarPorRed(url, cuerpo) {
   if (typeof fetch !== 'function') return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-  fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: cuerpo, credentials: 'omit' })
+  // keepalive: el pedido sale aunque la persona cierre o cambie de página enseguida.
+  fetch(url, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: cuerpo, credentials: 'omit' })
     .catch(() => { /* sin red o bloqueado: se pierde ese evento, el sitio sigue */ });
 }
 
@@ -158,34 +160,48 @@ export function crearMedicion({
   const publicado = !destino.dominios || esDelSitio(ubicacion.hostname, destino.dominios);
   const origen = leerOrigen(ubicacion.search);
   const registro = [];
+  // El identificador y la sesión se leen siempre de lo guardado, que otra página puede
+  // renovar o borrar. Acá quedan solo si no se pudieron guardar.
   let id = null;
   let sesion = null;
   // Sin almacenamiento (modo privado de algunos navegadores) la elección vale solo en esta página.
   let elegidaEnMemoria = null;
   const estaActiva = activa || (() => (elegidaEnMemoria === null ? leerActiva(almacen) : elegidaEnMemoria));
 
-  const conDestino = () => !!destino.clave && (prueba || (!local && publicado));
+  const conDestino = dePrueba => !!destino.clave && (dePrueba || (!local && publicado));
 
   function identificador() {
-    if (!id) {
-      const guardado = almacen.leer('id');
-      id = typeof guardado === 'string' && guardado ? guardado : uuidv7(ahora(), aleatorio);
-      almacen.escribir('id', id);
-    }
-    return id;
+    const guardado = id || almacen.leer('id');
+    if (typeof guardado === 'string' && guardado) return guardado;
+    const nuevo = uuidv7(ahora(), aleatorio);
+    almacen.escribir('id', nuevo);
+    id = almacen.leer('id') === nuevo ? null : nuevo;
+    return nuevo;
   }
 
-  function idSesion() {
+  // La sesión en curso; vacía si no hay o venció.
+  function leerSesion(t) {
+    const s = sesion || almacen.leer('sesion');
+    return s && typeof s.id === 'string' && t - s.ultimo < SESION_MAX_MS ? s : {};
+  }
+
+  // La renueva o abre otra. Lleva anotado el link por el que llegó la visita y si es una
+  // prueba, porque los links entre el juego y el teórico no llevan la consulta: así
+  // valen en las dos secciones, vencen con la sesión y se borran al apagar la medición.
+  function renovarSesion() {
     const t = ahora();
-    let s = sesion || almacen.leer('sesion');
-    if (!s || typeof s.id !== 'string' || !(t - s.ultimo < SESION_MAX_MS)) s = { id: uuidv7(t, aleatorio) };
+    const s = leerSesion(t);
+    if (!s.id) s.id = uuidv7(t, aleatorio);
     s.ultimo = t;
-    sesion = s;
+    if (Object.keys(origen).length) s.origen = origen;   // entero: no se mezclan dos links
+    if (prueba) s.prueba = true;
     almacen.escribir('sesion', s);
-    return s.id;
+    const guardada = almacen.leer('sesion');
+    sesion = guardada && guardada.id === s.id && guardada.ultimo === t ? null : s;
+    return s;
   }
 
-  function propiedadesBase() {
+  function propiedadesBase(s) {
     const e = entorno() || {};
     const d = describirEntorno(e.ua);
     const p = {
@@ -200,17 +216,17 @@ export function crearMedicion({
       $browser: d.navegador,
       $device_type: d.dispositivo,
       instagram: d.instagram,
-      ...origen,
+      ...s.origen,
       ...fijas,
     };
     if (e.pantallaAncho) { p.$screen_width = e.pantallaAncho; p.$screen_height = e.pantallaAlto; }
     if (e.ventanaAncho) { p.$viewport_width = e.ventanaAncho; p.$viewport_height = e.ventanaAlto; }
     if (e.instalada) p.instalada = true;
-    if (prueba) p.prueba = true;
+    if (s.prueba) p.prueba = true;
     return p;
   }
 
-  // Se olvidan el identificador y la sesión (en memoria y en el navegador).
+  // Se olvidan el identificador y la sesión, con su origen (en memoria y en el navegador).
   function olvidar() {
     id = null;
     sesion = null;
@@ -225,16 +241,17 @@ export function crearMedicion({
       sesion = null;
       return null;
     }
+    const s = renovarSesion();
     const cuerpo = {
       api_key: destino.clave,
       event: nombre,
       distinct_id: identificador(),
-      properties: { ...propiedadesBase(), ...props, $session_id: idSesion(), $process_person_profile: false },
+      properties: { ...propiedadesBase(s), ...props, $session_id: s.id, $process_person_profile: false },
       timestamp: new Date(ahora()).toISOString(),
     };
     registro.push({ evento: nombre, ...cuerpo.properties });
     if (registro.length > REGISTRO_MAX) registro.shift();
-    if (conDestino()) {
+    if (conDestino(s.prueba)) {
       try { enviar(`${destino.host.replace(/\/+$/, '')}/i/v0/e/`, JSON.stringify(cuerpo)); } catch (e) { /* nunca frena el sitio */ }
     }
     return cuerpo;
@@ -242,9 +259,12 @@ export function crearMedicion({
 
   return {
     evento,
-    // Una por pantalla: alimenta llegadas, orígenes, secciones y regreso.
+    // Una por pantalla: alimenta llegadas, orígenes, secciones y regreso. La página
+    // anterior va sin sus parámetros (fbclid, lo buscado en otro sitio).
     visita(props = {}) {
-      return evento('$pageview', { $referrer: referente || '$direct', $referring_domain: dominioDe(referente) || '$direct', ...props });
+      return evento('$pageview', {
+        $referrer: String(referente || '').split(/[?#]/)[0] || '$direct', $referring_domain: dominioDe(referente) || '$direct', ...props,
+      });
     },
     // La elección de la persona, para todo el sitio. Apagarla olvida el identificador
     // y la sesión; si la vuelve a prender, empieza con otro identificador.
@@ -257,7 +277,7 @@ export function crearMedicion({
     apagar: olvidar,
     registro,
     get activa() { return !!estaActiva(); },
-    get enviando() { return conDestino() && !!estaActiva(); },
+    get enviando() { return conDestino(prueba || leerSesion(ahora()).prueba) && !!estaActiva(); },
   };
 }
 

@@ -21,8 +21,8 @@ mudanza: lleva a cada uno al dominio nuevo con su progreso. Ver [`PUBLICAR.md`](
   14 pasos de teoría cuyos fotogramas se generan con el propio simulador, y práctica guiada o libre
   con coach, checklist y evaluación. Cada paso de la teoría se puede practicar suelto.
 - **Sin conexión:** app instalable (`manifest.webmanifest`, íconos en `img/iconos/`) con un service
-  worker propio (`sw.js`) que prioriza la red para el código y los datos y guarda las imágenes a medida
-  que se ven. El pie ofrece guardar de una vez las 137 señales.
+  worker propio (`sw.js`) que guarda el teórico y el juego, prioriza la red para el código y los datos y
+  guarda las imágenes a medida que se ven. El pie ofrece guardar de una vez las 137 señales.
 
 ## Rutas
 
@@ -103,8 +103,10 @@ mudanza: lleva a cada uno al dominio nuevo con su progreso. Ver [`PUBLICAR.md`](
     el resultado (`GUARDA_REPETIR_MS`).
 - `js/dom.js`, `js/tema.js` — utilidades de DOM y tema claro/oscuro.
 - `sw.js` — service worker: red primero (con tope de 3,5 s solo para la página) para navegación, JS, CSS y
-  JSON; caché primero para `img/`. `PRECACHE` tiene que coincidir con lo que carga la app (la suite lo
-  comprueba). El interruptor de apagado de emergencia está en [`CLAUDE.md`](CLAUDE.md).
+  JSON; caché primero para `img/`. `PRECACHE` tiene que coincidir con lo que cargan el teórico y el juego
+  (la suite lo comprueba). Al publicar, la herramienta le pone a `sw.js` la huella de esos archivos: si
+  cambió alguno, la copia se renueva entera, y rige al cerrar las pestañas del sitio. El interruptor de
+  apagado de emergencia está en [`CLAUDE.md`](CLAUDE.md).
 - `herramientas/convertir_senales_webp.mjs` — regenera los `.webp` de las señales (necesita `cwebp`) y el
   volante de 96 px (`sips`, macOS).
 
@@ -172,7 +174,7 @@ El juego tiene su propia suite, también sin dependencias: `node juego/test/test
 En un navegador de verdad (Chromium sin ventana, con playwright-core y la CSP puesta), sin que nada salga de la compu:
 
 ```bash
-node test/test-navegador.mjs              # sitio: CSP, links viejos del juego, traspaso, aviso de carga
+node test/test-navegador.mjs              # sitio: CSP, links viejos del juego, reel de origen, sin conexión, traspaso, aviso de carga
 node test/test-navegador.mjs --publicar   # lo mismo sobre publicar/, más la 404
 node juego/test/test-navegador.mjs        # el juego
 ```

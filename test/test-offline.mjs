@@ -151,8 +151,8 @@ function referenciasHtml(html) {
   const refs = [];
   for (const m of html.matchAll(/\b(?:src|href)\s*=\s*"([^"]+)"/g)) {
     if (/^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(m[1])) continue; // https:, data:, #ancla
-    if (/\/$/.test(m[1])) continue; // otra página del sitio (juego/): se guarda al visitarla
-    refs.push(m[1].replace(/[?#].*$/, ''));
+    const ref = m[1].replace(/[?#].*$/, '');
+    if (!ref.endsWith('/')) refs.push(ref); // las páginas (juego/, ../) van aparte
   }
   return refs;
 }
@@ -164,17 +164,18 @@ function importsJs(fuente) {
   return refs;
 }
 
-// Lo que el service worker tiene que guardar para abrir la app sin conexión:
-// './', lo que referencia index.html, todos los módulos que alcanza js/app.js,
-// los JSON de data/ que piden esos módulos y los íconos del manifest.
+// Lo que el service worker tiene que guardar para abrir el sitio sin conexión: las
+// dos páginas (el teórico y el juego), lo que referencian, todos los módulos que
+// alcanzan, los JSON de data/ que piden esos módulos y los íconos del manifest.
 export function precacheEsperado() {
-  const esperado = new Set(['./']);
-  const html = leer('index.html');
+  const esperado = new Set(['./', 'juego/']);
   const pendientes = [];
-  for (const ref of referenciasHtml(html)) {
-    const rel = relative(raiz, resolve(raiz, ref)).split('\\').join('/');
-    if (rel.endsWith('.js')) pendientes.push(rel);
-    else esperado.add(rel);
+  for (const pagina of ['index.html', 'juego/index.html']) {
+    for (const ref of referenciasHtml(leer(pagina))) {
+      const rel = relative(raiz, resolve(raiz, dirname(pagina), ref)).split('\\').join('/');
+      if (rel.endsWith('.js')) pendientes.push(rel);
+      else esperado.add(rel);
+    }
   }
   while (pendientes.length) {
     const rel = pendientes.shift();
@@ -225,12 +226,13 @@ function probarServiceWorker() {
     const esperado = precacheEsperado();
     const faltan = [...esperado].filter(r => !lista.includes(r));
     const sobran = lista.filter(r => !esperado.has(r));
-    check(!faltan.length, 'sw.js', 'PRECACHE incluye todo lo que usa la app (index.html, módulos de app.js, data/ e íconos)', `faltan: ${faltan.join(', ')}`);
-    check(!sobran.length, 'sw.js', 'PRECACHE no guarda nada que la app no use', `sobran: ${sobran.join(', ')}`);
+    check(!faltan.length, 'sw.js', 'PRECACHE incluye todo lo que usa el sitio (las dos páginas con sus módulos, data/ e íconos)', `faltan: ${faltan.join(', ')}`);
+    check(!sobran.length, 'sw.js', 'PRECACHE no guarda nada que el sitio no use', `sobran: ${sobran.join(', ')}`);
     check(new Set(lista).size === lista.length, 'sw.js', 'PRECACHE sin repetidos');
     for (const r of lista) {
       check(!/[?#]/.test(r), 'sw.js', 'PRECACHE sin ?v ni anclas (se busca con ignoreSearch)', r);
-      if (r !== './') check(existsSync(join(raiz, r)) && statSync(join(raiz, r)).isFile(), 'sw.js', 'cada archivo de PRECACHE existe', r);
+      const archivo = join(raiz, r.endsWith('/') ? `${r}index.html` : r);
+      check(existsSync(archivo) && statSync(archivo).isFile(), 'sw.js', 'cada archivo de PRECACHE existe', r);
     }
   }
   // Sintaxis: script clásico válido y nada más nuevo que ES2020.
@@ -255,7 +257,8 @@ function probarServiceWorker() {
   check(/ignoreSearch: true/.test(sw), 'sw.js', 'busca en la caché con ignoreSearch');
   check(/request\.method !== 'GET'\) return/.test(sw) && /url\.origin !== self\.location\.origin/.test(sw), 'sw.js', 'no intercepta lo que no es GET ni lo de otro origen');
   check(/res\.status === 200 && res\.type === 'basic'/.test(sw), 'sw.js', 'solo guarda respuestas 200 del mismo origen');
-  check(/skipWaiting\(\)/.test(sw) && /clients\.claim\(\)/.test(sw), 'sw.js', 'skipWaiting y clients.claim');
+  check(/clients\.claim\(\)/.test(codigo), 'sw.js', 'clients.claim: rige desde la primera visita');
+  check(!/skipWaiting/.test(codigo), 'sw.js', 'sin skipWaiting: la versión nueva no reemplaza a la anterior en plena carga (mezclaría la página de una con los módulos de la otra)');
   check(/caches\.delete\(/.test(sw) && /const ARMAZON = `\$\{PREFIJO\}armazon-v\$\{VERSION_ARMAZON\}`/.test(sw), 'sw.js', 'caché con versión y activate que borra las viejas');
   check(/startsWith\(dirImagenes\) \? cachePrimero\(event\) : redPrimero\(event\)/.test(sw), 'sw.js', 'caché primero para img/, red primero para lo demás');
   // Registro desde la app.
@@ -274,7 +277,7 @@ function entornoSw() {
   const almacen = new Map(); // nombre → Map(clave → respuesta)
   const relojes = [];
   const pedidos = [];
-  const modos = []; // cache: de cada fetch del service worker
+  const modos = []; // cache: de cada pedido del service worker
   let red = () => Promise.reject(new TypeError('sin red'));
   const respuesta = (cuerpo, { status = 200, type = 'basic' } = {}) => ({ cuerpo, status, type, clone() { return respuesta(cuerpo, { status, type }); } });
   const url = x => (typeof x === 'string' ? x : x.url);
@@ -284,7 +287,7 @@ function entornoSw() {
     const m = almacen.get(nombre);
     return {
       put: (k, r) => { m.set(url(k), r); return Promise.resolve(); },
-      addAll: reqs => { for (const r of reqs) m.set(url(r), respuesta(`precache ${url(r)}`)); return Promise.resolve(); },
+      addAll: reqs => { for (const r of reqs) { modos.push(r.cache); m.set(url(r), respuesta(`precache ${url(r)}`)); } return Promise.resolve(); },
     };
   };
   const caches = {
@@ -306,7 +309,7 @@ function entornoSw() {
     clients: { claim: () => Promise.resolve() },
   };
   const contexto = createContext({
-    self, caches, URL, Promise, Response: { error: () => ({ error: true }) },
+    self, caches, URL, Promise, Response: { error: () => ({ error: true }), redirect: destino => ({ destino }) },
     Request: function Request(u, init) { this.url = u; this.cache = init && init.cache; },
     fetch: (req, init) => { pedidos.push(url(req)); modos.push(init && init.cache); return red(req); },
     setTimeout: (f, ms) => { relojes.push({ f, ms, vivo: true }); return relojes.length - 1; },
@@ -346,52 +349,39 @@ async function probarServiceWorkerSimulado() {
   await (await evento('install')).terminar();
   const armazon = [...almacen.keys()].find(n => n.startsWith(`${prefijo}armazon-v`) && /-v\d+$/.test(n) && n !== `${prefijo}armazon-v0`);
   check(armazon && lista.every(r => almacen.get(armazon).has(new URL(r, `${origen}/`).href)), archivo, 'install guarda todo PRECACHE');
+  check(sw.modos.length === lista.length && sw.modos.every(m => m === 'no-cache'), archivo,
+    "install pide con cache: 'no-cache' (lo último del servidor, sin bajar de nuevo lo que no cambió)", [...new Set(sw.modos)].join());
   await (await evento('activate')).terminar();
   check(!almacen.has(`${prefijo}armazon-v0`) && almacen.has('otra-app') && almacen.has(armazon), archivo, 'activate borra solo las cachés viejas propias');
 
-  // Red primero: responde la red y se actualiza la copia (sin ?v).
+  const copiaDe = ruta => `precache ${origen}/${ruta}`;
+  const foto = () => JSON.stringify([...almacen.get(armazon)].map(([k, r]) => [k, r.cuerpo]));
+  const recienInstalada = foto();
+
+  // Red primero.
   sw.ponerRed(() => Promise.resolve(respuesta('app nueva')));
   let e = await evento('fetch', { request: pedido('js/app.js?v=99') });
   check((await e.respondio).cuerpo === 'app nueva', archivo, 'con red, el JS llega de la red');
   await e.terminar();
-  check(almacen.get(armazon).get(`${origen}/js/app.js`).cuerpo === 'app nueva', archivo, 'la copia se actualiza con la clave sin ?v');
   // Sin red: la copia guardada.
   sw.ponerRed(() => Promise.reject(new TypeError('sin red')));
   e = await evento('fetch', { request: pedido('js/app.js?v=100') });
-  check((await e.respondio).cuerpo === 'app nueva', archivo, 'sin red, el JS sale de la caché (ignoreSearch)');
-  // Página rápida: llega de la red y actualiza la copia de ./
+  check((await e.respondio).cuerpo === copiaDe('js/app.js'), archivo, 'sin red, el JS sale de la caché (ignoreSearch)');
+  // Página rápida: llega de la red.
   sw.ponerRed(() => Promise.resolve(respuesta('index nuevo')));
   e = await evento('fetch', { request: pedido('', { mode: 'navigate' }), resultingClientId: 'rapida' });
   check((await e.respondio).cuerpo === 'index nuevo', archivo, 'con red, la página llega de la red');
   await e.terminar();
-  check(almacen.get(armazon).get(`${origen}/`).cuerpo === 'index nuevo', archivo, 'la página que llegó de la red actualiza la copia');
-  // Página lenta: pasado el tope, la copia; la respuesta tardía no se guarda.
+  // Página lenta: pasado el tope, la copia.
   let soltar;
   sw.ponerRed(() => new Promise(r => { soltar = r; }));
   e = await evento('fetch', { request: pedido('', { mode: 'navigate' }), resultingClientId: 'lenta' });
   await esperas();
   check(sw.relojes.some(r => r.vivo && r.ms <= 4000), archivo, 'la navegación tiene un tope de ~3,5 s');
   sw.disparar();
-  check((await e.respondio).cuerpo === 'index nuevo', archivo, 'si la página tarda, responde la copia');
+  check((await e.respondio).cuerpo === copiaDe(''), archivo, 'si la página tarda, responde la copia');
   soltar(respuesta('index tardío'));
   await e.terminar();
-  check(almacen.get(armazon).get(`${origen}/`).cuerpo === 'index nuevo', archivo,
-    'la respuesta tardía de una página servida desde la copia no se guarda (no queda un index nuevo con módulos viejos)');
-  // Pasado el tope y sin copia, se sigue esperando la red, y esa respuesta sí se guarda.
-  sw.relojes.length = 0;
-  sw.ponerRed(() => new Promise(r => { soltar = r; }));
-  e = await evento('fetch', { request: pedido('js/estacionamiento/nuevo.js', { mode: 'navigate' }), resultingClientId: 'sin-copia' });
-  const sinCopia = almacen.get(armazon).get(`${origen}/`);
-  almacen.get(armazon).delete(`${origen}/`);
-  await esperas();
-  sw.disparar();
-  await esperas();
-  soltar(respuesta('página sin copia'));
-  check((await e.respondio).cuerpo === 'página sin copia', archivo, 'sin copia, la página lenta llega de la red aunque pase el tope');
-  await e.terminar();
-  check(almacen.get(armazon).get(`${origen}/js/estacionamiento/nuevo.js`)?.cuerpo === 'página sin copia', archivo, 'y esa respuesta se guarda');
-  almacen.get(armazon).delete(`${origen}/js/estacionamiento/nuevo.js`);
-  almacen.get(armazon).set(`${origen}/`, sinCopia);
   // …y el resto de esa carga sale de la copia aunque la red ya responda: una sola versión.
   sw.pedidos.length = 0;
   sw.ponerRed(() => Promise.resolve(respuesta('dom nuevo')));
@@ -414,19 +404,54 @@ async function probarServiceWorkerSimulado() {
   e = await evento('fetch', { request: pedido('data/preguntas.json'), clientId: 'normal' });
   check((await e.respondio).cuerpo.startsWith('precache'), archivo, 'con un 503 y copia guardada, responde la copia');
   await e.terminar();
-  check(almacen.get(armazon).get(`${origen}/data/preguntas.json`).cuerpo.startsWith('precache'), archivo, 'un 503 no pisa la copia');
   e = await evento('fetch', { request: pedido('js/sin-copia.js'), clientId: 'normal' });
   check((await e.respondio).status === 503, archivo, 'con un 503 y sin copia, la respuesta llega tal cual');
-  // Un 404 no se guarda.
   sw.ponerRed(() => Promise.resolve(respuesta('no está', { status: 404 })));
   e = await evento('fetch', { request: pedido('js/nuevo.js') });
   check((await e.respondio).status === 404, archivo, 'un 404 llega tal cual');
   await e.terminar();
-  check(!almacen.get(armazon).has(`${origen}/js/nuevo.js`), archivo, 'un 404 no se guarda');
-  // Navegación sin red a una ruta sin copia: la de ./
+  // Sin red, cada página abre su propia copia.
   sw.ponerRed(() => Promise.reject(new TypeError('sin red')));
-  e = await evento('fetch', { request: pedido('index.html', { mode: 'navigate' }) });
-  check((await e.respondio).cuerpo === 'index nuevo', archivo, 'sin red, la navegación abre la copia de ./');
+  for (const [ruta, pagina] of [['?r=reel02', ''], ['index.html', ''], ['juego/?r=reel02', 'juego/'], ['juego/index.html', 'juego/']]) {
+    e = await evento('fetch', { request: pedido(ruta, { mode: 'navigate' }) });
+    const r = await e.respondio;
+    check(r.cuerpo === copiaDe(pagina), archivo, `sin red, /${ruta} abre su propia copia`, r.cuerpo || 'error de red');
+  }
+  // Sin la barra final, a la dirección con la barra (como el servidor) y sin pasar por la red.
+  sw.pedidos.length = 0;
+  for (const [ruta, destino] of [['juego', 'juego/'], ['juego?r=reel04', 'juego/?r=reel04']]) {
+    e = await evento('fetch', { request: pedido(ruta, { mode: 'navigate' }) });
+    const r = await e.respondio;
+    check(r.destino === `${origen}/${destino}` && !sw.pedidos.length, archivo, `/${ruta} lleva a /${destino} también sin red`, r.destino || 'error de red');
+  }
+  // Una página sin copia no se reemplaza por la portada: en otra carpeta sus rutas no andan.
+  const sinCopia = () => evento('fetch', { request: pedido('otra/', { mode: 'navigate' }) });
+  let r = await (await sinCopia()).respondio;
+  check(r.error === true, archivo, 'sin red ni copia, la página da error de red (no la portada rota)', r.cuerpo);
+  sw.ponerRed(() => Promise.resolve(respuesta('caído', { status: 503 })));
+  r = await (await sinCopia()).respondio;
+  check(r.status === 503 && r.cuerpo === 'caído', archivo, 'con un 503 y sin copia, la página llega tal cual (no la portada rota)', r.cuerpo);
+  sw.relojes.length = 0;
+  sw.ponerRed(() => new Promise(res => { soltar = res; }));
+  e = await sinCopia();
+  await esperas();
+  sw.disparar();
+  await esperas();
+  soltar(respuesta('página sin copia'));
+  r = await e.respondio;
+  check(r.cuerpo === 'página sin copia', archivo, 'sin copia, la página lenta llega de la red aunque pase el tope', r.cuerpo);
+  await e.terminar();
+  // Después de publicar se corta la señal en plena carga: llegan la página y app.js, no los demás módulos.
+  const llegan = [`${origen}/`, `${origen}/js/app.js?v=99`];
+  sw.ponerRed(req => (llegan.includes(req.url) ? Promise.resolve(respuesta('versión nueva')) : Promise.reject(new TypeError('sin red'))));
+  for (const [ruta, mode] of [['', 'navigate'], ['js/app.js?v=99', 'cors'], ['js/ruta.js', 'cors']]) {
+    e = await evento('fetch', { request: pedido(ruta, { mode }), clientId: 'cortada', resultingClientId: 'cortada' });
+    await e.respondio;
+    await e.terminar();
+  }
+  check(foto() === recienInstalada, archivo, 'la copia queda como se instaló, de una sola versión: nada de lo que llega después la toca',
+    [...almacen.get(armazon)].filter(([, x]) => !x.cuerpo.startsWith('precache')).map(([k]) => k.replace(origen, '')).join(' '));
+  sw.ponerRed(() => Promise.reject(new TypeError('sin red')));
   e = await evento('fetch', { request: pedido('js/nada.js') });
   check((await e.respondio).error === true, archivo, 'sin red ni copia, error de red');
 

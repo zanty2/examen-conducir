@@ -1,14 +1,16 @@
-// Service worker: la práctica sigue funcionando sin conexión.
+// Service worker: el teórico y el juego siguen funcionando sin conexión.
 //
 // - Código y datos (navegación, JS, CSS, JSON): RED PRIMERO. Si la red
-//   responde, se usa y se actualiza la copia; si falla o da un error del
-//   servidor (5xx), se usa la copia guardada. Así no hay que versionar nada
-//   para publicar: si la página responde antes del tope, llega lo último.
+//   responde, se usa; si falla o da un error del servidor (5xx), se usa la
+//   copia guardada. Si la página responde antes del tope, llega lo último.
+// - La copia es siempre de una sola versión: se guarda entera al instalar y
+//   nada de lo que llega después la toca. Los imports entre módulos no llevan
+//   ?v y mezclar un módulo nuevo con uno viejo rompe el enlace de exports. Para
+//   renovarla no hay que versionar nada a mano: preparar-publicacion.mjs le
+//   pone a VERSION_ARMAZON la huella de lo que se guarda, y si cambió, el
+//   navegador instala la copia nueva, que rige al cerrar las pestañas del sitio.
 // - Solo la navegación tiene tope (TOPE_RED_MS). Si la página sale de la
-//   copia, el resto de esa carga también: los imports entre módulos no llevan
-//   ?v y mezclar un módulo nuevo con uno viejo rompe el enlace de exports. Por
-//   lo mismo, la respuesta tardía de esa página no se guarda: la versión nueva
-//   llega entera en la próxima visita con buena conexión.
+//   copia, el resto de esa carga también, para no mezclar versiones.
 // - Imágenes (img/): CACHÉ PRIMERO. Cada señal queda guardada la primera
 //   vez que se ve (o con "Guardar las señales…" del pie). Si falta la copia,
 //   se pide con cache: 'no-cache', para no guardar la versión vieja que el
@@ -20,7 +22,7 @@
 // Apagado de emergencia: ver "Interruptor de apagado" en CLAUDE.md.
 'use strict';
 
-const VERSION_ARMAZON = 1;
+const VERSION_ARMAZON = 1;   // al publicar, '1-<huella de la copia>'
 const VERSION_IMAGENES = 1;
 // Desde la mudanza a sacaelregistro.com.ar (2026-12): en el dominio viejo las
 // cachés se llamaban examen-conducir-* (las borra dominio-viejo/sw.js).
@@ -29,9 +31,9 @@ const ARMAZON = `${PREFIJO}armazon-v${VERSION_ARMAZON}`;
 const IMAGENES = `${PREFIJO}imagenes-v${VERSION_IMAGENES}`;
 const TOPE_RED_MS = 3500;
 
-// Lo que hace falta para abrir la app sin conexión. test/test-offline.mjs
-// comprueba que coincida con index.html, el grafo de imports de js/app.js,
-// los JSON de data/ y los íconos del manifest.
+// Lo que hace falta para abrir el sitio sin conexión. test/test-offline.mjs
+// comprueba que coincida con las dos páginas, los módulos que importan, los
+// JSON de data/ y los íconos del manifest.
 const PRECACHE = [
   './',
   'css/styles.css',
@@ -68,26 +70,42 @@ const PRECACHE = [
   'js/tema-inicial.js',
   'js/tema.js',
   'js/traspaso.js',
+  'juego/',
+  'juego/css/juego.css',
+  'juego/js/almacen.js',
+  'juego/js/demostracion.js',
+  'juego/js/dibujo.js',
+  'juego/js/entrada.js',
+  'juego/js/fisica.js',
+  'juego/js/geometria.js',
+  'juego/js/niveles.js',
+  'juego/js/partida.js',
+  'juego/js/principal.js',
+  'juego/js/soluciones.js',
+  'juego/js/sonido.js',
   'manifest.webmanifest',
 ];
 
 const base = self.registration.scope;
 const dirImagenes = new URL('img/', base).href;
+const juegoSinBarra = new URL('juego', base).href;
 
-// Clave sin ?v ni #: una sola copia por archivo.
+// Clave sin ?v, # ni index.html: una sola copia por archivo.
 function clave(url) {
   const u = new URL(url);
-  return u.origin + u.pathname;
+  return u.origin + u.pathname.replace(/\/index\.html$/, '/');
 }
 
 function guardable(res) {
   return res && res.status === 200 && res.type === 'basic';
 }
 
+// 'no-cache': lo último del servidor, sin volver a bajar lo que no cambió.
+// Sin skipWaiting: si la versión nueva reemplazara a la anterior en plena carga,
+// la página sería de una y sus módulos de la otra.
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(ARMAZON)
-    .then(cache => cache.addAll(PRECACHE.map(ruta => new Request(new URL(ruta, base).href, { cache: 'reload' }))))
-    .then(() => self.skipWaiting()));
+    .then(cache => cache.addAll(PRECACHE.map(ruta => new Request(new URL(ruta, base).href, { cache: 'no-cache' })))));
 });
 
 self.addEventListener('activate', event => {
@@ -98,11 +116,10 @@ self.addEventListener('activate', event => {
     .then(() => self.clients.claim()));
 });
 
+// Una página sin copia no se reemplaza por la portada: sus rutas relativas no
+// andan en otra carpeta.
 function desdeCache(request) {
-  return caches.match(clave(request.url), { ignoreSearch: true }).then(res => {
-    if (res || request.mode !== 'navigate') return res;
-    return caches.match(base, { ignoreSearch: true }); // p. ej. /index.html → la copia de ./
-  });
+  return caches.match(clave(request.url), { ignoreSearch: true });
 }
 
 // Clientes (pestañas) cuya página salió de la copia guardada: sus JS, CSS y
@@ -115,37 +132,24 @@ function redPrimero(event) {
   if (!navegacion && event.clientId && cargasDesdeCopia.has(event.clientId)) {
     return desdeCache(request).then(res => res || fetch(request));
   }
-  let terminar;
-  event.waitUntil(new Promise(resolver => { terminar = resolver; }));
   const red = fetch(request);
   return new Promise(resolver => {
     let listo = false;
-    // Se responde una sola vez. La copia se actualiza solo con la respuesta
-    // de la red que se usó: si la página ya salió de la copia, una respuesta
-    // tardía no se guarda (dejaría un index.html nuevo junto a módulos viejos).
+    // Se responde una sola vez.
     const responder = (res, deLaCopia) => {
-      if (!res || listo) return false;
+      if (!res || listo) return;
       listo = true;
       if (deLaCopia && navegacion && event.resultingClientId) cargasDesdeCopia.add(event.resultingClientId);
-      if (!deLaCopia && guardable(res)) {
-        const copia = res.clone();
-        caches.open(ARMAZON).then(cache => cache.put(clave(request.url), copia)).then(terminar, terminar);
-      } else {
-        terminar();
-      }
       resolver(res);
-      return true;
     };
-    const copiaO = alternativa => desdeCache(request).then(res => {
-      if (responder(res, true) || !alternativa) return; // sin copia al vencer el tope: se sigue esperando la red
-      if (!responder(alternativa, false)) terminar();
-    });
+    // Sin copia ni alternativa (al vencer el tope) se sigue esperando la red.
+    const copiaO = alternativa => desdeCache(request).then(res => responder(res || alternativa, !!res));
     // Sin tope para JS, CSS y JSON: si tardan, se espera (como sin service worker).
     const espera = navegacion ? setTimeout(() => { copiaO(null); }, TOPE_RED_MS) : null;
     red.then(res => {
       clearTimeout(espera);
       if (res.status >= 500) copiaO(res); // caída del servidor: mejor la copia
-      else if (!responder(res, false)) terminar();
+      else responder(res, false);
     }, () => {
       clearTimeout(espera);
       copiaO(Response.error());
@@ -169,5 +173,10 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || request.headers.has('range')) return;
+  // /juego, sin la barra final: a /juego/, como el servidor, pero también sin conexión.
+  if (clave(request.url) === juegoSinBarra) {
+    event.respondWith(Response.redirect(`${juegoSinBarra}/${url.search}`));
+    return;
+  }
   event.respondWith(url.href.startsWith(dirImagenes) ? cachePrimero(event) : redPrimero(event));
 });

@@ -1,6 +1,7 @@
 // El sitio en un navegador de verdad (Chromium sin ventana, con playwright-core) y con
 // los encabezados del sitio publicado, la CSP incluida (herramientas/servir.mjs): que
-// la CSP no frene nada, los links viejos del juego, el traspaso del progreso desde
+// la CSP no frene nada, los links viejos del juego, el reel de origen en las dos
+// secciones, el sitio sin conexión, el traspaso del progreso desde
 // examen-conducir.vercel.app de punta a punta, el tema guardado antes de pintar, el
 // aviso de carga y la página sin JavaScript.
 //
@@ -138,7 +139,56 @@ try {
     }
     const eventos = await pagina.evaluate(() => window.__juego.eventos);
     ok(eventos.some(e => e.ref === 'reel01'), 'el ?r= del reel llega a la medición del juego');
+    ok(eventos.some(e => e.$referrer === BASE) && eventos.every(e => !/\?/.test(e.$referrer || '')),
+      'la medición no manda los parámetros de la página anterior', [...new Set(eventos.map(e => e.$referrer).filter(Boolean))].join(' '));
     ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
+    await contexto.close();
+  }
+
+  // ------------------------- el reel de origen, al pasar de una sección a la otra
+  for (const [entrada, toques] of [['juego/?r=reel02#/', ['Preguntas', 'Juego']], ['?r=reel02', ['Juego', 'Preguntas']]]) {
+    const { contexto, pagina } = await abrir();
+    await pagina.goto(`${BASE}${entrada}`);
+    const refs = [];
+    for (const seccion of toques) {
+      await pagina.locator('nav[aria-label="Secciones"] a', { hasText: seccion }).click();
+      await pagina.waitForFunction(s => (s === 'Juego' ? window.__juego : window.__appLista) && window.__medicion.eventos.length > 0, seccion);
+      refs.push(`${seccion}: ${[...new Set(await pagina.evaluate(() => window.__medicion.eventos.map(e => String(e.ref))))]}`);
+    }
+    ok(refs.join() === toques.map(s => `${s}: reel02`).join(), `entrando por /${entrada}, las dos secciones conservan el reel de origen`, refs.join(', '));
+    await contexto.close();
+  }
+
+  // ------------------------------------- sin conexión, con el service worker
+  // Sin abrir(): las rutas de Playwright no ven lo que pide el service worker.
+  {
+    const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 } });
+    contexto.on('request', r => { if (new URL(r.url()).hostname !== '127.0.0.1') externos.push(r.url()); });
+    const pagina = await contexto.newPage();
+    await pagina.goto(BASE);
+    await lista(pagina);
+    await pagina.waitForFunction(() => navigator.serviceWorker.controller);
+    // Una versión nueva (acá, el mismo sw.js en otra dirección) se instala y no toma la pestaña abierta.
+    const estadoNueva = await pagina.evaluate(async () => {
+      const registro = await navigator.serviceWorker.register('sw.js?otra-version');
+      const nueva = registro.installing || registro.waiting || registro.active;
+      const rato = ms => new Promise(listo => setTimeout(listo, ms));
+      while (nueva.state === 'installing') await rato(50);
+      await rato(500);
+      return nueva.state;
+    });
+    ok(estadoNueva === 'installed', 'una versión nueva del service worker espera a que se cierre el sitio (no mezcla versiones en plena carga)', estadoNueva);
+    await contexto.setOffline(true);
+    for (const direccion of ['juego/', 'juego']) {
+      await pagina.goto(`${BASE}${direccion}?r=reel02#/cochera`).catch(() => {});
+      await pagina.waitForFunction(() => window.__juego && window.__juego.nivel, null, { timeout: 10000 }).catch(() => {});
+      const sinRed = await pagina.evaluate(() => ({ nivel: window.__juego && window.__juego.nivel.id, url: location.href, hojas: document.styleSheets.length }));
+      ok(sinRed.nivel === 'cochera' && sinRed.hojas === 2 && sinRed.url === `${BASE}juego/?r=reel02#/cochera`,
+        `sin conexión, /${direccion} abre el juego aunque no se haya visitado (no la portada rota)`, sinRed.url.replace(BASE, '/'));
+    }
+    await pagina.goto(`${BASE}#/preguntas`);
+    const teorico = await lista(pagina).then(() => pagina.locator('h1').first().innerText(), () => 'no arranca');
+    ok(teorico !== 'no arranca', 'y el teórico también abre', teorico);
     await contexto.close();
   }
 

@@ -420,7 +420,8 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
     `encabezadosDe()` lo lee como Cloudflare (lo usan `servir.mjs` y las pruebas).
   - `herramientas/preparar-publicacion.mjs` — corre las dos suites y, si pasan, arma `publicar/` con la lista
     cerrada `PUBLICO` (sin pruebas, herramientas, documentos ni `dominio-viejo/`) y el `_headers`. Comprueba que
-    esté todo lo que piden las páginas y lo que guarda el service worker, y los límites de Cloudflare.
+    esté todo lo que piden las páginas y lo que guarda el service worker, y los límites de Cloudflare. Todo se copia
+    tal cual, menos `sw.js`, que sale con la huella de su copia. Si una suite falla, dice qué falló.
   - `wrangler.jsonc` — el Worker `sacaelregistro` (solo archivos estáticos) con `publicar/`, `"404-page"` (no
     «single-page-application»: devolvería la portada con 200 para una imagen que falta, y el service worker la
     guardaría), sin `workers.dev` y con `sacaelregistro.com.ar` y `www`.
@@ -503,30 +504,39 @@ física, niveles, pantallas, controles, interfaz y «Ver cómo se hace») está 
 
 ## Sin conexión: service worker
 
-`sw.js` (sin dependencias, ES2020) guarda la app para abrirla sin conexión:
+`sw.js` (sin dependencias, ES2020) guarda el teórico y el juego para abrirlos sin conexión:
 
-- **Código y datos** (navegación, JS, CSS, JSON): **red primero**. Si la red responde, se usa y se actualiza
-  la copia (`sacaelregistro-armazon-v<VERSION_ARMAZON>`); si falla o da 5xx, se usa la copia. Así, publicar no
-  exige versionar nada: si la página responde antes del tope, llega lo último. Con la red más lenta que el tope
-  se sigue viendo la versión guardada hasta una visita con mejor conexión.
+- **Código y datos** (navegación, JS, CSS, JSON): **red primero**. Si la red responde, se usa; si falla o da 5xx,
+  se usa la copia (`sacaelregistro-armazon-v<VERSION_ARMAZON>`). Si la página responde antes del tope, llega lo
+  último. Con la red más lenta que el tope se ve la versión guardada, y la nueva se instala mientras tanto.
+- **La copia es siempre de una sola versión:** se guarda entera al instalar y nada de lo que llega después la toca.
+  No hay que versionar nada a mano: `preparar-publicacion.mjs` le pone a `VERSION_ARMAZON` la huella de los archivos
+  de `PRECACHE`; si cambió alguno, cambia `sw.js` y el navegador instala la copia nueva (pide con `no-cache`: lo que
+  no cambió no se vuelve a bajar).
+- **La copia nueva rige cuando se cierran todas las pestañas del sitio.** `sw.js` no llama a `skipWaiting()` a
+  propósito: si la versión nueva tomara una visita por la mitad, la página saldría de una y sus módulos de la otra, y
+  no arrancaría. Con red no se nota (el código llega de la red). El interruptor de apagado sí lo llama.
 - Solo la **navegación** tiene tope (`TOPE_RED_MS` = 3,5 s). Si la página sale de la copia, el resto de esa carga
   también (`cargasDesdeCopia`), porque los imports entre módulos no llevan `?v` y mezclar versiones rompe los exports.
-  Por lo mismo, la respuesta tardía de esa página **no se guarda**: un `index.html` nuevo junto a módulos viejos
-  sería la mezcla que se quiere evitar.
+  Una página sin copia da el error de red del navegador, nunca la portada: sus rutas relativas no andan en otra
+  carpeta. `/juego`, sin la barra final, lleva a `/juego/` con su `?r=` sin pasar por la red.
 - **Imágenes** (`img/`): **caché primero** (`sacaelregistro-imagenes-v<VERSION_IMAGENES>`). Cada señal queda
   guardada la primera vez que se ve o con "Guardar señales sin conexión" del pie. Si falta la copia se pide con
   `cache: 'no-cache'`: el `_headers` deja `img/` un día (y una semana más de `stale-while-revalidate`) en la caché
   HTTP, y sin eso el service worker nuevo guardaría la imagen vieja aunque se haya subido `VERSION_IMAGENES`.
-- Solo GET del mismo origen, sin `Range`, y respuestas 200; la copia se guarda sin `?v` ni `#`.
-- `PRECACHE` lista lo necesario para abrir sin conexión. `test-offline.mjs` la compara con lo que referencia
-  `index.html`, el **grafo real de imports** desde `js/app.js`, los JSON que piden esos módulos y los íconos del
-  manifest: **si se agrega, renombra o quita un módulo JS (o un recurso de `index.html`), la suite falla hasta
-  actualizar `PRECACHE`**. Es a propósito.
+- Solo GET del mismo origen y sin `Range`. La copia se busca sin `?v`, `#` ni `index.html`, y de las imágenes solo se
+  guardan las respuestas 200.
+- `PRECACHE` lista lo necesario para abrir sin conexión el teórico y el juego. `test-offline.mjs` la compara con lo
+  que referencian `index.html` y `juego/index.html`, el **grafo real de imports** desde sus módulos, los JSON que
+  piden y los íconos del manifest: **si se agrega, renombra o quita un módulo de `js/` o de `juego/js/` (o un recurso
+  de esas páginas), la suite falla hasta actualizar `PRECACHE`**. Es a propósito.
 - Al activarse borra las cachés `sacaelregistro-*` de otras versiones (hasta la etapa 6 eran `examen-conducir-*`: las
-  del dominio viejo las borra la mudanza). Subir `VERSION_ARMAZON` solo hace falta
-  si cambia la forma de guardar; `VERSION_IMAGENES`, al corregir una imagen con el mismo nombre.
-- En local funciona en `http://localhost:8742`: después de cambiar de rama, recargar sin caché o, desde las
-  herramientas del navegador, "Unregister" y "Clear site data".
+  del dominio viejo las borra la mudanza). `VERSION_ARMAZON` no se sube a mano (la huella la pone
+  `preparar-publicacion.mjs`), salvo que cambie la forma de guardar; `VERSION_IMAGENES` se sube al corregir una imagen
+  con el mismo nombre (a quien ya la tenía guardada le llega al cerrar las pestañas del sitio y volver a entrar).
+- En local funciona en `http://localhost:8742`, pero ahí `sw.js` va sin huella y la copia no se renueva sola: para
+  probar sin conexión después de un cambio, "Unregister" y "Clear site data" en las herramientas del navegador. Para
+  verla como en producción: `preparar-publicacion.mjs` y `node herramientas/servir.mjs --publicar`.
 
 ### Interruptor de apagado (emergencia)
 
@@ -571,24 +581,28 @@ con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teóri
   por página: la arranca `js/app.js` (o `juego/js/principal.js`) con `iniciarMedicion()` y los módulos mandan
   con `medir()`.
 - **Identidad:** un número al azar (UUID v7) en `localStorage` (`estacionar:id`) y una sesión que dura hasta
-  30 minutos sin eventos (`estacionar:sesion`). Eventos anónimos (`$process_person_profile: false`), sin el
-  user agent entero y sin los parámetros de la dirección ni de la ruta (la búsqueda del catálogo no sale).
+  30 minutos sin eventos (`estacionar:sesion`). La sesión lleva anotados el link por el que llegó la visita (`ref` y
+  `utm_*`; uno nuevo reemplaza al anterior) y si es una prueba: así valen en las dos secciones. Eventos anónimos
+  (`$process_person_profile: false`), sin el user agent entero y sin los parámetros de la dirección, de la página
+  anterior (`$referrer`) ni de la ruta (la búsqueda del catálogo no sale).
   Las claves conservan el prefijo del juego publicado: no se pierde el regreso de quien ya jugó.
 - **Aviso y apagado:** en el pie, la casilla «Medición anónima de uso, sin datos personales» (oculta hasta que
   arranca la app) y una línea en «ⓘ Información» con el detalle; en el juego, el aviso del menú (en vertical) y la
-  casilla de Ajustes («Privacidad»; «Restablecer» no la toca). **Es una sola elección para todo el sitio** (`estacionar:medir`): apagarla borra el identificador y
-  la sesión, y prenderla de nuevo empieza otro identificador. Se respeta la que alguien apagó en el juego
-  publicado antes de la integración (`estacionar:ajustes` con `medir: false`), que pasa a la clave nueva. Para
-  no contarse, el dueño la apaga en sus dispositivos.
+  casilla de Ajustes («Privacidad»; «Restablecer» no la toca). **Es una sola elección para todo el sitio** (`estacionar:medir`):
+  apagarla borra el identificador y la sesión (con su origen y la marca de prueba), y prenderla de nuevo empieza otro
+  identificador, también en las páginas que quedaron abiertas. Se respeta la que alguien apagó en el juego publicado
+  antes de la integración (`estacionar:ajustes` con `medir: false`), que pasa a la clave nueva. Para no contarse, el
+  dueño la apaga en sus dispositivos.
 - **Cuándo no sale nada:** sin la clave (`DESTINO.clave`), con la medición apagada, en la compu, la red de la
   casa o Tailscale, y fuera del sitio publicado (`DESTINO.dominios`: `sacaelregistro.com.ar` con sus
   subdominios y `examen-conducir.vercel.app`; una vista previa de Vercel no cuenta). **Si el sitio se sirve en
-  otra dirección, sumarla a `DESTINO.dominios`.** Con `?medicion=prueba` se manda igual, marcado
-  `prueba: true` (PostHog lo filtra de los informes). Toda comprobación automática contra el sitio publicado
-  va con `?medicion=prueba`.
-- **Eventos.** Todos llevan `ref` y `utm_*` si la visita llegó por el link de un reel, e `instalada` si se
-  abrió la app instalada. Las visitas, las prácticas, el simulador y todos los del juego llevan además
-  `seccion` (`portada`, `preguntas`, `senales`, `examen`, `catalogo`, `estacionamiento` o `juego`):
+  otra dirección, sumarla a `DESTINO.dominios`.** Con `?medicion=prueba` se manda igual y toda la
+  visita queda marcada `prueba: true`, también al pasar a la otra sección (PostHog lo filtra de los informes). Toda
+  comprobación automática contra el sitio publicado va con `?medicion=prueba`.
+- **Eventos.** Todos llevan `ref` y `utm_*` si la visita llegó por el link de un reel, en las dos secciones (para
+  contar llegadas por reel: personas o sesiones, no eventos), e `instalada` si se abrió la app instalada. Las
+  visitas, las prácticas, el simulador y todos los del juego llevan además `seccion` (`portada`, `preguntas`,
+  `senales`, `examen`, `catalogo`, `estacionamiento` o `juego`):
   - `$pageview` por pantalla, con `ruta` (`/preguntas`, `/continuar`, `/resultado`, `/simulador`…). La misma
     ruta seguida no se repite y los pasos de la teoría no cuentan aparte.
   - `practica_iniciada` y `practica_terminada`, con `tipo` (`preguntas`, `senales`, `examen` o `errores`),
@@ -602,7 +616,8 @@ con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teóri
     - `nivel_abierto`, con `desde`: `link`, `menu`, `siguiente` o `navegacion`.
     - `nivel_ganado`, con movimientos, segundos, intentos, toques, `con_guia` y `record`.
     - `demostracion_abierta`, con `desde`: `link`, `boton`, `toque` o `victoria`.
-    - `guia_iniciada`, con el porcentaje de la demostración que se vio.
+    - `guia_iniciada`, con hasta dónde había llegado la demostración, en porcentaje (saltar pasos la adelanta y
+      repetirla la vuelve a 0).
     - `compartido`.
 - **Pruebas:** `test/test-medicion.mjs` (dentro de `node test/test.mjs`) y las del juego. En el navegador,
   `window.__medicion.eventos` lista lo registrado en la página (solo lectura); en el juego,
@@ -649,7 +664,8 @@ con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teóri
 - Sin notas internas ni fuentes en la interfaz; enlaces a la guía que conservan el sentido; mandos espejados coherentes.
 - **Módulos que cargan**: cada archivo de `js/` pasa por `node --check` (una declaración repetida en un módulo
   ES deja sin cargar toda la app).
-- **`PRECACHE` completa** (ver "Sin conexión: service worker") y `sw.js` sin sintaxis ni métodos posteriores a ES2020.
+- **`PRECACHE` completa** (ver "Sin conexión: service worker") y `sw.js` sin `skipWaiting()` y sin sintaxis ni métodos
+  posteriores a ES2020.
 - **Tema oscuro**: los dos bloques oscuros de `styles.css` (el del sistema y el del botón) siguen separados por
   decisión documentada, y la suite exige que declaren las mismas variables con los mismos valores.
 - **WebP**: cada señal visible tiene su `.webp` más liviano que el PNG.
@@ -675,7 +691,8 @@ con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teóri
 - Simulador en un celular en vertical (360 × 640): escena y seis controles sin desplazar la página, en las tres
   maniobras (el alto se estimó sin navegador: perpendicular ≈ 560 px, oblicuo ≈ 528, paralelo ≈ 469).
 - Sin conexión, en un navegador real: abrir una vez con conexión, cortar la red (modo avión o DevTools) y recargar
-  portada, práctica, teoría y simulador; "Guardar señales sin conexión" y el aviso "Sin conexión".
+  portada, práctica, teoría, simulador y el juego (`/juego/`, aunque no se haya abierto antes); "Guardar señales sin
+  conexión" y el aviso "Sin conexión".
 - Medición, en el sitio publicado y con `?medicion=prueba`: la visita aparece en PostHog (Live) marcada como
   prueba y la casilla del pie la apaga (también en el juego).
 - Después de publicar: las comprobaciones de `PUBLICAR.md` (encabezados, 404, links de los reels y la mudanza

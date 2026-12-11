@@ -40,7 +40,7 @@ function probarModulo() {
   const ahora = () => { t += 1000; return t; };
   const lugar = (hostname, hash = '#/', search = '') => ({ origin: `https://${hostname}`, pathname: '/', hash, hostname, search });
   const crear = (op = {}) => crearMedicion({
-    almacen: op.almacen || memoria(), enviar, ahora, fijas: op.fijas,
+    almacen: op.almacen || memoria(), enviar, ahora, fijas: op.fijas, referente: op.referente,
     ubicacion: op.ubicacion || lugar('sacaelregistro.com.ar'),
   });
 
@@ -69,6 +69,11 @@ function probarModulo() {
     'js/medicion.js', 'cada pantalla va como $pageview con su ruta, su sección y el reel de origen', JSON.stringify(v.properties));
   check(v.properties.$current_url === 'https://sacaelregistro.com.ar/#/catalogo' && !JSON.stringify(v).includes('nombre'),
     'js/medicion.js', 'no manda lo que se escribe en la ruta (la búsqueda del catálogo)', v.properties.$current_url);
+  const anteriores = ['https://sacaelregistro.com.ar/?r=reel03&fbclid=PAZXabc', 'https://otro.ejemplo/leer?usuario=ana#x', 'https://l.instagram.com/', '']
+    .map(referente => { crear({ referente }).visita(); return ultimo().properties; });
+  check(anteriores.map(p => p.$referrer).join(' ') === 'https://sacaelregistro.com.ar/ https://otro.ejemplo/leer https://l.instagram.com/ $direct'
+    && anteriores.map(p => p.$referring_domain).join(' ') === 'sacaelregistro.com.ar otro.ejemplo l.instagram.com $direct',
+  'js/medicion.js', 'dice de qué página vino la visita, sin los parámetros de esa dirección', anteriores.map(p => p.$referrer).join(' '));
   check(v.properties.$lib === 'sacaelregistro' && v.properties.$process_person_profile === false,
     'js/medicion.js', 'una sola librería para todo el sitio y eventos anónimos');
   const juego = crear({ fijas: { seccion: 'juego' } });
@@ -77,6 +82,39 @@ function probarModulo() {
   juego.evento('otro', { seccion: 'portada' });
   check(deJuego.seccion === 'juego' && deJuego.nivel === 'cochera' && ultimo().properties.seccion === 'portada',
     'js/medicion.js', 'las propiedades fijas de la página (seccion: juego) van en cada evento y un evento las puede pisar');
+
+  // Una visita, dos páginas: los links entre el juego y el teórico no llevan la consulta.
+  const visita = memoria();
+  crear({ almacen: visita, fijas: { seccion: 'juego' }, ubicacion: lugar('sacaelregistro.com.ar', '#/cochera', '?r=reel04&utm_source=instagram') }).visita();
+  const sesionDelReel = ultimo().properties.$session_id;
+  const otraSeccion = crear({ almacen: visita });
+  otraSeccion.visita({ ruta: '/preguntas' });
+  otraSeccion.evento('practica_iniciada');
+  const enOtraSeccion = enviados.slice(-2).map(e => e.properties);
+  check(enOtraSeccion.every(p => p.ref === 'reel04' && p.utm_source === 'instagram' && p.$session_id === sesionDelReel),
+    'js/medicion.js', 'al pasar a la otra sección, la visita conserva el reel de origen', enOtraSeccion.map(p => `${p.ref} ${p.utm_source}`).join(', '));
+  crear({ almacen: visita, ubicacion: lugar('sacaelregistro.com.ar', '#/', '?r=reel05') }).visita();
+  otraSeccion.evento('practica_terminada');
+  check(ultimo().properties.ref === 'reel05' && !('utm_source' in ultimo().properties),
+    'js/medicion.js', 'si llega por otro link vale el último, sin mezclarlo con el anterior', `${ultimo().properties.ref} ${ultimo().properties.utm_source}`);
+  t += 31 * 60 * 1000;
+  crear({ almacen: visita }).visita();
+  check(!('ref' in ultimo().properties) && ultimo().properties.$session_id !== sesionDelReel,
+    'js/medicion.js', 'la visita siguiente, sin link, no hereda el reel');
+  for (const host of ['sacaelregistro.com.ar', '192.168.1.132']) {
+    const comprobacion = memoria();
+    crear({ almacen: comprobacion, ubicacion: lugar(host, '#/', '?medicion=prueba') }).visita();
+    const antes = enviados.length;
+    const enElJuego = crear({ almacen: comprobacion, fijas: { seccion: 'juego' }, ubicacion: lugar(host) });
+    enElJuego.visita();
+    check(enviados.length === antes + 1 && ultimo().properties.prueba === true && enElJuego.enviando,
+      'js/medicion.js', `una visita con ?medicion=prueba sigue marcada en la otra sección (${host})`);
+  }
+  const conOrigen = memoria();
+  const llegada = crear({ almacen: conOrigen, ubicacion: lugar('sacaelregistro.com.ar', '#/', '?r=reel07&medicion=prueba') });
+  llegada.visita();
+  llegada.fijarActiva(false);
+  check([...conOrigen.m.keys()].join() === 'medir', 'js/medicion.js', 'apagarla borra también el reel de origen y la marca de prueba', [...conOrigen.m.keys()].join());
 
   // Una sola elección apaga la medición de todo el sitio.
   const compartido = memoria();
@@ -108,6 +146,29 @@ function probarModulo() {
   b.fijarActiva(true);
   a.visita();
   check(enviados.length === n2 + 1 && ultimo().distinct_id !== idA, 'js/medicion.js', 'y si la prenden de nuevo, no vuelve el identificador viejo');
+  // Tampoco si la página que quedó abierta no intentó mandar nada mientras estuvo apagada.
+  const idB = ultimo().distinct_id;
+  const sesionB = ultimo().properties.$session_id;
+  b.fijarActiva(false);
+  b.fijarActiva(true);
+  b.evento('nivel_abierto');
+  const deB = ultimo();
+  a.visita();
+  check(ultimo().distinct_id === deB.distinct_id && ultimo().properties.$session_id === deB.properties.$session_id
+    && deB.distinct_id !== idB && deB.properties.$session_id !== sesionB,
+  'js/medicion.js', 'la página que quedó abierta sigue con el identificador y la sesión nuevos, no con los borrados');
+  // Una sola sesión para todo el sitio: el rato en una pestaña cuenta para la otra.
+  for (let i = 0; i < 8; i++) { t += 5 * 60 * 1000; b.evento('nivel_abierto'); }
+  a.visita();
+  check(ultimo().properties.$session_id === deB.properties.$session_id, 'js/medicion.js', '40 minutos en una pestaña no parten la visita en la otra');
+  // Sin poder guardar (todo bloqueado, o una sesión vieja que no se puede pisar): una por página, no una por evento.
+  const soloLectura = { ...memoria({ sesion: { id: 'vieja', ultimo: t - 3600 * 1000 } }), escribir: () => {} };
+  for (const [caso, almacen] of [['bloqueado', bloqueado()], ['de solo lectura', soloLectura]]) {
+    const pagina = crear({ almacen });
+    const tres = [pagina.visita(), pagina.evento('a'), pagina.evento('b')];
+    check(new Set(tres.map(e => `${e.distinct_id} ${e.properties.$session_id}`)).size === 1,
+      'js/medicion.js', `con el almacenamiento ${caso}, la página usa un solo identificador y una sola sesión`);
+  }
 
   // La que apagó alguien en el juego publicado antes de la integración (ajustes.medir).
   const viejo = memoria({ ajustes: { guias: true, sonido: true, medir: false } });
@@ -140,6 +201,19 @@ function probarModulo() {
   const fuente = leer('js/medicion.js');
   const prohibido = /\?\?=|\|\|=|&&=|\.at\(|structuredClone|Object\.hasOwn|\.replaceAll\(|\.findLast\(/;
   check(!prohibido.test(fuente), 'js/medicion.js', 'sin sintaxis ni métodos posteriores a ES2020', (fuente.match(prohibido) || [''])[0]);
+}
+
+// El envío de verdad (las demás pruebas pasan el suyo).
+function probarEnvio() {
+  console.log('— Medición: el envío —');
+  const original = globalThis.fetch;
+  const pedidos = [];
+  globalThis.fetch = (url, opciones) => { pedidos.push(opciones); return Promise.resolve({ ok: true }); };
+  try {
+    crearMedicion({ almacen: memoria(), ubicacion: { origin: 'https://sacaelregistro.com.ar', pathname: '/', hash: '#/', hostname: 'sacaelregistro.com.ar', search: '' } }).visita();
+  } finally { globalThis.fetch = original; }
+  check(pedidos.length === 1 && pedidos[0].method === 'POST' && pedidos[0].credentials === 'omit' && pedidos[0].keepalive === true,
+    'js/medicion.js', 'cada evento es un POST sin cookies que sale aunque la persona se vaya enseguida (keepalive)', JSON.stringify(pedidos.map(o => ({ ...o, body: '…' }))));
 }
 
 // Solo js/medicion.js habla con otro servidor.
@@ -221,6 +295,7 @@ function probarEventos() {
 export function probar() {
   fallos = 0;
   probarModulo();
+  probarEnvio();
   probarRed();
   probarAviso();
   probarEventos();

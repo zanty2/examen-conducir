@@ -1,7 +1,8 @@
 // Arma ./publicar con lo único que va al sitio público (sacaelregistro.com.ar, en
 // Cloudflare): el teórico, el juego en /juego/ y el `_headers` con la CSP. Es una
 // lista cerrada: pruebas, herramientas, documentos, notas y la carpeta del
-// dominio viejo no se publican nunca.
+// dominio viejo no se publican nunca. Todo se copia tal cual, menos sw.js, que
+// sale con la huella de su copia (conHuella).
 //
 //   node herramientas/preparar-publicacion.mjs
 //
@@ -10,6 +11,7 @@
 
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -59,6 +61,24 @@ export function pedidosDe(raiz, pagina) {
   return pedidos;
 }
 
+// Los archivos que guarda el service worker (ninguno si es el interruptor de apagado).
+export function precacheDe(sw) {
+  const lista = (sw.match(/const PRECACHE = \[([\s\S]*?)\];/) || [, ''])[1];
+  return [...lista.matchAll(/'([^']+)'/g)].map(m => (m[1].endsWith('/') ? `${m[1]}index.html` : m[1]).replace(/^\.\//, ''));
+}
+
+// El sw.js que se publica: la versión de su copia lleva la huella de lo que guarda. Si
+// cambia algún archivo, cambia sw.js, y el navegador renueva la copia entera.
+export function conHuella(sw, leerArchivo) {
+  const archivos = precacheDe(sw);
+  if (!archivos.length) return sw;
+  const huella = createHash('sha256');
+  for (const a of archivos) huella.update(a).update(leerArchivo(a));
+  const publicado = sw.replace(/^const VERSION_ARMAZON = (\d+);/m, `const VERSION_ARMAZON = '$1-${huella.digest('hex').slice(0, 12)}';`);
+  if (publicado === sw) throw new Error('sw.js: no está «const VERSION_ARMAZON = N;», donde va la huella de la copia');
+  return publicado;
+}
+
 function archivosDe(dir) {
   const lista = [];
   (function recorrer(d) {
@@ -71,12 +91,19 @@ function archivosDe(dir) {
   return lista;
 }
 
+// Lo que dijo una suite que falló: la del juego marca las fallas por stdout (✗) y la del
+// teórico por stderr (✘), donde queda también el error si la suite se corta.
+export function detalleDeFalla({ stdout, stderr }) {
+  const marcadas = String(stdout || '').split('\n').filter(l => /^\s*[✗✘]/.test(l));
+  return [...marcadas, String(stderr || '').trimEnd()].filter(Boolean).join('\n');
+}
+
 function correrSuite(ruta) {
   try {
     execFileSync(process.execPath, [join(RAIZ, ruta)], { stdio: 'pipe', cwd: RAIZ });
     return null;
   } catch (e) {
-    return `${ruta}:\n${String(e.stdout || '').split('\n').filter(l => /^\s*[✗✘]/.test(l)).join('\n')}`;
+    return `${ruta}:\n${detalleDeFalla(e)}`;
   }
 }
 
@@ -100,10 +127,8 @@ function preparar() {
   for (const pagina of ['index.html', 'juego/index.html', '404.html']) {
     for (const p of pedidosDe(RAIZ, pagina)) if (!existsSync(join(SALIDA, p))) faltan.add(`${p} (lo pide ${pagina})`);
   }
-  const precache = (readFileSync(join(RAIZ, 'sw.js'), 'utf8').match(/const PRECACHE = \[([\s\S]*?)\];/) || [, ''])[1];
-  for (const m of precache.matchAll(/'([^']+)'/g)) {
-    if (m[1] !== './' && !existsSync(join(SALIDA, m[1]))) faltan.add(`${m[1]} (PRECACHE de sw.js)`);
-  }
+  const sw = readFileSync(join(RAIZ, 'sw.js'), 'utf8');
+  for (const a of precacheDe(sw)) if (!existsSync(join(SALIDA, a))) faltan.add(`${a} (PRECACHE de sw.js)`);
   const reglas = leerEncabezados(encabezados);
   const largas = encabezados.split('\n').filter(l => l.length > 2000);
   if (faltan.size || reglas.length > 100 || largas.length) {
@@ -111,6 +136,7 @@ function preparar() {
     if (reglas.length > 100 || largas.length) console.error('_headers pasa los límites de Cloudflare (100 reglas, 2.000 caracteres por línea).');
     process.exit(1);
   }
+  writeFileSync(join(SALIDA, 'sw.js'), conHuella(sw, a => readFileSync(join(SALIDA, a))));
 
   const archivos = archivosDe(SALIDA).filter(a => !a.endsWith('_headers'));
   let bytes = 0;

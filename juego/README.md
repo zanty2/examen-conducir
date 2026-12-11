@@ -51,6 +51,8 @@ Lo que usa del sitio, además de la hoja, la tipografía y las imágenes:
 - `../js/tema-inicial.js`: aplica el tema guardado antes de pintar, en un archivo aparte por la CSP (desde la
   etapa 6). Lo cargan `../index.html` y `index.html`.
 - `../js/iconos.js` y `../js/tema.js`: los íconos de línea y el botón del tema.
+- `../sw.js`: guarda el juego para abrirlo sin conexión a quien ya pasó por el teórico (el juego no lo registra). Si se
+  agrega, renombra o quita un módulo de `js/`, hay que actualizar su `PRECACHE`: lo pide la suite del sitio.
 - Para publicar, `../herramientas/preparar-publicacion.mjs` (corre la suite del sitio y la del juego y arma
   `../publicar/`, con el juego en `juego/`), `../herramientas/encabezados.mjs` (el `_headers` con la CSP) y
   `../wrangler.jsonc` (el Worker `sacaelregistro`).
