@@ -140,10 +140,13 @@ Hoy el nombre no resuelve. Si lo compra, todo se hace en el panel de Cloudflare,
 
 ## Links de los reels
 
-Con el sitio publicado, el juego está en `/juego/`. Los reels nuevos conviene que apunten directo ahí:
-`https://sacaelregistro.com.ar/juego/?r=reel04#/cochera` (primero el `?r=`, después el nivel; `#/cochera/como` abre
-«Ver cómo se hace»). Los links viejos (`/?r=reel03#/cochera`, `#/3`, `?n=3`) siguen andando con una redirección
-que conserva el `?r=`.
+Cada nivel tiene su página: `https://sacaelregistro.com.ar/juego/cochera/?r=reel04`. Al compartirla muestra el nombre
+y la imagen de ese nivel, y `?r=` dice en PostHog qué reel trajo a cada persona (un nombre distinto por reel). Los
+niveles: `cuadra`, `vuelta`, `justo`, `porton`, `doble-fila`, `encerrado` y `cochera`.
+
+- Para abrir directo «Ver cómo se hace»: `/juego/cochera/?r=reel04#/cochera/como`.
+- Los links viejos (`/juego/?r=reel04#/cochera`, `/?r=reel03#/cochera`, `#/3`, `?n=3`) siguen andando y conservan el
+  `?r=`.
 
 ## Registro de publicaciones
 
