@@ -1036,12 +1036,15 @@ try {
 
   // En la cochera el auto anda por el pasillo: la franja del paso (acostado) y la píldora con el tiempo
   // (parado) van del lado de los autos de los vecinos, sin tapar ni el auto ni el lugar.
-  const tapado = (pg, cartel, paso = null) => pg.evaluate(async ([sel, k]) => {
+  // Con `lado` («arriba» o «abajo»), cuánto taparía el cartel puesto de ese lado.
+  const tapado = (pg, cartel, paso = null, lado = null) => pg.evaluate(async ([sel, k, lado]) => {
     const { calcularCamara, camaraAPantalla } = await import('./js/dibujo.js');
     const { rectAuto } = await import('./js/fisica.js');
     const { prepararDemostracion } = await import('./js/demostracion.js');
     const { nivel, orientacion } = window.__juego;
     const e = document.querySelector('#escena'), c = document.querySelector(sel), enEscena = c.offsetParent === e;
+    const antes = c.style.alignSelf;
+    if (lado) c.style.alignSelf = lado === 'arriba' ? 'start' : 'end';
     const x = c.offsetLeft - (enEscena ? 0 : e.offsetLeft), y = c.offsetTop - (enEscena ? 0 : e.offsetTop);
     const camara = calcularCamara(nivel.encuadre, e.clientWidth, e.clientHeight, orientacion.horizontal);
     const parte = r => {   // del rectángulo, cuánto queda debajo del cartel
@@ -1054,8 +1057,23 @@ try {
       return n / 72;
     };
     const autos = prepararDemostracion(nivel).cuadros.filter(q => k === null || q.mov === k);
-    return Math.max(parte({ ...nivel.objetivo.zona, ang: 0 }), ...autos.map(q => parte(rectAuto(q))));
-  }, [cartel, paso]);
+    const tapa = Math.max(parte({ ...nivel.objetivo.zona, ang: 0 }), ...autos.map(q => parte(rectAuto(q))));
+    c.style.alignSelf = antes;
+    return tapa;
+  }, [cartel, paso, lado]);
+  // «Ver cómo se hace» en pausa y paso a paso, como una persona: «Siguiente» queda donde estaba «Ver cómo
+  // se hace», y el segundo toque de un doble toque no cuenta si ahí apareció otra cosa (sin esperar, la
+  // franja se quedaba en el paso 1 y la prueba medía otro paso). `irAlPaso` dice si llegó.
+  const abrirPasos = async pg => {
+    await pg.click('#b-como');
+    await esperar(550);
+    await pg.click('[data-demo="pausa"]');
+    await pg.waitForFunction(() => window.__juego.demo && window.__juego.demo.pausado && window.__juego.demo.paso === 0);
+  };
+  const irAlPaso = async (pg, k) => {
+    if (k) await pg.click('[data-demo="siguiente"]');
+    return pg.waitForFunction(k => window.__juego.demo.paso === k, k, { timeout: 3000 }).then(() => true, () => false);
+  };
   for (const [nombre, viewport, forzar] of [
     ['acostado 740 × 280', { width: 740, height: 280 }, false],
     ['acostado 915 × 332', { width: 915, height: 332 }, false],
@@ -1070,15 +1088,37 @@ try {
     let peor = 0;
     if (forzar === null) peor = await tapado(pg, '#datos');
     else {
-      await pg.click('#b-como');
+      await abrirPasos(pg);
       for (let k = 0; k < (await pg.evaluate(() => window.__juego.demo.pasos)); k++) {
-        if (k) await pg.click('[data-demo="siguiente"]');
-        await esperar(60);
+        if (!(await irAlPaso(pg, k))) throw new Error(`cochera, ${nombre}: «Paso siguiente» no llegó al paso ${k + 1}`);
         peor = Math.max(peor, await tapado(pg, '#demo-texto', k));
       }
     }
     ok(peor <= 0.02, `cochera, ${nombre}: ${forzar === null ? 'la píldora' : 'la franja del paso'} no tapa el auto ni el lugar`, `${Math.round(peor * 100)} %`);
     if (CAPTURAS) await pg.screenshot({ path: `${CAPTURAS}/cochera-${forzar === null ? 'parado' : forzar ? 'forzado' : `acostado-${viewport.width}`}.png` });
+    await caso.contexto.close();
+  }
+  // En todos los niveles, acostado en la pantalla más baja y en el horizontal forzado, la franja de
+  // cada paso va del lado en que menos tapa el auto y el lugar (en las bajas, algo puede tapar igual).
+  for (const [nombre, viewport, forzar] of [['acostado 740 × 280', { width: 740, height: 280 }, false], ['forzado 360 × 620', { width: 360, height: 620 }, true]]) {
+    const caso = await abrir({ ...ANDROID, viewport });
+    const pg = caso.pagina;
+    const mal = [], trabados = [];
+    for (const n of NIVELES) {
+      await pg.goto(`${BASE}#/${n.id}`);
+      await pg.waitForFunction(id => window.__juego && window.__juego.partida && window.__juego.nivel.id === id, n.id);
+      if (forzar && !(await pg.evaluate(() => document.body.classList.contains('horizontal')))) await pg.click('#b-girar');
+      await abrirPasos(pg);
+      for (let k = 0; k < (await pg.evaluate(() => window.__juego.demo.pasos)); k++) {
+        if (!(await irAlPaso(pg, k))) { trabados.push(`${n.id} ${k + 1}`); break; }
+        const ahora = await tapado(pg, '#demo-texto', k), arriba = await tapado(pg, '#demo-texto', k, 'arriba'), abajo = await tapado(pg, '#demo-texto', k, 'abajo');
+        if (ahora > Math.min(arriba, abajo) + 0.02) mal.push(`${n.id} ${k + 1}: ${Math.round(ahora * 100)} % (arriba ${Math.round(arriba * 100)}, abajo ${Math.round(abajo * 100)})`);
+      }
+      await pg.click('#demo-cerrar');
+    }
+    ok(!mal.length, `${nombre}: en cada paso de cada nivel, la franja va del lado en que menos tapa el auto y el lugar`, mal.join(' · '));
+    ok(!trabados.length, `${nombre}: con la demostración en pausa, «Paso siguiente» lleva a cada paso de cada nivel`,
+      trabados.map(x => `no llegó a ${x}`).join(' · '));
     await caso.contexto.close();
   }
 

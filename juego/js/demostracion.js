@@ -168,6 +168,14 @@ export function prepararDemostracion(nivel, { crucero = CRUCERO } = {}) {
   };
 }
 
+// El cuadro de la demostración en el instante t (segundos desde el principio). «Paso siguiente» y «Paso
+// anterior» van al principio de un paso con t = desde × dt, y por redondeo t / dt puede quedar apenas debajo
+// de desde: el cuadro sería el último del paso anterior y, en pausa, el botón no avanzaba (en «El lugar
+// justo», el paso 4). Por eso el millonésimo de cuadro a favor.
+export function cuadroEn({ cuadros, dt }, t) {
+  return Math.max(0, Math.min(cuadros.length - 1, Math.floor(t / dt + 1e-6)));
+}
+
 // Paso a mostrar en la práctica con guía. Un paso queda hecho cuando el auto frena
 // en la marca (o apenas pasado, o ya sin lugar para seguir) y también cuando,
 // cerca de ella, se aleja más de lo que le faltaba para llegar. Un arranque en

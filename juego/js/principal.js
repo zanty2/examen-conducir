@@ -7,7 +7,7 @@ import { crearPintor } from './dibujo.js';
 import { crearEntrada } from './entrada.js';
 import { crearSonido } from './sonido.js';
 import { AJUSTES_INICIALES, cargarAjustes, guardarAjustes, cargarMejores, registrarResultado } from './almacen.js';
-import { hayDemostracion, prepararDemostracion, pasoDeGuia } from './demostracion.js';
+import { cuadroEn, hayDemostracion, prepararDemostracion, pasoDeGuia } from './demostracion.js';
 import { entornoDelNavegador, iniciarMedicion } from '../../js/medicion.js';
 // Del sitio «Sacá el registro»: los íconos de línea y el modo claro / oscuro.
 import { icono } from '../../js/iconos.js';
@@ -478,12 +478,30 @@ function mostrarPaso(datos, k, parte = -1) {
   medir();   // según el texto, la franja cambia de alto y con ella la escena
 }
 
-// Acostado, la franja va sobre la escena: arriba, salvo que en este paso el auto ande por ahí.
+// Acostado, la franja va sobre la escena: arriba, salvo que abajo tape menos del auto en este
+// paso y del lugar adonde va. Se mide con lo que ocupa de verdad, que cambia con el texto, la
+// letra y el nivel (en la cochera va siempre abajo y más angosta: juego.css).
 function ubicarFranja(poses) {
-  const ys = poses.map(p => { const { cx, cy } = rectAuto(p); return pintor.aPantalla(cx, cy).y; });
-  const arriba = Math.min(...ys), abajo = $('#escena').clientHeight - Math.max(...ys);
-  // 115 px: lo que ocupa la franja más medio auto.
-  $('#demo-texto').classList.toggle('demo-abajo', horizontal && arriba < abajo && arriba < 115);
+  const f = $('#demo-texto'), e = $('#escena');
+  if (!horizontal) { f.classList.remove('demo-abajo'); return; }
+  const tapa = abajo => {
+    f.classList.toggle('demo-abajo', abajo);
+    const enEscena = f.offsetParent === e;
+    const x = f.offsetLeft - (enEscena ? 0 : e.offsetLeft), y = f.offsetTop - (enEscena ? 0 : e.offsetTop);
+    const ancho = f.offsetWidth, alto = f.offsetHeight;
+    const parte = r => {   // del rectángulo, la parte que queda debajo de la franja (72 puntos)
+      let n = 0;
+      for (let i = 0; i < 72; i++) {
+        const u = ((i % 12 + 0.5) / 12 - 0.5) * r.largo, v = (((i / 12 | 0) + 0.5) / 6 - 0.5) * r.ancho;
+        const q = pintor.aPantalla(r.cx + u * Math.cos(r.ang) - v * Math.sin(r.ang), r.cy + u * Math.sin(r.ang) + v * Math.cos(r.ang));
+        if (q.x > x && q.x < x + ancho && q.y > y && q.y < y + alto) n++;
+      }
+      return n / 72;
+    };
+    return Math.max(parte({ ...nivel.objetivo.zona, ang: 0 }), ...poses.map(p => parte(rectAuto(p))));
+  };
+  const arriba = tapa(false);
+  f.classList.toggle('demo-abajo', tapa(true) < arriba);
 }
 
 function mostrarFinDemo() {
@@ -508,8 +526,7 @@ function actualizarBarraDemo() {
 }
 
 function cuadroDemo() {
-  const datos = demo.datos;
-  return Math.min(datos.cuadros.length - 1, Math.floor(demo.t / datos.dt));
+  return cuadroEn(demo.datos, demo.t);
 }
 
 function alternarPausaDemo() {

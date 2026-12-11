@@ -216,7 +216,9 @@ Pedido del dueño (no le salía la cochera): que nadie se frustre sin poder apre
 - **Ganar con la guía** no deja récord ni da el reto por cumplido (seguirla siempre da el mínimo): el
   panel dice «Lo hiciste con la guía. ¿Te sale sin ayuda?» y su botón principal (y Enter) reinicia sin
   la guía. Cuenta como guiado todo intento que arrancó con la guía, aunque se la saque en el medio.
-- En vertical la franja va entre el HUD y la escena (no tapa el nivel); en horizontal, arriba de la escena.
+- En vertical la franja va entre el HUD y la escena (no tapa el nivel). En horizontal va sobre la escena, arriba o
+  abajo: del lado en que menos tapa, en ese paso, el auto y el lugar adonde va (`ubicarFranja()` lo mide); en la
+  cochera, siempre abajo y más angosta.
 - Los textos de los pasos salen solos de la solución (tramos < 25 cm no se nombran): si cambia una solución,
   cambian. «La idea» está escrita a mano: si cambia la maniobra, releerla.
 

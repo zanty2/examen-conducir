@@ -13,7 +13,7 @@ import { crearPartida, objetivoCumplido, QUIETO_PARA_GANAR } from '../js/partida
 import { repetir } from './repeticion.mjs';
 import { calcularCamara, camaraAPantalla, camaraAMundo } from '../js/dibujo.js';
 import { SOLUCIONES } from '../js/soluciones.js';
-import { prepararDemostracion, describirMovimiento, pasoDeGuia } from '../js/demostracion.js';
+import { cuadroEn, prepararDemostracion, describirMovimiento, pasoDeGuia } from '../js/demostracion.js';
 import { crearEntrada } from '../js/entrada.js';
 import { crearMedicion, esLocal, leerOrigen, describirEntorno, DESTINO } from '../../js/medicion.js';
 import { archivoEncabezados } from '../../herramientas/encabezados.mjs';
@@ -437,6 +437,9 @@ function guiaSinLugar(n, demas) {
     ok(d.duracion > 5 && d.duracion < 70, `nivel ${n.numero}: la demostración dura algo razonable`, `${d.duracion.toFixed(1)} s`);
     ok(d.pasos.every((p, i) => p.desde <= p.parada && (i === 0 || d.pasos[i - 1].parada < p.desde)),
       `nivel ${n.numero}: los pasos van en orden y cada uno termina en una parada`);
+    ok(d.pasos.every(p => cuadroEn(d, p.desde * d.dt) === p.desde),
+      `nivel ${n.numero}: «Paso siguiente» y «Paso anterior» caen en el primer cuadro de cada paso (sin redondeo en contra)`,
+      d.pasos.map(p => `${p.desde}→${cuadroEn(d, p.desde * d.dt)}`).join(' '));
     ok(d.pasos.every((p, i) => /^(Adelante|Atrás): volante /.test(p.texto)
       && (i < d.pasos.length - 1 ? p.hasta === `hasta la marca ${i + 1}` : /^hasta (quedar|salir)/.test(p.hasta))),
       `nivel ${n.numero}: cada paso dice sentido, volante y hasta dónde`, d.pasos.map(p => p.texto).join(' | '));
