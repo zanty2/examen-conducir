@@ -636,7 +636,12 @@ function pintarRepeticion(t) {
   }
 }
 
+let ultimoCompartir = -Infinity;   // cuándo se atendió el último «Compartir»
 async function compartir() {
+  // El segundo de un doble toque no copia ni cuenta otro «compartido»: el botón sigue ahí y la guarda de los
+  // toques seguidos lo deja pasar. Esperar a que termine el primero no alcanza: copiar tarda menos que el dedo.
+  if (performance.now() - ultimoCompartir < 1000) return;
+  ultimoCompartir = performance.now();
   const r = partida.resultado;
   const url = new URL(`${nivel.id}/?r=compartido`, location.href.split('#')[0]).href;   // ver entrarPorPaginaDeNivel()
   const texto = r

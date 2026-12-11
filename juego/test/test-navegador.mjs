@@ -970,7 +970,9 @@ try {
   };
 
   // Sin compartir propio (el navegador de Instagram en Android) se copia el link, y el aviso sale con
-  // el panel de victoria abierto: queda arriba del panel y no le saca los toques a «Compartir».
+  // el panel de victoria abierto: queda arriba del panel y no le saca los toques a «Compartir». Un doble
+  // toque (el botón sigue ahí y la guarda de los toques seguidos lo deja pasar) copia y cuenta un solo
+  // «compartido»; otro toque un rato después, sí.
   for (const [nombre, viewport, id, pose] of [
     ['360 × 620', { width: 360, height: 620 }, 'encerrado', { x: 5, y: 5.4, rumbo: -Math.PI / 2 }],
     ['360 × 620', { width: 360, height: 620 }, 'cochera', { x: 6.375, y: 1.9, rumbo: 0 }],
@@ -980,12 +982,21 @@ try {
     const pg = caso.pagina;
     await pg.addInitScript(() => {
       delete Navigator.prototype.share;
-      navigator.clipboard.writeText = async t => { window.__copiado = t; };
+      navigator.clipboard.writeText = async t => { window.__copiado = t; window.__copias = (window.__copias || 0) + 1; };
     });
     await pg.goto(`${BASE}#/${id}`);
     await pg.waitForFunction(() => window.__juego && window.__juego.partida);
     await ganarEn(pg, pose);
+    const copiadosYContados = () => pg.evaluate(() => [window.__copias, window.__juego.eventos.filter(x => x.evento === 'compartido').length].join());
     await pg.tap('#panel [data-accion="compartir"]');
+    await esperar(150);
+    await pg.tap('#panel [data-accion="compartir"]');
+    const conDobleToque = await copiadosYContados();
+    await esperar(1100);
+    await pg.tap('#panel [data-accion="compartir"]');
+    const unRatoDespues = await copiadosYContados();
+    ok(conDobleToque === '1,1' && unRatoDespues === '2,2', `${nombre}, ${id}: un doble toque en «Compartir» copia y cuenta un solo «compartido»; otro toque un rato después, sí`,
+      `copiado y contado: ${conDobleToque} → ${unRatoDespues}`);
     await pg.waitForSelector('#tostada:not([hidden])');
     const visto = await pg.evaluate(() => {
       const t = document.querySelector('#tostada'), r = t.getBoundingClientRect();
