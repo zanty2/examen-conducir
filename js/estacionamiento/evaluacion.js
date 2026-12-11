@@ -87,9 +87,10 @@ export function detectarContacto(est, esc, cfg = CONFIG, obstaculos = obstaculos
 }
 
 // Un contacto sostenido cuenta una sola vez: después de registrar uno, los
-// siguientes `pausa` segundos no suman. El último instante registrado viaja
-// en los snapshots y vuelve a cero al reiniciar, porque el reloj del intento
-// también vuelve a cero.
+// siguientes `pausa` segundos no suman, y `sostener` renueva esa pausa
+// mientras el auto siga apretado contra lo que tocó. El último instante
+// registrado viaja en los snapshots y vuelve a cero al reiniciar, porque el
+// reloj del intento también vuelve a cero.
 export function crearRegistroContactos(pausa = 1.2) {
   let ultimo = -Infinity;
   return {
@@ -98,6 +99,7 @@ export function crearRegistroContactos(pausa = 1.2) {
       ultimo = tiempo;
       return true;
     },
+    sostener(tiempo) { ultimo = tiempo; },
     reiniciar() { ultimo = -Infinity; },
     guardar() { return ultimo; },
     restaurar(valor) { ultimo = valor; },

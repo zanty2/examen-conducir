@@ -145,24 +145,23 @@ node herramientas/servir.mjs 8744 --publicar   # publicar/ como Cloudflare (404 
 node test/test.mjs
 ```
 
-Resultado esperado: `Todo OK ✔`. Cubre integridad de datos, ítems y distractores, opciones
-barajadas, ausencia de notas y fuentes en la interfaz, examen (50 + 20, una pregunta por grupo
-repetido), nueva tanda y repetición, sesiones y resultado, búsqueda del catálogo, rutas, física,
-escenarios, autopiloto a dos velocidades, los 14 fotogramas de teoría, mandos y variante
-espejada, contraste de la escena en los dos temas y evaluación, historial y "Qué practicar",
-relanzamiento de lo fallado, versión de la sesión, guía que vuelve atrás, mejores por modo y tamaño
-mínimo de las etiquetas del simulador (.75rem). Desde la etapa 4 también: WebP, imagen de la señal
-(lugar, precarga y reintento), cajas de repetición espaciada con reloj simulado, bordes de los controles
-y barras fijas, practicar un paso, recorrido del intento, simulador en vertical, y en `test/test-offline.mjs`
-el service worker (lista de precarga contra el grafo de imports y estrategias simuladas con caché, red y
-reloj falsos), el manifest y sus íconos, las cabeceras del `_headers`, Open Graph, `robots.txt` y
-`sitemap.xml`. En `test/test-medicion.mjs`, la medición anónima: el módulo, el apagado compartido con
-el juego, que solo `js/medicion.js` hable con otro servidor, el aviso del pie y dónde se mide. En
-`test/test-publicacion.mjs` (etapa 6): que no haya código ni estilos en línea (lo exige la CSP), el `_headers`,
-lo que se publica, `wrangler.jsonc`, la página 404, los links viejos del juego y la mudanza desde
-`examen-conducir.vercel.app` (traspaso del progreso y apagado del service worker viejo). Además:
+Resultado esperado: `Todo OK ✔`. Cubre integridad de datos, ítems y distractores, opciones barajadas, ausencia de
+notas y fuentes en la interfaz, examen (50 + 20, una pregunta por grupo repetido), nueva tanda y repetición, sesiones
+y resultado, búsqueda del catálogo, rutas, física, escenarios, autopiloto a dos velocidades, los 14 fotogramas de
+teoría, mandos y variante espejada, contraste de la escena en los dos temas y evaluación, historial y "Qué practicar",
+relanzamiento de lo fallado, versión de la sesión, guía que vuelve atrás, mejores por modo y tamaño mínimo de las
+etiquetas del simulador (.75rem). Desde la etapa 4 también: WebP, imagen de la señal (lugar, precarga y reintento),
+cajas de repetición espaciada con reloj simulado, bordes de los controles y barras fijas, practicar y repetir un paso,
+aviso del punto de giro, recorrido del intento, simulador en vertical, y en `test/test-offline.mjs` el service worker
+(lista de precarga contra el grafo de imports y estrategias simuladas con caché, red y reloj falsos), el manifest y
+sus íconos, las cabeceras del `_headers`, Open Graph, `robots.txt` y `sitemap.xml`. En `test/test-medicion.mjs`, la
+medición anónima: el módulo, el apagado compartido con el juego, que solo `js/medicion.js` hable con otro servidor, el
+aviso del pie y dónde se mide. En `test/test-publicacion.mjs` (etapa 6): que no haya código ni estilos en línea (lo
+exige la CSP), el `_headers`, lo que se publica, `wrangler.jsonc`, la página 404, los links viejos del juego y la
+mudanza desde `examen-conducir.vercel.app` (traspaso del progreso y apagado del service worker viejo). Además:
 
-- rechaza `??=`, `||=` y `&&=` en `js/` (el techo de sintaxis es ES2020) y compila cada módulo con `node --check`;
+- rechaza `??=`, `||=` y `&&=` en `js/` (el techo de sintaxis es ES2020) y, en `js/estacionamiento/`, los métodos
+  posteriores a ES2020 (`.at()` y otros), y compila cada módulo con `node --check`;
 - exige que los dos bloques del tema oscuro de `styles.css` declaren las mismas variables con los mismos valores;
 - compara el contenido visible (respuestas correctas y nombres de señales) contra la huella de
   `test/huella-contenido.json` y comprueba las decisiones del dueño verificables sin navegador;
@@ -174,7 +173,8 @@ El juego tiene su propia suite, también sin dependencias: `node juego/test/test
 En un navegador de verdad (Chromium sin ventana, con playwright-core y la CSP puesta), sin que nada salga de la compu:
 
 ```bash
-node test/test-navegador.mjs              # sitio: CSP, links viejos del juego, reel de origen, sin conexión, traspaso, aviso de carga
+node test/test-navegador.mjs              # sitio: CSP, teoría y simulador, links viejos del juego, reel de origen,
+                                          # sin conexión, traspaso y aviso de carga
 node test/test-navegador.mjs --publicar   # lo mismo sobre publicar/, más la 404
 node juego/test/test-navegador.mjs        # el juego
 ```

@@ -1,7 +1,8 @@
 // El sitio en un navegador de verdad (Chromium sin ventana, con playwright-core) y con
 // los encabezados del sitio publicado, la CSP incluida (herramientas/servir.mjs): que
-// la CSP no frene nada, los links viejos del juego, el reel de origen en las dos
-// secciones, el sitio sin conexión, el traspaso del progreso desde
+// la CSP no frene nada, los pasos sueltos que ofrece la teoría de estacionar, el
+// simulador manejado con el teclado, los links viejos del juego, el reel de origen en las
+// dos secciones, el sitio sin conexión, el traspaso del progreso desde
 // examen-conducir.vercel.app de punta a punta, el tema guardado antes de pintar, el
 // aviso de carga y la página sin JavaScript.
 //
@@ -87,6 +88,45 @@ async function abrir(opciones = {}, { cortar = null } = {}) {
 const violaciones = pagina => pagina.evaluate(() => window.__violaciones.slice());
 const lista = pagina => pagina.waitForFunction(() => window.__appLista === true && !document.querySelector('#app .estado-carga'));
 
+// Una práctica del simulador, manejada con el teclado y con el reloj de la página corrido
+// a mano: así el auto anda lo mismo en cualquier máquina. `correr` pasa esos milisegundos
+// y `hasta`, los que hagan falta para que se cumpla la condición.
+const erroresSimulador = [];
+async function simulador(practica, opciones = { viewport: { width: 1366, height: 768 } }, alCargar = () => {}) {
+  const { contexto, pagina, errores } = await abrir(opciones);
+  await contexto.addInitScript(() => { window.__simDebug = true; });
+  await contexto.addInitScript(alCargar);
+  await pagina.clock.install({ time: 0 });
+  await pagina.goto(`${BASE}#/simulador?${practica}&iniciar=1`);
+  await pagina.locator('.sim-lienzo-wrap').waitFor({ timeout: 5000 }).catch(() => {});
+  await pagina.clock.pauseAt(60000);
+  const correr = ms => pagina.clock.runFor(ms).catch(e => errores.push(e.message.split('\n')[0]));
+  const hasta = async condicion => {
+    for (let ms = 0; ms < 20000; ms += 50) {
+      if (await pagina.evaluate(condicion)) return true;
+      await correr(50);
+    }
+    return false;
+  };
+  const apretar = async (teclas, mientras) => {
+    for (const tecla of teclas) await pagina.keyboard.down(tecla);
+    const r = await mientras();
+    for (const tecla of teclas) await pagina.keyboard.up(tecla);
+    return r;
+  };
+  const tocar = selector => pagina.locator(selector).click({ timeout: 2000 }).catch(() => {});
+  return {
+    pagina, correr, hasta, apretar, tocar,
+    auto: () => pagina.evaluate(() => window.__simEstado),
+    seVe: selector => pagina.locator(selector).isVisible(),
+    texto: selector => pagina.locator(selector).textContent({ timeout: 2000 }).catch(() => ''),
+    terminados: () => pagina.evaluate(() => window.__medicion.eventos.filter(e => e.evento === 'simulador_terminado')),
+    // el navegador tarda en dar la pantalla completa: recién ahí sale el cartel del paso
+    ampliar: async () => { await tocar('#sim-fs'); await hasta(() => !document.querySelector('#sim-aviso-paso').hidden); },
+    cerrar: async () => { erroresSimulador.push(...errores); await contexto.close(); },
+  };
+}
+
 try {
   // ------------------------------------------------ el sitio con la CSP puesta
   {
@@ -123,6 +163,136 @@ try {
     ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
     await contexto.close();
   }
+
+  // ------------------------------------------------ la teoría de estacionar
+  // «▶︎ Paso N» falta en el paso 1 (es «▶︎ Practicar») y donde el auto ya arranca estacionado.
+  {
+    const { contexto, pagina, errores } = await abrir({ viewport: { width: 360, height: 740 } });
+    const seOfrece = [];
+    for (const maniobra of ['paralelo', 'oblicuo', 'perpendicular']) {
+      await pagina.goto(`${BASE}#/estacionamiento?tipo=${maniobra}`);
+      const panel = pagina.locator(`#teo-panel-${maniobra}`);
+      await panel.waitFor();
+      for (const numero of await panel.locator('[data-ir-paso]').all()) {
+        await numero.click();
+        const boton = panel.locator('[data-practicar-paso]');
+        if (await boton.isVisible()) seOfrece.push((await boton.getAttribute('href')).replace(/.*ejercicio=(\w+)&.*paso=(\d)$/, '$1 $2'));
+      }
+    }
+    ok(seOfrece.join() === 'paralelo 2,paralelo 3,paralelo 4,paralelo 5,paralelo 6,oblicuo 2,oblicuo 3,perpendicular 2,perpendicular 3',
+      'la teoría ofrece practicar suelto cada paso que deja algo para hacer', seOfrece.join(', '));
+    ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
+    await contexto.close();
+  }
+
+  // ------------------------------------------------ el simulador, manejando
+  // El último paso suelto arranca con el auto ya dentro del espacio.
+  for (const [maniobra, paso] of [['paralelo', 6], ['oblicuo', 4], ['perpendicular', 4]]) {
+    const s = await simulador(`ejercicio=${maniobra}&modo=guiado&paso=${paso}`);
+    await s.correr(1500);
+    const solo = await s.seVe('#sim-overlay');
+    await s.apretar(['ArrowUp'], () => s.correr(200));
+    await s.tocar('#sim-reintentar');
+    await s.correr(1500);
+    const alRepetir = await s.seVe('#sim-overlay');
+    await s.apretar([' '], () => s.correr(1000));
+    ok(!solo && !alRepetir && await s.seVe('#sim-overlay') && (await s.terminados()).length === 1,
+      `${maniobra}, paso ${paso} suelto: no se completa solo, tampoco al repetirlo, y frenar lo cierra`);
+    await s.cerrar();
+  }
+  // «Repetir paso» después de llegar andando al último.
+  {
+    const s = await simulador('ejercicio=paralelo&modo=guiado&paso=5');
+    await s.apretar(['ArrowLeft', 'ArrowDown'], () => s.hasta(() => /^Paso 6/.test(document.querySelector('#sim-paso-num').textContent)));
+    await s.apretar([' '], () => s.hasta(() => window.__simEstado.v === 0));
+    await s.tocar('#sim-reintentar');
+    await s.correr(50);
+    const vuelve = await s.auto();
+    await s.correr(1500);
+    const espera = await s.auto();
+    ok(vuelve.v === 0 && espera.x === vuelve.x && !/Tocaste/.test(await s.texto('#sim-toast')),
+      '«↺ Repetir paso» devuelve el auto quieto: no rueda ni choca solo', `${(vuelve.v * 3.6).toFixed(1)} km/h`);
+    await s.apretar(['e', 'ArrowUp'], () => s.hasta(() => window.__simEstado.geo.desvioLong > -0.25));
+    await s.apretar([' '], () => s.correr(1500));
+    ok(await s.seVe('#sim-overlay'), 'desde ahí, enderezar, adelantar y frenar completa la maniobra');
+    await s.cerrar();
+  }
+  // El dedo queda en «Atrás» contra el cordón del fondo.
+  {
+    const s = await simulador('ejercicio=perpendicular&modo=guiado&paso=4');
+    const avisa = await s.apretar(['ArrowDown'], async () => {
+      await s.hasta(() => /Tocaste el cordón/.test(document.querySelector('#sim-toast').textContent));
+      await s.correr(4000);
+      return s.seVe('#sim-toast');
+    });
+    await s.apretar(['ArrowUp'], () => s.correr(650));
+    await s.apretar([' '], () => s.correr(1500));
+    ok(await s.texto('#sim-res-titulo') === 'Completada, con 1 contacto' && (await s.terminados())[0].contactos === 1,
+      'un contacto sostenido cuenta una sola vez', await s.texto('#sim-res-resumen'));
+    ok(avisa, 'y el aviso no se va mientras se sigue apretando');
+    await s.cerrar();
+  }
+  // Pantalla completa, en el celular acostado.
+  {
+    const s = await simulador('ejercicio=perpendicular&modo=guiado', { viewport: { width: 740, height: 360 }, hasTouch: true, isMobile: true });
+    const chocar = () => s.apretar(['ArrowRight', 'ArrowUp'],
+      () => s.hasta(() => { const t = document.querySelector('#sim-toast'); return !t.hidden && /Tocaste otro auto/.test(t.textContent); }));
+    await s.ampliar();
+    const choco = await chocar();
+    await s.tocar('#sim-reset');
+    await s.correr(50);
+    ok(choco && !(await s.seVe('#sim-toast')) && /^Paso 1 de 4/.test(await s.texto('#sim-aviso-fijar')),
+      'en pantalla completa, «↺ Reiniciar» saca el aviso del choque y deja el cartel del paso 1');
+    ok(await chocar(), 'un choque del intento nuevo vuelve a avisar');
+    await s.cerrar();
+  }
+  // Las flechas y el Espacio solo manejan con el foco en la escena.
+  {
+    const s = await simulador('ejercicio=paralelo&modo=libre');
+    for (const [salida, volver] of [
+      ['«▶︎ Seguir»', async () => { await s.tocar('#sim-evaluar'); await s.tocar('#sim-seguir'); }],
+      ['Escape', async () => { await s.tocar('#sim-evaluar'); await s.pagina.keyboard.press('Escape'); }],
+      ['«✕»', async () => { await s.ampliar(); await s.tocar('#sim-fs'); }],
+    ]) {
+      await volver();
+      await s.correr(50);
+      const { x } = await s.auto();
+      await s.apretar(['ArrowUp'], () => s.correr(700));
+      const avance = (await s.auto()).x - x;
+      await s.apretar([' '], () => s.correr(700));
+      ok(avance > 0.1 && (await s.auto()).v === 0 && !(await s.seVe('#sim-overlay')) && !(await s.seVe('.sim-fs-activa')),
+        `después de ${salida}, la flecha avanza y el Espacio frena`, `${avance.toFixed(2)} m`);
+    }
+    await s.cerrar();
+  }
+  // Con Ctrl, Cmd o Alt, la combinación es del navegador.
+  {
+    const s = await simulador('ejercicio=paralelo&modo=libre');
+    await s.apretar(['ArrowUp'], () => s.correr(700));
+    const { x } = await s.auto();
+    await s.pagina.evaluate(() => { window.__frenadas = []; addEventListener('keydown', e => window.__frenadas.push(e.defaultPrevented)); });
+    for (const c of ['Control+r', 'Meta+r', 'Control+s', 'Alt+d']) await s.pagina.keyboard.press(c);
+    await s.correr(50);
+    ok((await s.auto()).x >= x && !(await s.pagina.evaluate(() => window.__frenadas.includes(true))),
+      'Ctrl+R, Cmd+R y las demás combinaciones quedan para el navegador: ni reinician ni manejan');
+    const [rapido, despues] = await s.apretar(['ArrowUp'], async () => {
+      await s.correr(400);
+      await s.pagina.keyboard.press('Meta');
+      const { v } = await s.auto();
+      await s.correr(400);
+      return [v, (await s.auto()).v];
+    });
+    ok(despues < rapido, 'al apretar Cmd se sueltan las flechas (la Mac no avisa cuando se levantan)', `${rapido.toFixed(2)} → ${despues.toFixed(2)} m/s`);
+    await s.cerrar();
+  }
+  // iOS 14 y los WebView viejos no tienen Array.prototype.at.
+  {
+    const s = await simulador('ejercicio=paralelo&modo=guiado&paso=6', { viewport: { width: 360, height: 640 } }, () => { delete Array.prototype.at; });
+    await s.apretar([' '], () => s.correr(1000));
+    ok(await s.seVe('.sim-recorrido'), 'sin Array.prototype.at el simulador abre en vertical y muestra el resultado');
+    await s.cerrar();
+  }
+  ok(erroresSimulador.length === 0, 'el simulador, sin errores en la consola', erroresSimulador.slice(0, 3).join(' | '));
 
   // ---------------------------------------------------- links viejos del juego
   {

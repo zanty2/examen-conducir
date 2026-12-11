@@ -7,7 +7,7 @@ import {
   crearEstado, integrar, esquinasAuto, esquinasRect, chocanOBB, difAngulo, normalizarAngulo,
 } from './fisica.js';
 import { obstaculosColision } from './escenarios.js';
-import { estadoEnObjetivo, holguraMinima, maniobraCompleta } from './evaluacion.js';
+import { detectarContacto, estadoEnObjetivo, holguraMinima, maniobraCompleta } from './evaluacion.js';
 
 const cache = new WeakMap();
 
@@ -152,4 +152,18 @@ export function poseInicialPaso(esc, paso = 1) {
   if (!poses[n]) poses[n] = recorrerGuia(esc, CONFIG, 0.6, n - 1);
   const pose = poses[n];
   return { fase: pose.fase, est: { ...pose.est } };
+}
+
+// Pose con la que vuelve "Repetir paso": la foto del momento en que empezó el
+// paso, tomada con el auto andando, después de frenar (el porqué, en
+// poseInicialPaso). Frena a lo sumo desde 1,4 m/s, la velocidad de las
+// recetas, porque quien llegó a fondo se pasaría medio metro de la línea; y
+// queda justo antes de lo que iría a tocar.
+export function poseAlRepetir(esc, foto, cfg = CONFIG) {
+  let est = { ...foto, v: Math.max(-1.4, Math.min(1.4, foto.v)) };
+  while (est.v !== 0) {
+    const sigue = integrar({ ...est }, { freno: true }, cfg.fisica.pasoDt, cfg);
+    est = detectarContacto(sigue, esc, cfg) ? { ...est, v: 0 } : sigue;
+  }
+  return est;
 }

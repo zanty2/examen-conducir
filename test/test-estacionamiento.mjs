@@ -3,7 +3,7 @@
 // instrucciones del modo guiado: si logra estacionar en los tres escenarios,
 // la física, la geometría de los escenarios y la guía son coherentes.
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { CONFIG } from '../js/estacionamiento/config.js';
 import {
   crearEstado, integrar, esquinasAuto, esquinasRect, chocanOBB,
@@ -16,7 +16,7 @@ import {
 } from '../js/estacionamiento/evaluacion.js';
 import { crearGuia } from '../js/estacionamiento/guia.js';
 import { cantidadPasosIlustrados, chip } from '../js/estacionamiento/teoria.js';
-import { generarFotogramasGuia, poseInicialPaso } from '../js/estacionamiento/fotogramas-guia.js';
+import { generarFotogramasGuia, poseInicialPaso, poseAlRepetir } from '../js/estacionamiento/fotogramas-guia.js';
 import { crearPintor, encuadre, tamanoRotulo } from '../js/estacionamiento/dibujo.js';
 import {
   crearMandos, duracionCartel, presentarChecklist, textoMejores, pasoPedido, crearAnunciador, crearEscritorAnuncios, GUARDA_REPETIR_MS,
@@ -135,9 +135,10 @@ const ALINEAR_DESDE = 2 * Math.PI / 180;
 // `centrar`: en el último paso ("centrate en el espacio") corrige el ángulo
 // con tramos cortos y un poco de volante, como haría una persona. Sin eso
 // aplica las recetas tal cual; solo se usa donde la suite lo declara.
-function conducirSegunGuia(esc, factorVel = 1, paso = 1, centrar = false) {
+// `desde`: otra pose para arrancar ese paso (la de "Repetir paso").
+function conducirSegunGuia(esc, factorVel = 1, paso = 1, centrar = false, desde = null) {
   const inicio = poseInicialPaso(esc, paso);
-  const est = { ...inicio.est };
+  const est = { ...(desde || inicio.est) };
   const stats = { colisiones: 0, cambiosSentido: 0, cambiosVolante: 0, segundos: 0, primerSentido: 0 };
   const obst = obstaculosColision(esc).map(esquinasRect);
   const dt = CONFIG.fisica.pasoDt;
@@ -150,10 +151,16 @@ function conducirSegunGuia(esc, factorVel = 1, paso = 1, centrar = false) {
   const guia = crearGuia(esc);
   guia.irAFase(inicio.fase);
   let guiaCoherente = true;
+  const avisos = []; // de giro a destiempo
+  const fotos = [];  // la pose de cada cambio de paso, como el snapshot del simulador
 
   for (let t = 0; t < 90; t += dt) {
+    const antes = fase;
     while (fase < esc.guia.length - 1 && esc.guia[fase].hecho(est, CONFIG)) fase++;
-    if (guia.actualizar(est).indice !== fase) guiaCoherente = false;
+    if (fase !== antes) fotos.push({ fase, est: { ...est } });
+    const seguida = guia.actualizar(est);
+    if (seguida.indice !== fase) guiaCoherente = false;
+    if (seguida.aviso) avisos.push(seguida.aviso);
     const receta = esc.guia[fase].receta;
     let ent;
     if (receta.final) {
@@ -194,18 +201,19 @@ function conducirSegunGuia(esc, factorVel = 1, paso = 1, centrar = false) {
     signoMarcha = contarSentido(stats, signoMarcha, est.v);
     stats.segundos = t;
   }
-  return { est, stats, fase, guiaCoherente };
+  return { est, stats, fase, guiaCoherente, avisos, fotos };
 }
 
 function probarAutopiloto() {
   console.log('— Autopiloto siguiendo el modo guiado —');
   for (const esc of Object.values(ESCENARIOS)) {
     for (const factor of [1, 0.6]) {
-      const { est, stats, fase, guiaCoherente } = conducirSegunGuia(esc, factor);
+      const { est, stats, fase, guiaCoherente, avisos } = conducirSegunGuia(esc, factor);
       const res = evaluar(est, esc, stats);
       const g = res.geometria;
       const et = `${esc.id} (vel ×${factor})`;
       check(guiaCoherente, `${et}: la guía de la interfaz sigue al autopiloto sin volver atrás`);
+      check(!avisos.length, `${et}: girando donde dice la guía no avisa que giró a destiempo (${avisos.join(' · ')})`);
       check(stats.colisiones === 0, `${et}: sin colisiones (hubo ${stats.colisiones})`);
       check(res.completada,
         `${et}: maniobra completa — fase ${fase}, desvíoLong ${g.desvioLong.toFixed(2)}, `
@@ -226,6 +234,97 @@ function probarAutopiloto() {
           `${et}: terminó marcha atrás, con la trompa hacia el carril (rumbo ${(est.rumbo * 180 / Math.PI).toFixed(0)}°)`);
       }
     }
+  }
+}
+
+/* ---------------------- aviso del punto de giro ---------------------- */
+
+// El aviso mira dónde empezó el giro, no por dónde va el auto: el arco sigue
+// corriendo el eje trasero (en el paralelo lo aleja de la línea amarilla; en
+// batería lo trae de vuelta).
+function probarAvisoDeGiro() {
+  console.log('— Aviso del punto de giro —');
+  const esc = ESCENARIOS.paralelo;
+  const linea = esc.marca.x;
+  const { deltaMax } = CONFIG.fisica;
+  const recto = { enderezar: true }, aFondo = { der: true };
+  const hasta = x => est => est.x <= x;
+  const inclinado = grados => est => est.rumbo <= -grados * Math.PI / 180;
+  const nuevoIntento = () => ({ est: crearEstado({ ...esc.refs.fantasma, x: linea + 2 }), guia: crearGuia(esc), avisos: [] });
+  const manejar = ({ est, guia, avisos }, entradas, listo) => {
+    for (let t = 0; t < 30 && !listo(est); t += CONFIG.fisica.pasoDt) {
+      integrar(est, { ...entradas, atras: entradas.atras && est.v > -1.2, avanzar: entradas.avanzar && est.v < 1.2 }, CONFIG.fisica.pasoDt);
+      const { aviso } = guia.actualizar(est);
+      if (aviso) avisos.push(/pronto/.test(aviso) ? 'pronto' : 'tarde');
+    }
+  };
+  const retroceder = (intento, entradas, listo) => manejar(intento, { ...entradas, atras: true }, listo);
+  const frenar = intento => manejar(intento, { freno: true }, est => est.v === 0);
+  const probarElVolante = intento => {
+    manejar(intento, aFondo, est => est.delta === deltaMax);
+    manejar(intento, recto, est => est.delta === 0);
+  };
+
+  for (const [metros, esperado] of [[1.3, 'pronto'], [0.5, ''], [0, ''], [-0.5, ''], [-1.3, 'tarde']]) {
+    const intento = nuevoIntento();
+    retroceder(intento, recto, hasta(linea + metros));
+    retroceder(intento, aFondo, inclinado(35));
+    check(intento.avisos.join() === esperado,
+      `paralelo: empezar a girar a ${metros} m de la línea → ${esperado || 'sin aviso'} (dio ${intento.avisos.join() || 'sin aviso'})`);
+  }
+
+  const enDosTramos = nuevoIntento();
+  retroceder(enDosTramos, recto, hasta(linea + 0.5));
+  retroceder(enDosTramos, aFondo, hasta(linea - 0.5));
+  retroceder(enDosTramos, recto, hasta(linea - 1.1));
+  retroceder(enDosTramos, aFondo, inclinado(35));
+  check(!enDosTramos.avisos.length, 'paralelo: enderezar un instante a mitad de un giro empezado a tiempo no es girar tarde');
+
+  const conPrueba = nuevoIntento();
+  probarElVolante(conPrueba);
+  retroceder(conPrueba, recto, hasta(linea - 1.3));
+  retroceder(conPrueba, aFondo, inclinado(35));
+  check(conPrueba.avisos.join() === 'tarde', 'paralelo: haber movido el volante en el paso anterior no tapa que se giró tarde');
+
+  const repetido = nuevoIntento();
+  retroceder(repetido, recto, hasta(linea));
+  const foto = { ...repetido.est };
+  for (const [metros, esperado] of [[-1.3, 'tarde'], [0, ''], [-1.3, 'tarde']]) {
+    Object.assign(repetido.est, poseAlRepetir(esc, foto));
+    repetido.guia.irAFase(esc.marca.faseGiro);
+    repetido.avisos.length = 0;
+    retroceder(repetido, recto, hasta(linea + metros));
+    retroceder(repetido, aFondo, inclinado(20));
+    check(repetido.avisos.join() === esperado,
+      `paralelo: "Repetir paso" a mitad del giro lo empieza de cero (a ${metros} m → ${esperado || 'sin aviso'}, dio ${repetido.avisos.join() || 'sin aviso'})`);
+  }
+
+  // En batería, entrar, frenar a mitad del arco y adelantar un poco para
+  // corregir (con el volante como quedó o al otro lado) no es girar pronto.
+  for (const bat of [ESCENARIOS.oblicuo, ESCENARIOS.perpendicular]) {
+    const llegar = metros => {
+      const intento = { est: crearEstado({ ...bat.inicio, x: bat.marca.x - 4 }), guia: crearGuia(bat), avisos: [] };
+      probarElVolante(intento);
+      manejar(intento, { avanzar: true }, est => est.x >= bat.marca.x + metros);
+      return intento;
+    };
+    for (const [metros, esperado] of [[-1.5, 'pronto'], [-0.8, ''], [-0.2, ''], [0.6, ''], [1.1, 'tarde']]) {
+      for (const otroLado of [false, true]) {
+        const intento = llegar(metros);
+        frenar(intento);
+        const desde = intento.est.x - bat.marca.x;
+        manejar(intento, aFondo, est => est.delta === deltaMax);
+        retroceder(intento, aFondo, inclinado(25));
+        frenar(intento);
+        if (otroLado) manejar(intento, { izq: true }, est => est.delta === -deltaMax);
+        manejar(intento, { avanzar: true }, est => est.v >= 0.7);
+        check(intento.avisos.join() === esperado,
+          `${bat.id}: girar ${Math.abs(desde).toFixed(1)} m ${desde < 0 ? 'antes' : 'después'} de la línea y adelantar a mitad del arco${otroLado ? ' con el volante al otro lado' : ''} → ${esperado || 'sin aviso'} (dio ${intento.avisos.join() || 'sin aviso'})`);
+      }
+    }
+    const andando = llegar(-1.5);
+    manejar(andando, { avanzar: true, der: true }, est => est.x >= bat.marca.x - 0.9);
+    check(andando.avisos.join() === 'pronto', `${bat.id}: girar andando, antes de llegar a la línea, es girar pronto (dio ${andando.avisos.join() || 'sin aviso'})`);
   }
 }
 
@@ -257,6 +356,11 @@ function probarPracticarPaso() {
           && esc.guia[n - 2].hecho(inicio.est, CONFIG) && !obstaculosColision(esc).map(esquinasRect).some(o => chocanOBB(auto, o)),
         `${esc.id} paso ${n}: arranca quieto donde frena el fotograma del paso ${n - 1}, con el volante como quedó`);
       }
+      check(maniobraCompleta(inicio.est, esc) === (n === esc.guia.length),
+        `${esc.id} paso ${n}: solo el último arranca ya dentro del espacio (por eso el cierre espera un pedal)`);
+      const centro = estadoEnObjetivo(inicio.est, esc);
+      check((Math.hypot(centro.desvioLong, centro.desvioLat) < 0.1) === (esc.id !== 'paralelo' && n === esc.guia.length),
+        `${esc.id} paso ${n}: en oblicuo y perpendicular, y solo en el último paso, el auto arranca ya estacionado en el centro`);
       const centrar = (CENTRAR_CON_VOLANTE[esc.id] || []).includes(n);
       for (const factor of [1, 0.6]) {
         const et = `${esc.id} desde el paso ${n} (vel ×${factor})`;
@@ -266,11 +370,12 @@ function probarPracticarPaso() {
         // (o empieza a necesitarla), la suite lo marca
         check(literalOk !== centrar,
           `${et}: ${centrar ? 'figura en CENTRAR_CON_VOLANTE pero las recetas tal cual ya completan' : 'las recetas tal cual completan la maniobra'}`);
-        const { est, stats, guiaCoherente } = centrar ? conducirSegunGuia(esc, factor, n, true) : literal;
+        const { est, stats, guiaCoherente, avisos } = centrar ? conducirSegunGuia(esc, factor, n, true) : literal;
         const res = evaluar(est, esc, stats);
         check(stats.colisiones === 0, `${et}: el autopiloto no choca (hubo ${stats.colisiones})`);
         check(res.completada, `${et}: el autopiloto completa la maniobra`);
         check(guiaCoherente, `${et}: la guía lo acompaña sin desfasarse`);
+        check(!avisos.length, `${et}: sin avisos de giro a destiempo (${avisos.join(' · ')})`);
       }
     }
     check(poseInicialPaso(esc, 99).fase === esc.guia.length - 1 && poseInicialPaso(esc, 0).fase === 0,
@@ -290,6 +395,9 @@ function probarPracticarPaso() {
   check(/if \(final && !resultadoGuardado && !desdePaso\) \{\s*guardarResultadoParking\(/.test(sim),
     'practicar desde un paso no guarda la nota como mejor intento');
   check(/const desdePaso = guiado && pasoElegido > 1 \? pasoElegido : null;/.test(sim), 'el paso 1 es la maniobra completa y sí cuenta');
+  check(/if \(entradas\.avanzar \|\| entradas\.atras \|\| entradas\.freno\) usoPedal = true;\s*quieto = completa && usoPedal \? quieto \+ dt : 0;/.test(cuerpoFuncion(sim, 'pasoSim'))
+    && ['reiniciar', 'restaurar'].every(f => /usoPedal = false;/.test(cuerpoFuncion(sim, f))),
+    'el último paso suelto no se completa solo: la parada cuenta desde que se usa un pedal, también al repetirlo');
   check(/id="sim-a-guia" href="\$\{enlaceGuia\(esc\.id, espejo, guiado \? faseInicial \+ 1 : null\)\}">/.test(sim)
     && /escribirAtributo\(elAGuia, 'href', enlaceGuia\(esc\.id, espejoActivo, guia\.fase \+ 1\)\)/.test(sim)
     && /escribirAtributo\(elAGuia, 'href', enlaceGuia\(esc\.id, espejoActivo, guiado \? guia\.fase \+ 1 : null\)\)/.test(sim)
@@ -300,6 +408,46 @@ function probarPracticarPaso() {
   check(/data-practicar-paso/.test(teoria) && /practicarPaso\.setAttribute\('href', enlacePracticarPaso\(tipo, sufijoSentido, indice\)\)/.test(teoria)
     && /&modo=guiado\$\{sufijoSentido\}&iniciar=1&paso=\$\{indice \+ 1\}/.test(teoria),
     '"▶︎ Paso N" sigue al paso visible, en guiado y con el sentido');
+  check(/practicarPaso\.hidden = indice === 0 \|\| \(tipo !== 'paralelo' && indice === pasos\.length - 1\);/.test(teoria),
+    '"▶︎ Paso N" no se ofrece en el paso 1 (es "▶︎ Practicar") ni donde el auto arranca ya estacionado');
+}
+
+/* -------------------- "Repetir paso" en la maniobra -------------------- */
+
+// La foto de cada paso se toma con el auto andando. "Repetir paso" lo
+// devuelve quieto y en un lugar desde donde el paso se puede hacer: a la
+// velocidad de los fotogramas (×0,6) alcanza con las recetas tal cual, que
+// con v = 0 a secas dejan el auto 11–17 cm afuera desde los pasos 4, 5 y 6
+// del paralelo.
+function probarRepetirPaso() {
+  console.log('— Repetir paso —');
+  let fotos = 0;
+  for (const esc of Object.values(ESCENARIOS)) {
+    for (const factor of [1, 0.6]) {
+      for (const foto of conducirSegunGuia(esc, factor).fotos) {
+        fotos++;
+        const et = `${esc.id}, repetir el paso ${foto.fase + 1} (vel ×${factor})`;
+        const pose = poseAlRepetir(esc, foto.est);
+        check(foto.est.v !== 0 && pose.v === 0 && pose.delta === foto.est.delta && !detectarContacto(pose, esc)
+          && Math.hypot(pose.x - foto.est.x, pose.y - foto.est.y) < 0.3,
+        `${et}: el auto vuelve quieto, donde empezó el paso y sin tocar nada`);
+        const { est, stats, guiaCoherente } = conducirSegunGuia(esc, factor, foto.fase + 1, factor === 1, pose);
+        check(guiaCoherente && stats.colisiones === 0 && evaluar(est, esc, stats).completada,
+          `${et}: desde ahí la maniobra se completa siguiendo la guía (${stats.colisiones} contactos)`);
+      }
+    }
+  }
+  check(fotos === 22, `se prueban los 11 cambios de paso a las dos velocidades (${fotos})`);
+
+  const perp = ESCENARIOS.perpendicular;
+  const juntoAlCordon = poseInicialPaso(perp, 4).est;
+  Object.assign(juntoAlCordon, { y: juntoAlCordon.y + 0.2, v: -1.4 });
+  const pose = poseAlRepetir(perp, juntoAlCordon);
+  check(pose.v === 0 && pose.y > juntoAlCordon.y && !detectarContacto(pose, perp) && detectarContacto({ ...pose, y: pose.y + 0.02 }, perp),
+    'si al frenar tocaría el cordón, queda justo antes');
+  check(/Object\.assign\(est, poseAlRepetir\(esc, snap\.est, cfg\)\);/.test(
+    cuerpoFuncion(readFileSync(new URL('../js/estacionamiento/simulador.js', import.meta.url), 'utf8'), 'restaurar')),
+  'el simulador repone esa pose');
 }
 
 /* ------------ fotogramas teóricos producidos por el simulador ------------ */
@@ -672,6 +820,25 @@ function probarEvaluacion() {
   contactos.restaurar(guardado);
   check(!contactos.registrar(31) && contactos.registrar(32), 'repetir paso restaura el último contacto registrado');
 
+  // como en pasoSim: con el dedo en "Atrás" contra el cordón del fondo
+  const perp = ESCENARIOS.perpendicular;
+  const contraElFondo = poseInicialPaso(perp, 4).est;
+  const registroFondo = crearRegistroContactos();
+  let reloj = 0, contados = 0;
+  const apretar = (entradas, segundos) => {
+    for (const fin = reloj + segundos; reloj < fin; reloj += CONFIG.fisica.pasoDt) {
+      const previo = { ...contraElFondo };
+      integrar(contraElFondo, entradas, CONFIG.fisica.pasoDt);
+      if (!detectarContacto(contraElFondo, perp)) continue;
+      Object.assign(contraElFondo, previo, { v: 0 });
+      if (registroFondo.registrar(reloj)) contados++; else registroFondo.sostener(reloj);
+    }
+  };
+  apretar({ atras: true }, 10);
+  check(contados === 1, `quedarse 10 s apretando contra el cordón es un solo contacto (contó ${contados})`);
+  apretar({ avanzar: true }, 1); apretar({ freno: true }, 1.5); apretar({ atras: true }, 4);
+  check(contados === 2, `alejarse y volver a tocar es otro contacto (contó ${contados})`);
+
   // el borde de la zona de práctica frena pero no es un contacto de examen
   const par = ESCENARIOS.paralelo;
   check(detectarContacto(crearEstado(par.inicio), par) === null, 'la pose inicial no toca nada');
@@ -698,6 +865,18 @@ function probarEvaluacion() {
   check(statsBorde.colisiones === 0, 'llegar al borde no suma contactos ni baja la nota');
 }
 
+/* ----------------------- navegadores de iOS 14 ----------------------- */
+
+// `.at()` no existe ahí: "Empezar" no abría el simulador y se iba el menú.
+function probarMetodosES2020() {
+  const carpeta = new URL('../js/estacionamiento/', import.meta.url);
+  for (const f of readdirSync(carpeta).filter(nombre => nombre.endsWith('.js'))) {
+    const usado = readFileSync(new URL(f, carpeta), 'utf8')
+      .match(/\.at\(|\.replaceAll\(|\.findLast(?:Index)?\(|Object\.hasOwn\(|structuredClone\(/);
+    check(!usado, `js/estacionamiento/${f}: sin métodos posteriores a ES2020${usado ? ` — ${usado[0]}` : ''}`);
+  }
+}
+
 /* ------------------ simulador liviano en teléfonos ------------------ */
 
 // Cuerpo de una función anidada del simulador, hasta la próxima al mismo nivel.
@@ -716,6 +895,8 @@ function probarSimuladorLiviano() {
     'el paso de física (120 por segundo) no escribe en el DOM');
   check((pasoSim.match(/criteriosManiobra\(/g) || []).length === 1 && !/maniobraCompleta\(|estadoEnObjetivo\(est, esc, cfg\)\.dentro/.test(pasoSim),
     'criteriosManiobra se calcula una sola vez por paso');
+  check(/const nuevo = contactos\.registrar\(tiempo\);[^]*?\} else contactos\.sostener\(tiempo\);[^]*?if \(nuevo \|\| elToast\.hidden\) toast\(/.test(pasoSim),
+    'mientras se sigue apretando, el contacto no vuelve a sumar y el aviso no se va');
   check(/if \(guiado\) seguirGuia\(\);/.test(pasoSim) && /snapshots\.set\(paso\.indice, snapshot\(\)\)/.test(cuerpoFuncion(fuente, 'seguirGuia')),
     'el snapshot de "Repetir paso" se sigue tomando dentro del paso de física');
   check(/t - ultimoRefresco >= 125\) \{ actualizarHud\(\); actualizarCoach\(\);/.test(cuerpoFuncion(fuente, 'frame')),
@@ -988,6 +1169,8 @@ function probarAccesibilidad() {
     'los carteles visuales no son regiones vivas (el del choque, aria-hidden; el del paso conserva su botón)');
   check(/function toast\([^)]*\) \{\s*anunciar\(texto\);/.test(sim) && /function avisarPaso\([^]*?anunciar\(texto\);[^]*?\n  \}/.test(sim),
     'toast() y avisarPaso() escriben en la región viva');
+  check(/clearTimeout\(toastTimer\);\s*elToast\.hidden = true;[^]*actualizarCoach\(true\)/.test(cuerpoFuncion(sim, 'reiniciar')),
+    'reiniciar esconde el aviso del intento anterior (antes de refrescar la guía, que puede avisar algo nuevo)');
   const escritos = [];
   const anunciar = crearAnunciador(t => escritos.push(t), 5000);
   anunciar('Tocaste otro auto.', 0);
@@ -1030,6 +1213,12 @@ function probarAccesibilidad() {
   check(GUARDA_REPETIR_MS === 400 && /#sim-repetir'\)\?\.addEventListener\('click', \(\) => \{\s*[^]*?if \(performance\.now\(\) - abiertoEn < GUARDA_REPETIR_MS\) return;/.test(sim),
     '"↺ Repetir" ignora los clics de los primeros 400 ms (Espacio sostenido)');
   check(/const enLista = focos\.includes\(document\.activeElement\);/.test(sim), 'Mayús+Tab desde el título sigue dentro del diálogo');
+
+  // el teclado solo maneja con la escena enfocada
+  check(/if \(restaurarFoco\) wrap\.focus\(\);/.test(cuerpoFuncion(sim, 'cerrarEvaluacion')),
+    '"▶︎ Seguir" y Escape devuelven el foco a la escena: las flechas siguen manejando');
+  check(/btnFs\.addEventListener\('click', \(\) => \{[^}]*\}\s*salirFs\(\);\s*wrap\.focus\(\);/.test(sim),
+    '✕ también: el Espacio frena y no vuelve a ampliar');
 }
 
 /* ------------------ mejor intento guiado y libre ------------------ */
@@ -1096,12 +1285,15 @@ export function probar() {
   probarFisica();
   probarEscenarios();
   probarAutopiloto();
+  probarAvisoDeGiro();
   probarPracticarPaso();
+  probarRepetirPaso();
   probarFotogramasGuia();
   probarMandos();
   probarContrastes();
   probarEvaluacion();
   probarMejoresPorModo();
+  probarMetodosES2020();
   probarSimuladorLiviano();
   probarRecorridoIntento();
   probarCelularVertical();

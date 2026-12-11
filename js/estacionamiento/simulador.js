@@ -16,7 +16,7 @@ import {
 } from './evaluacion.js';
 import { crearGuia } from './guia.js';
 import { crearPintor, pintarEscena, paletaActual } from './dibujo.js';
-import { fotogramasGuia, poseInicialPaso } from './fotogramas-guia.js';
+import { fotogramasGuia, poseInicialPaso, poseAlRepetir } from './fotogramas-guia.js';
 
 let instancia = null;
 
@@ -217,7 +217,7 @@ export function recorteVertical(esc, cfg = CONFIG) {
     ...esc.obstaculos.filter(o => o.tipo === 'auto').flatMap(esquinasRect),
     ...esquinasRect(esc.objetivo),
     ...esquinasAuto(crearEstado(esc.inicio), cfg),
-    ...fotogramasGuia(esc).at(-1).recorrido.flatMap(pt => esquinasAuto(pt, cfg)),
+    ...fotogramasGuia(esc)[esc.guia.length - 1].recorrido.flatMap(pt => esquinasAuto(pt, cfg)),
     { x: s.x, y: s.y - 0.4 }, { x: s.x + 2.5, y: s.y + 0.4 },
   ];
   if (esc.marca) pts.push({ x: esc.marca.x, y: esc.marca.y1 }, { x: esc.marca.x, y: esc.marca.y2 });
@@ -455,7 +455,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     estado: li.querySelector('[data-criterio-estado]'),
   }));
 
-  let est, stats, guia, quieto, terminada, pausada, tiempo, faseInicio = faseInicial;
+  let est, stats, guia, quieto, usoPedal, terminada, pausada, tiempo, faseInicio = faseInicial;
   let ayudas = guiado;
   let usoAyudas = false; // en libre: pidió una pista o mostró las referencias
   let signoVolante = 0, signoMarcha = 0, toastTimer = null;
@@ -468,7 +468,6 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
   // criterios de la pose actual: se calculan una vez por paso de física y
   // los reusan el cierre, el cartel de pantalla completa y el refresco
   let criteriosActuales = null;
-  let focoAnterior = null;
   const snapshots = new Map();
   const entradas = mandos.entradas;
 
@@ -488,7 +487,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
   }
 
   function restaurar(snap, fase) {
-    Object.assign(est, snap.est);
+    Object.assign(est, poseAlRepetir(esc, snap.est, cfg));
     stats = { ...snap.stats };
     tiempo = snap.tiempo;
     signoVolante = snap.signoVolante;
@@ -498,7 +497,7 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     recorrido.restaurar(snap.recorrido);
     marcasContacto = snap.marcasContacto.slice();
     avisosBorde.reiniciar();
-    quieto = 0; terminada = false; pausada = false;
+    quieto = 0; usoPedal = false; terminada = false; pausada = false;
     guia.irAFase(fase);
     faseAnterior = fase;
     liberarEntradas();
@@ -508,13 +507,16 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
   }
 
   function reiniciar() {
+    // el aviso del intento anterior no sigue en el nuevo
+    clearTimeout(toastTimer);
+    elToast.hidden = true;
     const inicio = poseInicialPaso(esc, desdePaso || 1);
     est = { ...inicio.est };
     faseInicio = inicio.fase;
     stats = { colisiones: 0, cambiosSentido: 0, cambiosVolante: 0, segundos: 0, primerSentido: 0 };
     guia = crearGuia(esc);
     guia.irAFase(faseInicio);
-    quieto = 0; terminada = false; pausada = false; tiempo = 0;
+    quieto = 0; usoPedal = false; terminada = false; pausada = false; tiempo = 0;
     // desde un paso intermedio el volante puede venir girado
     signoVolante = Math.abs(est.delta) > 0.08 ? Math.sign(est.delta) : 0;
     signoMarcha = 0; faseAnterior = faseInicio;
@@ -622,10 +624,14 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
       est.v = 0;
       if (!contacto.examen) {
         if (avisosBorde.registrar(tiempo)) toast('Borde de la zona: volvé con las ruedas rectas.');
-      } else if (contactos.registrar(tiempo)) {
-        stats.colisiones++;
-        marcasContacto.push(puntoDeContacto(est, obst[contacto.indice], cfg));
-        toast(contacto.tipo === 'auto'
+      } else {
+        const nuevo = contactos.registrar(tiempo);
+        if (nuevo) {
+          stats.colisiones++;
+          marcasContacto.push(puntoDeContacto(est, obst[contacto.indice], cfg));
+        } else contactos.sostener(tiempo);
+        // mientras se siga apretando, el aviso dice por qué el auto no se mueve
+        if (nuevo || elToast.hidden) toast(contacto.tipo === 'auto'
           ? 'Tocaste otro auto. Frená, alejate recto unos centímetros y retomá muy despacio.'
           : 'Tocaste el cordón. Frená y avanzá unos centímetros con las ruedas rectas.');
       }
@@ -641,7 +647,10 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     const criterios = criteriosManiobra(est, esc, stats, cfg);
     criteriosActuales = criterios;
     const completa = Object.values(criterios).filter(c => c.requerido).every(c => c.ok);
-    quieto = completa ? quieto + dt : 0;
+    // el último paso suelto arranca ya dentro del espacio: la parada cuenta
+    // recién cuando la persona usó un pedal (el freno también)
+    if (entradas.avanzar || entradas.atras || entradas.freno) usoPedal = true;
+    quieto = completa && usoPedal ? quieto + dt : 0;
     if (fsActiva) {
       const quietoAhora = Math.abs(est.v) <= cfg.evaluacion.vDetenido;
       const antes = quietoFuera;
@@ -689,11 +698,11 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
   // fotogramas, desde el mismo paso en que arrancó el intento.
   function recorridoResultado() {
     const fotogramas = fotogramasGuia(esc);
-    const idealCompleto = fotogramas.at(-1).recorrido;
+    const idealCompleto = fotogramas[fotogramas.length - 1].recorrido;
     const desde = desdePaso ? fotogramas[desdePaso - 2].recorrido : null;
     return {
       propio: [...recorrido.puntos, { x: est.x, y: est.y }],
-      ideal: desde ? [desde.at(-1), ...idealCompleto.slice(desde.length - 1)] : idealCompleto,
+      ideal: desde ? [desde[desde.length - 1], ...idealCompleto.slice(desde.length - 1)] : idealCompleto,
     };
   }
 
@@ -724,7 +733,6 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     if (final) terminada = true;
     pausada = true;
     liberarEntradas();
-    focoAnterior = document.activeElement;
     const { res, html, describe } = contenidoEvaluacion(final);
     if (final) {
       const intento = resumenIntento(stats);
@@ -766,7 +774,8 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
     layout.inert = false;
     topbar.inert = false;
     if (!terminada) pausada = false;
-    if (restaurarFoco && focoAnterior?.isConnected) focoAnterior.focus();
+    // "Seguir" y Escape: el teclado solo maneja con la escena enfocada
+    if (restaurarFoco) wrap.focus();
   }
 
   function reintentarPaso() {
@@ -831,11 +840,18 @@ function vistaJuego(escenarioId, modo, espejo = false, pasoElegido = null) {
   }
   function onFsChange() { if (!document.fullscreenElement && fsActiva) salirFs(); }
   document.addEventListener('fullscreenchange', onFsChange);
-  btnFs.addEventListener('click', () => fsActiva ? salirFs() : entrarFs());
+  btnFs.addEventListener('click', () => {
+    if (!fsActiva) { entrarFs(); return; }
+    salirFs();
+    wrap.focus();
+  });
 
   // -------- teclado: solo cuando la escena tiene foco --------
   function onKeyDown(e) {
     if (document.activeElement !== wrap) return;
+    // En la Mac no llega el aviso de una tecla que se suelta con Cmd apretada: al bajar Cmd se sueltan todas.
+    if (e.key === 'Meta') { liberarEntradas(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;   // la combinación es del navegador: Ctrl+R recarga
     if (e.key === 'r' || e.key === 'R') { e.preventDefault(); reiniciar(); return; }
     const accion = TECLAS[e.key];
     if (!accion) return;

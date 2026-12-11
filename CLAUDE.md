@@ -370,40 +370,44 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   contenido de estacionamiento. **No se modifica como efecto secundario de otra tarea.**
 - `js/estacionamiento/` — física, escenarios, guía, evaluación, dibujo, teoría, simulador y `fotogramas-guia.js`:
   - `config.js`: `CONFIG.fisica.autocentrado = 0` (el volante queda donde se lo deja; se endereza con E / "Recto").
-  - `evaluacion.js`: `detectarContacto()` distingue el borde de la zona de práctica (detiene el auto, no
-    cuenta como choque) de los obstáculos; `crearRegistroContactos()` cuenta un contacto sostenido una sola
-    vez y se reinicia con el intento. El aspecto "Distancia a los otros autos" usa `holguraAutos` (solo autos,
-    no el cordón); el criterio "Distancia segura" de la checklist sigue exigiendo 0,10 m contra todo.
-    `contarSentido()` cuenta los movimientos (tramos en un mismo sentido, sin el avance de aproximación) y la
-    usan el simulador y el autopiloto de pruebas.
+  - `evaluacion.js`: `detectarContacto()` distingue el borde de la zona de práctica (detiene el auto, no cuenta como
+    choque) de los obstáculos; `crearRegistroContactos()` cuenta un contacto sostenido una sola vez, dure lo que dure
+    (`sostener` renueva la pausa mientras el auto siga apretado), y se reinicia con el intento. El aspecto "Distancia
+    a los otros autos" usa `holguraAutos` (solo autos, no el cordón); el criterio "Distancia segura" de la checklist
+    sigue exigiendo 0,10 m contra todo. `contarSentido()` cuenta los movimientos (tramos en un mismo sentido, sin el
+    avance de aproximación) y la usan el simulador y el autopiloto de pruebas.
   - `escenarios.js`: el paralelo es una calle de una mano (sin línea central). Cada escenario define
-    `deVueltaAlCarril`; desde el paso del giro, la guía vuelve atrás (`irAFase`) si el alumno sale a realinearse.
-  - `simulador.js`: `pasoPedido()` lee `paso=N` (1…n, solo en guiado; fuera de rango se ignora) y el
-    intento arranca desde `poseInicialPaso(esc, N)` con la guía en esa fase (`paso=1` es la maniobra
-    completa); el título dice "· desde el paso N",
-    el intento **no cuenta como mejor nota** y el resultado ofrece "↺ Repetir paso N" y "Maniobra
-    completa". "← Guía" de la barra del juego vuelve a la teoría en el paso actual (en guiado). En la
-    teoría, "▶︎ Paso N" (`[data-practicar-paso]`) se actualiza con el paso activo y va junto a "▶︎ Practicar"
-    entre las flechas (en el paso 1 se oculta), también a 320 px.
-    Celular en vertical (`CONSULTA_VERTICAL`, la misma consulta que el CSS: `(max-width: 700px) and
-    (orientation: portrait)`): coach compacto, checklist en una fila de cuatro marcas, cámara recortada a
-    donde pasa algo y el HUD en una franja libre arriba del dibujo (`RESERVA_HUD_REM`), para que la escena y
-    los seis controles entren sin desplazar la página; la pantalla completa no cambia (todo va bajo
-    `:not(.sim-fs-activa)`). Resultado: "Tu recorrido contra el ideal" (`crearGrabadorRecorrido` de
-    `evaluacion.js`, eje trasero cada 0,1 s, hasta 900 puntos, sin puntos con el auto quieto; `puntoDeContacto`
-    marca cada contacto con una cruz; `resumenRecorrido` da el texto para el lector). Avisos por una región
-    viva (`crearEscritorAnuncios`: dos avisos en la misma vuelta se leen los dos) y "↺ Repetir" ignora
-    los clics los primeros `GUARDA_REPETIR_MS` (el Espacio del freno puede seguir apretado).
-    `crearMandos(espejo)` traduce izquierda/derecha según el sentido; `duracionCartel(texto)`
-    da a los carteles de pantalla completa entre 5 y 12 s según el largo. El cartel del paso reaparece si el
-    auto queda quieto fuera del espacio y se puede fijar tocándolo. `presentarChecklist()` muestra 0 de 4 mientras
-    el auto no está dentro del espacio (solo presentación). HUD, coach y checklist se refrescan cada 125 ms y
-    solo escriben lo que cambió. El resultado muestra "N movimientos · T s · K contactos"; el selector,
-    el ícono `trofeo` y "Guiado · Libre" (oculto «Mejor intento:», `textoMejores`), y con 80 o más en guiado se
-    ofrece "Probalo sin ayuda".
-  - `fotogramas-guia.js`: cada fotograma guarda `recorrido`, el eje trasero desde el inicio hasta esa pose;
-    la teoría lo dibuja con el token `--sim-guia` (el trazo del paso). `poseInicialPaso(esc, n)` es la pose del
-    paso anterior después de frenar hasta quedar quieto (tomar el fotograma con v = 0 dejaba el auto torcido).
+    `deVueltaAlCarril`; desde el paso del giro, la guía vuelve atrás (`irAFase`) si el alumno sale a realinearse. El
+    aviso de giro a destiempo (`guia.js`) mira dónde empezó el giro (`xGiro`: el punto más adelantado con el volante
+    girado dentro del paso, porque los tres giros van marcha atrás) y no por dónde va el auto: en el paralelo, para
+    «tarde»; en oblicuo y perpendicular, para «pronto».
+  - `simulador.js`: `pasoPedido()` lee `paso=N` (1…n, solo en guiado; fuera de rango se ignora) y el intento arranca
+    desde `poseInicialPaso(esc, N)` con la guía en esa fase (`paso=1` es la maniobra completa). El último paso arranca
+    ya dentro del espacio: por eso el cierre automático cuenta la parada desde que la persona usa un pedal, freno
+    incluido (`usoPedal`). El título dice "· desde el paso N", el intento **no cuenta como mejor nota** y el resultado
+    ofrece "↺ Repetir paso N" y "Maniobra completa". "← Guía" de la barra del juego vuelve a la teoría en el paso
+    actual (en guiado). En la teoría, "▶︎ Paso N" (`[data-practicar-paso]`) se actualiza con el paso activo y va junto
+    a "▶︎ Practicar" entre las flechas (se oculta en el paso 1 y en el último del oblicuo y del perpendicular, donde
+    el auto ya arranca estacionado), también a 320 px. Celular en vertical (`CONSULTA_VERTICAL`, la misma consulta que
+    el CSS: `(max-width: 700px) and (orientation: portrait)`): coach compacto, checklist en una fila de cuatro marcas,
+    cámara recortada a donde pasa algo y el HUD en una franja libre arriba del dibujo (`RESERVA_HUD_REM`), para que la
+    escena y los seis controles entren sin desplazar la página; la pantalla completa no cambia (todo va bajo
+    `:not(.sim-fs-activa)`). Resultado: "Tu recorrido contra el ideal" (`crearGrabadorRecorrido` de `evaluacion.js`,
+    eje trasero cada 0,1 s, hasta 900 puntos, sin puntos con el auto quieto; `puntoDeContacto` marca cada contacto con
+    una cruz; `resumenRecorrido` da el texto para el lector). Avisos por una región viva (`crearEscritorAnuncios`: dos
+    avisos en la misma vuelta se leen los dos) y "↺ Repetir" ignora los clics los primeros `GUARDA_REPETIR_MS` (el
+    Espacio del freno puede seguir apretado). `crearMandos(espejo)` traduce izquierda/derecha según el sentido;
+    `duracionCartel(texto)` da a los carteles de pantalla completa entre 5 y 12 s según el largo. El cartel del paso
+    reaparece si el auto queda quieto fuera del espacio y se puede fijar tocándolo. `presentarChecklist()` muestra 0
+    de 4 mientras el auto no está dentro del espacio (solo presentación). HUD, coach y checklist se refrescan cada 125
+    ms y solo escriben lo que cambió. El resultado muestra "N movimientos · T s · K contactos"; el selector, el ícono
+    `trofeo` y "Guiado · Libre" (oculto «Mejor intento:», `textoMejores`), y con 80 o más en guiado se ofrece "Probalo
+    sin ayuda".
+  - `fotogramas-guia.js`: cada fotograma guarda `recorrido`, el eje trasero desde el inicio hasta esa pose; la teoría
+    lo dibuja con el token `--sim-guia` (el trazo del paso). `poseInicialPaso(esc, n)` es la pose del paso anterior
+    después de frenar hasta quedar quieto (tomar el fotograma con v = 0 dejaba el auto torcido). `poseAlRepetir(esc,
+    foto)` hace lo mismo con la foto de "Repetir paso": frena desde 1,4 m/s como mucho y queda justo antes de lo que
+    iría a tocar.
   - `dibujo.js`: `pintor.espejo` dibuja la escena invertida con `sentido=izq`; la paleta sale de los tokens `--sim-*`
     (iguales en los dos temas) y los autos se dibujan como en el juego (`dibujarAuto`, `dibujarSilueta`; los
     estacionados toman `COLORES_AJENOS` en orden, solo presentación);
@@ -635,8 +639,8 @@ con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teóri
 - El coach muestra una sola instrucción visible por paso.
 - Checklist de cierre con cuatro criterios: dentro del espacio, alineado, distancia segura y detenido.
   Los contactos cuentan para la evaluación pero no son un quinto requisito. Fuera del espacio se muestra 0 de 4.
-- En guiado, "Repetir paso" restaura el snapshot de la fase actual, no toda la maniobra. Si la guía vuelve
-  atrás, los snapshots de los pasos posteriores se descartan y se toman de nuevo al llegar.
+- En guiado, "Repetir paso" restaura el snapshot de la fase actual, no toda la maniobra, y el auto vuelve quieto. Si
+  la guía vuelve atrás, los snapshots de los pasos posteriores se descartan y se toman de nuevo al llegar.
 - El autopiloto de pruebas completa las tres maniobras a dos velocidades sin colisiones.
 - El sentido invertido (`sentido=izq`) es **solo presentación**: física, escenarios, guía y evaluación no cambian.
   Los enlaces entre guía y práctica conservan el sentido.
@@ -649,8 +653,10 @@ con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teóri
 
 ### Reglas que la suite hace cumplir
 
-- **Sintaxis ES2020 como techo**: nada de `??=`, `||=` ni `&&=` en `js/` (un solo módulo con sintaxis
-  ES2021 deja sin cargar toda la app en navegadores viejos). `??` y `?.` sí se permiten.
+- **Sintaxis ES2020 como techo**: nada de `??=`, `||=` ni `&&=` en `js/` (un solo módulo con sintaxis ES2021 deja sin
+  cargar toda la app en navegadores viejos). `??` y `?.` sí se permiten. En `js/estacionamiento/` tampoco métodos
+  posteriores a ES2020 (`.at()`, `.replaceAll()`, `.findLast()`, `Object.hasOwn()`, `structuredClone()`): por un
+  `.at()`, el simulador no abría en iOS 14.
 - **Contraste de la escena**: en tema claro y oscuro, la línea amarilla, las líneas de bahía, el borde del
   espacio (y del espacio completado), el cordón, los otros autos, la silueta guía, el auto propio y el anillo
   de foco deben llegar a 3:1 sobre la calzada o su fondo. Los tokens salen de `css/styles.css`; el oscuro

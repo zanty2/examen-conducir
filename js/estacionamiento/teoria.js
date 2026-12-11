@@ -330,8 +330,9 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
         guardarPasoParking(tipo, indice);
         practicarPaso.setAttribute('href', enlacePracticarPaso(tipo, sufijoSentido, indice));
         numeroPractica.textContent = String(indice + 1);
-        // en el paso 1 lleva al mismo lugar que "Practicar"
-        practicarPaso.hidden = indice === 0;
+        // en el paso 1 lleva al mismo lugar que "Practicar"; en el último del
+        // oblicuo y del perpendicular el auto ya arranca estacionado
+        practicarPaso.hidden = indice === 0 || (tipo !== 'paralelo' && indice === pasos.length - 1);
         const tab = cont.querySelector(`#teo-tab-${tipo}`);
         if (tab?.getAttribute('aria-selected') === 'true') actualizarUrl(tipo, indice);
         gestor?.solicitar(pasos[indice].querySelector('[data-preview]'));

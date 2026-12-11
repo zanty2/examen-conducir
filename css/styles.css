@@ -1123,7 +1123,8 @@ main:has(.teo-pagina) { max-width: 1180px; }
 .teo-practicar { grid-column: 2; justify-self: end; width: min(100%, 260px); }
 .teo-practicar-paso { grid-column: 3; justify-self: start; width: min(100%, 260px); }
 .teo-stepper-acciones [data-paso-siguiente] { grid-column: 4; justify-self: end; }
-/* en el paso 1 "▶︎ Paso 1" no se muestra (es lo mismo que Practicar) */
+/* "▶︎ Paso N" no se muestra en el paso 1 (es lo mismo que Practicar) ni en el último del
+   oblicuo y del perpendicular (el auto ya arranca estacionado) */
 .teo-stepper-acciones:has(> .teo-practicar-paso[hidden]) .teo-practicar { grid-column: 2 / 4; justify-self: center; }
 /* en el celular también en una sola fila: botones más compactos */
 @media (max-width: 700px) {
