@@ -107,9 +107,9 @@ que ocupaba la raíz de `sacaelregistro.com.ar` y no sabe recibirlo.
 ## Si algo sale mal
 
 - **El sitio nuevo tiene un problema:** `npx wrangler@4 rollback` vuelve a la versión anterior del Worker (antes de
-  `b4fd4e72`, la primera del sitio entero, estaba `32a31418`, la del juego solo en la raíz). Con la mudanza ya hecha,
-  conviene arreglar y volver a publicar antes que volver atrás: la gente del teórico ya está llegando al dominio
-  nuevo.
+  `bb2b58ef`, la del 2026-12-12, estaba `b4fd4e72`, la primera del sitio entero; antes de esa, `32a31418`, la del
+  juego solo en la raíz). Con la mudanza ya hecha, conviene arreglar y volver a publicar antes que volver atrás: la
+  gente del teórico ya está llegando al dominio nuevo.
 - **El service worker del sitio nuevo deja a la gente con una versión rota:** «Interruptor de apagado» en
   `CLAUDE.md`, ahora con el prefijo `sacaelregistro-`.
 - **La mudanza tiene un problema:** arreglarla y volver a pushear. «Instant Rollback» ya no lleva al teórico viejo:
@@ -155,5 +155,6 @@ niveles: `cuadra`, `vuelta`, `justo`, `porton`, `doble-fila`, `encerrado` y `coc
 | 2026-12-10 | Primera publicación del sitio entero en Cloudflare (etapa 6), con el OK del dueño. | Worker `b4fd4e72` (reemplazó a `32a31418`, el juego solo), desde el commit `b630d20`. | Encabezados, 404 y CSP sin violaciones en todas las pantallas; links de los reels, service worker (36 de 36 archivos) y medición marcada como prueba. |
 | 2026-12-10 | Mudanza de `examen-conducir.vercel.app`: push a `main` (`4d149d6..b630d20`), con el OK del dueño. | Deploy de producción `rh5rrkxgt` de Vercel (el anterior era `5mpq24gfy`). | 308 a la misma ruta, con la consulta; `/` y `/sw.js` sin redirigir; la mudanza de punta a punta con progreso inventado. `node test/test-publicado.mjs`: 40 de 40. |
 | 2026-12-10 | Push a `main` (`b630d20..ecdfd84`), con el OK del dueño: el registro de la etapa 6 (`28d80d0`) y la documentación de la etapa 7 (`ecdfd84`). Solo documentos y pruebas: la mudanza no cambió. | Deploy de producción `1p2imgupc` de Vercel, desde `ecdfd84` (el anterior era `rh5rrkxgt`). Cloudflare no se tocó (Worker `b4fd4e72`). | `node test/test-publicado.mjs`: 40 de 40. |
+| 2026-12-12 | Segunda publicación del sitio entero, con el OK del dueño: los cuatro niveles nuevos (`cuadra`, `vuelta`, `justo` y `porton`), la página de cada nivel, la medición por sección y los arreglos de las dos revisiones del 2026-12-11. Push a `main` (`ecdfd84..` este commit) en la misma tanda. | Worker `bb2b58ef` (reemplazó a `b4fd4e72`), desde el commit `0bfa702`. | `node test/test-publicado.mjs`: 42 de 42 (antes del push); las siete páginas de nivel con su imagen, `VERSION_ARMAZON` `1-5eef78f05fc9` y los `?v=` nuevos (46, 8 y 9) en lo servido. |
 
 Falta, a mano: abrir el dominio viejo en un celular que haya usado el teórico (paso 5).
