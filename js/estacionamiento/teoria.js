@@ -8,6 +8,7 @@ import { ESCENARIOS } from './escenarios.js';
 import { fotogramasGuia } from './fotogramas-guia.js';
 import { crearPintor, pintarEscena } from './dibujo.js';
 import { icono } from '../iconos.js';
+import { leerRuta } from '../ruta.js';
 
 let datosCache = null;
 let cargaPendiente = null;
@@ -250,7 +251,9 @@ export function vistaEstacionamiento(params = new URLSearchParams()) {
   const carga = v.querySelector('#teo-contenido .estado-carga');
 
   function mostrarContenido(datos) {
-    if (!v.isConnected) return;
+    // Si ya se pidió otra sección y su hashchange todavía no llegó, la guía no la pisa con
+    // su dirección (actualizarUrl usa replaceState): la sección nueva se abre enseguida.
+    if (!v.isConnected || leerRuta(location.hash).ruta !== '/estacionamiento') return;
     const cont = v.querySelector('#teo-contenido');
     const guardado = cargarParking();
     const tipoPedido = datos.tipos.some(t => t.id === params.get('tipo')) ? params.get('tipo') : null;

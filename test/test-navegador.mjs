@@ -866,6 +866,28 @@ try {
     await contexto.close();
   }
 
+  // ------------------------------- la guía que llega con el cambio de sección en camino
+  // Entre el cambio de dirección y su hashchange pasa un instante: si la guía de Estacionar
+  // llega justo ahí, no tiene que pisar con la suya la dirección de la sección elegida.
+  // pushState cambia la dirección sin hashchange: deja la página en ese instante.
+  {
+    const { contexto, pagina, errores } = await abrir();
+    let soltar;
+    const llega = new Promise(r => { soltar = r; });
+    await contexto.route('**/data/estacionamiento.json', async route => { await llega; await route.continue(); });
+    await pagina.goto(`${BASE}#/estacionamiento`);
+    await pagina.locator('.teo-pagina').waitFor();
+    await pagina.evaluate(() => history.pushState(null, '', '#/examen'));
+    const llego = pagina.waitForResponse(/estacionamiento\.json$/);
+    soltar();
+    await llego;
+    await pagina.waitForTimeout(200);
+    const hash = await pagina.evaluate(() => location.hash);
+    ok(hash === '#/examen', 'la guía de Estacionar que llega con el cambio de sección en camino no pisa la dirección elegida', hash);
+    ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
+    await contexto.close();
+  }
+
   // ------------------------------------------------ el banco que no llega
   {
     const { contexto, pagina } = await abrir({}, { cortar: /^\/data\/preguntas\.json$/ });
