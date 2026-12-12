@@ -806,9 +806,11 @@ body.horizontal .hoja-cierre .hoja-botones { align-self: stretch; grid-template-
 body.horizontal .hoja-botones .btn { padding: .5rem .7rem; font-size: .94rem; }   /* «Restablecer» entra en la columna del forzado */
 
 /* Acostado con la barra del navegador a la vista (Chrome en Android deja
-   ≈ 280 px de alto): todavía más compacto. En el forzado no aplica: ahí el
-   alto acostado es el ancho del celular parado. */
-@media (max-height: 340px) {
+   ≈ 280 px de alto): todavía más compacto. También en el forzado de un celular
+   de menos de 350 px de ancho, que es su alto acostado: con 320, el menú y
+   Ajustes no entraban (parado sin forzar no cambia nada: sus reglas van con
+   compacto u horizontal). */
+@media (max-height: 340px), (max-width: 349px) {
   body.compacto #menu { padding-top: calc(8px + env(safe-area-inset-top, 0px)); padding-bottom: 8px; }
   body.compacto .home-bajada { display: none; }
   body.horizontal .hoja { padding: 6px; }

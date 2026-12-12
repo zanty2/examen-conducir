@@ -899,6 +899,39 @@ try {
     await caso.contexto.close();
   }
 
+  // Forzado en un celular de menos de 350 px de ancho, que es su alto acostado: el menú (con un récord, que agranda
+  // las tarjetas) y Ajustes van tan compactos como acostado con poco alto. En 320 × 640 y 345 × 610 entra todo; en
+  // 320 × 568 todavía se desplaza algo, pero los botones del menú, los de Ajustes y el deslizador se ven enteros.
+  for (const [nombre, viewport, entero] of [
+    ['forzado 320 × 640', { width: 320, height: 640 }, true],
+    ['forzado 345 × 610', { width: 345, height: 610 }, true],
+    ['forzado 320 × 568', { width: 320, height: 568 }, false],
+  ]) {
+    const caso = await abrir({ ...ANDROID, viewport });
+    const pg = caso.pagina;
+    const sobra = sel => pg.evaluate(s => { const x = document.querySelector(s); return x.scrollHeight - x.clientHeight; }, sel);
+    // Enteros a la vista: dentro de la pantalla y de lo que se ve de la caja que se desplaza (el menú o la hoja).
+    const aLaVista = sels => pg.evaluate(ss => ss.every(s => {
+      const x = document.querySelector(s), r = x.getBoundingClientRect(), c = x.closest('#menu, .hoja-contenido').getBoundingClientRect();
+      return r.left >= Math.max(0, c.left) - 0.5 && r.right <= Math.min(innerWidth, c.right) + 0.5
+        && r.top >= Math.max(0, c.top) - 0.5 && r.bottom <= Math.min(innerHeight, c.bottom) + 0.5;
+    }), sels);
+    await pg.goto(`${BASE}#/cuadra`);
+    await pg.waitForFunction(() => window.__juego && window.__juego.partida);
+    await pg.click('#b-girar');
+    await estacionar(pg);
+    await pg.evaluate(() => { location.hash = '#/'; });
+    await pg.waitForFunction(() => !document.querySelector('#menu').hidden);
+    const menu = await sobra('#menu'), botones = await aLaVista(['#b-girar-menu', '#b-ajustes-menu']);
+    await pg.click('#b-ajustes-menu');
+    const hoja = await sobra('.hoja-contenido'), enHoja = await aLaVista(['#aj-listo', '#aj-restablecer', '#aj-tope']);
+    if (CAPTURAS) await pg.screenshot({ path: `${CAPTURAS}/forzado-${viewport.width}x${viewport.height}-ajustes.png` });
+    ok(botones && enHoja && (!entero || (menu <= 0 && hoja <= 0)),
+      `${nombre}: ${entero ? 'menú (con un récord) y Ajustes sin desplazar' : 'los botones del menú y los de Ajustes, enteros a la vista'}`,
+      `menú ${menu}px${botones ? '' : ', sin sus botones a la vista'}, ajustes ${hoja}px${enHoja ? '' : ', sin «Listo» o el deslizador a la vista'}`);
+    await caso.contexto.close();
+  }
+
   // Repetición: toda la pantalla también en horizontal, sin el recuadro de la guía, y se corta tocándola.
   for (const [nombre, viewport, forzar] of [
     ['acostado 740 × 360', { width: 740, height: 360 }, false],
