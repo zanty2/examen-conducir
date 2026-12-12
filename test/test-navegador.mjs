@@ -910,7 +910,8 @@ try {
     await dosToques('button.opcion', '#siguiente');
     ok((await guardada(pagina)).sesion.actual === 2, 'un doble toque lento en la respuesta tampoco saltea la corrección');
     // «Revisar examen» lleva a una pantalla más corta: el pie sube y el segundo toque caía en la
-    // casilla de la medición o en «Entregar examen».
+    // casilla de la medición, en «ⓘ Información», en «Guardar señales sin conexión» (con el
+    // service worker) o en «Entregar examen».
     await pagina.goto(`${BASE}#/examen`);
     await pagina.locator(EMPEZAR).click();
     await pagina.waitForTimeout(1050);
@@ -918,13 +919,19 @@ try {
     await contestar(pagina);
     const casilla = pagina.locator('[data-medicion] input');
     const medir = await casilla.isChecked();
-    await pagina.evaluate(() => {
+    const pie = await pagina.evaluate(() => {
       document.querySelector('#entregar').click();
       document.querySelector('[data-medicion] input').click();
+      document.querySelector('.pie-info summary').click();
+      document.querySelector('[data-guardar-senales] button').click();
       document.querySelector('#confirmar-entrega').click();
+      return { info: document.querySelector('.pie-info').open,
+        guardar: document.querySelector('[data-guardar-senales] [role="status"]').textContent.trim() };
     });
     ok(await casilla.isChecked() === medir && await guardada(pagina) !== null && await pagina.locator('#confirmar-entrega').count() === 1,
       'un doble toque en «Revisar examen» no cambia la medición ni entrega el examen');
+    ok(!pie.info && pie.guardar === '', 'ni abre «ⓘ Información» ni arranca «Guardar señales sin conexión»',
+      `información ${pie.info ? 'abierta' : 'cerrada'}, guardar «${pie.guardar}»`);
     // En el examen la barra de abajo no se mueve: el segundo toque caía otra vez en «Siguiente»
     // (salteaba un ítem) o en «←», y si el ítem nuevo es corto, en «Salir» (sacaba del examen).
     await pagina.locator('#volver-item').click();

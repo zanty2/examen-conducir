@@ -26,7 +26,7 @@ const medicion = iniciarMedicion({ ubicacion: location, referente: document.refe
 // ---------- utilidades ----------
 
 // Cuándo se dibujó la pantalla actual: el segundo toque de un doble toque cae en lo que quedó
-// debajo del dedo (la casilla del pie, «Entregar examen»).
+// debajo del dedo (el pie, «Entregar examen»).
 let dibujadoEn = -Infinity;
 
 // `titulo` reemplaza al de la pestaña (en el quiz, el enunciado sería largo).
@@ -1379,8 +1379,12 @@ function iniciarAvisoMedicion() {
   const mostrar = () => { casilla.checked = medicion.activa; };
   mostrar();
   casilla.addEventListener('change', () => medicion.fijarActiva(casilla.checked));
-  // Al cambiar de pantalla el pie sube: el segundo toque de un doble toque no la cambia.
-  aviso.addEventListener('click', e => { if (performance.now() - dibujadoEn < 500) e.preventDefault(); });
+  // Al cambiar de pantalla el pie sube: el segundo toque de un doble toque no cambia la casilla,
+  // no abre «ⓘ Información» ni arranca «Guardar señales sin conexión». Va en captura y frena
+  // el clic antes de llegar: preventDefault solo no detiene el oyente del botón.
+  aviso.closest('.site-footer').addEventListener('click', e => {
+    if (performance.now() - dibujadoEn < 500) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
   window.addEventListener('pageshow', mostrar);
   window.addEventListener('storage', e => { if (e.key === 'estacionar:medir') mostrar(); });
   aviso.hidden = false;
