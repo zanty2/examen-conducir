@@ -1,8 +1,9 @@
 // Arma ./publicar con lo único que va al sitio público (sacaelregistro.com.ar, en
 // Cloudflare): el teórico, el juego en /juego/ (con una página por nivel) y el
 // `_headers` con la CSP. Es una lista cerrada: pruebas, herramientas, documentos,
-// notas y la carpeta del dominio viejo no se publican nunca. Todo se copia tal
-// cual, menos sw.js, que sale con la huella de su copia (conHuella).
+// notas y la carpeta del dominio viejo no se publican nunca. Lo de PUBLICO se copia
+// tal cual, menos sw.js, que sale con la huella de su copia (conHuella); las páginas
+// por nivel las escribe paginaDeNivel (paginas-niveles.mjs).
 //
 //   node herramientas/preparar-publicacion.mjs
 //
@@ -172,7 +173,7 @@ function preparar() {
   const wrangler = readFileSync(join(RAIZ, 'wrangler.jsonc'), 'utf8');
   if (!/^\s*"routes"/m.test(wrangler)) pendientes.push('«routes» está comentado en wrangler.jsonc: se publicaría solo en *.workers.dev.');
   if (pendientes.length) console.log(`\nPendiente:\n${pendientes.map(p => `  - ${p}`).join('\n')}`);
-  console.log('\nPara publicar (solo con el OK del dueño): npx wrangler@4 deploy — y recién después, el push a GitHub que muda examen-conducir.vercel.app (PUBLICAR.md).');
+  console.log('\nPara publicar (solo con el OK del dueño): npx wrangler@4 deploy; después, node test/test-publicado.mjs y una fila en el registro de PUBLICAR.md.');
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) preparar();
