@@ -278,8 +278,8 @@ function ubicarPanel() {
   if (!puntoPanel || p.hidden) return;
   const q = pintor.aPantalla(puntoPanel.x, puntoPanel.y);
   const izquierda = q.x > escena.clientWidth * 0.5, arriba = q.y > escena.clientHeight * 0.5;
-  const poner = ([franja, izq, arr]) => {
-    p.classList.toggle('panel-franja', franja);
+  const poner = ([enFranja, izq, arr]) => {
+    p.classList.toggle('panel-franja', enFranja);
     p.classList.toggle('panel-izquierda', izq);
     p.classList.toggle('panel-arriba', arr);
   };
