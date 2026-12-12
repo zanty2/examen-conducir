@@ -12,11 +12,11 @@ comandos se corren desde `web/`.
 
 ## Arquitectura
 
-HTML + Canvas 2D + módulos ES, sin dependencias externas ni compilación. Lo propio pesa ≈ 51 KB comprimido
-(165 KB sin comprimir) y la suite exige menos de 60 KB comprimido.
+HTML + Canvas 2D + módulos ES, sin dependencias externas ni compilación. Lo propio pesa ≈ 59 KB comprimido
+(187 KB sin comprimir) y la suite exige menos de 60 KB comprimido y de 200 KB sin comprimir.
 
 Del sitio toma la hoja de estilos, los íconos de línea, el tema, la medición, el aviso de carga, la tipografía y dos
-imágenes (lista `DEL_SITIO` de la suite). Con eso suma ≈ 123 KB comprimido, y la suite exige menos de 140.
+imágenes (lista `DEL_SITIO` de la suite). Con eso suma ≈ 134 KB comprimido, y la suite exige menos de 140.
 
 La lógica pura (sin DOM) va separada del navegador para que las pruebas la ejecuten en Node.
 

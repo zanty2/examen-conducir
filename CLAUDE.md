@@ -79,7 +79,7 @@ etapas en [`juego/docs/plan-integracion.md`](juego/docs/plan-integracion.md); la
     10-12 que no vuelve al dibujo de Vercel. Lo que flota sobre ella usa `--sim-texto-fondo` y `--sim-texto`,
     con el anillo de foco `--sim-foco`.
   - El juego ya no se publica solo: se publica el sitio entero (etapa 6; el `preparar-publicacion.mjs` y el
-    `robots.txt` propios del juego se borraron). Pesa ≈ 49 KB comprimido propio y ≈ 121 KB con lo que toma del sitio
+    `robots.txt` propios del juego se borraron). Pesa ≈ 59 KB comprimido propio y ≈ 134 KB con lo que toma del sitio
     (tipografía y medición incluidas); la suite del juego pone topes de 60 y 140 KB.
 - **Decisiones del dueño del 10-12:**
   - Se mide todo el sitio con PostHog: anónimo, con aviso y con apagado. Reemplaza «Sin analítica»;
@@ -256,8 +256,10 @@ estilo de Vercel, escena del simulador, casilla en el pie) están en «Integraci
 - **De la revisión del 2026-12-11** (quedaron sin resolver porque cambian el diseño o un tope):
   - el horizontal forzado de un celular de 320 px con poco alto (320 × 480 y 320 × 440, un 16:9 dentro de Instagram):
     el menú del juego todavía se desplaza 174–191 px, con «Volver a vertical» y «Controles y ajustes» fuera de la
-    vista hasta desplazarlo, y a Ajustes le faltan 25 px para entrar, con «Listo» sin verse entero. Para que entre
-    del todo hay que elegir: tarjetas más angostas en el forzado angosto u ocultar la ayuda cuando hay dos botones;
+    vista hasta desplazarlo, y Ajustes se pasa 25 px de alto y 23–37 px de costado: de «Listo» se ve el 47 % (320 ×
+    480) o el 29 % (320 × 440, donde además «Velocidad máxima» pisa «10 km/h»); todo se alcanza arrastrando. Para que
+    entre del todo hay que elegir: tarjetas más angostas en el forzado angosto u ocultar la ayuda cuando hay dos
+    botones;
   - la práctica del simulador con la letra del celular agrandada: las cuatro marcas de la checklist compacta se pisan
     desde el 130 % y, al 200 %, ensanchan la página (369 px a 360 de ancho y 395 a 390; a 320, con «⛶ Ampliar» en la
     barra de arriba, llega a 350). El arreglo probado (`flex-wrap` en `.sim-checklist` y en `.sim-topbar-acciones`)
@@ -271,6 +273,13 @@ estilo de Vercel, escena del simulador, casilla en el pie) están en «Integraci
   - con la letra al 130 % en celulares bajos, el cartel del principio de la cochera, a media altura, deja ver la
     cochera 14 pero tapa hasta un tercio del auto y buena parte de la camioneta; se va con el primer toque. Un cartel
     más compacto con la letra grande sería otro cambio de diseño;
+  - con la letra del celular al 200 %: parado en la cochera, a 320 × 568 y 320 × 640, el cartel del principio no
+    entra en la escena y pierde el primer y el último renglón (sale 52 px arriba y abajo; antes se perdía otra
+    parte). Para que se lea entero hay que elegir: letra del cartel acotada por el alto o cartel desplazable; con
+    `max-height: 100%` arrancaría arriba y perdería solo el final. Acostado a 568 × 320 y en el forzado de
+    320 × 568, el panel de victoria al costado no entra (el título queda 103–123 px afuera y el rótulo de
+    «Siguiente nivel →» se sale de su botón hasta 22 px), igual que en lo publicado: hace falta otro diseño del
+    panel acostado con la letra grande, en franja o en la pantalla entera;
   - el peso del juego: 59,0 KB comprimido contra el tope de 60 de la suite (decisión del 2026-12-01). Queda 1 KB para
     lo que se sume.
 
@@ -333,20 +342,21 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   «Descartar» (en la tarjeta) y «Descartarlo y empezar» (en el aviso) borran solo la sesión que muestran
   (`sesionVigente()`): si otra pestaña o Atrás la cambió, se vuelve a dibujar la vista o a avisar. Contra el doble
   toque, lo que queda bajo el dedo no atiende el segundo toque: todo el ítem nuevo, 500 ms (opciones, «Siguiente»,
-  «←», «Marcar», «Revisar examen», «Salir» y el mapa: en el examen la barra de abajo no se mueve al pasar de ítem y
-  el segundo toque salteaba uno o sacaba del examen; es un solo resguardo en la fase de captura de `renderPregunta`),
-  y «Siguiente» recién aparecido en la práctica, 500 ms (`barraDesde`); «Entregar examen» y la casilla del pie
-  después de cambiar de pantalla (`dibujadoEn`), 500 ms; «Descartarlo y empezar», 1 s. El quiz vive en `#/continuar`
-  (recargar lo retoma; abre la sesión guardada aunque venga de otra pestaña, y `releerSesion()` la vuelve a leer al
-  volver a la página, también con Atrás desde el juego. La sesión no usa el evento `storage`: dos pestañas con
-  versiones distintas del banco se contestarían sin parar; la casilla de la medición del pie sí lo usa, porque
-  pintarla no guarda nada) y el resultado en `#/resultado`, que reemplaza al quiz en el historial
-  (`history.replaceState`). Sin almacenamiento, la
-  sesión y el resultado quedan en memoria durante la visita. La portada suma, solo con datos propios, una línea de
-  progreso (mejor examen, cuánto queda para repasar, "Último resultado →"). La portada, la teoría y el simulador **no
-  esperan el banco**: se dibujan enseguida y, desde la portada, `precargarDatos()` baja los JSON en segundo plano (si
-  fallan, la portada sigue igual y la próxima pantalla reintenta). Las demás pantallas muestran «Cargando…» mientras
-  el banco no llega y, si falla, `vistaError()`, con su título y «Reintentar». Sin conexión aparece un aviso discreto
+  «←», «Marcar», «Revisar examen», «Salir» y el mapa: en el examen la barra de abajo no se mueve al pasar de ítem y el
+  segundo toque salteaba uno o sacaba del examen; es un solo resguardo en la fase de captura de `renderPregunta`; los
+  atajos del teclado lo pasan, porque una tecla se aprieta a propósito y la que queda apretada ya la descarta
+  `accionDeTecla`), y «Siguiente» recién aparecido en la práctica, 500 ms (`barraDesde`); «Entregar examen» y todo el
+  pie (la casilla de la medición, «ⓘ Información» y «Guardar señales sin conexión») después de cambiar de pantalla
+  (`dibujadoEn`), 500 ms; «Descartarlo y empezar», 1 s. El quiz vive en `#/continuar` (recargar lo retoma; abre la
+  sesión guardada aunque venga de otra pestaña, y `releerSesion()` la vuelve a leer al volver a la página, también con
+  Atrás desde el juego. La sesión no usa el evento `storage`: dos pestañas con versiones distintas del banco se
+  contestarían sin parar; la casilla de la medición del pie sí lo usa, porque pintarla no guarda nada) y el resultado
+  en `#/resultado`, que reemplaza al quiz en el historial (`history.replaceState`). Sin almacenamiento, la sesión y el
+  resultado quedan en memoria durante la visita. La portada suma, solo con datos propios, una línea de progreso (mejor
+  examen, cuánto queda para repasar, "Último resultado →"). La portada, la teoría y el simulador **no esperan el
+  banco**: se dibujan enseguida y, desde la portada, `precargarDatos()` baja los JSON en segundo plano (si fallan, la
+  portada sigue igual y la próxima pantalla reintenta). Las demás pantallas muestran «Cargando…» mientras el banco no
+  llega y, si falla, `vistaError()`, con su título y «Reintentar». Sin conexión aparece un aviso discreto
   (`.aviso-conexion`, `role="status"`, oculto en el simulador). El pie ofrece "Guardar señales sin conexión (≈ N MB)"
   (`iniciarGuardarSenales`, 0,6 MB en WebP y 1,9 en PNG): solo con el service worker controlando la página, baja las
   137 visibles en el formato que pinta la interfaz (`soportaWebp()`) y cuenta lo que de verdad quedó en la caché.
@@ -458,6 +468,9 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
     después de frenar hasta quedar quieto (tomar el fotograma con v = 0 dejaba el auto torcido). `poseAlRepetir(esc,
     foto)` hace lo mismo con la foto de "Repetir paso": frena desde 1,4 m/s como mucho y queda justo antes de lo que
     iría a tocar.
+  - `teoria.js`: la guía (`data/estacionamiento.json`) que llega con otra sección ya pedida no reescribe la
+    dirección: `mostrarContenido()` mira la ruta, como `guardarEnHash()` del catálogo. Si llegaba entre el cambio
+    de dirección y su hashchange, el `replaceState` del paso dejaba la página en Estacionar.
   - `dibujo.js`: `pintor.espejo` dibuja la escena invertida con `sentido=izq`; la paleta sale de los tokens `--sim-*`
     (iguales en los dos temas) y los autos se dibujan como en el juego (`dibujarAuto`, `dibujarSilueta`; los
     estacionados toman `COLORES_AJENOS` en orden, solo presentación);
@@ -501,7 +514,9 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
     `navegar()` deja en la pestaña (`sessionStorage`, `estacionar:referente`) la página de la que llegó la visita, sin
     parámetros (vacía si llegó directo). El juego la toma una sola vez como página anterior de su medición, y solo si
     llegó desde el sitio (`referenteDeLlegada()` en `juego/js/principal.js`). Sin eso, PostHog contaba esas llegadas
-    como venidas del propio sitio.
+    como venidas del propio sitio. Límites aceptados: si se recarga el juego de la llegada, vuelve a contar el
+    propio sitio (una sesión nueva queda atribuida al sitio); si el juego no llega a arrancar, la clave queda para
+    el próximo «Juego» de esa pestaña.
 - `herramientas/convertir_senales_webp.mjs` — genera los `.webp` de las señales y el volante chico.
 - `herramientas/cargar_explicaciones.mjs` — carga en `data/explicaciones.json` líneas "N: texto" (N = número de la
   pregunta en el DOCX); las equivalentes reciben la misma explicación. La lista para el dueño está en
@@ -528,8 +543,8 @@ física, niveles, pantallas, controles, interfaz y «Ver cómo se hace») está 
 
   ```bash
   node juego/herramientas/servir.mjs     # el sitio entero en el 8743 (el juego en /juego/), también por Wi-Fi y Tailscale
-  node juego/test/test.mjs               # suite base, sin dependencias → «Todo OK (227 pruebas)»
-  node juego/test/test-navegador.mjs     # Chromium con celular táctil emulado y la CSP → «Navegador OK (118 pruebas)»
+  node juego/test/test.mjs               # suite base, sin dependencias → «Todo OK (437 pruebas)»
+  node juego/test/test-navegador.mjs     # Chromium con celular táctil emulado y la CSP → «Navegador OK (178 pruebas)»
   ```
 
   - En el celular: el servidor imprime las direcciones de la misma Wi-Fi y de Tailscale; el juego está en
