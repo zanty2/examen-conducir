@@ -112,9 +112,14 @@ body:has(#hoja-ajustes:not([hidden])) { overflow: hidden; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* en el celular parado, entre los seis botones quedan 70 a 130 px: en dos renglones entra entero */
+/* en el celular parado, entre los seis botones quedan 70 a 130 px: el nombre entra entero en dos o tres
+   renglones. Con la letra agrandada, tres como mucho y «…»: si no, la barra crecía hasta 120 px y el
+   cartel del nivel ya no entraba en la escena */
 @media (min-width: 350px) and (max-width: 520px) {
-  #hud h1 { margin: 0 0 0 3px; font-size: .75rem; line-height: 1.2; white-space: normal; }
+  #hud h1 {
+    margin: 0 0 0 3px; font-size: .75rem; line-height: 1.2; white-space: normal;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+  }
 }
 
 /* botones de solo ícono: como el del tema del sitio */

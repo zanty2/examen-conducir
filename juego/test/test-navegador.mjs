@@ -545,6 +545,43 @@ try {
   if (CAPTURAS) await ios.pagina.screenshot({ path: `${CAPTURAS}/nivel3-iphone.png` });
   await ios.contexto.close();
 
+  // El nombre del nivel en la barra de arriba, parado: con la letra normal entra entero y la barra queda en 49 px;
+  // con la letra del celular al 200 % (agrandada como en la suite del sitio) va en tres renglones como mucho, con
+  // «…». Iba en cuatro: la barra crecía hasta 120 px y el cartel del nivel ya no entraba en la escena.
+  {
+    const caso = await abrir(ANDROID);
+    const pg = caso.pagina;
+    await pg.goto(`${BASE}#/cuadra`);
+    await pg.waitForFunction(() => window.__juego && window.__juego.partida);
+    await pg.evaluate(() => document.fonts.ready.then(() => true));   // la del título: los renglones dependen de ella
+    for (const letra of [100, 200]) {
+      if (letra !== 100) await pg.evaluate(p => document.styleSheets[0].insertRule(`* { -webkit-text-size-adjust: ${p}% !important; text-size-adjust: ${p}% !important; }`), letra);
+      const mal = [];
+      let barra = 0;
+      for (const { id } of NIVELES) {
+        await pg.evaluate(i => { location.hash = `#/${i}`; }, id);
+        await pg.waitForFunction(i => window.__juego.nivel.id === i, id);
+        const m = await pg.evaluate(() => {
+          const h = document.querySelector('#hud h1'), e = document.querySelector('#escena').getBoundingClientRect();
+          return {
+            renglones: Math.round(h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight)),
+            entero: h.scrollWidth <= h.clientWidth + 1 && h.scrollHeight <= h.clientHeight + 1,
+            barra: document.querySelector('#hud').getBoundingClientRect().height,
+            sale: document.querySelector('#aviso').getBoundingClientRect().bottom - e.bottom,
+          };
+        });
+        barra = Math.max(barra, m.barra);
+        if (letra === 100 ? !m.entero || m.barra > 49.5 : m.renglones > 3 || m.sale > 0.5) {
+          mal.push(`${id}: ${m.renglones} renglones${m.entero ? '' : ', cortado'}, barra de ${m.barra.toFixed(1)} px${m.sale > 0.5 ? `, el cartel sale ${m.sale.toFixed(1)} px` : ''}`);
+        }
+      }
+      ok(!mal.length, letra === 100 ? 'parado 360 × 740: el nombre de cada nivel entra entero en la barra de arriba, que queda en 49 px'
+        : 'parado 360 × 740 con la letra al 200 %: el nombre de cada nivel va en tres renglones como mucho y el cartel entra en la escena',
+        mal.join(' · ') || `barra de ${barra.toFixed(1)} px como mucho`);
+    }
+    await caso.contexto.close();
+  }
+
   // Celular acostado: el diseño se reacomoda solo.
   const acostado = await abrir({ ...ANDROID, viewport: { width: 740, height: 360 } });
   {
