@@ -38,13 +38,14 @@ let horizontal = false;  // diseño acostado (celular girado o forzado)
 let girado = false;      // horizontal forzado con el celular parado (giro por CSS)
 let demo = null;         // «Ver cómo se hace» en curso: { datos, t, pausado, terminado, paso }
 let guia = null;         // práctica con el recorrido marcado: { datos, paso }
+let franja = null;       // con qué se eligió el lado de la franja del paso: { poses, medida }
 let intentoGuiado = false; // el intento en curso tuvo la guía: no cuenta como récord
 const demostraciones = new Map();   // se calculan una vez por nivel
 let medicion;            // eventos anónimos de uso (../../js/medicion.js, la de todo el sitio)
 let origenNivel = 'link';  // cómo se llega al próximo nivel que se abre: link | menu | siguiente | navegacion
 let estadisticas = null;   // del nivel abierto, para la medición: { intentos, toques }
 let puntoPanel = null;     // lo que el panel no tiene que tapar: dónde tocó o dónde quedó el auto
-let panelDesde = -Infinity;   // cuándo se abrió el panel
+let panelDesde = -Infinity;   // cuándo se empieza a ver el panel
 let mensajeMenu = '';      // para la próxima vez que se muestre el menú
 let abrioAjustes = null;   // el botón que abrió Ajustes: al cerrar, el foco vuelve a él
 
@@ -90,6 +91,9 @@ function medir() {
   if (!escena || $('#app').hidden) return;
   pintor.ajustar(escena.clientWidth, escena.clientHeight, horizontal);
   ubicarPanel();
+  // Si giró (o se forzó el horizontal) con la franja abierta, vuelve a elegir el lado: en pausa o en
+  // «La idea» no pasa por mostrarPaso().
+  if ((demo || guia) && franja && franja.medida !== medidaFranja()) ubicarFranja(franja.poses);
 }
 
 // Con el navegador ya acostado no hay nada que forzar: el botón se esconde.
@@ -253,21 +257,59 @@ function mostrarPanel(html, clase, punto) {
   p.hidden = false;
   p.scrollTop = 0;   // el navegador recuerda cuánto se había desplazado el panel anterior
   puntoPanel = punto;
-  panelDesde = performance.now();
+  // El de victoria llega con demora (`panel-demora`, en juego.css): el Espacio es del freno hasta 0,8 s
+  // después de que se lo ve, no de que se abrió, o activaría un botón que todavía no se ve.
+  panelDesde = performance.now() + (parseFloat(getComputedStyle(p).animationDelay) || 0) * 1000;
+  // Ya llegado, deja de ser `panel-demora`: si no, al girar el celular la píldora del tiempo esperaría otra
+  // vez los 0,9 s para irse de abajo de la franja (juego.css), con el panel ya a la vista.
+  p.onanimationend = e => { if (e.target === p) p.classList.remove('panel-demora'); };
   ubicarPanel();
   const primero = p.querySelector('.panel-botones button');
   setTimeout(() => primero.focus({ preventScroll: true }), 50);
 }
 
-// El panel va en la parte de la escena opuesta a lo que hay que ver: arriba o
-// abajo y, acostado, el de victoria (alto y angosto) a la izquierda o a la derecha.
+// El panel va en la parte de la escena opuesta a lo que hay que ver: arriba o abajo y, acostado, el de
+// victoria (alto y angosto) a la izquierda o a la derecha. Ese mide dos tercios de la escena: si el auto
+// quedó al medio (el portón, el lugar justo), lo tapa de los dos lados. Por eso prueba el costado opuesto,
+// el otro y una franja arriba o abajo, como la del choque, y se queda con la primera que menos tapa el
+// auto y, a la par, el lugar. Oculto no se mide: al volver a mostrarlo se ubica de nuevo.
 function ubicarPanel() {
-  if (!puntoPanel) return;
   const p = $('#panel'), escena = $('#escena');
+  if (!puntoPanel || p.hidden) return;
   const q = pintor.aPantalla(puntoPanel.x, puntoPanel.y);
-  const alCostado = horizontal && p.classList.contains('panel-gano');
-  p.classList.toggle('panel-izquierda', alCostado && q.x > escena.clientWidth * 0.5);
-  p.classList.toggle('panel-arriba', !alCostado && q.y > escena.clientHeight * 0.5);
+  const izquierda = q.x > escena.clientWidth * 0.5, arriba = q.y > escena.clientHeight * 0.5;
+  const poner = ([franja, izq, arr]) => {
+    p.classList.toggle('panel-franja', franja);
+    p.classList.toggle('panel-izquierda', izq);
+    p.classList.toggle('panel-arriba', arr);
+  };
+  if (!horizontal || !p.classList.contains('panel-gano')) { poner([false, false, arriba]); return; }
+  const auto = rectAuto(partida.est), lugar = { ...nivel.objetivo.zona, ang: 0 };
+  let mejor = null;
+  for (const donde of [[false, izquierda, false], [false, !izquierda, false], [true, false, arriba], [true, false, !arriba]]) {
+    poner(donde);
+    const c = cajaEnEscena(p), tapa = parteBajo(c, auto) + parteBajo(c, lugar) / 100;
+    if (!mejor || tapa < mejor.tapa) mejor = { tapa, donde };
+    if (!tapa) break;
+  }
+  poner(mejor.donde);
+}
+
+// Lo que ocupa `el` en la escena, en px y con su `transform`: al costado, el panel va centrado con translateY.
+function cajaEnEscena(el) {
+  const e = $('#escena'), afuera = el.offsetParent !== e, m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+  return { x: el.offsetLeft + m.e - (afuera ? e.offsetLeft : 0), y: el.offsetTop + m.f - (afuera ? e.offsetTop : 0), ancho: el.offsetWidth, alto: el.offsetHeight };
+}
+
+// Del rectángulo `r` del mundo, la parte que queda debajo de `caja` (de 0 a 1, con 72 puntos).
+function parteBajo(caja, r) {
+  let n = 0;
+  for (let i = 0; i < 72; i++) {
+    const u = ((i % 12 + 0.5) / 12 - 0.5) * r.largo, v = (((i / 12 | 0) + 0.5) / 6 - 0.5) * r.ancho;
+    const q = pintor.aPantalla(r.cx + u * Math.cos(r.ang) - v * Math.sin(r.ang), r.cy + u * Math.sin(r.ang) + v * Math.cos(r.ang));
+    if (q.x > caja.x && q.x < caja.x + caja.ancho && q.y > caja.y && q.y < caja.y + caja.alto) n++;
+  }
+  return n / 72;
 }
 
 function ocultarPanel() {
@@ -406,6 +448,7 @@ function empezarDemostracion(desde = 'boton') {
   ocultarAviso();
   cerrarAjustes();
   guia = null;
+  franja = null;
   demo = { datos, t: 0, pausado: false, terminado: false, paso: -1, parte: -1 };
   document.body.classList.remove('guiando');
   document.body.classList.add('demostrando');
@@ -450,6 +493,7 @@ function terminarGuia() {
 function limpiarDemostracion() {
   demo = null;
   guia = null;
+  franja = null;
   intentoGuiado = false;
   document.body.classList.remove('demostrando', 'guiando');
   $('#demo-texto').hidden = true;
@@ -478,27 +522,23 @@ function mostrarPaso(datos, k, parte = -1) {
   medir();   // según el texto, la franja cambia de alto y con ella la escena
 }
 
+// La orientación y la escena con que se eligió el lado de la franja: si cambian, medir() la reubica.
+function medidaFranja() {
+  const e = $('#escena');
+  return `${horizontal} ${e.clientWidth} ${e.clientHeight}`;
+}
+
 // Acostado, la franja va sobre la escena: arriba, salvo que abajo tape menos del auto en este
 // paso y del lugar adonde va. Se mide con lo que ocupa de verdad, que cambia con el texto, la
 // letra y el nivel (en la cochera va siempre abajo y más angosta: juego.css).
 function ubicarFranja(poses) {
-  const f = $('#demo-texto'), e = $('#escena');
+  const f = $('#demo-texto');
+  franja = { poses, medida: medidaFranja() };
   if (!horizontal) { f.classList.remove('demo-abajo'); return; }
   const tapa = abajo => {
     f.classList.toggle('demo-abajo', abajo);
-    const enEscena = f.offsetParent === e;
-    const x = f.offsetLeft - (enEscena ? 0 : e.offsetLeft), y = f.offsetTop - (enEscena ? 0 : e.offsetTop);
-    const ancho = f.offsetWidth, alto = f.offsetHeight;
-    const parte = r => {   // del rectángulo, la parte que queda debajo de la franja (72 puntos)
-      let n = 0;
-      for (let i = 0; i < 72; i++) {
-        const u = ((i % 12 + 0.5) / 12 - 0.5) * r.largo, v = (((i / 12 | 0) + 0.5) / 6 - 0.5) * r.ancho;
-        const q = pintor.aPantalla(r.cx + u * Math.cos(r.ang) - v * Math.sin(r.ang), r.cy + u * Math.sin(r.ang) + v * Math.cos(r.ang));
-        if (q.x > x && q.x < x + ancho && q.y > y && q.y < y + alto) n++;
-      }
-      return n / 72;
-    };
-    return Math.max(parte({ ...nivel.objetivo.zona, ang: 0 }), ...poses.map(p => parte(rectAuto(p))));
+    const c = cajaEnEscena(f);
+    return Math.max(parteBajo(c, { ...nivel.objetivo.zona, ang: 0 }), ...poses.map(p => parteBajo(c, rectAuto(p))));
   };
   const arriba = tapa(false);
   f.classList.toggle('demo-abajo', tapa(true) < arriba);
@@ -607,6 +647,7 @@ function alGanarDeNuevo() {
   const panel = $('#panel');
   panel.classList.remove('panel-demora');
   panel.hidden = false;
+  ubicarPanel();   // oculto no se ubica, y durante la repetición el celular pudo girar
   panel.querySelector('[data-accion="repeticion"]').focus({ preventScroll: true });
 }
 
@@ -634,7 +675,12 @@ function pintarRepeticion(t) {
   }
 }
 
+let ultimoCompartir = -Infinity;   // cuándo se atendió el último «Compartir»
 async function compartir() {
+  // El segundo de un doble toque no copia ni cuenta otro «compartido»: el botón sigue ahí y la guarda de los
+  // toques seguidos lo deja pasar. Esperar a que termine el primero no alcanza: copiar tarda menos que el dedo.
+  if (performance.now() - ultimoCompartir < 1000) return;
+  ultimoCompartir = performance.now();
   const r = partida.resultado;
   const url = new URL(`${nivel.id}/?r=compartido`, location.href.split('#')[0]).href;   // ver entrarPorPaginaDeNivel()
   const texto = r
@@ -653,8 +699,12 @@ async function compartir() {
 }
 
 function aviso(texto) {
-  const t = $('#tostada');
+  const t = $('#tostada'), p = $('#panel');
   t.textContent = texto;
+  // Acostado, la franja de victoria de abajo (ubicarPanel()) ocupa el lugar del aviso, que le cortaba el rótulo
+  // a dos botones: ahí sale justo arriba de la franja.
+  const franjaAbajo = horizontal && !p.hidden && p.classList.contains('panel-franja') && !p.classList.contains('panel-arriba');
+  t.style.bottom = franjaAbajo ? `${$('#escena').clientHeight - p.offsetTop + 6}px` : '';
   t.hidden = false;
   clearTimeout(aviso.temporizador);
   aviso.temporizador = setTimeout(() => { t.hidden = true; }, 2200);

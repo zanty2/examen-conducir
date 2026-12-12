@@ -545,6 +545,43 @@ try {
   if (CAPTURAS) await ios.pagina.screenshot({ path: `${CAPTURAS}/nivel3-iphone.png` });
   await ios.contexto.close();
 
+  // El nombre del nivel en la barra de arriba, parado: con la letra normal entra entero y la barra queda en 49 px;
+  // con la letra del celular al 200 % (agrandada como en la suite del sitio) va en tres renglones como mucho, con
+  // «…». Iba en cuatro: la barra crecía hasta 120 px y el cartel del nivel ya no entraba en la escena.
+  {
+    const caso = await abrir(ANDROID);
+    const pg = caso.pagina;
+    await pg.goto(`${BASE}#/cuadra`);
+    await pg.waitForFunction(() => window.__juego && window.__juego.partida);
+    await pg.evaluate(() => document.fonts.ready.then(() => true));   // la del título: los renglones dependen de ella
+    for (const letra of [100, 200]) {
+      if (letra !== 100) await pg.evaluate(p => document.styleSheets[0].insertRule(`* { -webkit-text-size-adjust: ${p}% !important; text-size-adjust: ${p}% !important; }`), letra);
+      const mal = [];
+      let barra = 0;
+      for (const { id } of NIVELES) {
+        await pg.evaluate(i => { location.hash = `#/${i}`; }, id);
+        await pg.waitForFunction(i => window.__juego.nivel.id === i, id);
+        const m = await pg.evaluate(() => {
+          const h = document.querySelector('#hud h1'), e = document.querySelector('#escena').getBoundingClientRect();
+          return {
+            renglones: Math.round(h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight)),
+            entero: h.scrollWidth <= h.clientWidth + 1 && h.scrollHeight <= h.clientHeight + 1,
+            barra: document.querySelector('#hud').getBoundingClientRect().height,
+            sale: document.querySelector('#aviso').getBoundingClientRect().bottom - e.bottom,
+          };
+        });
+        barra = Math.max(barra, m.barra);
+        if (letra === 100 ? !m.entero || m.barra > 49.5 : m.renglones > 3 || m.sale > 0.5) {
+          mal.push(`${id}: ${m.renglones} renglones${m.entero ? '' : ', cortado'}, barra de ${m.barra.toFixed(1)} px${m.sale > 0.5 ? `, el cartel sale ${m.sale.toFixed(1)} px` : ''}`);
+        }
+      }
+      ok(!mal.length, letra === 100 ? 'parado 360 × 740: el nombre de cada nivel entra entero en la barra de arriba, que queda en 49 px'
+        : 'parado 360 × 740 con la letra al 200 %: el nombre de cada nivel va en tres renglones como mucho y el cartel entra en la escena',
+        mal.join(' · ') || `barra de ${barra.toFixed(1)} px como mucho`);
+    }
+    await caso.contexto.close();
+  }
+
   // Celular acostado: el diseño se reacomoda solo.
   const acostado = await abrir({ ...ANDROID, viewport: { width: 740, height: 360 } });
   {
@@ -634,6 +671,35 @@ try {
     await forzado.contexto.close();
   }
 
+  // Con «reducir movimiento» (en Android, «Quitar animaciones») el lienzo se rehace para el tamaño que la
+  // escena tiene después de girar, no para el de antes: con el botón, con Ajustes y con el celular.
+  {
+    const menos = await abrir({ ...ANDROID, reducedMotion: 'reduce' });
+    const pg = menos.pagina;
+    await pg.goto(`${BASE}#/cuadra`);
+    await pg.waitForFunction(() => window.__juego && window.__juego.partida);
+    const tocar = async selector => { await pg.tap(selector); await esperar(550); };   // como una persona: ver la guarda de doble toque
+    const mal = [];
+    for (const [nombre, hacer] of [
+      ['«Jugar en horizontal»', () => tocar('#b-girar')],
+      ['«Volver a vertical»', () => tocar('#b-girar')],
+      ['Ajustes, «Horizontal»', async () => { await tocar('#b-ajustes'); await tocar('#hoja-ajustes .ajuste:has([value="horizontal"])'); await tocar('#aj-listo'); }],
+      ['Ajustes, «Según el celular»', async () => { await tocar('#b-ajustes'); await tocar('#hoja-ajustes .ajuste:has([value="auto"])'); await tocar('#aj-listo'); }],
+      ['celular acostado', () => pg.setViewportSize({ width: 740, height: 360 })],
+      ['celular parado', () => pg.setViewportSize({ width: 360, height: 740 })],
+    ]) {
+      await hacer();
+      await esperar(150);
+      const m = await pg.evaluate(() => {
+        const e = document.querySelector('#escena'), l = document.querySelector('#lienzo');
+        return { escena: `${e.clientWidth}×${e.clientHeight}`, lienzo: `${l.width}×${l.height}`, error: Math.abs((l.width / l.height) / (e.clientWidth / e.clientHeight) - 1) };
+      });
+      if (!(m.error < 0.02)) mal.push(`${nombre}: escena ${m.escena}, lienzo ${m.lienzo}`);
+    }
+    ok(!mal.length, 'con «reducir movimiento», al girar con el botón, con Ajustes o con el celular, el lienzo toma la forma de la escena', mal.join(' · '));
+    await menos.contexto.close();
+  }
+
   // Acostado, el cartel del principio y la franja de la demostración van sobre la escena:
   // en ningún nivel ni en ningún paso tapan medio auto.
   for (const [nombre, viewport, forzar] of [
@@ -704,6 +770,42 @@ try {
     await caso.contexto.close();
   }
 
+  // Acostado o forzado, los botones de abajo del panel de victoria miden 52 a 57 px de ancho en 568 × 320 y en el
+  // forzado de un celular de 320 px, y poco más con la letra agrandada: «Repetición» y «Compartir» se salían del
+  // botón. Ahora cortan con guion. Al costado («La última cochera») y en la franja («Lugar en la cuadra»).
+  for (const [nombre, viewport, forzar, letra] of [
+    ['acostado 568 × 320', { width: 568, height: 320 }, false, ''],
+    ['forzado 320 × 568', { width: 320, height: 568 }, true, ''],
+    ['Instagram forzado 360 × 620 con la letra al 130 %', { width: 360, height: 620 }, true, '130%'],
+  ]) {
+    const caso = await abrir({ ...ANDROID, viewport });
+    const pg = caso.pagina;
+    await pg.goto(`${BASE}#/cuadra`);
+    await pg.waitForFunction(() => window.__juego && window.__juego.partida);
+    await pg.evaluate(l => { document.documentElement.style.fontSize = l; }, letra);
+    if (forzar) await pg.click('#b-girar');
+    const vistos = [];
+    for (const id of ['cuadra', 'cochera']) {
+      await pg.evaluate(h => { location.hash = h; }, `#/${id}`);
+      await pg.waitForFunction(i => window.__juego.nivel.id === i, id);
+      await estacionar(pg);
+      vistos.push(await pg.evaluate(id => {
+        const p = document.querySelector('#panel'), botones = [...p.querySelectorAll('.panel-botones .btn')];
+        const [a, b] = window.__juego.orientacion.girado ? ['top', 'bottom'] : ['left', 'right'];   // forzado: el ancho del botón va a lo alto de la pantalla
+        const salen = botones.map(x => {
+          const q = x.getBoundingClientRect(), r = document.createRange();
+          r.selectNodeContents(x);
+          const sale = Math.max(0, ...[...r.getClientRects()].filter(t => t.width && t.height).map(t => Math.max(q[a] - t[a], t[b] - q[b])));
+          return sale > 0.5 ? `«${x.textContent.trim()}» ${sale.toFixed(1)} px` : '';
+        }).filter(Boolean);
+        return { id, n: botones.length, salen, donde: p.classList.contains('panel-franja') ? 'franja' : 'costado' };
+      }, id));
+    }
+    ok(vistos.every(v => v.n === 4 && !v.salen.length), `${nombre}: al ganar, cada rótulo del panel de victoria entra en su botón`,
+      vistos.map(v => `${v.id} (${v.donde}): ${v.n === 4 ? v.salen.join(', ') || 'ninguno se sale' : `${v.n} botones`}`).join(' · '));
+    await caso.contexto.close();
+  }
+
   // Tamaños reales: acostado con la barra de Chrome (≈ 280 px de alto) y forzado
   // dentro de Instagram, que no gira y cuya barra le come alto a la pantalla parada.
   for (const [nombre, viewport, forzar] of [
@@ -728,6 +830,14 @@ try {
       const punto = m.girado ? [m.der - q.y, m.arriba + q.x] : [m.izq + q.x, m.arriba + q.y];
       return pg.evaluate(([x, y]) => (document.elementFromPoint(x, y).closest('#panel') ? 'tapado' : 'a la vista'), punto);
     };
+    // La píldora del tiempo: cuánto se ve (su opacidad, 0 si no está) y cuánto de ella queda debajo del panel.
+    const pildora = () => pg.evaluate(() => {
+      const d = document.querySelector('#datos'), p = document.querySelector('#panel'), s = getComputedStyle(d);
+      const se = s.display === 'none' ? 0 : Number(s.opacity), a = d.getBoundingClientRect(), b = p.getBoundingClientRect();
+      const debajo = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+      return { se, px: se && !p.hidden ? Math.round(debajo) : 0, arriba: p.classList.contains('panel-arriba') };
+    });
+    const pildoraChoque = [];
     for (const nivel of ['cuadra', 'encerrado']) {
       await pg.evaluate(h => { location.hash = h; }, `#/${nivel}`);
       await pg.waitForFunction(id => window.__juego.nivel.id === id, nivel);
@@ -737,7 +847,7 @@ try {
       await pg.waitForFunction(() => window.__juego.partida.estado === 'tocado', null, { timeout: 6000 }).catch(() => {});
       await pg.keyboard.up('ArrowUp');
       await pg.keyboard.up('ArrowLeft');
-      const choque = [await verToque(), await sobra('#panel')];
+      const choque = [await verToque(), await sobra('#panel')], conChoque = await pildora();
       if (CAPTURAS) await pg.screenshot({ path: `${CAPTURAS}/${forzar ? 'forzado-instagram' : 'acostado-chrome'}-toque-${nivel}.png` });
       if (!forzar) {   // se para el celular con el panel abierto
         await pg.setViewportSize({ width: 360, height: 740 });
@@ -747,7 +857,13 @@ try {
         await esperar(200);
       }
       ok(!/tapado/.test(choque[0]) && choque[1] <= 0, `${nombre}: el panel del choque entra y no tapa dónde tocó (${nivel})`, `${choque[0]}, sobra ${choque[1]}px`);
+      await pg.click('#panel [data-accion="deshacer"]');
+      const cerrado = await pildora();
+      pildoraChoque.push({ ...conChoque, vuelve: cerrado.se === 1, texto: `${nivel}: ${conChoque.arriba ? 'arriba' : 'abajo'}, ${conChoque.px} px² debajo, al cerrarlo ${cerrado.se === 1 ? 'vuelve' : 'no vuelve'}` });
     }
+    // Arriba, la franja va donde está la píldora: la píldora se va mientras está (asomaba su punta) y vuelve después.
+    ok(pildoraChoque.some(x => x.arriba) && pildoraChoque.every(x => !x.px && x.vuelve),
+      `${nombre}: el panel del choque arriba no deja la píldora del tiempo debajo, y al cerrarlo la píldora vuelve`, pildoraChoque.map(x => x.texto).join(' · '));
     await pg.evaluate(() => { location.hash = '#/cuadra'; });
     await pg.waitForFunction(() => window.__juego.nivel.id === 'cuadra');
     await pg.evaluate(() => {
@@ -759,6 +875,48 @@ try {
     const panel = await sobra('#panel');
     ok(panel <= 0, `${nombre}: el panel de victoria entra entero`, `${panel}px`);
     if (CAPTURAS) await pg.screenshot({ path: `${CAPTURAS}/${forzar ? 'forzado-instagram' : 'acostado-chrome'}-gano.png` });
+    // Y deja ver el auto. En «El portón de casa» queda al medio de la escena: el panel al costado, de dos tercios
+    // de ancho, lo tapaba entero de cualquiera de los dos lados. Se gana en la pose final de «Ver cómo se hace».
+    await pg.evaluate(() => { location.hash = '#/porton'; });
+    await pg.waitForFunction(() => window.__juego.nivel.id === 'porton');
+    await pg.evaluate(async () => {
+      const { prepararDemostracion } = await import('/juego/js/demostracion.js');
+      const p = window.__juego.partida, d = prepararDemostracion(p.nivel), f = d.cuadros[d.cuadros.length - 1];
+      Object.assign(p.est, { x: f.x, y: f.y, rumbo: f.rumbo, delta: f.delta, v: 0 });
+      Object.assign(p, { movimientos: d.pasos.length, enMarcha: true, tiempo: 20 });
+    });
+    await pg.waitForFunction(() => window.__juego.partida.estado === 'ganado', null, { timeout: 3000 }).catch(() => {});
+    const alGanar = await pildora();
+    await esperar(1300);   // llega a los 0,9 s: antes no recibe toques y elementFromPoint no lo ve
+    const autoTapado = await pg.evaluate(async () => {   // de 72 puntos del auto, en cuántos se toca el panel
+      const { calcularCamara, camaraAPantalla } = await import('/juego/js/dibujo.js');
+      const { rectAuto } = await import('/juego/js/fisica.js');
+      const j = window.__juego, e = document.querySelector('#escena'), r = e.getBoundingClientRect();
+      const cam = calcularCamara(j.nivel.encuadre, e.clientWidth, e.clientHeight, j.orientacion.horizontal), a = rectAuto(j.partida.est);
+      let n = 0;
+      for (let i = 0; i < 72; i++) {
+        const u = ((i % 12 + 0.5) / 12 - 0.5) * a.largo, v = (((i / 12 | 0) + 0.5) / 6 - 0.5) * a.ancho;
+        const q = camaraAPantalla(cam, a.cx + u * Math.cos(a.ang) - v * Math.sin(a.ang), a.cy + u * Math.sin(a.ang) + v * Math.cos(a.ang));
+        const [x, y] = j.orientacion.girado ? [r.right - q.y, r.top + q.x] : [r.left + q.x, r.top + q.y];
+        if (document.elementFromPoint(x, y).closest('#panel')) n++;
+      }
+      return Math.round(100 * n / 72);
+    });
+    const conPanel = await pildora(), sobraPorton = await sobra('#panel');
+    if (CAPTURAS) await pg.screenshot({ path: `${CAPTURAS}/${forzar ? 'forzado-instagram' : 'acostado-chrome'}-gano-porton.png` });
+    ok(autoTapado <= 25 && sobraPorton <= 0, `${nombre}: el panel de victoria entra entero y deja ver el auto en «El portón de casa»`, `${autoTapado} % del auto debajo, sobra ${sobraPorton}px`);
+    // Ahí va en una franja arriba, donde está la píldora del tiempo: la píldora sigue hasta que llega el panel y no queda debajo.
+    ok(alGanar.se === 1 && conPanel.arriba && !conPanel.px, `${nombre}: con la franja de victoria arriba, la píldora del tiempo se ve hasta que llega el panel y no queda debajo`,
+      `al ganar se ve ${alGanar.se}; con el panel ${conPanel.arriba ? 'arriba' : 'no arriba'}, ${conPanel.px} px² debajo`);
+    if (!forzar) {   // se para el celular con el panel ya a la vista y se vuelve a acostar
+      await pg.setViewportSize({ width: 360, height: 740 });
+      await esperar(200);
+      await pg.setViewportSize(viewport);
+      await esperar(200);
+      const girado = await pildora();
+      ok(girado.arriba && !girado.se, `${nombre}: al girar con el panel de victoria ya a la vista, la píldora del tiempo no vuelve a asomar debajo de la franja`,
+        `${girado.arriba ? 'arriba' : 'no arriba'}, la píldora se ve ${girado.se}`);
+    }
     await pg.evaluate(() => { location.hash = '#/'; });
     await pg.waitForFunction(() => !document.querySelector('#menu').hidden);
     const menu = await sobra('#menu');
@@ -775,6 +933,39 @@ try {
     }
     const fino = await pg.evaluate(() => window.__juego.ajustes);
     ok(fino.vMaxKmh >= 13 && fino.pxTope >= 180, `${nombre}: los deslizadores de Ajustes siguen al dedo`, `${fino.vMaxKmh} km/h, ${fino.pxTope} px`);
+    await caso.contexto.close();
+  }
+
+  // Forzado en un celular de menos de 350 px de ancho, que es su alto acostado: el menú (con un récord, que agranda
+  // las tarjetas) y Ajustes van tan compactos como acostado con poco alto. En 320 × 640 y 345 × 610 entra todo; en
+  // 320 × 568 todavía se desplaza algo, pero los botones del menú, los de Ajustes y el deslizador se ven enteros.
+  for (const [nombre, viewport, entero] of [
+    ['forzado 320 × 640', { width: 320, height: 640 }, true],
+    ['forzado 345 × 610', { width: 345, height: 610 }, true],
+    ['forzado 320 × 568', { width: 320, height: 568 }, false],
+  ]) {
+    const caso = await abrir({ ...ANDROID, viewport });
+    const pg = caso.pagina;
+    const sobra = sel => pg.evaluate(s => { const x = document.querySelector(s); return x.scrollHeight - x.clientHeight; }, sel);
+    // Enteros a la vista: dentro de la pantalla y de lo que se ve de la caja que se desplaza (el menú o la hoja).
+    const aLaVista = sels => pg.evaluate(ss => ss.every(s => {
+      const x = document.querySelector(s), r = x.getBoundingClientRect(), c = x.closest('#menu, .hoja-contenido').getBoundingClientRect();
+      return r.left >= Math.max(0, c.left) - 0.5 && r.right <= Math.min(innerWidth, c.right) + 0.5
+        && r.top >= Math.max(0, c.top) - 0.5 && r.bottom <= Math.min(innerHeight, c.bottom) + 0.5;
+    }), sels);
+    await pg.goto(`${BASE}#/cuadra`);
+    await pg.waitForFunction(() => window.__juego && window.__juego.partida);
+    await pg.click('#b-girar');
+    await estacionar(pg);
+    await pg.evaluate(() => { location.hash = '#/'; });
+    await pg.waitForFunction(() => !document.querySelector('#menu').hidden);
+    const menu = await sobra('#menu'), botones = await aLaVista(['#b-girar-menu', '#b-ajustes-menu']);
+    await pg.click('#b-ajustes-menu');
+    const hoja = await sobra('.hoja-contenido'), enHoja = await aLaVista(['#aj-listo', '#aj-restablecer', '#aj-tope']);
+    if (CAPTURAS) await pg.screenshot({ path: `${CAPTURAS}/forzado-${viewport.width}x${viewport.height}-ajustes.png` });
+    ok(botones && enHoja && (!entero || (menu <= 0 && hoja <= 0)),
+      `${nombre}: ${entero ? 'menú (con un récord) y Ajustes sin desplazar' : 'los botones del menú y los de Ajustes, enteros a la vista'}`,
+      `menú ${menu}px${botones ? '' : ', sin sus botones a la vista'}, ajustes ${hoja}px${enHoja ? '' : ', sin «Listo» o el deslizador a la vista'}`);
     await caso.contexto.close();
   }
 
@@ -970,31 +1161,49 @@ try {
   };
 
   // Sin compartir propio (el navegador de Instagram en Android) se copia el link, y el aviso sale con
-  // el panel de victoria abierto: queda arriba del panel y no le saca los toques a «Compartir».
+  // el panel de victoria abierto: queda arriba del panel y no le saca los toques a «Compartir». Un doble
+  // toque (el botón sigue ahí y la guarda de los toques seguidos lo deja pasar) copia y cuenta un solo
+  // «compartido»; otro toque un rato después, sí. Acostado no tapa ningún botón: en «Te taparon» el panel es una
+  // franja abajo, donde sale el aviso, y el aviso va justo arriba de ella.
   for (const [nombre, viewport, id, pose] of [
     ['360 × 620', { width: 360, height: 620 }, 'encerrado', { x: 5, y: 5.4, rumbo: -Math.PI / 2 }],
     ['360 × 620', { width: 360, height: 620 }, 'cochera', { x: 6.375, y: 1.9, rumbo: 0 }],
     ['acostado 740 × 280', { width: 740, height: 280 }, 'cuadra', { x: 7.89, y: 10.375, rumbo: -Math.PI / 2 }],
+    ['acostado 740 × 360', { width: 740, height: 360 }, 'doble-fila', { x: 2.12, y: 7.44, rumbo: -1.806 }],
   ]) {
     const caso = await abrir({ ...ANDROID, viewport });
     const pg = caso.pagina;
     await pg.addInitScript(() => {
       delete Navigator.prototype.share;
-      navigator.clipboard.writeText = async t => { window.__copiado = t; };
+      navigator.clipboard.writeText = async t => { window.__copiado = t; window.__copias = (window.__copias || 0) + 1; };
     });
     await pg.goto(`${BASE}#/${id}`);
     await pg.waitForFunction(() => window.__juego && window.__juego.partida);
     await ganarEn(pg, pose);
+    const copiadosYContados = () => pg.evaluate(() => [window.__copias, window.__juego.eventos.filter(x => x.evento === 'compartido').length].join());
     await pg.tap('#panel [data-accion="compartir"]');
+    await esperar(150);
+    await pg.tap('#panel [data-accion="compartir"]');
+    const conDobleToque = await copiadosYContados();
+    await esperar(1100);
+    await pg.tap('#panel [data-accion="compartir"]');
+    const unRatoDespues = await copiadosYContados();
+    ok(conDobleToque === '1,1' && unRatoDespues === '2,2', `${nombre}, ${id}: un doble toque en «Compartir» copia y cuenta un solo «compartido»; otro toque un rato después, sí`,
+      `copiado y contado: ${conDobleToque} → ${unRatoDespues}`);
     await pg.waitForSelector('#tostada:not([hidden])');
     const visto = await pg.evaluate(() => {
       const t = document.querySelector('#tostada'), r = t.getBoundingClientRect();
       const b = document.querySelector('#panel [data-accion="compartir"]').getBoundingClientRect();
       const boton = !!document.elementFromPoint(b.left + b.width / 2, b.bottom - 3).closest('[data-accion="compartir"]');
+      const tapa = [...document.querySelectorAll('#panel .btn')].filter(x => {
+        const q = x.getBoundingClientRect();
+        return q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom;
+      }).map(x => x.textContent.trim());
       t.style.pointerEvents = 'auto';   // elementFromPoint saltea lo que no recibe toques
-      return { texto: t.textContent, entero: [0.1, 0.5, 0.9].every(k => document.elementFromPoint(r.left + r.width * k, r.top + r.height / 2) === t), boton, copiado: window.__copiado };
+      return { texto: t.textContent, entero: [0.1, 0.5, 0.9].every(k => document.elementFromPoint(r.left + r.width * k, r.top + r.height / 2) === t), boton, tapa, copiado: window.__copiado };
     });
     ok(visto.entero && visto.boton && /Link copiado/.test(visto.texto) && visto.copiado.includes(id), `${nombre}, ${id}: «Link copiado» se ve arriba del panel de victoria`, JSON.stringify(visto));
+    if (viewport.width > viewport.height) ok(!visto.tapa.length, `${nombre}, ${id}: «Link copiado» no tapa ningún botón del panel de victoria`, visto.tapa.join(', ') || 'ninguno');
     await caso.contexto.close();
   }
 
@@ -1035,17 +1244,20 @@ try {
   }
 
   // En la cochera el auto anda por el pasillo: la franja del paso (acostado) y la píldora con el tiempo
-  // (parado) van del lado de los autos de los vecinos, sin tapar ni el auto ni el lugar.
-  // Con `lado` («arriba» o «abajo»), cuánto taparía el cartel puesto de ese lado.
+  // (parado) van del lado de los autos de los vecinos, sin tapar ni el auto ni el lugar. Parado, el cartel
+  // del principio va a media altura: arriba está la cochera 14 y abajo el auto.
+  // Con `lado` («arriba» o «abajo»), cuánto taparía el cartel puesto de ese lado; con `paso` 'inicio', solo
+  // con el auto donde arranca (el cartel del principio se va con el primer toque).
   const tapado = (pg, cartel, paso = null, lado = null) => pg.evaluate(async ([sel, k, lado]) => {
     const { calcularCamara, camaraAPantalla } = await import('./js/dibujo.js');
     const { rectAuto } = await import('./js/fisica.js');
     const { prepararDemostracion } = await import('./js/demostracion.js');
-    const { nivel, orientacion } = window.__juego;
+    const { nivel, orientacion, partida } = window.__juego;
     const e = document.querySelector('#escena'), c = document.querySelector(sel), enEscena = c.offsetParent === e;
     const antes = c.style.alignSelf;
     if (lado) c.style.alignSelf = lado === 'arriba' ? 'start' : 'end';
-    const x = c.offsetLeft - (enEscena ? 0 : e.offsetLeft), y = c.offsetTop - (enEscena ? 0 : e.offsetTop);
+    const m = new DOMMatrixReadOnly(getComputedStyle(c).transform);   // el que va a media altura, con translateY
+    const x = c.offsetLeft + m.e - (enEscena ? 0 : e.offsetLeft), y = c.offsetTop + m.f - (enEscena ? 0 : e.offsetTop);
     const camara = calcularCamara(nivel.encuadre, e.clientWidth, e.clientHeight, orientacion.horizontal);
     const parte = r => {   // del rectángulo, cuánto queda debajo del cartel
       let n = 0;
@@ -1056,7 +1268,7 @@ try {
       }
       return n / 72;
     };
-    const autos = prepararDemostracion(nivel).cuadros.filter(q => k === null || q.mov === k);
+    const autos = k === 'inicio' ? [partida.est] : prepararDemostracion(nivel).cuadros.filter(q => k === null || q.mov === k);
     const tapa = Math.max(parte({ ...nivel.objetivo.zona, ang: 0 }), ...autos.map(q => parte(rectAuto(q))));
     c.style.alignSelf = antes;
     return tapa;
@@ -1086,8 +1298,11 @@ try {
     await pg.waitForFunction(() => window.__juego && window.__juego.partida);
     if (forzar) await pg.click('#b-girar');
     let peor = 0;
-    if (forzar === null) peor = await tapado(pg, '#datos');
-    else {
+    if (forzar === null) {
+      peor = await tapado(pg, '#datos');
+      const cartel = await tapado(pg, '#aviso', 'inicio');   // recién abierto, sin tocar nada
+      ok(cartel <= 0.02, `cochera, ${nombre}: el cartel del principio deja ver la cochera 14 y el auto`, `${Math.round(cartel * 100)} %`);
+    } else {
       await abrirPasos(pg);
       for (let k = 0; k < (await pg.evaluate(() => window.__juego.demo.pasos)); k++) {
         if (!(await irAlPaso(pg, k))) throw new Error(`cochera, ${nombre}: «Paso siguiente» no llegó al paso ${k + 1}`);
@@ -1119,6 +1334,33 @@ try {
     ok(!mal.length, `${nombre}: en cada paso de cada nivel, la franja va del lado en que menos tapa el auto y el lugar`, mal.join(' · '));
     ok(!trabados.length, `${nombre}: con la demostración en pausa, «Paso siguiente» lleva a cada paso de cada nivel`,
       trabados.map(x => `no llegó a ${x}`).join(' · '));
+    await caso.contexto.close();
+  }
+  // Al girar el celular con la franja abierta, vuelve a elegir el lado: con el paso en pausa (corriendo, cada
+  // parte nueva la reubica, pero hay partes de más de 9 s) y en «La idea», donde ya no cambia nada.
+  {
+    const caso = await abrir(ANDROID);
+    const pg = caso.pagina;
+    await pg.goto(`${BASE}#/doble-fila`);
+    await pg.waitForFunction(() => window.__juego && window.__juego.partida);
+    await abrirPasos(pg);
+    for (const k of [1, 2, 3]) if (!(await irAlPaso(pg, k))) throw new Error(`doble-fila: «Paso siguiente» no llegó al paso ${k + 1}`);
+    const vistos = [];
+    const mirar = async cuando => {   // con los autos del último paso, que es el que queda a la vista en «La idea»
+      await esperar(300);
+      const [ahora, arriba, abajo] = [await tapado(pg, '#demo-texto', 3), await tapado(pg, '#demo-texto', 3, 'arriba'), await tapado(pg, '#demo-texto', 3, 'abajo')];
+      vistos.push({ cuando, bien: ahora <= Math.min(arriba, abajo) + 0.02, texto: `${cuando}: ${Math.round(ahora * 100)} % (arriba ${Math.round(arriba * 100)}, abajo ${Math.round(abajo * 100)})` });
+    };
+    await pg.setViewportSize({ width: 740, height: 360 });
+    await mirar('paso 4 en pausa');
+    await pg.click('[data-demo="siguiente"]');
+    await pg.waitForFunction(() => window.__juego.demo.terminado && document.querySelector('#demo-paso').textContent === 'La idea');
+    await mirar('después, en «La idea»');
+    await pg.setViewportSize({ width: 360, height: 740 });
+    await esperar(300);
+    await pg.setViewportSize({ width: 740, height: 360 });
+    await mirar('«La idea», parado y otra vez acostado');
+    ok(vistos.every(v => v.bien), 'doble-fila, girado de parado a 740 × 360 con «Ver cómo se hace» abierto: la franja va del lado en que menos tapa', vistos.map(v => v.texto).join(' · '));
     await caso.contexto.close();
   }
 
@@ -1341,6 +1583,21 @@ try {
     await esperar(200);
     const siguiente = await pg.evaluate(() => location.hash);
     ok(alGanar.join() === 'true,siguiente' && siguiente === `#/${NIVELES[1].id}`, 'al ganar, el foco va a «Siguiente nivel»: soltar el Espacio no lo activa y Enter sí', `${alGanar} → ${siguiente}`);
+    // El panel de victoria llega 0,9 s después del final: un Espacio de antes de verlo, o de apenas verlo, sigue
+    // siendo del freno y no activa «Siguiente nivel», que ya tiene el foco. Con el panel a la vista, sí.
+    await pg.evaluate(() => { location.hash = '#/cuadra'; });
+    await pg.waitForFunction(() => window.__juego.nivel && window.__juego.nivel.id === 'cuadra' && window.__juego.partida && window.__juego.partida.estado === 'jugando');
+    await estacionar(pg);
+    await esperar(850);
+    await tecla('Space');
+    await esperar(200);
+    const sinVerlo = [await pg.evaluate(() => location.hash), (await estado(pg)).estado, await foco()];
+    await esperar(1000);
+    await tecla('Space');
+    await esperar(200);
+    const viendolo = await pg.evaluate(() => location.hash);
+    ok(sinVerlo.join() === '#/cuadra,ganado,siguiente' && viendolo === `#/${NIVELES[1].id}`,
+      'al ganar, el Espacio de antes de que se vea el panel no activa «Siguiente nivel»; con el panel a la vista, sí', `${sinVerlo} → ${viendolo}`);
     // Lo que sigue choca marcha atrás: en «Te encerraron» el auto de atrás está a 40 cm (el segundo nivel
     // de la lista puede ser otro).
     await pg.evaluate(() => { location.hash = '#/encerrado'; });

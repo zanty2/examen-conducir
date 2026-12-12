@@ -1776,7 +1776,10 @@ html:not(:has(body.sim-practica)) { scroll-padding-top: 5rem; }
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
-    transition-duration: .01ms !important;
+    /* 0s y no .01ms: el valor inicial de `transition-property` es `all`, así que con .01ms cada cambio
+       de tamaño arrancaba una transición y lo que se medía en ese momento daba el tamaño viejo (el
+       lienzo del juego quedaba estirado al girar). Ningún script espera `transitionend`. */
+    transition-duration: 0s !important;
   }
 }
 
