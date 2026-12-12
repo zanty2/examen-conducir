@@ -973,6 +973,19 @@ try {
     await pagina.waitForTimeout(540);
     await tocarYTocar('#anterior', '#anterior');
     ok(await enElExamen() && await actual() === desde + 1, 'un doble toque en «←» vuelve un solo ítem', `ítem ${await actual() + 1}`);
+    // Con el teclado cada tecla cuenta (el resguardo es para los toques): → dos veces seguidas
+    // pasa dos ítems y «M» enseguida marca el ítem nuevo.
+    await pagina.waitForTimeout(540);
+    const conTeclas = await actual();
+    await pagina.keyboard.press('ArrowRight');
+    await pagina.waitForTimeout(250);
+    await pagina.keyboard.press('ArrowRight');
+    await pagina.waitForTimeout(200);
+    await pagina.keyboard.press('m');
+    const marcadaConTecla = (await guardada(pagina)).sesion.marcadas[conTeclas + 2];
+    ok(await actual() === conTeclas + 2 && marcadaConTecla === true,
+      'con el teclado, → dos veces seguidas pasa dos ítems y «M» enseguida marca el nuevo',
+      `del ${conTeclas + 1} al ${await actual() + 1}, marcado ${marcadaConTecla}`);
     await contexto.close();
   }
 

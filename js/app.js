@@ -660,8 +660,11 @@ function renderPregunta(sesion, opts) {
   // opción (una respuesta fantasma) o, en el examen, la barra de abajo, que no se mueve:
   // «Siguiente» o «←» otra vez (salteaba un ítem) o, si el ítem es corto, «Salir» (sacaba del
   // examen). Nada del ítem atiende los primeros 500 ms: el toque se frena antes de llegar.
+  // Los atajos del teclado (más abajo) pasan: una tecla se aprieta a propósito, y la que se
+  // queda apretada ya la descarta accionDeTecla.
+  let porAtajo = false;
   v.addEventListener('click', e => {
-    if (performance.now() - montadoEn < 500) { e.preventDefault(); e.stopPropagation(); }
+    if (!porAtajo && performance.now() - montadoEn < 500) { e.preventDefault(); e.stopPropagation(); }
   }, true);
 
   // Al empezar (o retomar) un examen o una práctica de señales se precargan
@@ -794,7 +797,8 @@ function renderPregunta(sesion, opts) {
     else if (accion.tipo === 'marcar') control = v.querySelector('#marcar');
     if (!control || control.disabled) return;
     e.preventDefault();
-    control.click();
+    porAtajo = true;
+    try { control.click(); } finally { porAtajo = false; }
   });
 
   render(v, tituloPestana(total));
