@@ -214,6 +214,17 @@ function probarApagado(sw) {
   check(!/addEventListener\('fetch'/.test(sw), 'sw.js', 'el apagado no intercepta pedidos');
 }
 
+// La comprobación de después de publicar (test-publicado.mjs, que no es parte de la suite) espera al
+// service worker publicado. Con el interruptor nadie lo registra, y uno que no arranca no avisa: ready
+// no resuelve nunca y la comprobación quedaba colgada, sin llegar a la mudanza ni al resumen.
+function probarEsperaDelPublicado() {
+  const publicado = leer('test/test-publicado.mjs');
+  check(/Promise\.race\(\[navigator\.serviceWorker\.ready\b/.test(publicado), 'test/test-publicado.mjs',
+    'la espera del service worker tiene tope (si no se activa, ready no resuelve nunca)');
+  check(publicado.includes(String.raw`!/const PRECACHE = \[/.test(`) && publicado.includes(String.raw`/registration\.unregister\(\)/.test(`),
+    'test/test-publicado.mjs', 'reconoce el interruptor de apagado publicado como esApagado, y no espera un service worker');
+}
+
 function probarServiceWorker() {
   const sw = leer('sw.js');
   if (esApagado(sw)) {
@@ -425,17 +436,22 @@ async function probarServiceWorkerSimulado() {
     const r = await e.respondio;
     check(r.destino === `${origen}/${destino}` && !sw.pedidos.length, archivo, `/${ruta} lleva a /${destino} también sin red`, r.destino || 'error de red');
   }
-  // Las páginas por nivel, que no se guardan, van directo al nivel adentro del juego.
+  // Las páginas por nivel, que no se guardan, van directo al nivel adentro del juego. También sin la
+  // barra final: con red la agrega el servidor, sin red no hay quién.
   for (const [ruta, destino] of [
     ...NIVELES.map(n => [`juego/${n.id}/`, `juego/#/${n.id}`]),
+    ...NIVELES.map(n => [`juego/${n.id}`, `juego/#/${n.id}`]),
     ['juego/cochera/?r=reel02', 'juego/?r=reel02#/cochera'],
     ['juego/cochera/?r=reel02#/cochera/como', 'juego/?r=reel02#/cochera/como'],
+    ['juego/cochera?r=reel02', 'juego/?r=reel02#/cochera'],
+    ['juego/doble-fila?r=reel04#/doble-fila/como', 'juego/?r=reel04#/doble-fila/como'],
   ]) {
+    sw.pedidos.length = 0;
     e = await evento('fetch', { request: pedido(ruta, { mode: 'navigate' }) });
     const r = await e.respondio;
     check(r.destino === `${origen}/${destino}` && !sw.pedidos.length, archivo, `/${ruta} va a /${destino} también sin red`, r.destino || 'error de red');
   }
-  for (const ruta of ['juego/js/', 'juego/img/', 'otra/cochera/']) {
+  for (const ruta of ['juego/css/', 'juego/js/', 'juego/img/', 'juego/css', 'juego/js', 'juego/img', 'otra/cochera/', 'otra/cochera']) {
     e = await evento('fetch', { request: pedido(ruta, { mode: 'navigate' }) });
     check(!(await e.respondio).destino, archivo, `/${ruta} no es la página de un nivel`);
   }
@@ -708,6 +724,7 @@ export async function probar() {
   probarPortadaSinDatos();
   probarManifest();
   probarServiceWorker();
+  probarEsperaDelPublicado();
   await probarServiceWorkerSimulado();
   await probarPersistencia();
   probarGuardarSenales();

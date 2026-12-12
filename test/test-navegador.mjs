@@ -7,7 +7,8 @@
 // aviso de carga, la página sin JavaScript y que todo entre y se pueda tocar en un
 // celular chico o con la letra agrandada. Y lo que pasa de una pantalla a otra: empezar
 // con una práctica sin terminar, seguirla en otra página, el contenido corregido a mitad
-// de una, el banco que tarda o no llega, el doble toque y el tema elegido en otra pestaña.
+// de una, el banco que tarda o no llega, el doble toque y el tema y la medición elegidos en
+// otra pestaña.
 //
 //   node test/test-navegador.mjs              la carpeta del repositorio
 //   node test/test-navegador.mjs --publicar   ./publicar como lo sirve Cloudflare (404.html incluido);
@@ -258,6 +259,28 @@ try {
     ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
     await contexto.close();
   }
+  // Un link con un paso que no es entero (paso=2.5) se ignora, como en el simulador: la guía
+  // quedaba sin ningún paso a la vista, con «▶︎ Paso 2.5», y guardaba 1.5.
+  {
+    const { contexto, pagina, errores } = await abrir();
+    const mal = [];
+    for (const maniobra of ['paralelo', 'oblicuo', 'perpendicular']) {
+      await pagina.goto('about:blank');
+      await pagina.goto(`${BASE}#/estacionamiento?tipo=${maniobra}&paso=2.5`);
+      const panel = pagina.locator(`#teo-panel-${maniobra}`);
+      await panel.waitFor();
+      const quedo = await panel.evaluate((p, m) => ({
+        visibles: [...p.querySelectorAll('.teo-paso:not([hidden])')].map(a => Number(a.dataset.paso) + 1),
+        contador: p.querySelector('[data-paso-actual]').textContent,
+        direccion: location.hash.replace(/.*\?/, ''),
+        guardado: JSON.parse(localStorage.getItem('examen-conducir:estacionamiento'))?.pasos?.[m],
+      }), maniobra);
+      if (quedo.visibles.join() !== '1' || quedo.contador !== '1' || /2\.5/.test(quedo.direccion) || quedo.guardado !== 0) mal.push(`${maniobra}: ${JSON.stringify(quedo)}`);
+    }
+    ok(mal.length === 0, 'un link con un paso que no es entero abre la guía en el paso 1 y no lo guarda', mal.join(' | '));
+    ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
+    await contexto.close();
+  }
 
   // ------------------------------------------------ el simulador, manejando
   // El último paso suelto arranca con el auto ya dentro del espacio.
@@ -383,13 +406,27 @@ try {
     }
     const eventos = await pagina.evaluate(() => window.__juego.eventos);
     ok(eventos.some(e => e.ref === 'reel01'), 'el ?r= del reel llega a la medición del juego');
-    ok(eventos.some(e => e.$referrer === BASE) && eventos.every(e => !/\?/.test(e.$referrer || '')),
-      'la medición no manda los parámetros de la página anterior', [...new Set(eventos.map(e => e.$referrer).filter(Boolean))].join(' '));
+    // La portada redirige sin medir nada: para la medición del juego, la página anterior tiene que seguir
+    // siendo la de afuera (Instagram) o ninguna, no la portada, o PostHog la cuenta como llegada del sitio.
+    // La que deja la portada se usa una sola vez.
+    const anterior = async opciones => {
+      await pagina.goto(`${BASE}?r=reel03#/cochera`, opciones);
+      await pagina.waitForFunction(() => window.__juego && window.__juego.nivel, null, { timeout: 8000 }).catch(() => {});
+      return pagina.evaluate(() => {
+        const v = window.__juego.eventos.find(e => e.evento === '$pageview') || {};
+        return `${v.$referrer} ${v.$referring_domain}${sessionStorage.getItem('estacionar:referente') === null ? '' : ' (y quedó guardada)'}`;
+      }).catch(e => e.message.split('\n')[0]);
+    };
+    const deInstagram = await anterior({ referer: 'https://l.instagram.com/' });
+    const directo = await anterior();
+    ok(deInstagram === 'https://l.instagram.com/ l.instagram.com' && directo === '$direct $direct',
+      'un link viejo llega al juego con la página anterior de afuera (o directo), no con la portada', `${deInstagram} · ${directo}`);
     ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
     await contexto.close();
   }
 
   // ------------------------- el reel de origen, al pasar de una sección a la otra
+  const anteriores = [];   // la página anterior de cada visita
   for (const [entrada, toques] of [['juego/?r=reel02#/', ['Preguntas', 'Juego']], ['?r=reel02', ['Juego', 'Preguntas']]]) {
     const { contexto, pagina } = await abrir();
     await pagina.goto(`${BASE}${entrada}`);
@@ -398,10 +435,14 @@ try {
       await pagina.locator('nav[aria-label="Secciones"] a', { hasText: seccion }).click();
       await pagina.waitForFunction(s => (s === 'Juego' ? window.__juego : window.__appLista) && window.__medicion.eventos.length > 0, seccion);
       refs.push(`${seccion}: ${[...new Set(await pagina.evaluate(() => window.__medicion.eventos.map(e => String(e.ref))))]}`);
+      anteriores.push(...await pagina.evaluate(() => window.__medicion.eventos.filter(e => e.evento === '$pageview').map(e => e.$referrer)));
     }
     ok(refs.join() === toques.map(s => `${s}: reel02`).join(), `entrando por /${entrada}, las dos secciones conservan el reel de origen`, refs.join(', '));
     await contexto.close();
   }
+  // Del teórico en /?r=reel02 al juego, la página anterior es la portada, sin el ?r=.
+  ok(anteriores.includes(BASE) && anteriores.every(r => !/\?/.test(r)),
+    'la medición no manda los parámetros de la página anterior', [...new Set(anteriores)].join(' '));
 
   // ------------------------- la medición del teórico: secciones, preguntas y examen
   // Lo que puede llevar una pregunta respondida, además de lo común (lo que empieza con $ o utm_):
@@ -499,6 +540,11 @@ try {
     await pagina.waitForFunction(() => window.__juego && window.__juego.nivel, null, { timeout: 10000 }).catch(() => {});
     const porPagina = await pagina.evaluate(() => [location.pathname + location.search + location.hash, window.__juego && window.__juego.nivel.id].join(' · '));
     ok(porPagina === '/juego/?r=reel03#/doble-fila · doble-fila', 'sin conexión, el link compartido de un nivel abre ese nivel', porPagina);
+    // Escrita a mano, sin la barra final: con red la agrega el servidor; sin red, el service worker.
+    await pagina.goto(`${BASE}juego/porton?r=reel05`).catch(() => {});
+    await pagina.waitForFunction(() => window.__juego && window.__juego.nivel, null, { timeout: 10000 }).catch(() => {});
+    const sinBarra = await pagina.evaluate(() => [location.pathname + location.search + location.hash, window.__juego && window.__juego.nivel.id].join(' · ')).catch(() => 'error de red');
+    ok(sinBarra === '/juego/?r=reel05#/porton · porton', 'y sin la barra final (/juego/porton), también', sinBarra);
     await pagina.goto(`${BASE}juego/cochera/?r=reel04#/cochera/como`).catch(() => {});
     await pagina.waitForFunction(() => window.__juego && window.__juego.demo, null, { timeout: 10000 }).catch(() => {});
     ok(await pagina.evaluate(() => !!(window.__juego && window.__juego.demo)), 'y el que lleva a «Ver cómo se hace», también');
@@ -721,6 +767,8 @@ try {
     const respondidas = (await guardada(vieja)).sesion.respuestas.filter(r => r !== null).length;
     ok(respondidas === 6, 'y un toque ahí no pisa lo contestado en la otra', `${respondidas} respondidas`);
     await nueva.reload();
+    await nueva.locator('#entregar').waitFor();
+    await nueva.waitForTimeout(540); // el ítem no atiende los toques de los primeros 500 ms
     await nueva.locator('#entregar').click();
     await nueva.waitForTimeout(550); // «Entregar examen» no atiende el segundo toque de «Revisar examen»
     await nueva.locator('#confirmar-entrega').click();
@@ -877,6 +925,25 @@ try {
     });
     ok(await casilla.isChecked() === medir && await guardada(pagina) !== null && await pagina.locator('#confirmar-entrega').count() === 1,
       'un doble toque en «Revisar examen» no cambia la medición ni entrega el examen');
+    // En el examen la barra de abajo no se mueve: el segundo toque caía otra vez en «Siguiente»
+    // (salteaba un ítem) o en «←», y si el ítem nuevo es corto, en «Salir» (sacaba del examen).
+    await pagina.locator('#volver-item').click();
+    await pagina.waitForTimeout(540);
+    const desde = (await guardada(pagina)).sesion.actual;
+    const actual = async () => (await guardada(pagina)).sesion.actual;
+    const enElExamen = async () => await pagina.locator('.quiz-contador').count() === 1;
+    const tocarYTocar = (primero, segundo) => pagina.evaluate(([a, b]) => new Promise(listo => {
+      document.querySelector(a)?.click();
+      setTimeout(() => { document.querySelector(b)?.click(); listo(); }, 150);
+    }), [primero, segundo]);
+    await tocarYTocar('#siguiente', '#siguiente');
+    ok(await actual() === desde + 1, 'en el examen, un doble toque en «Siguiente» pasa un solo ítem', `del ${desde + 1} al ${await actual() + 1}`);
+    await pagina.waitForTimeout(540);
+    await tocarYTocar('#siguiente', '#salir');
+    ok(await enElExamen() && await actual() === desde + 2, 'y si el segundo toque cae en «Salir», no saca del examen', await pagina.evaluate(() => location.hash));
+    await pagina.waitForTimeout(540);
+    await tocarYTocar('#anterior', '#anterior');
+    ok(await enElExamen() && await actual() === desde + 1, 'un doble toque en «←» vuelve un solo ítem', `ítem ${await actual() + 1}`);
     await contexto.close();
   }
 
@@ -897,6 +964,29 @@ try {
     await pagina.evaluate(t => localStorage.setItem('tema', t), elegido);
     await pagina.locator('#btn-tema').click();
     ok(await tema(pagina) === elegido, 'el primer toque del botón cambia lo que se ve, aunque lo guardado sea otro', await tema(pagina));
+    ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
+    await contexto.close();
+  }
+
+  // ------------------------------------------------ la medición, en dos páginas
+  // Como el tema: la casilla del pie sigue a la elección hecha en otra pestaña (acá, en los
+  // ajustes del juego). Antes mostraba la de antes hasta recargar.
+  {
+    const { contexto, pagina, errores } = await abrir();
+    const juego = await contexto.newPage();
+    await pagina.goto(`${BASE}#/senales`);
+    await lista(pagina);
+    await juego.goto(`${BASE}juego/`);
+    await juego.waitForFunction(() => window.__juego && window.__juego.nivel !== undefined);
+    const casilla = () => pagina.evaluate(() => document.querySelector('[data-medicion] input').checked);
+    const sigue = m => pagina.waitForFunction(v => document.querySelector('[data-medicion] input').checked === v, m, { timeout: 2000 }).then(() => true, () => false);
+    for (const medir of [false, true]) {
+      if (await juego.locator('#hoja-ajustes').isHidden()) await juego.locator('#b-ajustes-menu').click();
+      await juego.waitForTimeout(550); // el juego descarta el segundo de dos toques seguidos
+      await juego.locator('#aj-medir').setChecked(medir);
+      ok(await sigue(medir) && await pagina.evaluate(() => window.__medicion.activa) === medir,
+        `la medición ${medir ? 'prendida' : 'apagada'} en el juego, en otra pestaña, se ve en la casilla del pie`, `casilla ${await casilla() ? 'marcada' : 'sin marcar'}`);
+    }
     ok(errores.length === 0, 'sin errores en la consola', errores.slice(0, 3).join(' | '));
     await contexto.close();
   }
@@ -1004,6 +1094,8 @@ try {
 
     await pagina.goto(`${BASE}#/examen`);
     await pagina.locator('#app form button[type="submit"]').click();
+    await pagina.locator('#entregar').waitFor();
+    await pagina.waitForTimeout(540); // el ítem no atiende los toques de los primeros 500 ms
     await pagina.locator('#entregar').click();
     await pagina.locator('.revision-resumen').waitFor();
     const revision = await pagina.evaluate(() => {
@@ -1011,6 +1103,18 @@ try {
       return { pagina: document.documentElement.scrollWidth, sobra: Math.max(...[...r.children].map(t => t.getBoundingClientRect().right)) - r.getBoundingClientRect().right };
     });
     ok(revision.pagina === ancho && revision.sobra < 1, `${con}: las tres tarjetas de «Revisá tu examen» entran en el panel`, `página de ${revision.pagina} px, sobran ${Math.max(0, revision.sobra).toFixed(0)}`);
+
+    // Las opciones del simulador («Lado» y «Ayuda») bajan de renglón si no entran: cortadas, se
+    // salían de su recuadro, ensanchaban la página y el celular la corría de costado.
+    await pagina.goto(`${BASE}#/simulador`);
+    await pagina.locator('#cfg-sim').waitFor();
+    await agrandarLetra(pagina, letra);
+    const opciones = await pagina.evaluate(() => ({
+      pagina: document.documentElement.scrollWidth,
+      cortadas: [...document.querySelectorAll('.sim-modos strong')].filter(s => s.getBoundingClientRect().right > s.closest('label').getBoundingClientRect().right + 0.5).map(s => s.textContent.trim()),
+    }));
+    ok(opciones.pagina === ancho && !opciones.cortadas.length, `${con}: las opciones del simulador entran en sus recuadros sin ensanchar la página`,
+      `página de ${opciones.pagina} px${opciones.cortadas.length ? `; se salen: ${opciones.cortadas.join(', ')}` : ''}`);
     await contexto.close();
   }
 

@@ -1170,12 +1170,15 @@ main:has(.teo-pagina) { max-width: 1180px; }
 .sim-modos label > span, .sim-modos small { display: block; }
 .sim-modos small { margin-top: .2rem; color: var(--tinta-suave); }
 .sim-selector-card em { margin-top: .5rem; color: var(--azul); font-size: .78rem; }
-.sim-modos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+/* a la par mientras entran; si no (320 px o la letra agrandada), una debajo de la otra:
+   el rótulo no se corta ni ensancha la página */
+.sim-modos { display: flex; flex-wrap: wrap; gap: .65rem; }
+.sim-modos label { flex: 1 1 0; }
 .sim-modos strong { white-space: nowrap; }
 @media (max-width: 380px) {
   .sim-modos label { padding: .7rem .55rem; gap: .4rem; }
 }
-.sim-modos legend { grid-column: 1 / -1; }
+.sim-modos legend { width: 100%; }
 .sim-teclas { border-top: 1px solid var(--borde); padding-top: .4rem; }
 .sim-teclas summary { display: inline-flex; align-items: center; gap: .35rem; font-weight: 700; cursor: pointer; }
 /* los controles de teclado no sirven en una pantalla táctil */

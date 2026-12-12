@@ -656,6 +656,13 @@ function renderPregunta(sesion, opts) {
   const veredicto = v.querySelector('.quiz-veredicto');
   const montadoEn = performance.now();
   let barraDesde = -Infinity;
+  // Doble toque: el segundo cae en lo que quedó bajo el dedo en el ítem nuevo. Puede ser una
+  // opción (una respuesta fantasma) o, en el examen, la barra de abajo, que no se mueve:
+  // «Siguiente» o «←» otra vez (salteaba un ítem) o, si el ítem es corto, «Salir» (sacaba del
+  // examen). Nada del ítem atiende los primeros 500 ms: el toque se frena antes de llegar.
+  v.addEventListener('click', e => {
+    if (performance.now() - montadoEn < 500) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
 
   // Al empezar (o retomar) un examen o una práctica de señales se precargan
   // todas sus imágenes; en los ítems siguientes ya están pedidas.
@@ -692,9 +699,6 @@ function renderPregunta(sesion, opts) {
   if (opts.feedback && elegida !== null) mostrarFeedback(elegida);
 
   botones.forEach(b => b.addEventListener('click', () => {
-    // Evita respuestas fantasma: el click que montó la vista puede volver a
-    // dispararse sobre la opción que quedó en la misma posición.
-    if (performance.now() - montadoEn < 500) return;
     const i = Number(b.dataset.i);
     const primera = sesion.respuestas[sesion.actual] === null;   // en el examen se puede cambiar: cuenta la primera
     responder(sesion, i);
@@ -1119,8 +1123,12 @@ async function navegar() {
   const { ruta, params } = leerRuta(location.hash);
   // El juego vivía en la raíz: los links viejos de sus niveles (#/cochera, #/cochera/como,
   // #/3 y ?n=3, la forma por si un acortador perdía el fragmento) siguen andando y
-  // conservan el ?r= del reel.
+  // conservan el ?r= del reel. Con la redirección, para el juego la página anterior pasa a ser
+  // esta, que no midió nada: le deja, sin parámetros, la página de la que llegó la visita
+  // (Instagram, otro sitio o ninguna), o la medición la contaría como llegada desde el propio
+  // sitio (referenteDeLlegada en juego/js/principal.js).
   if (esLinkDelJuego(ruta, location.search)) {
+    try { sessionStorage.setItem('estacionar:referente', document.referrer.split(/[?#]/)[0]); } catch { /* sin almacenamiento: el juego ve esta */ }
     location.replace(`juego/${location.search}${location.hash}`);
     return;
   }
@@ -1360,8 +1368,10 @@ function iniciarAvisoConexion() {
 }
 
 // Pie: el aviso de la medición anónima es la casilla para apagarla. La elección vale
-// para todo el sitio (el juego la muestra en sus ajustes); al volver con «atrás» se
-// relee, por si cambió en el juego.
+// para todo el sitio (el juego la muestra en sus ajustes): al volver con «atrás» se
+// relee, por si cambió en el juego, y si cambia en otra pestaña se ve en el momento,
+// como el tema. Pintarla no guarda nada (no dispara `change`), así que dos pestañas
+// no se contestan: por eso acá sirve el evento storage y en la sesión del quiz no.
 function iniciarAvisoMedicion() {
   const aviso = document.querySelector('[data-medicion]');
   if (!aviso) return;
@@ -1372,6 +1382,7 @@ function iniciarAvisoMedicion() {
   // Al cambiar de pantalla el pie sube: el segundo toque de un doble toque no la cambia.
   aviso.addEventListener('click', e => { if (performance.now() - dibujadoEn < 500) e.preventDefault(); });
   window.addEventListener('pageshow', mostrar);
+  window.addEventListener('storage', e => { if (e.key === 'estacionar:medir') mostrar(); });
   aviso.hidden = false;
 }
 
