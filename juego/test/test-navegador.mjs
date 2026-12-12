@@ -1207,17 +1207,20 @@ try {
   }
 
   // En la cochera el auto anda por el pasillo: la franja del paso (acostado) y la píldora con el tiempo
-  // (parado) van del lado de los autos de los vecinos, sin tapar ni el auto ni el lugar.
-  // Con `lado` («arriba» o «abajo»), cuánto taparía el cartel puesto de ese lado.
+  // (parado) van del lado de los autos de los vecinos, sin tapar ni el auto ni el lugar. Parado, el cartel
+  // del principio va a media altura: arriba está la cochera 14 y abajo el auto.
+  // Con `lado` («arriba» o «abajo»), cuánto taparía el cartel puesto de ese lado; con `paso` 'inicio', solo
+  // con el auto donde arranca (el cartel del principio se va con el primer toque).
   const tapado = (pg, cartel, paso = null, lado = null) => pg.evaluate(async ([sel, k, lado]) => {
     const { calcularCamara, camaraAPantalla } = await import('./js/dibujo.js');
     const { rectAuto } = await import('./js/fisica.js');
     const { prepararDemostracion } = await import('./js/demostracion.js');
-    const { nivel, orientacion } = window.__juego;
+    const { nivel, orientacion, partida } = window.__juego;
     const e = document.querySelector('#escena'), c = document.querySelector(sel), enEscena = c.offsetParent === e;
     const antes = c.style.alignSelf;
     if (lado) c.style.alignSelf = lado === 'arriba' ? 'start' : 'end';
-    const x = c.offsetLeft - (enEscena ? 0 : e.offsetLeft), y = c.offsetTop - (enEscena ? 0 : e.offsetTop);
+    const m = new DOMMatrixReadOnly(getComputedStyle(c).transform);   // el que va a media altura, con translateY
+    const x = c.offsetLeft + m.e - (enEscena ? 0 : e.offsetLeft), y = c.offsetTop + m.f - (enEscena ? 0 : e.offsetTop);
     const camara = calcularCamara(nivel.encuadre, e.clientWidth, e.clientHeight, orientacion.horizontal);
     const parte = r => {   // del rectángulo, cuánto queda debajo del cartel
       let n = 0;
@@ -1228,7 +1231,7 @@ try {
       }
       return n / 72;
     };
-    const autos = prepararDemostracion(nivel).cuadros.filter(q => k === null || q.mov === k);
+    const autos = k === 'inicio' ? [partida.est] : prepararDemostracion(nivel).cuadros.filter(q => k === null || q.mov === k);
     const tapa = Math.max(parte({ ...nivel.objetivo.zona, ang: 0 }), ...autos.map(q => parte(rectAuto(q))));
     c.style.alignSelf = antes;
     return tapa;
@@ -1258,8 +1261,11 @@ try {
     await pg.waitForFunction(() => window.__juego && window.__juego.partida);
     if (forzar) await pg.click('#b-girar');
     let peor = 0;
-    if (forzar === null) peor = await tapado(pg, '#datos');
-    else {
+    if (forzar === null) {
+      peor = await tapado(pg, '#datos');
+      const cartel = await tapado(pg, '#aviso', 'inicio');   // recién abierto, sin tocar nada
+      ok(cartel <= 0.02, `cochera, ${nombre}: el cartel del principio deja ver la cochera 14 y el auto`, `${Math.round(cartel * 100)} %`);
+    } else {
       await abrirPasos(pg);
       for (let k = 0; k < (await pg.evaluate(() => window.__juego.demo.pasos)); k++) {
         if (!(await irAlPaso(pg, k))) throw new Error(`cochera, ${nombre}: «Paso siguiente» no llegó al paso ${k + 1}`);

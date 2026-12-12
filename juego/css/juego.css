@@ -850,3 +850,5 @@ body.horizontal.guiando #datos { display: none; }
    izquierda (parado): los carteles van del lado de los autos de los vecinos. */
 body.horizontal[data-suelo="cochera"] .demo-texto { align-self: end; max-width: min(460px, 70%); }
 body[data-suelo="cochera"]:not(.horizontal) #datos { left: auto; right: 12px; top: auto; bottom: 12px; }
+/* Parado, arriba está la cochera 14 y abajo el auto: el cartel del principio va a media altura. */
+body[data-suelo="cochera"]:not(.horizontal) #aviso { top: 50%; transform: translateY(-50%); }
