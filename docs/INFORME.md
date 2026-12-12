@@ -41,7 +41,8 @@ Para correrla: `python3 -m http.server 8742 --directory web` y abrir `http://loc
 - Flujos probados en navegador (desktop y móvil 375px): práctica de señales con feedback correcto, práctica de preguntas, examen completo de 50 ítems hasta el resultado (revisión completa renderizada), catálogo con filtros y B/N.
 - Bugs encontrados y corregidos durante la verificación: botón "Siguiente" visible aunque `hidden` (CSS pisaba el
   atributo), y respuesta fantasma cuando el click que inicia el quiz caía sobre una opción tras el re-render (guarda
-  de 300 ms; desde el 11-12-2026 es de 500 ms, y también vale para «Siguiente» recién aparecido).
+  de 300 ms; desde el 11-12-2026 es de 500 ms y vale para todo el ítem nuevo, también «Siguiente», «←» y «Salir»,
+  porque en el examen la barra no se mueve al pasar de ítem; y para «Siguiente» recién aparecido).
 
 ## 4. Jurisdicción del examen (hallazgo importante)
 

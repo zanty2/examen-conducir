@@ -225,6 +225,7 @@ estilo de Vercel, escena del simulador, casilla en el pie) están en «Integraci
 | 2026-12-11 | Siete niveles: entran `vuelta`, `justo`, `porton` y `doble-fila` entre `cuadra` y `encerrado`, de más fácil a más difícil. **Nombres, orden y cuáles quedan son provisorios: decide el dueño.** | Situaciones que no estaban y que se ven en la calle, cada una con un truco distinto. El orden sale de una medición: cuántas veces sale igual la maniobra con errores de centímetros. |
 | 2026-12-11 | El nivel se nombra por su `id` en todos lados; el número es solo el lugar en la lista. `#/1`, `#/2` y `#/3` siguen llevando a los tres niveles viejos. | Sumar un nivel en el medio no cambia los links de los reels, los récords ni la medición (los eventos llevan `nivel`, el id; ya no llevan `numero`). |
 | 2026-12-11 | Una página por nivel, `/juego/<id>/`, que es la que manda «Compartir» (con `?r=compartido`). No van en el sitemap. | WhatsApp e Instagram no ven lo que va después del `#`: todos los links mostraban la misma imagen. Para un buscador son la misma página. |
+| 2026-12-11 | Acostado, el panel de victoria va al costado opuesto al auto, al otro costado o en una franja arriba o abajo con los cuatro botones en fila: donde menos tape el auto y, si empatan, el lugar (`ubicarPanel()`). Mientras una franja está arriba, la píldora del tiempo no se ve. **Falta que el dueño lo vea.** | Al costado ocupa dos tercios de la escena: en «El portón de casa» tapaba el auto entero justo al ganar, también en el horizontal forzado de Instagram. |
 
 ### Pendientes del dueño (no resolver por cuenta propia)
 
@@ -234,7 +235,10 @@ estilo de Vercel, escena del simulador, casilla en el pie) están en «Integraci
   `data/explicaciones.json` por id. No se inventan ni se completan por cuenta propia.
 - **Juego:** jugar los cuatro niveles del 2026-12-11 (`vuelta`, `justo`, `porton` y `doble-fila`) y decidir nombres,
   orden y cuáles quedan; probar la cochera sin la guía (dice si la guía enseña la maniobra o solo lleva de la mano) y
-  decir si la velocidad máxima y la sensibilidad del volante están bien como vienen.
+  decir si la velocidad máxima y la sensibilidad del volante están bien como vienen. Antes de publicar, mirar el panel
+  de victoria acostado en franja, con los cuatro botones en fila (ver «Del juego», 2026-12-11): también en la compu,
+  donde «Lugar en la cuadra», «El lugar justo» y el portón pasan a la franja de arriba aunque al costado ya se veía
+  el auto.
 - **`sacaelregistro.com`:** comprarlo o no (≈ US$11 por año en Cloudflare; es un gasto). Si lo compra, la
   redirección al `.com.ar` está en `PUBLICAR.md`.
 - Ver si `@sacaelregistro` está libre en Instagram.
@@ -249,6 +253,26 @@ estilo de Vercel, escena del simulador, casilla en el pie) están en «Integraci
     con certeza) o solo contenido propio;
   - si el juego queda siempre gratis;
   - si ya es monotributista: define cuántos pases por mes hacen falta para empatar.
+- **De la revisión del 2026-12-11** (quedaron sin resolver porque cambian el diseño o un tope):
+  - el horizontal forzado de un celular de 320 px con poco alto (320 × 480 y 320 × 440, un 16:9 dentro de Instagram):
+    el menú del juego todavía se desplaza 174–191 px, con «Volver a vertical» y «Controles y ajustes» fuera de la
+    vista hasta desplazarlo, y a Ajustes le faltan 25 px para entrar, con «Listo» sin verse entero. Para que entre
+    del todo hay que elegir: tarjetas más angostas en el forzado angosto u ocultar la ayuda cuando hay dos botones;
+  - la práctica del simulador con la letra del celular agrandada: las cuatro marcas de la checklist compacta se pisan
+    desde el 130 % y, al 200 %, ensanchan la página (369 px a 360 de ancho y 395 a 390; a 320, con «⛶ Ampliar» en la
+    barra de arriba, llega a 350). El arreglo probado (`flex-wrap` en `.sim-checklist` y en `.sim-topbar-acciones`)
+    las baja a dos renglones, pero cambia «la fila de cuatro marcas», que controla `test/test-estacionamiento.mjs`, y
+    a 320 × 568 con la letra al 130 % la práctica deja de entrar sin desplazar: pasa de 568 px de alto, con las marcas
+    pisadas, a 583;
+  - parado, el panel de victoria tapa el auto (360 × 740): en «El portón de casa» el 100 %, en «Te taparon» el 69 %,
+    en «El lugar justo» el 58 % y en «Lugar en la cuadra» el 42 %. Acostado lo resuelve `ubicarPanel()`, y parado se
+    podría medir igual.
+    Parados, los paneles del choque y de victoria tapan además la píldora del tiempo;
+  - con la letra al 130 % en celulares bajos, el cartel del principio de la cochera, a media altura, deja ver la
+    cochera 14 pero tapa hasta un tercio del auto y buena parte de la camioneta; se va con el primer toque. Un cartel
+    más compacto con la letra grande sería otro cambio de diseño;
+  - el peso del juego: 59,0 KB comprimido contra el tope de 60 de la suite (decisión del 2026-12-01). Queda 1 KB para
+    lo que se sume.
 
 ### En espera hasta que haya algo oficial del municipio (no trabajar)
 
@@ -266,11 +290,13 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   Información" plegado, con el aviso del municipio, las fuentes y el detalle de la medición) y carga de recursos.
   Cache-busting `?v=N` (hoy `v=46`, también en `juego/index.html` y `404.html`) en `css/styles.css` y `js/app.js`:
   **subirlo cada vez que cambie el CSS o un JS de entrada**, porque si no el navegador sigue sirviendo la versión
-  vieja. El `?v` renueva solo esos dos archivos: los módulos que importa `app.js` se piden sin versión y dependen de
-  que se revaliden en cada carga (el `_headers` del sitio publicado declara `Cache-Control: public, max-age=0,
-  must-revalidate` para `/js/*`). `python3 -m http.server` no manda ese encabezado (`herramientas/servir.mjs` manda
-  `no-store`): al probar en local después de cambiar de rama, recargar sin caché, o un submódulo viejo rompe los
-  imports. **Sin código ni estilos en línea** (lo exige la CSP; la suite lo controla): en el `<head>`,
+  vieja. `juego/index.html` pide además `css/juego.css` y `js/principal.js` con un `?v` propio cada uno, que se sube
+  cuando cambia ese archivo (el del sitio no los renueva). Cada `?v` renueva solo su archivo: los módulos que importa
+  `app.js` se piden sin versión y dependen de que se revaliden en cada carga (el `_headers` del sitio publicado
+  declara `Cache-Control: public, max-age=0, must-revalidate` para `/js/*`). `python3 -m http.server` no manda ese
+  encabezado (`herramientas/servir.mjs` manda `no-store`): al probar en local después de cambiar de rama, recargar
+  sin caché, o un submódulo viejo rompe los imports. **Sin código ni estilos en línea** (lo exige la CSP; la suite
+  lo controla): en el `<head>`,
   `js/tema-inicial.js` (script clásico, compartido con el juego) aplica el tema guardado antes de pintar, y después de
   `js/app.js`, `js/aviso-carga.js` vigila 12 s: si la app no arrancó (`window.__appLista`), el spinner se reemplaza
   por un aviso con Reintentar. El juego usa el mismo archivo: ahí el spinner está en `#carga`, que
@@ -306,12 +332,16 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   Repetir" / "Repasar errores", "Recuperaste X de Y"), catálogo y aviso antes de pisar una sesión a medias.
   «Descartar» (en la tarjeta) y «Descartarlo y empezar» (en el aviso) borran solo la sesión que muestran
   (`sesionVigente()`): si otra pestaña o Atrás la cambió, se vuelve a dibujar la vista o a avisar. Contra el doble
-  toque, lo que queda bajo el dedo no atiende el segundo toque: las opciones de un ítem nuevo y «Siguiente» recién
-  aparecido, 500 ms; «Entregar examen» y la casilla del pie después de cambiar de pantalla (`dibujadoEn`), 500 ms;
-  «Descartarlo y empezar», 1 s. El quiz vive en `#/continuar` (recargar lo retoma; abre la sesión guardada aunque
-  venga de otra pestaña, y `releerSesion()` la vuelve a leer al volver a la página, también con Atrás desde el juego.
-  No se usa el evento `storage`: dos pestañas con versiones distintas del banco se contestarían sin parar) y el
-  resultado en `#/resultado`, que reemplaza al quiz en el historial (`history.replaceState`). Sin almacenamiento, la
+  toque, lo que queda bajo el dedo no atiende el segundo toque: todo el ítem nuevo, 500 ms (opciones, «Siguiente»,
+  «←», «Marcar», «Revisar examen», «Salir» y el mapa: en el examen la barra de abajo no se mueve al pasar de ítem y
+  el segundo toque salteaba uno o sacaba del examen; es un solo resguardo en la fase de captura de `renderPregunta`),
+  y «Siguiente» recién aparecido en la práctica, 500 ms (`barraDesde`); «Entregar examen» y la casilla del pie
+  después de cambiar de pantalla (`dibujadoEn`), 500 ms; «Descartarlo y empezar», 1 s. El quiz vive en `#/continuar`
+  (recargar lo retoma; abre la sesión guardada aunque venga de otra pestaña, y `releerSesion()` la vuelve a leer al
+  volver a la página, también con Atrás desde el juego. La sesión no usa el evento `storage`: dos pestañas con
+  versiones distintas del banco se contestarían sin parar; la casilla de la medición del pie sí lo usa, porque
+  pintarla no guarda nada) y el resultado en `#/resultado`, que reemplaza al quiz en el historial
+  (`history.replaceState`). Sin almacenamiento, la
   sesión y el resultado quedan en memoria durante la visita. La portada suma, solo con datos propios, una línea de
   progreso (mejor examen, cuánto queda para repasar, "Último resultado →"). La portada, la teoría y el simulador **no
   esperan el banco**: se dibujan enseguida y, desde la portada, `precargarDatos()` baja los JSON en segundo plano (si
@@ -320,7 +350,8 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   (`.aviso-conexion`, `role="status"`, oculto en el simulador). El pie ofrece "Guardar señales sin conexión (≈ N MB)"
   (`iniciarGuardarSenales`, 0,6 MB en WebP y 1,9 en PNG): solo con el service worker controlando la página, baja las
   137 visibles en el formato que pinta la interfaz (`soportaWebp()`) y cuenta lo que de verdad quedó en la caché.
-- `js/ruta.js` — rutas hash con parámetros: `tipo`, `paso`, `sentido` (teoría); `ejercicio`, `modo`,
+- `js/ruta.js` — rutas hash con parámetros: `tipo`, `paso`, `sentido` (teoría; ahí `paso` vale solo si es un entero
+  de 1 en adelante, como en `pasoPedido()` del simulador: si no, abre el paso guardado o el 1); `ejercicio`, `modo`,
   `sentido`, `iniciar`, `paso` (simulador); `cat`, `q`, `bn`, `pag` (catálogo). `seccionDeQuiz()` marca en la
   navegación la sección de la que salió el quiz.
 - `js/progreso.js` — persistencia local versionada. Claves `examen-conducir:sesion-activa`, `:resumen`,
@@ -406,7 +437,9 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
     actual (en guiado). En la teoría, "▶︎ Paso N" (`[data-practicar-paso]`) se actualiza con el paso activo y va junto
     a "▶︎ Practicar" entre las flechas (se oculta en el paso 1 y en el último del oblicuo y del perpendicular, donde
     el auto ya arranca estacionado), también a 320 px; con la letra del celular agrandada, lo que no entra baja de
-    renglón. Celular en vertical (`CONSULTA_VERTICAL`, la misma consulta que el CSS: `(max-width: 700px) and
+    renglón. Las opciones del selector («Lado» y «Ayuda») van a la par mientras entran y, si no (320 px o la letra
+    agrandada), una debajo de la otra.
+    Celular en vertical (`CONSULTA_VERTICAL`, la misma consulta que el CSS: `(max-width: 700px) and
     (orientation: portrait)`): coach compacto, checklist en una fila de cuatro marcas, cámara recortada a donde pasa
     algo y el HUD en una franja libre arriba del dibujo (`RESERVA_HUD_REM`), para que la escena y los seis controles
     entren sin desplazar la página; la pantalla completa no cambia (todo va bajo `:not(.sim-fs-activa)`). Resultado:
@@ -440,14 +473,20 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
     must-revalidate`). **Un solo `Cache-Control` por ruta:** Cloudflare junta con coma los de dos reglas.
     `encabezadosDe()` lo lee como Cloudflare (lo usan `servir.mjs` y las pruebas).
   - `herramientas/preparar-publicacion.mjs` — corre las dos suites y, si pasan, arma `publicar/` con la lista
-    cerrada `PUBLICO` (sin pruebas, herramientas, documentos ni `dominio-viejo/`) y el `_headers`. Comprueba que
-    esté todo lo que piden las páginas y lo que guarda el service worker, y los límites de Cloudflare. Todo se copia
-    tal cual, menos `sw.js`, que sale con la huella de su copia. Si una suite falla, dice qué falló.
+    cerrada `PUBLICO` (sin pruebas, herramientas, documentos ni `dominio-viejo/`), el `_headers` y la página de cada
+    nivel (`juego/<id>/index.html`). Comprueba que esté todo lo que piden las páginas y lo que guarda el service
+    worker, y los límites de Cloudflare. Lo de `PUBLICO` se copia tal cual, menos `sw.js`, que sale con la huella de
+    su copia. Si una suite falla, dice qué falló.
+  - `herramientas/paginas-niveles.mjs` — la página para compartir de cada nivel (`/juego/<id>/`): `juego/index.html`
+    con el título, la descripción, la dirección y la imagen de ese nivel. No hay copias en el repositorio: la escribe
+    `preparar-publicacion.mjs` y `servir.mjs` la arma en el momento. Si esas etiquetas de `juego/index.html` cambian
+    de forma, el armado y la suite fallan en vez de publicar una página con los datos de otra.
   - `wrangler.jsonc` — el Worker `sacaelregistro` (solo archivos estáticos) con `publicar/`, `"404-page"` (no
     «single-page-application»: devolvería la portada con 200 para una imagen que falta, y el service worker la
     guardaría), sin `workers.dev` y con `sacaelregistro.com.ar` y `www`.
   - `404.html` — lo que no existe, con estado 404 y rutas absolutas (se sirve a cualquier profundidad).
-  - `herramientas/servir.mjs` — servidor local con los mismos encabezados (`--publicar`: `publicar/` como Cloudflare).
+  - `herramientas/servir.mjs` — servidor local con los mismos encabezados; arma en el momento `/juego/<id>/`
+    (`--publicar`: `publicar/` como Cloudflare).
   - `vercel.json` y `dominio-viejo/` — lo único que queda en `examen-conducir.vercel.app`. El build corre
     `node test/test.mjs` (**si la suite falla, el deploy no se publica**) y publica solo `dominio-viejo/`. Su
     `index.html` traspasa el progreso al dominio nuevo y su `sw.js` apaga el service worker viejo. Todo lo
@@ -458,7 +497,11 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
     sola vez (marca `sacaelregistro:sesion-recibida`): al terminarla o descartarla se borra su clave, y la copia del
     dominio viejo la traería de vuelta.
   - Links viejos del juego: `esLinkDelJuego()` (`js/ruta.js`) reconoce `#/cuadra`, `#/encerrado`, `#/cochera`,
-    `#/1`…`#/3` (con `/como` o sin) y `?n=…`, y `navegar()` los manda a `juego/` con su `?r=`.
+    `#/1`…`#/3` (con `/como` o sin) y `?n=…`, y `navegar()` los manda a `juego/` con su `?r=`. Antes de redirigir,
+    `navegar()` deja en la pestaña (`sessionStorage`, `estacionar:referente`) la página de la que llegó la visita, sin
+    parámetros (vacía si llegó directo). El juego la toma una sola vez como página anterior de su medición, y solo si
+    llegó desde el sitio (`referenteDeLlegada()` en `juego/js/principal.js`). Sin eso, PostHog contaba esas llegadas
+    como venidas del propio sitio.
 - `herramientas/convertir_senales_webp.mjs` — genera los `.webp` de las señales y el volante chico.
 - `herramientas/cargar_explicaciones.mjs` — carga en `data/explicaciones.json` líneas "N: texto" (N = número de la
   pregunta en el DOCX); las equivalentes reciben la misma explicación. La lista para el dueño está en
@@ -470,7 +513,8 @@ Aplicación estática: HTML, CSS y módulos JavaScript, sin compilación ni depe
   `node test/test-navegador.mjs`, que también revisa los celulares chicos (también con las barras del navegador a la
   vista), la letra agrandada y los 44 px para tocar (necesita playwright-core; `--publicar` prueba `publicar/`).
   Después de publicar, contra producción y con `?medicion=prueba`: `node test/test-publicado.mjs` (encabezados, CSP en
-  cada pantalla, links de los reels, 404, service worker, medición y la mudanza de punta a punta).
+  cada pantalla, links de los reels, 404, service worker (si no se activa en 30 s lo marca como falla y sigue; con el
+  interruptor publicado comprueba que no quede ninguno), medición y la mudanza de punta a punta).
 
 ## Juego de estacionar (`juego/`)
 
@@ -509,8 +553,9 @@ física, niveles, pantallas, controles, interfaz y «Ver cómo se hace») está 
   - Sin dependencias externas; del sitio, solo lo que lista la suite (`DEL_SITIO`); techo ES2020 en `juego/js/`.
   - Lo único que sale a la red es la medición del sitio (`js/medicion.js`): las suites controlan que ningún otro
     módulo use la red.
-  - Lo público del juego es `juego/index.html`, `css/`, `js/` e `img/` (en `/juego/`), más lo del sitio que lista la
-    suite; se publica con el sitio entero. El `robots.txt` y el sitemap son los del sitio.
+  - Lo público del juego es `juego/index.html`, `css/`, `js/` e `img/` (en `/juego/`) y la página de cada nivel
+    (`/juego/<id>/`, que sale de `juego/index.html`), más lo del sitio que lista la suite; se publica con el sitio
+    entero. El `robots.txt` y el sitemap son los del sitio.
   - Nada de código ni estilos en línea en el HTML (`on…=`, `style=`, `<script>` sin `src`): la CSP los bloquea.
 - **Ideas anotadas, sin hacer:**
   - Más niveles, con `resolver.mjs` como herramienta de diseño.
@@ -540,7 +585,14 @@ física, niveles, pantallas, controles, interfaz y «Ver cómo se hace») está 
 - Solo la **navegación** tiene tope (`TOPE_RED_MS` = 3,5 s). Si la página sale de la copia, el resto de esa carga
   también (`cargasDesdeCopia`), porque los imports entre módulos no llevan `?v` y mezclar versiones rompe los exports.
   Una página sin copia da el error de red del navegador, nunca la portada: sus rutas relativas no andan en otra
-  carpeta. `/juego`, sin la barra final, lleva a `/juego/` con su `?r=` sin pasar por la red.
+  carpeta. Dos direcciones no pasan por la red, ni siquiera con conexión: `/juego`, sin la barra final, lleva a
+  `/juego/` con su `?r=`, y la página de un nivel (`/juego/cochera/`, con la barra final o sin ella), que no se
+  guarda, va directo al nivel adentro del juego (`/juego/?r=…#/cochera`, o con el `#` que traiga), que sí está
+  guardado, así que abre también sin conexión. Para el service worker es página de un nivel toda `/juego/<id>` de
+  minúsculas, números y guiones menos `css`, `js` e `img` (`PAGINA_DE_NIVEL` y `rutaEnElJuego()`): si no es un
+  nivel, abre el menú del juego, y una página de verdad que se sume en `/juego/` tiene que quedar afuera de esa
+  expresión. Con el service worker instalado se ve lo mismo que sin él, pero no llega el HTML de la página del nivel
+  (sus `og:*`): para revisarlo, `curl` o una ventana privada nueva.
 - **Imágenes** (`img/`): **caché primero** (`sacaelregistro-imagenes-v<VERSION_IMAGENES>`). Cada señal queda
   guardada la primera vez que se ve o con "Guardar señales sin conexión" del pie. Si falta la copia se pide con
   `cache: 'no-cache'`: el `_headers` deja `img/` un día (y una semana más de `stale-while-revalidate`) en la caché
@@ -584,7 +636,10 @@ Si el service worker publicado causa un problema (por ejemplo, deja a la gente c
    apagado (sin `PRECACHE` y con `registration.unregister()`) y solo verifica que se active sin esperar, borre las
    cachés del sitio y no intercepte pedidos, así la emergencia no queda frenada por el build.
 4. Publicar (`PUBLICAR.md`). En la próxima visita con conexión, el navegador baja el `sw.js` nuevo (se sirve con
-   `no-cache`), borra las cachés y se desregistra; desde la navegación siguiente todo se pide a la red.
+   `no-cache`), borra las cachés y se desregistra; desde la navegación siguiente todo se pide a la red. Después,
+   `node test/test-publicado.mjs` reconoce el interruptor publicado (sin `PRECACHE` y con `registration.unregister()`)
+   y, en vez de esperar al service worker, comprueba que la visita no deje service worker ni cachés del sitio. Con un
+   perfil nuevo casi siempre da bien: no demuestra que el apagado le llegue a quien ya lo tenía.
 
 El del dominio viejo ya es este mismo código, con el prefijo `examen-conducir-`: `dominio-viejo/sw.js` (ver
 «Publicación» en «Arquitectura»).
@@ -605,13 +660,17 @@ con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teóri
   30 minutos sin eventos (`estacionar:sesion`). La sesión lleva anotados el link por el que llegó la visita (`ref` y
   `utm_*`; uno nuevo reemplaza al anterior) y si es una prueba: así valen en las dos secciones. Eventos anónimos
   (`$process_person_profile: false`), sin el user agent entero y sin los parámetros de la dirección, de la página
-  anterior (`$referrer`) ni de la ruta (la búsqueda del catálogo no sale).
+  anterior (`$referrer`) ni de la ruta (la búsqueda del catálogo no sale). Un link viejo del juego pasa por la
+  portada, que redirige sin medir y le deja al juego la página anterior de verdad en `sessionStorage`
+  (`estacionar:referente`, se borra al leerla; ver «Links viejos del juego»).
   Las claves conservan el prefijo del juego publicado: no se pierde el regreso de quien ya jugó.
 - **Aviso y apagado:** en el pie, la casilla «Medición anónima de uso, sin datos personales» (oculta hasta que
   arranca la app) y una línea en «ⓘ Información» con el detalle; en el juego, el aviso del menú (en vertical) y la
   casilla de Ajustes («Privacidad»; «Restablecer» no la toca). **Es una sola elección para todo el sitio** (`estacionar:medir`):
   apagarla borra el identificador y la sesión (con su origen y la marca de prueba), y prenderla de nuevo empieza otro
-  identificador, también en las páginas que quedaron abiertas. Se respeta la que alguien apagó en el juego publicado
+  identificador, también en las páginas que quedaron abiertas. La casilla del pie sigue en el momento a la elección
+  hecha en otra pestaña (evento `storage` de `estacionar:medir`, como el tema) y la relee al volver con Atrás desde el
+  juego. Se respeta la que alguien apagó en el juego publicado
   antes de la integración (`estacionar:ajustes` con `medir: false`), que pasa a la clave nueva. Para no contarse, el
   dueño la apaga en sus dispositivos.
 - **Cuándo no sale nada:** sin la clave (`DESTINO.clave`), con la medición apagada, en la compu, la red de la
@@ -681,7 +740,10 @@ con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teóri
     - `demostracion_abierta`, con `desde`: `link`, `boton`, `toque` o `victoria`.
     - `guia_iniciada`, con hasta dónde había llegado la demostración, en porcentaje (saltar pasos la adelanta y
       repetirla la vuelve a 0).
-    - `compartido`.
+    - `compartido`, con `ganado` y `via` (`nativo` o `portapapeles`): uno cada vez que se comparte o se copia el
+      link (cerrar la hoja de compartir sin elegir no cuenta). «Compartir» atiende un toque por segundo: un doble
+      toque cuenta uno. Lo registrado antes de publicar ese arreglo (2026-12-11) puede traer pares a menos de 1 s en
+      el mismo usuario.
 - **Pruebas:** `test/test-medicion.mjs` (dentro de `node test/test.mjs`) y las del juego. En el navegador,
   `window.__medicion.eventos` lista lo registrado en la página (los últimos 200, solo lectura); en el juego,
   `window.__juego.eventos` y `window.__juego.medicionActiva`.
@@ -704,7 +766,11 @@ con aviso y con apagado. El módulo es `js/medicion.js`, el mismo para el teóri
 - El sentido invertido (`sentido=izq`) es **solo presentación**: física, escenarios, guía y evaluación no cambian.
   Los enlaces entre guía y práctica conservan el sentido.
 - Deep links reproducibles; tema claro/oscuro; responsive; táctil cómodo; teclado, ARIA, foco y
-  `prefers-reduced-motion` (estas últimas condiciones se revisan además a mano).
+  `prefers-reduced-motion` (estas últimas condiciones se revisan además a mano). Con `prefers-reduced-motion`, el
+  bloque general de `css/styles.css` deja las transiciones en `0s`, no en `.01ms`. Como el valor inicial de
+  `transition-property` es `all`, con `.01ms` cada cambio de tamaño arrancaba una transición y lo que se medía en ese
+  momento daba el tamaño viejo (el lienzo del juego quedaba estirado al girar). La suite de navegador del juego lo
+  prueba.
 - No cambiar respuestas, preguntas, señales ni atribuciones como efecto secundario de un cambio visual.
 - No presentar la técnica de estacionamiento como norma universal: depende del vehículo, el espacio y la jurisdicción.
 - Ejecutar la suite completa tras tocar rutas, contenido, física, escenarios, guía, evaluación, teoría o simulador.

@@ -176,7 +176,8 @@ En un navegador de verdad (Chromium sin ventana, con playwright-core y la CSP pu
 node test/test-navegador.mjs              # sitio: CSP, teoría y simulador, links viejos del juego, página por nivel
                                           # y «Compartir», reel de origen,
                                           # sin conexión, traspaso, aviso de carga, celulares chicos y letra agrandada,
-                                          # y lo que pasa entre pantallas (otra pestaña, banco lento, doble toque, tema)
+                                          # y lo que pasa entre pantallas (otra pestaña, banco lento, doble toque,
+                                          # tema y medición elegidos en otra pestaña)
 node test/test-navegador.mjs --publicar   # lo mismo sobre publicar/, más la 404
 node juego/test/test-navegador.mjs        # el juego
 ```

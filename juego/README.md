@@ -22,7 +22,7 @@ La lógica pura (sin DOM) va separada del navegador para que las pruebas la ejec
 
 | Archivo | Qué hace |
 |---|---|
-| `index.html` | La página del juego. El encabezado, la barra de secciones y el `?v` de la hoja son los de `../index.html`: la suite del sitio (`node test/test.mjs`) los compara, así que se cambian en los dos. |
+| `index.html` | La página del juego. El encabezado, la barra de secciones y el `?v` de la hoja son los de `../index.html`: la suite del sitio (`node test/test.mjs`) los compara, así que se cambian en los dos. `css/juego.css` y `js/principal.js` llevan su propio `?v`: se sube el de cada uno cuando cambia. |
 | `css/juego.css` | Solo acomoda el juego con las variables de `../css/styles.css`: escena, HUD, controles y paneles, en vertical y en horizontal. |
 | `js/geometria.js` | Rectángulos redondeados (núcleo + radio), SAT, distancia exacta entre formas, inclusión en zona. |
 | `js/fisica.js` | Auto (`AUTO`, `MANEJO`), integración y avance con **contacto exacto** (bisección), holgura, trayectoria prevista. |
@@ -41,7 +41,7 @@ La lógica pura (sin DOM) va separada del navegador para que las pruebas la ejec
 | `herramientas/generar-imagenes.mjs` | Regenera con `imagen-compartir.html` la imagen del juego (la cochera y su maniobra) y la de cada nivel (como empieza, sin la solución), e `img/icono-180.png`. Usa playwright-core. |
 | `herramientas/grabar-reel.mjs` | Graba un nivel en video vertical para los reels (ver «Clips para los reels»). `grabar-reel-escenas.js` dice qué se ve en cada cuadro y `grabar-reel.html` lo pinta. Usa playwright-core y ffmpeg. |
 | `test/test.mjs` | Suite base, sin dependencias: física, colisiones exactas, victoria, niveles, rutas, teclado (qué teclas son del juego y cuáles del navegador), que la solución de cada nivel gane con el motor, y reglas del código (ES2020, nada en línea, sin emojis, red solo para la medición, peso y lo que toma del sitio). |
-| `test/test-navegador.mjs` | Chromium con un celular táctil emulado y la CSP puesta: vertical, horizontal acostado y forzado (también con las medidas de Instagram), fluidez con la CPU 4× más lenta, dos dedos a la vez, el doble toque, solo con el teclado (y dónde queda el foco), la guía (también con letra grande o zoom de página), los paneles en pantallas bajas, el zoom con dos dedos y el recorrido de lo agrandado, el aviso de carga, la repetición y la medición. |
+| `test/test-navegador.mjs` | Chromium con un celular táctil emulado y la CSP puesta: vertical, horizontal acostado y forzado (también con las medidas de Instagram), fluidez con la CPU 4× más lenta, dos dedos a la vez, el doble toque, solo con el teclado (y dónde queda el foco), la guía (también con letra grande o zoom de página), los paneles en pantallas bajas (y, acostado, que el de victoria deje ver el auto, que la píldora del tiempo no quede debajo de una franja de arriba y que «Link copiado» no tape botones), el nombre del nivel en la barra con la letra al 200 %, los rótulos del panel de victoria en 568 × 320 y en el forzado de 320 px, el menú y Ajustes en el forzado angosto, el cartel del principio de la cochera, el zoom con dos dedos y el recorrido de lo agrandado, el aviso de carga, la repetición y la medición. |
 | `test/repeticion.mjs` | Juega una lista de tramos con el motor del juego, como un jugador. |
 
 Lo que usa del sitio, además de la hoja, la tipografía y las imágenes:
@@ -96,10 +96,11 @@ Van de más fácil a más difícil, medido con errores de centímetros al maneja
 
 - **Direcciones:** `#/cochera` adentro del juego y `/juego/cochera/` para compartir: es la misma página con el
   título, la descripción y la imagen de ese nivel, porque WhatsApp e Instagram no ven lo que va después del `#`. Al
-  abrirla, `principal.js` entra al nivel y deja `/juego/#/cochera`. Las arma `../herramientas/paginas-niveles.mjs`: no
-  hay copias en el repositorio. También anda `?n=cochera`, por si un acortador pierde el fragmento, y los números de
-  cuando había tres niveles (`#/1` cuadra, `#/2` encerrado, `#/3` cochera) siguen llevando al mismo lugar. `#/` es
-  siempre el menú, aunque la dirección siga trayendo el `?n=` del link.
+  abrirla, `principal.js` entra al nivel y deja `/juego/#/cochera` (con el service worker instalado la lleva él, sin
+  pedirla, aun sin conexión: ver «Sin conexión» en `../CLAUDE.md`). Las arma `../herramientas/paginas-niveles.mjs`:
+  no hay copias en el repositorio. También anda `?n=cochera`, por si un acortador pierde el fragmento, y los números
+  de cuando había tres niveles (`#/1` cuadra, `#/2` encerrado, `#/3` cochera) siguen llevando al mismo lugar. `#/`
+  es siempre el menú, aunque la dirección siga trayendo el `?n=` del link.
 - **`par`** = movimientos de la solución de `resolver.mjs` (discretización 10 cm / 3°): es «el mínimo que
   encontramos», no una cota demostrada.
 - **`aire`:** con cuánta luz contra todo se busca la maniobra que se enseña. Sin él, 3 cm. Los niveles nuevos piden
@@ -130,7 +131,9 @@ Van de más fácil a más difícil, medido con errores de centímetros al maneja
 - Menú, ajustes y panel de victoria tienen diseño propio en horizontal y entran sin desplazar desde
   280 px de alto (Chrome acostado con su barra a la vista) y en el forzado dentro de Instagram
   (pantalla parada de 360 × 620). Medido en `test-navegador.mjs`. En los dos el menú va compacto: sin el
-  encabezado del sitio y con «← Sacá el registro».
+  encabezado del sitio y con «← Sacá el registro». En el forzado de un celular de menos de 350 px de ancho, el menú
+  y Ajustes van tan compactos como acostado con poco alto y entran sin desplazar desde 320 × 600 (en 320 × 568 los
+  dos se desplazan un poco, con sus botones a la vista; en 320 × 480 todavía no entran).
 
 ### Controles
 
@@ -146,12 +149,15 @@ una por separado (se guarda):
   pulgar sigue manejando sin levantarlo. En Ajustes también, aunque cambiar los mandos rehaga el que tiene el pulgar,
   y tocar afuera de la hoja la cierra.
 - En un doble toque, el segundo no cuenta si donde estaba el botón apareció otra cosa (lo que abrió o cerró el primero).
+- «Compartir» atiende un toque por segundo: un doble toque copia el link (o abre una sola hoja de compartir) y cuenta
+  un solo «compartido».
 - Teclado: flechas/WASD, Espacio frena, Shift despacio, C endereza, R reinicia, Z deshace, H ver cómo se hace, Enter
   siguiente, Esc menú (o cierra Ajustes; en el menú no hace nada). Las flechas y el Espacio manejan solo con un
   intento en juego. En el menú, en Ajustes y en los paneles son del navegador, igual que Enter sobre un enlace o un
   botón (Enter en «Recto» endereza) y las combinaciones con Ctrl, Cmd o Alt, menos Ctrl+Z y Cmd+Z, que deshacen. El
-  Espacio con que se venía frenando, o el que se aprieta hasta 0,8 s después de que termina el intento, sigue siendo
-  del freno: no activa el botón del panel.
+  Espacio con que se venía frenando, o el que se aprieta hasta 0,8 s después de que se ve el panel (0,8 s después del
+  choque y 1,7 s después de ganar, porque el de victoria llega 0,9 s después: `mostrarPanel()` suma la demora de
+  `panel-demora` leída del CSS), sigue siendo del freno: no activa el botón del panel.
 
 ### Interfaz
 
@@ -164,12 +170,23 @@ una por separado (se guarda):
   horizontal y ajustes (con la hoja abierta, el intento queda en pausa; la hoja abre siempre desde arriba). Píldora
   con tiempo y movimientos, arriba a la izquierda (en la cochera, con el celular parado, abajo a la derecha: arriba
   tapaba el auto contra la pared del fondo). Etiqueta en cm al obstáculo más cercano (< 1 m) y sensor con pitidos.
-- El cartel del nivel se va con el primer toque. En horizontal va arriba al medio, en el lugar de la píldora del
+  Parado, entre 350 y 520 px de ancho, el título va en dos o tres renglones; si no entra en tres (con la letra
+  agrandada, o «Entraste de contramano» a 350 px), termina en «…»: así la barra no crece y el cartel del nivel sigue
+  entrando en la escena.
+- El cartel del nivel se va con el primer toque. Parado, en la cochera va a media altura, entre la cochera 14 y el
+  auto: arriba tapaba la cochera. En horizontal va arriba al medio, en el lugar de la píldora del
   tiempo, que aparece cuando el cartel se va: así se ven el auto y la meta. Los paneles de choque y de victoria se
   ubican en la mitad de la escena opuesta al punto que hay que ver, también al girar el celular; el de victoria
   llega 0,9 s después, para que se vea dónde quedó el auto. En horizontal, el del choque es una franja
-  arriba o abajo con los tres botones en fila. Si no entran (letra grande, zoom, pantalla baja), se desplazan con el
-  dedo y abren desde el título.
+  arriba o abajo con los tres botones en fila. El de victoria va al costado opuesto al auto, al otro costado o en una
+  franja arriba o abajo con los cuatro botones en fila: donde menos tape el auto y, si empatan, el lugar (lo mide
+  `ubicarPanel()`; al costado ocupa dos tercios de la escena y en «El portón de casa» llegaba a tapar el auto
+  entero). Mientras una franja está arriba, la píldora del tiempo no se ve (con la de victoria, recién cuando llega
+  el panel). Con la franja de victoria abajo, el aviso «Link copiado» sale justo arriba de ella. Si no entran (letra
+  grande, zoom, pantalla baja), se desplazan con el dedo y abren desde el título. Los botones chicos de abajo de los
+  paneles, acostado o forzado, van sin relleno a los costados; si el rótulo no entra (568 × 320, el forzado de
+  320 px, letra grande), corta con guion («Repeti-ción»; si el navegador no tiene diccionario de guiones, sin guion)
+  en vez de salirse del botón.
 - **Zoom con dos dedos:** agranda el menú y Ajustes, como en el resto del sitio, y lo agrandado se recorre con el dedo.
   Por eso la hoja de Ajustes y el menú acostado no llevan `overscroll-behavior: contain`: frena el arrastre en la caja
   y la vista agrandada no se mueve. Manejando, el zoom está bloqueado (`permitirAgrandar()` en `js/principal.js`): un
@@ -220,7 +237,9 @@ Pedido del dueño (no le salía la cochera): que nadie se frustre sin poder apre
   la guía. Cuenta como guiado todo intento que arrancó con la guía, aunque se la saque en el medio.
 - En vertical la franja va entre el HUD y la escena (no tapa el nivel). En horizontal va sobre la escena, arriba o
   abajo: del lado en que menos tapa, en ese paso, el auto y el lugar adonde va (`ubicarFranja()` lo mide); en la
-  cochera, siempre abajo y más angosta.
+  cochera, siempre abajo y más angosta. El lado se vuelve a elegir si cambian la orientación o el tamaño de la escena
+  (girar el celular, «Jugar en horizontal», Ajustes), también en pausa, en «La idea» y en «¡Bien!»: `medir()` lo
+  compara con lo que anotó `ubicarFranja()`.
 - Los textos de los pasos salen solos de la solución (tramos < 25 cm no se nombran): si cambia una solución,
   cambian. «La idea» está escrita a mano: si cambia la maniobra, releerla.
 
