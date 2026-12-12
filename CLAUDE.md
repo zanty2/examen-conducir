@@ -273,15 +273,57 @@ estilo de Vercel, escena del simulador, casilla en el pie) están en «Integraci
   - con la letra al 130 % en celulares bajos, el cartel del principio de la cochera, a media altura, deja ver la
     cochera 14 pero tapa hasta un tercio del auto y buena parte de la camioneta; se va con el primer toque. Un cartel
     más compacto con la letra grande sería otro cambio de diseño;
-  - con la letra del celular al 200 %: parado en la cochera, a 320 × 568 y 320 × 640, el cartel del principio no
-    entra en la escena y pierde el primer y el último renglón (sale 52 px arriba y abajo; antes se perdía otra
-    parte). Para que se lea entero hay que elegir: letra del cartel acotada por el alto o cartel desplazable; con
+  - con la letra del celular al 200 %: parado en la cochera, el cartel del principio no entra en la escena: a
+    320 × 568 sale 52 px arriba y abajo y pierde el primer y el último renglón; a 320 × 640 sale 25 px y esos dos
+    renglones se leen, apenas recortados (en lo publicado se perdía el final: tres renglones a 320 × 568 y dos a
+    320 × 640). Para que se lea entero hay que elegir: letra del cartel acotada por el alto o cartel desplazable; con
     `max-height: 100%` arrancaría arriba y perdería solo el final. Acostado a 568 × 320 y en el forzado de
     320 × 568, el panel de victoria al costado no entra (el título queda 103–123 px afuera y el rótulo de
     «Siguiente nivel →» se sale de su botón hasta 22 px), igual que en lo publicado: hace falta otro diseño del
     panel acostado con la letra grande, en franja o en la pantalla entera;
+  - «Nuevo récord» con el mismo tiempo que «Tu mejor» (pasa desde lo publicado): 12,76 s contra 12,8 guardado da
+    «12,8 s · Nuevo récord»; desde 60 s alcanza cualquier mejora dentro del mismo m:ss, y entre 59,95 y 60 s el
+    panel y el menú muestran tiempos distintos. El arreglo está probado (`formatoTiempo()` redondea a 0,1 s antes de
+    formatear y `registrarResultado()` compara lo que se ve: décimas hasta 60 s, segundos enteros desde ahí, con su
+    prueba en `juego/test/test.mjs`), pero cambia qué cuenta como `record` en el evento `nivel_ganado` y suma
+    0,2 KB (59,2 de 60). Decidir si entra;
+  - en la práctica del teórico, «Siguiente» no atiende los 500 ms después de contestar (`barraDesde`), tampoco con el
+    teclado: «1» y enseguida Enter o → no pasan de ítem (en lo publicado sí pasaban). Frena justo a quien se
+    saltearía la corrección; si el teclado tiene que pasar, es un cambio chico en `renderPregunta()`;
   - el peso del juego: 59,0 KB comprimido contra el tope de 60 de la suite (decisión del 2026-12-01). Queda 1 KB para
     lo que se sume.
+
+### Para la próxima ronda (conocidos y menores; nada que decidir)
+
+Salieron de la verificación final del 2026-12-11. Son de gravedad baja, pasaban también en lo publicado salvo donde
+se aclara, y no se tocaron antes de publicar para no sumar riesgo:
+
+- Doble toque en «Revisar examen» con el botón a media pantalla: el segundo cae en «Ir a pendiente» (o «Ir a
+  marcada», «← Volver») y saca de la revisión, sin perder nada. Arreglo: en `renderRevisionEntrega()`, la misma
+  guarda en captura de 500 ms sobre la vista (con `dibujadoEn`), que deja de hacer falta en `#confirmar-entrega`.
+- Cerrar «ⓘ Información» con un doble toque al fondo de una página: el pie se achica sin `render()` y el segundo
+  toque cae en una fila de la portada o en «▶︎ Empezar». Arreglo: anotar cuándo se cierra (evento `toggle`) y frenar
+  en captura, 500 ms, los clics fuera de su summary.
+- La guía de Estacionar que llega con el hashchange en camino hacia otra dirección de Estacionar (otro tipo o paso)
+  todavía la pisa (2 de 51 veces con la CPU 6× más lenta). Arreglo: guardar `location.hash` al crear la vista y
+  comparar la dirección entera en `mostrarContenido()`.
+- Nuevo desde `bced89f`: una tecla apretada justo cuando una sesión retomada se redibuja sola con contenido corregido
+  contesta el ítem rearmado (hacen falta contenido corregido, sesión retomada y teclado). Arreglo: marcar el
+  redibujo de `revisarVersion` y de `releerSesion` y no atender atajos en los 500 ms siguientes.
+- Service worker, en la transición desde el publicado el 2026-12-10: quien vuelve por el link de un nivel con el
+  service worker viejo queda con el `index.html` viejo del juego y los módulos nuevos en la copia; si después abre el
+  juego sin red o con la página tardando más de 3,5 s, no arranca hasta que rige el nuevo (al cerrar y abrir el
+  navegador). Con el viejo, además, una página de `/juego/` sin copia y lenta recibe la portada del teórico; eso ya
+  lo corrige el nuevo. No borrar entera `sacaelregistro-armazon-v1` en el install: rompe el link del nivel en la
+  misma transición. La variante que anduvo borra de la copia vieja solo las rutas del `PRECACHE` nuevo.
+- «Link copiado» tapa medio rótulo de «Repetición» y «Compartir» durante 2,2 s a 740 × 280, en «Te encerraron» y en la
+  cochera; si se gira con el aviso a la vista (esto es nuevo de esta ronda), queda donde iba en la orientación
+  anterior (sacar a una función el cálculo de su `bottom` y llamarla también desde `ubicarPanel()`). Si falla el
+  portapapeles, el aviso con la URL no se puede copiar (`pointer-events: none`, y se va a los 2,2 s).
+- `herramientas/servir.mjs` sin `--publicar` no lleva `/juego` ni `/juego/<nivel>` sin la barra final a la dirección
+  con barra, como hace Cloudflare (solo afecta lo que se prueba en la compu).
+- `probarApagado` de `test/test-offline.mjs` mira solo el texto del interruptor: una errata que recién falla al
+  activarse no la ve ninguna suite. Antes de usarlo, ejecutarlo en un entorno falso con cachés viejas.
 
 ### En espera hasta que haya algo oficial del municipio (no trabajar)
 
