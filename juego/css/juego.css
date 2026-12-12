@@ -761,10 +761,15 @@ body.horizontal .panel-franja .panel-botones .btn {
   flex-direction: column;
   gap: 2px;
   min-height: 52px;
-  padding: 4px 2px;
+  padding: 4px 0;   /* todo el ancho para el rótulo */
   border-radius: 12px;
   font-size: .75rem;
   line-height: 1.15;
+  /* si no entra (568 × 320, el forzado de un celular chico, letra grande), «Repetición» no se sale del
+     botón: corta con guion y baja de renglón (sin diccionario de guiones, donde haga falta) */
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  overflow-wrap: anywhere;
 }
 body.horizontal .panel-toque .panel-botones .btn .ico,
 body.horizontal .panel-gano .panel-botones .btn.secundario .ico { width: 20px; height: 20px; vertical-align: 0; }

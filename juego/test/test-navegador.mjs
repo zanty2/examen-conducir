@@ -733,6 +733,42 @@ try {
     await caso.contexto.close();
   }
 
+  // Acostado o forzado, los botones de abajo del panel de victoria miden 52 a 57 px de ancho en 568 × 320 y en el
+  // forzado de un celular de 320 px, y poco más con la letra agrandada: «Repetición» y «Compartir» se salían del
+  // botón. Ahora cortan con guion. Al costado («La última cochera») y en la franja («Lugar en la cuadra»).
+  for (const [nombre, viewport, forzar, letra] of [
+    ['acostado 568 × 320', { width: 568, height: 320 }, false, ''],
+    ['forzado 320 × 568', { width: 320, height: 568 }, true, ''],
+    ['Instagram forzado 360 × 620 con la letra al 130 %', { width: 360, height: 620 }, true, '130%'],
+  ]) {
+    const caso = await abrir({ ...ANDROID, viewport });
+    const pg = caso.pagina;
+    await pg.goto(`${BASE}#/cuadra`);
+    await pg.waitForFunction(() => window.__juego && window.__juego.partida);
+    await pg.evaluate(l => { document.documentElement.style.fontSize = l; }, letra);
+    if (forzar) await pg.click('#b-girar');
+    const vistos = [];
+    for (const id of ['cuadra', 'cochera']) {
+      await pg.evaluate(h => { location.hash = h; }, `#/${id}`);
+      await pg.waitForFunction(i => window.__juego.nivel.id === i, id);
+      await estacionar(pg);
+      vistos.push(await pg.evaluate(id => {
+        const p = document.querySelector('#panel'), botones = [...p.querySelectorAll('.panel-botones .btn')];
+        const [a, b] = window.__juego.orientacion.girado ? ['top', 'bottom'] : ['left', 'right'];   // forzado: el ancho del botón va a lo alto de la pantalla
+        const salen = botones.map(x => {
+          const q = x.getBoundingClientRect(), r = document.createRange();
+          r.selectNodeContents(x);
+          const sale = Math.max(0, ...[...r.getClientRects()].filter(t => t.width && t.height).map(t => Math.max(q[a] - t[a], t[b] - q[b])));
+          return sale > 0.5 ? `«${x.textContent.trim()}» ${sale.toFixed(1)} px` : '';
+        }).filter(Boolean);
+        return { id, n: botones.length, salen, donde: p.classList.contains('panel-franja') ? 'franja' : 'costado' };
+      }, id));
+    }
+    ok(vistos.every(v => v.n === 4 && !v.salen.length), `${nombre}: al ganar, cada rótulo del panel de victoria entra en su botón`,
+      vistos.map(v => `${v.id} (${v.donde}): ${v.n === 4 ? v.salen.join(', ') || 'ninguno se sale' : `${v.n} botones`}`).join(' · '));
+    await caso.contexto.close();
+  }
+
   // Tamaños reales: acostado con la barra de Chrome (≈ 280 px de alto) y forzado
   // dentro de Instagram, que no gira y cuya barra le come alto a la pantalla parada.
   for (const [nombre, viewport, forzar] of [
