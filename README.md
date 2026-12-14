@@ -1,12 +1,76 @@
 # Sacá el registro
 
-Web estática para practicar el examen teórico de conducir: preguntas multiple choice,
-señales de tránsito, examen completo con revisión, catálogo y una sección de
-estacionamiento con teoría por pasos y simulador 2D.
+Web gratuita para preparar el examen de conducir en la Argentina: practicá el **teórico** (preguntas, señales y un
+examen completo), aprendé a **estacionar** con una guía paso a paso y un simulador, y jugá a **«¿Cómo salís de
+esta?»**, un juego de estacionar con situaciones reales y un auto que dobla como uno de verdad.
+
+**Sitio en vivo:** <https://sacaelregistro.com.ar> (el juego, en <https://sacaelregistro.com.ar/juego/>)
+
+<p>
+  <img src="docs/capturas/portada.jpg" alt="Portada en el celular: preguntas, señales, examen, estacionar, juego y catálogo" width="200">
+  <img src="docs/capturas/simulador.jpg" alt="Simulador de estacionamiento en paralelo con el paso guiado y los controles" width="200">
+  <img src="docs/capturas/juego.jpg" alt="Menú del juego ¿Cómo salís de esta? con los niveles" width="200">
+  <img src="docs/capturas/juego-nivel.jpg" alt="Nivel «La última cochera» del juego, con volante y pedal táctiles" width="200">
+</p>
+
+## Qué tiene
+
+- **Preguntas y señales:** 133 preguntas del material de estudio oficial de un municipio y 137 señales de tránsito,
+  con corrección al toque, repaso de errores y repetición espaciada (cajas de Leitner).
+- **Examen completo:** 50 preguntas y 20 señales, con mapa, marcadas y revisión antes de entregar.
+- **Estacionar:** paralelo, oblicuo y perpendicular, con 14 pasos de teoría cuyos dibujos salen del propio
+  simulador, y práctica guiada o libre con checklist y evaluación.
+- **Juego «¿Cómo salís de esta?»:** siete niveles con física de dirección real (modelo de bicicleta, radio de giro
+  verdadero, choque al centímetro) y «Ver cómo se hace», que maneja la solución con el mismo motor del juego.
+- **Pensada para el celular:** funciona sin conexión (service worker propio), se instala como app, tiene tema claro
+  y oscuro, y se puede usar con teclado y lector de pantalla.
+- **Liviana y sin dependencias:** HTML, CSS y módulos de JavaScript, sin compilación ni librerías. El juego pesa
+  ≈ 59 KB comprimido.
+- **Privacidad:** el progreso se guarda solo en el navegador. Lo único que sale del sitio es una medición anónima
+  de uso (PostHog, sin datos personales) que se apaga con una casilla en el pie. La CSP lo hace cumplir.
+
+## Probarla en tu compu
+
+Hace falta [Node.js](https://nodejs.org) 20 o más nuevo; no hay nada más que instalar:
+
+```bash
+git clone https://github.com/zanty2/examen-conducir.git
+cd examen-conducir
+node herramientas/servir.mjs 8744    # abrí http://localhost:8744 (el juego, en /juego/)
+node test/test.mjs                   # suite del teórico → «Todo OK ✔»
+node juego/test/test.mjs             # suite del juego
+```
+
+## Contribuir
+
+Los reportes de errores y las ideas son bienvenidos en [Issues](https://github.com/zanty2/examen-conducir/issues).
+Antes de mandar un cambio, leé [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## Licencia
+
+El código está bajo la [licencia MIT](LICENSE). El contenido de terceros no: el banco de preguntas, las imágenes de
+las señales y la tipografía tienen sus propias condiciones (ver [`LICENSE`](LICENSE)).
+
+## In English
+
+**Sacá el registro** ("Get your licence") is a free, mobile-first web app to prepare for the Argentine driving
+test: a theory quiz with spaced repetition (133 official questions, 137 road signs, full mock exam), a step-by-step
+parking guide with a 2D simulator, and **«¿Cómo salís de esta?»**, a parking puzzle game with realistic
+car physics. It is plain HTML, CSS and ES modules, with no build step and no dependencies, works offline as an
+installable PWA, ships under a strict CSP, and has its own test suites (`node test/test.mjs`,
+`node juego/test/test.mjs`). Live at <https://sacaelregistro.com.ar>. Code under the MIT licence; third-party
+content keeps its own terms.
+
+---
+
+## Detalles técnicos
+
+Lo que sigue es la documentación para trabajar en el código. Las decisiones del proyecto y la arquitectura completa
+están en [`CLAUDE.md`](CLAUDE.md); la publicación, en [`PUBLICAR.md`](PUBLICAR.md).
 
 **Producción:** <https://sacaelregistro.com.ar> (Cloudflare, desde el 2026-12-10), con el teórico en `/` y el juego
-en `/juego/`. <https://examen-conducir.vercel.app> (proyecto de Vercel enlazado vía `.vercel/`) quedó para la
-mudanza: lleva a cada uno al dominio nuevo con su progreso. Ver [`PUBLICAR.md`](PUBLICAR.md).
+en `/juego/`. <https://examen-conducir.vercel.app> quedó para la mudanza: lleva a cada uno al dominio nuevo con su
+progreso.
 
 ## Contenido
 

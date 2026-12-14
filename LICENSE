@@ -1,0 +1,38 @@
+MIT License
+
+Copyright (c) 2026 Santiago Paroli
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+
+Third-party content (not covered by the MIT License above)
+Contenido de terceros (no está cubierto por la licencia MIT de arriba)
+
+- data/preguntas.json: question bank taken from the official study material of a
+  municipality in the Province of Buenos Aires. Not owned by this project.
+  Banco de preguntas del material de estudio oficial de un municipio de la
+  Provincia de Buenos Aires; no es de este proyecto.
+- img/senales/ and data/senales.json: road sign images and names from the
+  Buenos Aires City driving manual (buenosaires.gob.ar), licensed CC BY 2.5 AR.
+  Not endorsed by the Government of the City of Buenos Aires.
+  Señales del manual de conducir de la Ciudad de Buenos Aires, bajo CC BY 2.5 AR,
+  sin patrocinio ni aval del Gobierno de la Ciudad.
+- fuentes/bricolage-grotesque.woff2: Bricolage Grotesque, SIL Open Font
+  License 1.1 (see fuentes/OFL.txt).
